@@ -1,6 +1,6 @@
 import logo from "@/assets/logo.png";
 import { Link } from "react-router-dom";
-import { BookOpen, Mail, FileText, Shield, Cookie, Rocket, Handshake, Gift } from "lucide-react";
+import { BookOpen, Mail, FileText, Shield, Cookie, Rocket, Handshake, Gift, Newspaper } from "lucide-react";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -36,6 +36,12 @@ const Footer = () => {
               <li>
                 <Link to="/about#features" className="text-sm text-muted-foreground hover:text-primary transition-colors">
                   {t('nav.features')}
+                </Link>
+              </li>
+              <li>
+                <Link to="/blog" className="text-sm text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2">
+                  <Newspaper className="h-3 w-3" />
+                  Blog
                 </Link>
               </li>
               <li>

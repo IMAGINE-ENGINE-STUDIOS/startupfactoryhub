@@ -44,7 +44,8 @@ const InvestorOnePager = lazy(() => import("./pages/InvestorOnePager"));
 const LMSpace = lazy(() => import("./pages/LMSpace"));
 const InvestorDataRoom = lazy(() => import("./pages/InvestorDataRoom"));
 const SharedDataRoom = lazy(() => import("./pages/SharedDataRoom"));
-const Blog = lazy(() => import("./pages/Blog"));
+const NewsletterBlog = lazy(() => import("./pages/NewsletterBlog"));
+const NewsletterEdition = lazy(() => import("./pages/NewsletterEdition"));
 const Sponsorship = lazy(() => import("./pages/Sponsorship"));
 const PublicCohortApplication = lazy(() => import("./pages/PublicCohortApplication"));
 const Marketing = lazy(() => import("./pages/Marketing"));
@@ -202,7 +203,8 @@ const App = () => (
                     <Route path="/data-room" element={<InvestorDataRoom />} />
                     <Route path="/data-room/shared/:token" element={<SharedDataRoom />} />
                     <Route path="/about" element={<About />} />
-                    <Route path="/blog" element={<Navigate to="/" replace />} />
+                    <Route path="/blog" element={<NewsletterBlog />} />
+                    <Route path="/blog/:slug" element={<NewsletterEdition />} />
                     <Route path="/sponsorship" element={<Sponsorship />} />
                     <Route path="/cohorts/:cohortId/apply" element={<PublicCohortApplication />} />
                     <Route path="/marketing" element={<Marketing />} />
