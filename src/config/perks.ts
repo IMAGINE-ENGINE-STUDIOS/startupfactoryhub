@@ -58,7 +58,7 @@ export const PERKS: Perk[] = [
   {
     name: "PitchPerfecter",
     description: "You get AI-powered coaching to polish your pitch deck for investors.",
-  benefit: "Access — through SFH's partner link",
+  benefit: "Free — 1 month free",
     badge: "Fundraising",
     href: "https://pitchperfecter.ai/",
     accent: "from-purple-500 to-fuchsia-600",
@@ -78,7 +78,7 @@ export const PERKS: Perk[] = [
   {
     name: "HeyBoss",
     description: "You get an AI agent that builds your website, app or store in minutes.",
-  benefit: "Access — through SFH's partner link",
+  benefit: "Free plan — plus save 20% with annual billing",
     badge: "Builder",
     href: "https://www.heyboss.xyz/",
     accent: "from-rose-500 to-pink-600",
@@ -108,7 +108,7 @@ export const PERKS: Perk[] = [
   {
     name: "Hostinger",
     description: "You get affordable hosting, domains and VPS for your early-stage builds.",
-  benefit: "Access — through SFH's partner link",
+  benefit: "Discount — 20% off your first period via SFH's link",
     badge: "Hosting",
     href: "https://www.hostinger.com/es?REFERRALCODE=starthub1",
     accent: "from-indigo-500 to-purple-600",
@@ -210,7 +210,7 @@ export const PERKS: Perk[] = [
   {
     name: "Sucuri",
     description: "You get website security, malware cleanup and a firewall to keep your site safe.",
-  benefit: "Access — through SFH's partner link",
+  benefit: "Discount — up to 30% off multi-year plans",
     badge: "Security",
     href: "https://www.tkqlhce.com/click-101918432-13942194",
     accent: "from-emerald-500 to-green-700",
@@ -220,7 +220,7 @@ export const PERKS: Perk[] = [
   {
     name: "NordVPN",
     description: "You get fast, secure VPN protection for your team on any network, anywhere.",
-  benefit: "Access — through SFH's partner link",
+  benefit: "Discount — 78% off + 3 extra months via this link",
     badge: "VPN",
     href: "https://www.tkqlhce.com/click-101918432-12814518",
     accent: "from-sky-500 to-blue-700",
@@ -230,7 +230,7 @@ export const PERKS: Perk[] = [
   {
     name: "NordPass",
     description: "You get a password manager that keeps your whole team's logins safe and shared securely.",
-  benefit: "Access — through SFH's partner link",
+  benefit: "Discount — up to 53% off + 3 extra months via this link",
     badge: "Security",
     href: "https://www.jdoqocy.com/click-101918432-15273295",
     accent: "from-teal-500 to-cyan-700",
@@ -240,7 +240,7 @@ export const PERKS: Perk[] = [
   {
     name: "Surfshark",
     description: "You get unlimited-device VPN and a privacy suite for you and your team.",
-  benefit: "Access — through SFH's partner link",
+  benefit: "Discount — 2-year plan $1.99/mo + 3 extra months via this link",
     badge: "VPN",
     href: "https://www.kqzyfj.com/click-101918432-15554494",
     accent: "from-cyan-500 to-teal-600",
@@ -250,7 +250,7 @@ export const PERKS: Perk[] = [
   {
     name: "24-7PressRelease",
     description: "You get press release distribution to announce your launch, raise or milestone.",
-  benefit: "Access — through SFH's partner link",
+  benefit: "Discount — partner discount via SFH's link",
     badge: "PR & Media",
     href: "https://www.anrdoezrs.net/click-101918432-10754877",
     accent: "from-amber-500 to-orange-600",
@@ -260,7 +260,7 @@ export const PERKS: Perk[] = [
   {
     name: "Corel",
     description: "You get creative and office software — CorelDRAW, WordPerfect and more.",
-  benefit: "Access — through SFH's partner link",
+  benefit: "Discount — deal pricing via SFH's partner link",
     badge: "Software",
     href: "https://www.kqzyfj.com/click-101918432-10504045",
     accent: "from-indigo-500 to-blue-700",
