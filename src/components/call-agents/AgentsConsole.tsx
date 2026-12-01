@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   FileText,
+  Globe,
   KanbanSquare,
   Layers,
   ListChecks,
@@ -12,6 +13,7 @@ import {
   PanelLeft,
   Plus,
   Route,
+  Search,
   Send,
   Settings2,
   Sparkles,
@@ -27,7 +29,8 @@ import type { CallAgent } from "./agentShared";
 // ── AgentsConsole: the Muse-style Agents tab ────────────────────────
 // A chat with ONE agent at a time, running on the agent-runtime edge
 // function (native tool loop over the caller's own CRM / Journey /
-// Resources / LightPaper, with the anti-hallucination guard). SFH skin
+// Resources / LightPaper and the public web, with the
+// anti-hallucination guard). SFH skin
 // throughout: the same glass panels, emerald + teal palette and agent
 // characters as the classic management console, which stays one tap
 // away under "Manage agents" (renderClassic).
@@ -94,6 +97,16 @@ const RUNTIME_TOOLS: {
     label: "LightPaper",
     icon: FileText,
     blurb: "List and read your LightPaper documents.",
+  },
+  {
+    label: "Web search",
+    icon: Search,
+    blurb: "Search the web.",
+  },
+  {
+    label: "Web fetch",
+    icon: Globe,
+    blurb: "Read a web page.",
   },
 ];
 
@@ -1392,8 +1405,9 @@ export default function AgentsConsole({
                   Ask {selectedAgent.name} anything
                 </h4>
                 <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                  Answers come only from your own records — this agent can
-                  use your CRM, Journey, Resources and LightPaper, and
+                  Answers come only from your own records and the sources it
+                  reads — this agent can use your CRM, Journey, Resources
+                  and LightPaper, search the web and read pages, and
                   says so plainly when something is not there.
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
