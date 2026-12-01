@@ -56,16 +56,6 @@ export const PERKS: Perk[] = [
     domain: "tradingview.com",
   },
   {
-    name: "PitchPerfecter",
-    description: "You get AI-powered coaching to polish your pitch deck for investors.",
-  benefit: "Free — 1 month free",
-    badge: "Fundraising",
-    href: "https://pitchperfecter.ai/",
-    accent: "from-purple-500 to-fuchsia-600",
-    glow: "hsl(290 80% 60%)",
-    domain: "pitchperfecter.ai",
-  },
-  {
     name: "Pump",
     description: "You get up to 60% off your AWS costs with automated optimization.",
   benefit: "Credits — $500 in AWS credits + save up to 60% on AWS",
