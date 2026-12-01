@@ -1858,6 +1858,45 @@ async function drainTasks(
   return { processed: claimed.length, results };
 }
 
+// Builds the set of service credentials accepted for drain mode.
+// The pg_cron job presents the Vault's copy of the service-role key,
+// which can be a different generation from the env-injected
+// SUPABASE_SERVICE_ROLE_KEY — Supabase also injects the newer
+// SUPABASE_SECRET_KEYS reserved secret (a JSON object of named keys,
+// or an array of key entries). Accept a credential from any of these
+// sources; a user JWT matches none of them and can never drain.
+function drainAcceptedKeys(): { keys: Set<string>; secretKeyCount: number } {
+  const keys = new Set<string>();
+  const envKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (envKey) keys.add(envKey);
+  let secretKeyCount = 0;
+  const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      const values: unknown[] = Array.isArray(parsed)
+        ? parsed.map((entry) =>
+          entry && typeof entry === "object"
+            ? ((entry as Record<string, unknown>).key ??
+              (entry as Record<string, unknown>).value)
+            : entry
+        )
+        : parsed && typeof parsed === "object"
+        ? Object.values(parsed as Record<string, unknown>)
+        : [];
+      for (const v of values) {
+        if (typeof v === "string" && v) {
+          keys.add(v);
+          secretKeyCount++;
+        }
+      }
+    } catch {
+      // Not JSON — ignore this source; the env key may still match.
+    }
+  }
+  return { keys, secretKeyCount };
+}
+
 // ─────────────────────────── Main handler ───────────────────────────
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -1915,17 +1954,24 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
 
     // ── Drain mode (background task worker) ──
-    // Authorized ONLY by the service-role key, presented as the
+    // Authorized ONLY by a service credential, presented as the
     // Authorization bearer or the apikey header — the pg_cron job
-    // sends both, read from Vault at fire time. No user JWT is
-    // involved; a caller's JWT can never drain the queue.
+    // sends both, read from Vault at fire time. The Vault copy can
+    // be a different key generation from the env-injected service
+    // key, so any known service credential is accepted (see
+    // drainAcceptedKeys). No user JWT is involved; a caller's JWT
+    // can never drain the queue.
     if (body?.mode === "drain") {
       const bearer = (req.headers.get("Authorization") ?? "").replace(
         /^Bearer\s+/i,
         "",
       );
       const apiKeyHeader = req.headers.get("apikey") ?? "";
-      if (bearer !== serviceKey && apiKeyHeader !== serviceKey) {
+      const { keys: drainKeys, secretKeyCount } = drainAcceptedKeys();
+      if (!drainKeys.has(bearer) && !drainKeys.has(apiKeyHeader)) {
+        console.error(
+          `agent-runtime drain auth rejected: envKey=${!!serviceKey} secretKeys=${secretKeyCount} presented=${!!(bearer || apiKeyHeader)}`,
+        );
         return json({ error: "Forbidden" }, 403);
       }
       const admin = createClient(url, serviceKey, {
