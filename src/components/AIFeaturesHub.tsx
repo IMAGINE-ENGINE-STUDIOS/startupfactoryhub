@@ -567,6 +567,10 @@ function PerkCard({
           )}>
             {perk.description}
           </p>
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+            <Gift className="h-3 w-3 shrink-0" />
+            <span>{perk.benefit}</span>
+          </div>
 
           {expanded && (
             <div className="mt-3 space-y-2 text-xs">
