@@ -203,6 +203,15 @@ interface ToolOutcome {
   detail: string; // the exact text fed back to the model (guard corpus)
 }
 
+const cardPlace = (c: any) =>
+  c.stage_name
+    ? `stage: ${clip(c.stage_name, 40)}${
+      c.pipeline_name ? ` · pipeline: ${clip(c.pipeline_name, 40)}` : ""
+    }`
+    : c.pipeline_name
+    ? `pipeline: ${clip(c.pipeline_name, 40)}`
+    : "";
+
 const cardLine = (c: any) =>
   "- " +
   [
@@ -210,6 +219,7 @@ const cardLine = (c: any) =>
     c.company_name ? `(${clip(c.company_name, 60)})` : "",
     c.contact_name ? `contact: ${clip(c.contact_name, 60)}` : "",
     c.contact_email ? `<${clip(c.contact_email, 80)}>` : "",
+    cardPlace(c),
     c.status ? `status ${clip(c.status, 30)}` : "",
     c.priority ? `priority ${clip(c.priority, 20)}` : "",
     c.deal_value != null
@@ -231,7 +241,7 @@ async function toolCrm(
   let q = admin
     .from("crm_cards")
     .select(
-      "id, title, company_name, contact_name, contact_email, contact_phone, deal_value, priority, status, notes, created_at",
+      "id, stage_id, title, company_name, contact_name, contact_email, contact_phone, deal_value, priority, status, notes, created_at",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
@@ -258,10 +268,54 @@ async function toolCrm(
         "No CRM cards matched. Say plainly that you found no matching cards in their CRM — do not invent any.",
     };
   }
+  // Resolve pipeline stage names: crm_cards.stage_id -> crm_stages ->
+  // crm_pipelines. The stage ids come only from this caller's cards, and
+  // pipelines are additionally filtered by user_id, so no other user's
+  // names can leak in. Any lookup failure degrades to omitting the
+  // fields — never to an "unknown" placeholder presented as fact.
+  const stageIds = [
+    ...new Set(rows.map((c: any) => c.stage_id).filter(Boolean)),
+  ];
+  if (stageIds.length) {
+    const { data: stages } = await admin
+      .from("crm_stages")
+      .select("id, name, pipeline_id")
+      .in("id", stageIds);
+    const stageById = new Map<string, any>(
+      (stages ?? []).map((s: any) => [s.id, s] as [string, any]),
+    );
+    const pipelineIds = [
+      ...new Set((stages ?? []).map((s: any) => s.pipeline_id).filter(Boolean)),
+    ];
+    const pipelineById = new Map<string, any>();
+    if (pipelineIds.length) {
+      const { data: pipelines } = await admin
+        .from("crm_pipelines")
+        .select("id, name")
+        .in("id", pipelineIds)
+        .eq("user_id", userId);
+      for (const p of pipelines ?? []) pipelineById.set(p.id, p);
+    }
+    for (const c of rows as any[]) {
+      const stage = c.stage_id ? stageById.get(c.stage_id) : null;
+      if (stage?.name) c.stage_name = stage.name;
+      const pipeline = stage?.pipeline_id
+        ? pipelineById.get(stage.pipeline_id)
+        : null;
+      if (pipeline?.name) c.pipeline_name = pipeline.name;
+    }
+  }
   return {
     summary: `${rows.length} CRM card${rows.length === 1 ? "" : "s"}${
       search ? ` matching "${query}"` : " (most recent)"
-    }: ${rows.map((c: any) => clip(c.title, 40)).join("; ")}`,
+    }: ${
+      rows.map((c: any) => {
+        const place = cardPlace(c);
+        return place
+          ? `${clip(c.title, 40)} (${place})`
+          : clip(c.title, 40);
+      }).join("; ")
+    }`,
     detail: rows.map(cardLine).join("\n"),
   };
 }
