@@ -15,7 +15,12 @@
 //      caller gets status "unverified" with an honest message — never
 //      the fabricated text presented as fact.
 //
-// Contract: POST { agent_id, task } with the caller's Supabase JWT.
+// Contract: POST { agent_id, task, history? } with the caller's JWT.
+// `history` is optional: prior chat turns from the Agents console as
+// [{ role: "user" | "assistant", content }] (plain text, capped at 20
+// turns × 4000 chars). They join the canonical transcript between the
+// system messages and the new task, so every provider adapter — the
+// OpenAI-compatible path and the Gemini converter alike — sees them.
 // Response: { status: "done" | "unverified" | "error", answer,
 //             steps: [{ tool, args, result_summary }],
 //             usage: { input_tokens, output_tokens }, credits_charged,
@@ -953,6 +958,24 @@ serve(async (req) => {
     if (!agentId) return json({ error: "agent_id is required." }, 400);
     if (!task) return json({ error: "task is required." }, 400);
 
+    // Optional prior conversation turns (Agents console chat). Plain
+    // text only, hard-capped, roles restricted to user/assistant —
+    // anything else in the payload is dropped, never trusted.
+    const history: { role: "user" | "assistant"; content: string }[] = [];
+    if (Array.isArray(body.history)) {
+      for (const h of body.history.slice(-20)) {
+        const role = h?.role === "assistant"
+          ? "assistant"
+          : h?.role === "user"
+          ? "user"
+          : null;
+        const content = typeof h?.content === "string"
+          ? h.content.trim().slice(0, 4000)
+          : "";
+        if (role && content) history.push({ role, content });
+      }
+    }
+
     // The agent must belong to the caller — refuse anyone else's agent.
     const { data: agent, error: agentErr } = await admin
       .from("call_agents")
@@ -1030,6 +1053,7 @@ serve(async (req) => {
           RUNTIME_PREAMBLE,
         ].filter(Boolean).join("\n\n"),
       },
+      ...history,
       { role: "user", content: task },
     ];
 

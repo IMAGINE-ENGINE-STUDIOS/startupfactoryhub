@@ -20,8 +20,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { agentLlama33, agentMaverick, agentScout, agentInstant, agentSpark, agentGreeter, agentGuardian } from "@/assets/agents/characters";
+import { agentGreeter, agentGuardian } from "@/assets/agents/characters";
 import TaskPipeline from "@/components/call-agents/TaskPipeline";
+import AgentsConsole from "@/components/call-agents/AgentsConsole";
+import {
+  PERSONAS,
+  callAgentsApi,
+  personaForModel,
+} from "@/components/call-agents/agentShared";
+import type {
+  AgentIntegrations,
+  CallAgent,
+} from "@/components/call-agents/agentShared";
+
+export type { AgentIntegrations } from "@/components/call-agents/agentShared";
 import { agentChatBus } from "@/lib/agentChatBus";
 import { flushDraftNow } from "@/lib/lightpaperDraft";
 
@@ -75,41 +87,9 @@ const GLASS_INPUT =
 const FIELD_LABEL =
   "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
-// Users pick specialists by what they do, never by the model underneath:
-// the model id stays in state/data (the backend needs it), while the UI only
-// ever speaks in personas — role, skill, and character.
-interface Persona {
-  role: string;
-  skill: string;
-  img: string;
-}
-const PERSONAS: Record<string, Persona> = {
-  "llama-3.3-70b-versatile": {
-    role: "Builder",
-    skill: "Builds, writes and ships — pages, plans, code and documents.",
-    img: agentLlama33,
-  },
-  "meta-llama/llama-4-maverick-17b-128e-instruct": {
-    role: "Launcher",
-    skill: "Launches ideas fast — campaigns, pitches and go-to-market.",
-    img: agentMaverick,
-  },
-  "meta-llama/llama-4-scout-17b-16e-instruct": {
-    role: "Analyst",
-    skill: "Researches and analyzes — markets, data and competitors.",
-    img: agentScout,
-  },
-  "meta/muse-spark-open": {
-    role: "Architect",
-    skill: "Designs systems and strategy — deep, structured thinking.",
-    img: agentSpark,
-  },
-  "llama-3.1-8b-instant": {
-    role: "Ideator",
-    skill: "Quick ideas and snappy answers in seconds.",
-    img: agentInstant,
-  },
-};
+// Personas, the CallAgent row type and the call-agents API helper live
+// in ./agentShared — the Muse-style AgentsConsole and this classic
+// management console share one source of truth for the characters.
 const MODEL_ORDER = [
   "llama-3.3-70b-versatile",
   "meta-llama/llama-4-maverick-17b-128e-instruct",
@@ -117,9 +97,6 @@ const MODEL_ORDER = [
   "meta/muse-spark-open",
   "llama-3.1-8b-instant",
 ];
-const personaForModel = (model: string): Persona =>
-  PERSONAS[model] ?? PERSONAS["llama-3.3-70b-versatile"];
-
 const TOOL_OPTIONS = ["Web search", "Knowledge base", "Imagine Engine", "Code review"];
 const TOOL_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "Web search": Globe,
@@ -130,13 +107,8 @@ const TOOL_ICONS: Record<string, React.ComponentType<{ className?: string }>> = 
 
 // Optional app integrations: when enabled on an agent, each of its run
 // results can be sent into that app with one tap. Persisted inside the
-// agent's coordination jsonb — no separate storage.
-export interface AgentIntegrations {
-  lightpaper: boolean;
-  crm: boolean;
-  journey: boolean;
-  resourcemap: boolean;
-}
+// agent's coordination jsonb — no separate storage. (The
+// AgentIntegrations type itself lives in ./agentShared.)
 type IntegrationKey = keyof AgentIntegrations;
 const NO_INTEGRATIONS: AgentIntegrations = {
   lightpaper: false,
@@ -158,22 +130,6 @@ const integrationsOf = (agent: CallAgent): AgentIntegrations => ({
   ...NO_INTEGRATIONS,
   ...(agent.coordination?.integrations ?? {}),
 });
-
-interface CallAgent {
-  id: string;
-  user_id: string;
-  name: string;
-  description: string | null;
-  model: string;
-  system_prompt: string;
-  temperature: number;
-  max_tokens: number;
-  tools: string[];
-  coordination: { mode?: string; integrations?: Partial<AgentIntegrations> };
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
 
 interface RunStep {
   agent_id: string | null;
@@ -225,22 +181,6 @@ const EMPTY_FORM: AgentForm = {
   integrations: { ...NO_INTEGRATIONS },
   isActive: true,
 };
-
-async function callAgentsApi(body: Record<string, unknown>): Promise<any> {
-  const { data, error } = await supabase.functions.invoke("call-agents", { body });
-  if (error) {
-    let message = error.message;
-    try {
-      const parsed = await (error as any).context?.json?.();
-      if (parsed?.error) message = parsed.error;
-    } catch {
-      /* keep the default message */
-    }
-    throw new Error(message);
-  }
-  if (data?.error) throw new Error(data.error);
-  return data;
-}
 
 // Gentle 3D tilt for character portraits (view-only, direct style writes).
 function handleTilt(e: React.MouseEvent<HTMLDivElement>) {
@@ -370,7 +310,16 @@ function SkillsLibrarySection({ agents, onAdded }: { agents: any[]; onAdded: () 
   );
 }
 
-export default function SFHCallAgents({ botLink }: { botLink?: { botName: string; agentId?: string; aiOn?: boolean; onChange: (patch: { agentId?: string; aiOn?: boolean }) => void } } = {}) {
+export interface SFHCallAgentsProps {
+  botLink?: {
+    botName: string;
+    agentId?: string;
+    aiOn?: boolean;
+    onChange: (patch: { agentId?: string; aiOn?: boolean }) => void;
+  };
+}
+
+export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [agents, setAgents] = useState<CallAgent[]>([]);
@@ -2111,4 +2060,17 @@ export default function SFHCallAgents({ botLink }: { botLink?: { botName: string
       </div>
     </div>
   );
+}
+
+/* ── Agents tab entry point ──────────────────────────────────────────
+ * Every role dashboard mounts this default export for the Agents tab.
+ * The tab now opens on the Muse-style AgentsConsole — a chat with the
+ * selected agent on the real agent-runtime engine — and the classic
+ * management console above stays fully intact, one tap away through
+ * the console's "Manage agents" view (builder/editor, vault, sharing,
+ * fundraiser, task pipeline). The Imagine Studio office passes
+ * botLink and keeps the classic view directly, exactly as before. */
+export default function SFHCallAgents(props: SFHCallAgentsProps = {}) {
+  if (props.botLink) return <SFHCallAgentsClassic {...props} />;
+  return <AgentsConsole renderClassic={() => <SFHCallAgentsClassic />} />;
 }
