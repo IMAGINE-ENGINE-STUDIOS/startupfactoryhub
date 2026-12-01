@@ -714,16 +714,6 @@ export default function NetworkBrowser({ mode = 'network' }: { mode?: 'network' 
 
   return (
     <div className="space-y-6">
-      {mode === 'network' && (
-        <div className="tech-card border-0 p-5 sm:p-6">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-              <Users className="h-4 w-4 text-primary" />
-            </div>
-            <h2 className="text-lg font-semibold tracking-tight">My Network</h2>
-          </div>
-        </div>
-      )}
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground mr-1">Filters:</span>
