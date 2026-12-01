@@ -1,6 +1,10 @@
 /**
  * Founder perks offered in the Tools tab and the APEX brochure.
  * Credits: Imagine Engine Studios Corp.
+ *
+ * House rule (founder, 2026-12-01): every partner box states what the member
+ * GETS with SFH — each description leads with "You get …" and carries only
+ * benefit terms documented for that partner (never invent a discount).
  */
 export interface Perk {
   name: string;
@@ -18,7 +22,7 @@ export interface Perk {
 export const PERKS: Perk[] = [
   {
     name: "Flippa",
-    description: "Buy & sell digital businesses, apps and online assets.",
+    description: "You get access to buy & sell digital businesses, apps and online assets.",
     badge: "Marketplace",
     href: "https://flippa.com/",
     accent: "from-emerald-500 to-lime-600",
@@ -27,7 +31,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Regus Office Spaces",
-    description: "Discounted private offices and coworking in 3,000+ locations.",
+    description: "You get discounted private offices and coworking in 3,000+ locations.",
     badge: "Workspace",
     href: "https://events.iwgplc.com/startupfactoryhub",
     accent: "from-blue-600 to-indigo-700",
@@ -36,7 +40,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "TradingView",
-    description: "Track markets and analyze charts — official affiliate link.",
+    description: "You get market tracking and pro chart analysis through SFH's official partner link.",
     badge: "Finance",
     href: "https://www.tradingview.com/?aff_id=162505",
     accent: "from-blue-500 to-cyan-500",
@@ -45,7 +49,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "PitchPerfecter",
-    description: "AI-powered pitch deck coaching for founders.",
+    description: "You get AI-powered coaching to polish your pitch deck for investors.",
     badge: "Fundraising",
     href: "https://pitchperfecter.ai/",
     accent: "from-purple-500 to-fuchsia-600",
@@ -54,7 +58,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Pump",
-    description: "Save up to 60% on AWS costs with automated optimization.",
+    description: "You get up to 60% off your AWS costs with automated optimization.",
     badge: "Cloud Savings",
     href: "https://www.pump.co/",
     accent: "from-orange-500 to-red-500",
@@ -63,7 +67,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "HeyBoss",
-    description: "AI agent that builds your website, app or store in minutes.",
+    description: "You get an AI agent that builds your website, app or store in minutes.",
     badge: "Builder",
     href: "https://www.heyboss.xyz/",
     accent: "from-rose-500 to-pink-600",
@@ -72,7 +76,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "LivePlan",
-    description: "Business planning, forecasting and pitch tools for startups.",
+    description: "You get business planning, forecasting and pitch tools for your startup.",
     badge: "Planning",
     href: "https://refer.liveplan.com/mzYpVYw",
     accent: "from-teal-500 to-emerald-600",
@@ -81,7 +85,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Folk CRM",
-    description: "The CRM that feels like a personal network — clean & fast.",
+    description: "You get a clean, fast CRM that feels like a personal network.",
     badge: "CRM",
     href: "https://www.folk.app/",
     accent: "from-violet-500 to-indigo-600",
@@ -90,7 +94,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Hostinger",
-    description: "Affordable hosting, domains and VPS for early-stage builds.",
+    description: "You get affordable hosting, domains and VPS for your early-stage builds.",
     badge: "Hosting",
     href: "https://www.hostinger.com/es?REFERRALCODE=starthub1",
     accent: "from-indigo-500 to-purple-600",
@@ -99,7 +103,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Notion for Startups",
-    description: "6 months free on the Business plan with Notion AI included.",
+    description: "You get 6 months free on the Business plan with Notion AI included.",
     badge: "Productivity",
     href: "https://www.notion.com/startups?utm_medium=partner&utm_source=startup_partner&utm_campaign=startup-program-partner-startupfactoryhub&partner=STARTUP%20FACTORY%20HUB%20&partnerKey=STARTUP4110P85657",
     accent: "from-slate-600 to-slate-800",
@@ -108,7 +112,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Lovable",
-    description: "Build apps and websites by chatting with AI.",
+    description: "You get an AI builder that creates apps and websites from a chat.",
     badge: "Builder",
     href: "https://lovable.dev/invite/ZTRY5P6",
     accent: "from-pink-500 to-orange-500",
@@ -117,7 +121,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Papermark",
-    description: "Open-source document sharing with page-by-page analytics for pitch decks and data rooms.",
+    description: "You get page-by-page analytics on the pitch decks and data rooms you share.",
     badge: "Documents",
     href: "https://refer.papermark.com/startupfactoryhub",
     accent: "from-zinc-700 to-zinc-900",
@@ -126,7 +130,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Airtable",
-    description: "Build flexible databases, workflows and apps to organize your startup's operations.",
+    description: "You get flexible databases, workflows and apps to organize your startup's operations.",
     badge: "Productivity",
     href: "https://airtable.com/invite/r/dbKEIlnq",
     accent: "from-amber-400 to-sky-500",
@@ -135,7 +139,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Working Advantage",
-    description: "Use code STARTUPPERKS for exclusive lifestyle benefits.",
+    description: "You get exclusive lifestyle benefits with code STARTUPPERKS.",
     badge: "Lifestyle",
     href: "https://www.workingadvantage.com/?tab=h",
     accent: "from-amber-500 to-orange-500",
@@ -144,7 +148,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "GitHub for Startups",
-    description: "Free GitHub Enterprise + Advanced Security for eligible startups. Includes co-marketing support and visibility through GitHub channels.",
+    description: "You get free GitHub Enterprise + Advanced Security for eligible startups. Includes co-marketing support and visibility through GitHub channels.",
     badge: "Developer",
     href: "https://resources.github.com/startups/?pid=ImagineEngineStudios",
     accent: "from-slate-700 to-slate-900",
@@ -153,7 +157,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "HubSpot for Startups",
-    description: "Up to 75% off HubSpot's CRM, Marketing, Sales and Service hubs for eligible startups. Sign up with our partner code or book a 1:1 demo.",
+    description: "You get up to 75% off HubSpot's CRM, Marketing, Sales and Service hubs for eligible startups. Sign up with our partner code or book a 1:1 demo.",
     badge: "CRM",
     href: "https://app.hubspot.com/signup-hubspot/hubspot-for-startups?partner-code=oM6XbSiB9yc5&program=startups",
     secondaryHref: "https://meetings.hubspot.com/brie-perry/demo",
@@ -164,7 +168,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "MongoDB for Startups",
-    description: "Up to $5,000 in Atlas credits + expert technical advice.",
+    description: "You get up to $5,000 in Atlas credits + expert technical advice.",
     badge: "Database",
     href: "https://www.mongodb.com/lp/solutions/startups/partners?utm_campaign=startups-partners&utm_source=startup%20factory%20hub&utm_medium=referral&utm_content=startups",
     accent: "from-green-600 to-emerald-700",
@@ -173,7 +177,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "10 Credits on Lovable",
-    description: "Bonus credits to ship your next idea on Lovable.",
+    description: "You get bonus credits to ship your next idea on Lovable.",
     badge: "AI Credits",
     href: "https://lovable.dev/invite/ZTRY5P6",
     accent: "from-pink-500 via-fuchsia-500 to-violet-500",
@@ -182,7 +186,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Sucuri",
-    description: "Website security, malware cleanup and a firewall to keep your startup's site safe.",
+    description: "You get website security, malware cleanup and a firewall to keep your site safe.",
     badge: "Security",
     href: "https://www.tkqlhce.com/click-101918432-13942194",
     accent: "from-emerald-500 to-green-700",
@@ -191,7 +195,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "NordVPN",
-    description: "Fast, secure VPN to protect your team on any network, anywhere.",
+    description: "You get fast, secure VPN protection for your team on any network, anywhere.",
     badge: "VPN",
     href: "https://www.tkqlhce.com/click-101918432-12814518",
     accent: "from-sky-500 to-blue-700",
@@ -200,7 +204,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "NordPass",
-    description: "Password manager that keeps your whole team's logins safe and shared securely.",
+    description: "You get a password manager that keeps your whole team's logins safe and shared securely.",
     badge: "Security",
     href: "https://www.jdoqocy.com/click-101918432-15273295",
     accent: "from-teal-500 to-cyan-700",
@@ -209,7 +213,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Surfshark",
-    description: "Unlimited-device VPN and privacy suite for you and your team.",
+    description: "You get unlimited-device VPN and a privacy suite for you and your team.",
     badge: "VPN",
     href: "https://www.kqzyfj.com/click-101918432-15554494",
     accent: "from-cyan-500 to-teal-600",
@@ -218,7 +222,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "24-7PressRelease",
-    description: "Press release distribution to announce your launch, raise or milestone.",
+    description: "You get press release distribution to announce your launch, raise or milestone.",
     badge: "PR & Media",
     href: "https://www.anrdoezrs.net/click-101918432-10754877",
     accent: "from-amber-500 to-orange-600",
@@ -227,7 +231,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Corel",
-    description: "Creative and office software — CorelDRAW, WordPerfect and more for your startup.",
+    description: "You get creative and office software — CorelDRAW, WordPerfect and more.",
     badge: "Software",
     href: "https://www.kqzyfj.com/click-101918432-10504045",
     accent: "from-indigo-500 to-blue-700",
@@ -236,7 +240,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Abelssoft",
-    description: "Windows utilities for PC performance, backup and everyday security.",
+    description: "You get Windows utilities for PC performance, backup and everyday security.",
     badge: "Software",
     href: "https://www.kqzyfj.com/click-101918432-15402688",
     accent: "from-lime-500 to-green-600",
@@ -245,7 +249,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "O&O Software",
-    description: "Disk imaging, backup and data recovery tools for Windows.",
+    description: "You get disk imaging, backup and data recovery tools for Windows.",
     badge: "Software",
     href: "https://www.kqzyfj.com/click-101918432-17233052",
     accent: "from-blue-500 to-sky-600",
@@ -254,7 +258,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Carta",
-    description: "Cap table and equity management for startups. Free Carta Launch up to $1M raised or 25 stakeholders, plus 20% off your first year and waived implementation fees on premium plans, Total Comp and Equity Advisory for companies referred by Startup Factory Hub (new customers).",
+    description: "You get Carta Launch free up to $1M raised or 25 stakeholders, plus 20% off your first year and waived implementation fees on premium plans, Total Comp and Equity Advisory — for new customers referred by Startup Factory Hub.",
     badge: "Cap Table",
     href: "https://carta.com/partners/referral/?utm_medium=ChannelReferral&utm_source=startupfactory&PID=startupfactory",
     accent: "from-zinc-700 to-zinc-900",
