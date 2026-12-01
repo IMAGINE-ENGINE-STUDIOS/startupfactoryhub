@@ -18,13 +18,25 @@
 // Contract: POST { agent_id, task } with the caller's Supabase JWT.
 // Response: { status: "done" | "unverified" | "error", answer,
 //             steps: [{ tool, args, result_summary }],
-//             usage: { input_tokens, output_tokens }, credits_charged }
+//             usage: { input_tokens, output_tokens }, credits_charged,
+//             provider: "openai" | "gemini" | "groq" | null }
 //
-// Model: OpenAI gpt-4.1 via direct fetch to api.openai.com using
-// OPENAI_API_KEY (the same env var _shared/ai.ts uses for its heavy
-// tier) — direct provider, no gateway. The agent row's own `model`
-// field (Llama catalog names for the old path) is intentionally not
-// used here; this runtime is the strong-brain path from the plan.
+// Models: a direct-provider fallback chain — no gateway. The loop
+// keeps ONE canonical transcript (OpenAI message format) and each
+// provider adapter converts to/from its own wire format:
+//   1. Google Gemini 2.5 Pro (GEMINI_API_KEY), native generateContent
+//      function calling — the working primary (founder, 2026-12-01).
+//   2. OpenAI gpt-4.1 (OPENAI_API_KEY, the same env var _shared/ai.ts
+//      uses for its heavy tier), native function calling — first
+//      fallback once the OpenAI account is funded.
+//   3. Groq openai/gpt-oss-120b (GROQ_API_KEY), OpenAI-compatible
+//      chat completions with native function calling.
+// If the active provider fails (throw, non-200, 429/402/quota), the
+// run switches to the next provider and retries the same turn; the
+// switch is sticky for the rest of the run. A provider whose env key
+// is missing is skipped silently. The agent row's own `model` field
+// (Llama catalog names for the old path) is intentionally not used
+// here; this runtime is the strong-brain path from the plan.
 //
 // Credits mirror call-agents exactly: reserve 1 Credit up front via
 // ai_credits_consume (flat Global Credit charge per run), refund in
@@ -49,6 +61,11 @@ const json = (body: unknown, status = 200) =>
 
 const MODEL = "gpt-4.1";
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
+const GEMINI_MODEL = "gemini-2.5-pro";
+const GEMINI_URL =
+  `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const GROQ_MODEL = "openai/gpt-oss-120b";
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const MAX_TURNS = 8; // model turns per task, tool calls included
 const CREDITS_PER_TASK = 1; // Global Credit: flat 1 Credit per run (mirrors call-agents)
 const RESERVE = 1;
@@ -604,25 +621,55 @@ function unverifiedValues(answer: string, corpus: string): string[] {
   return [...new Set(bad)];
 }
 
-// ─────────────────────────── OpenAI call ───────────────────────────
-async function callModel(
-  apiKey: string,
+// ─────────────────────── Model provider layer ───────────────────────
+// The agent loop speaks ONE canonical transcript in OpenAI message
+// format. Each provider adapter converts that transcript to its own
+// wire format, calls the provider directly (no gateway), and maps the
+// response back to a ModelResult. OpenAI and Groq share the
+// chat-completions wire format; Gemini uses generateContent with
+// functionCall / functionResponse parts.
+
+interface ProviderDef {
+  name: "openai" | "gemini" | "groq"; // value surfaced in the response
+  label: string; // "OpenAI" | "Gemini" | "Groq" — for logs
+  kind: "openai" | "gemini"; // wire format
+  apiKey: string;
+  model: string;
+  url: string;
+}
+
+interface ModelToolCall {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+}
+
+interface ModelResult {
+  text: string;
+  toolCalls: ModelToolCall[];
+  promptTokens: number;
+  completionTokens: number;
+}
+
+// OpenAI-compatible chat completions (OpenAI itself + Groq).
+async function callOpenAICompatible(
+  provider: ProviderDef,
   messages: any[],
   withTools: boolean,
   temperature: number,
   maxTokens: number,
-) {
+): Promise<ModelResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 90000);
   try {
-    const resp = await fetch(OPENAI_URL, {
+    const resp = await fetch(provider.url, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${provider.apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: MODEL,
+        model: provider.model,
         messages,
         temperature,
         max_tokens: maxTokens,
@@ -635,15 +682,191 @@ async function callModel(
     const data = await resp.json().catch(() => null);
     if (!resp.ok || !data) {
       console.error(
-        "agent-runtime OpenAI error:",
+        `agent-runtime ${provider.label} error:`,
         resp.status,
         JSON.stringify(data)?.slice(0, 400),
       );
-      throw new Error(
-        "The agent's model is unavailable right now. You have not been charged.",
-      );
+      throw new Error(`${provider.label} call failed (${resp.status})`);
     }
-    return data;
+    const msg = data?.choices?.[0]?.message;
+    if (!msg) {
+      throw new Error(`${provider.label} returned an empty response`);
+    }
+    const toolCalls: ModelToolCall[] =
+      (Array.isArray(msg.tool_calls) ? msg.tool_calls : []).map((c: any) => {
+        let args: Record<string, unknown> = {};
+        try {
+          args = JSON.parse(String(c?.function?.arguments ?? "{}"));
+        } catch {
+          args = {};
+        }
+        return {
+          id: String(c?.id ?? crypto.randomUUID()),
+          name: String(c?.function?.name ?? ""),
+          args,
+        };
+      });
+    return {
+      text: String(msg.content ?? ""),
+      toolCalls,
+      promptTokens: Number(data?.usage?.prompt_tokens ?? 0),
+      completionTokens: Number(data?.usage?.completion_tokens ?? 0),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Canonical (OpenAI-format) transcript → Gemini generateContent body.
+// system messages become systemInstruction; assistant tool_calls
+// become functionCall parts on a "model" turn; tool results become
+// functionResponse parts (matched by function NAME, so ids are
+// resolved back through the assistant turns) grouped into one "user"
+// turn per run of consecutive tool messages.
+function toGeminiBody(
+  messages: any[],
+  withTools: boolean,
+  temperature: number,
+  maxTokens: number,
+) {
+  const callNames = new Map<string, string>();
+  for (const m of messages) {
+    if (m?.role === "assistant" && Array.isArray(m.tool_calls)) {
+      for (const tc of m.tool_calls) {
+        callNames.set(String(tc?.id ?? ""), String(tc?.function?.name ?? ""));
+      }
+    }
+  }
+  const systemParts: string[] = [];
+  const contents: any[] = [];
+  let pendingResponses: any[] = [];
+  const flushResponses = () => {
+    if (pendingResponses.length) {
+      contents.push({ role: "user", parts: pendingResponses });
+      pendingResponses = [];
+    }
+  };
+  for (const m of messages) {
+    if (m?.role === "system") {
+      if (m.content) systemParts.push(String(m.content));
+      continue;
+    }
+    if (m?.role === "tool") {
+      pendingResponses.push({
+        functionResponse: {
+          name: callNames.get(String(m.tool_call_id ?? "")) ?? "tool",
+          response: { result: String(m.content ?? "") },
+        },
+      });
+      continue;
+    }
+    flushResponses();
+    if (m?.role === "user") {
+      contents.push({
+        role: "user",
+        parts: [{ text: String(m.content ?? "") }],
+      });
+    } else if (m?.role === "assistant") {
+      const parts: any[] = [];
+      if (m.content) parts.push({ text: String(m.content) });
+      if (Array.isArray(m.tool_calls)) {
+        for (const tc of m.tool_calls) {
+          let args: unknown = {};
+          try {
+            args = JSON.parse(String(tc?.function?.arguments ?? "{}"));
+          } catch {
+            args = {};
+          }
+          parts.push({
+            functionCall: { name: String(tc?.function?.name ?? ""), args },
+          });
+        }
+      }
+      if (!parts.length) parts.push({ text: "" });
+      contents.push({ role: "model", parts });
+    }
+  }
+  flushResponses();
+  return {
+    ...(systemParts.length
+      ? { systemInstruction: { parts: [{ text: systemParts.join("\n\n") }] } }
+      : {}),
+    contents,
+    ...(withTools
+      ? {
+        tools: [{
+          functionDeclarations: TOOL_DEFS.map((d: any) => ({
+            name: d.function.name,
+            description: d.function.description,
+            parameters: d.function.parameters,
+          })),
+        }],
+        toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+      }
+      : {}),
+    generationConfig: { temperature, maxOutputTokens: maxTokens },
+  };
+}
+
+// Google Gemini via the native generateContent API.
+async function callGemini(
+  provider: ProviderDef,
+  messages: any[],
+  withTools: boolean,
+  temperature: number,
+  maxTokens: number,
+): Promise<ModelResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 90000);
+  try {
+    const resp = await fetch(provider.url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": provider.apiKey,
+      },
+      body: JSON.stringify(
+        toGeminiBody(messages, withTools, temperature, maxTokens),
+      ),
+      signal: controller.signal,
+    });
+    const raw = await resp.text();
+    if (!resp.ok) {
+      console.error(
+        "agent-runtime Gemini error:",
+        resp.status,
+        raw.slice(0, 200),
+      );
+      throw new Error(`Gemini call failed (${resp.status})`);
+    }
+    let data: any = null;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = null;
+    }
+    const parts = data?.candidates?.[0]?.content?.parts;
+    if (!Array.isArray(parts)) {
+      throw new Error("Gemini returned an empty response");
+    }
+    let text = "";
+    const toolCalls: ModelToolCall[] = [];
+    for (const p of parts) {
+      if (typeof p?.text === "string" && p.thought !== true) text += p.text;
+      if (p?.functionCall) {
+        toolCalls.push({
+          id: `gemini-${crypto.randomUUID()}`,
+          name: String(p.functionCall.name ?? ""),
+          args: (p.functionCall.args ?? {}) as Record<string, unknown>,
+        });
+      }
+    }
+    return {
+      text,
+      toolCalls,
+      promptTokens: Number(data?.usageMetadata?.promptTokenCount ?? 0),
+      completionTokens: Number(data?.usageMetadata?.candidatesTokenCount ?? 0),
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -660,7 +883,46 @@ serve(async (req) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!url || !anonKey || !serviceKey || !openaiKey) {
+    const geminiKey = Deno.env.get("GEMINI_API_KEY");
+    const groqKey = Deno.env.get("GROQ_API_KEY");
+    if (!url || !anonKey || !serviceKey) {
+      return json({ error: "Service configuration is unavailable" }, 503);
+    }
+    // Provider chain in fallback order; a provider whose env key is
+    // missing is skipped silently. Only a total absence of model keys
+    // is a configuration error.
+    const providers: ProviderDef[] = [];
+    if (geminiKey) {
+      providers.push({
+        name: "gemini",
+        label: "Gemini",
+        kind: "gemini",
+        apiKey: geminiKey,
+        model: GEMINI_MODEL,
+        url: GEMINI_URL,
+      });
+    }
+    if (openaiKey) {
+      providers.push({
+        name: "openai",
+        label: "OpenAI",
+        kind: "openai",
+        apiKey: openaiKey,
+        model: MODEL,
+        url: OPENAI_URL,
+      });
+    }
+    if (groqKey) {
+      providers.push({
+        name: "groq",
+        label: "Groq",
+        kind: "openai",
+        apiKey: groqKey,
+        model: GROQ_MODEL,
+        url: GROQ_URL,
+      });
+    }
+    if (!providers.length) {
       return json({ error: "Service configuration is unavailable" }, 503);
     }
 
@@ -782,38 +1044,80 @@ serve(async (req) => {
     let outputTokens = 0;
     let finalAnswer = "";
 
+    // Sticky provider fallback: a failed call advances providerIdx
+    // and retries the SAME turn on the next provider; later turns
+    // start from the provider that last served. Only when every
+    // provider has failed does the run give up — with the same
+    // honest "model unavailable" error (and refund) as before.
+    let providerIdx = 0;
+    let servingProvider: string | null = null;
+    const callWithFallback = async (
+      withTools: boolean,
+    ): Promise<ModelResult> => {
+      while (providerIdx < providers.length) {
+        const provider = providers[providerIdx];
+        try {
+          const result = provider.kind === "gemini"
+            ? await callGemini(
+              provider,
+              messages,
+              withTools,
+              temperature,
+              maxTokens,
+            )
+            : await callOpenAICompatible(
+              provider,
+              messages,
+              withTools,
+              temperature,
+              maxTokens,
+            );
+          servingProvider = provider.name;
+          return result;
+        } catch (e) {
+          console.error(
+            `agent-runtime provider ${provider.label} failed; falling back:`,
+            e instanceof Error ? e.message : e,
+          );
+          providerIdx++;
+        }
+      }
+      throw new Error(
+        "The agent's model is unavailable right now. You have not been charged.",
+      );
+    };
+
     try {
       // ── The loop: model decides → tools run → results come back ──
       for (let turn = 0; turn < MAX_TURNS; turn++) {
-        const data = await callModel(
-          openaiKey,
-          messages,
-          true,
-          temperature,
-          maxTokens,
-        );
-        inputTokens += Number(data?.usage?.prompt_tokens ?? 0);
-        outputTokens += Number(data?.usage?.completion_tokens ?? 0);
-        const msg = data?.choices?.[0]?.message;
-        if (!msg) {
-          throw new Error(
-            "The agent's model returned an empty response. You have not been charged.",
-          );
+        const res = await callWithFallback(true);
+        inputTokens += res.promptTokens;
+        outputTokens += res.completionTokens;
+        // Normalize the reply back into the canonical transcript so a
+        // later turn (possibly served by another provider after a
+        // fallback) converts cleanly.
+        const assistantMsg: any = {
+          role: "assistant",
+          content: res.text ? res.text : null,
+        };
+        if (res.toolCalls.length) {
+          assistantMsg.tool_calls = res.toolCalls.map((tc) => ({
+            id: tc.id,
+            type: "function",
+            function: {
+              name: tc.name,
+              arguments: JSON.stringify(tc.args ?? {}),
+            },
+          }));
         }
-        messages.push(msg);
-        const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
-        if (!calls.length) {
-          finalAnswer = String(msg.content ?? "").trim();
+        messages.push(assistantMsg);
+        if (!res.toolCalls.length) {
+          finalAnswer = res.text.trim();
           break;
         }
-        for (const call of calls) {
-          const name = String(call?.function?.name ?? "");
-          let args: Record<string, unknown> = {};
-          try {
-            args = JSON.parse(String(call?.function?.arguments ?? "{}"));
-          } catch {
-            args = {};
-          }
+        for (const call of res.toolCalls) {
+          const name = call.name;
+          const args = call.args;
           const outcome = await executeTool(name, args, admin, user.id);
           console.log(
             "agent-runtime tool:",
@@ -835,16 +1139,10 @@ serve(async (req) => {
       // Turn cap reached while the model still wanted tools: one final
       // no-tools call so the task still gets an answer from real results.
       if (!finalAnswer) {
-        const data = await callModel(
-          openaiKey,
-          messages,
-          false,
-          temperature,
-          maxTokens,
-        );
-        inputTokens += Number(data?.usage?.prompt_tokens ?? 0);
-        outputTokens += Number(data?.usage?.completion_tokens ?? 0);
-        finalAnswer = String(data?.choices?.[0]?.message?.content ?? "").trim();
+        const res = await callWithFallback(false);
+        inputTokens += res.promptTokens;
+        outputTokens += res.completionTokens;
+        finalAnswer = res.text.trim();
       }
       if (!finalAnswer) {
         throw new Error(
@@ -867,17 +1165,10 @@ serve(async (req) => {
             "If the records do not contain the answer, say plainly that it was not found. " +
             "Do not include any email address or URL that is not in the tool results.",
         });
-        const data = await callModel(
-          openaiKey,
-          messages,
-          false,
-          temperature,
-          maxTokens,
-        );
-        inputTokens += Number(data?.usage?.prompt_tokens ?? 0);
-        outputTokens += Number(data?.usage?.completion_tokens ?? 0);
-        const corrected = String(data?.choices?.[0]?.message?.content ?? "")
-          .trim();
+        const res = await callWithFallback(false);
+        inputTokens += res.promptTokens;
+        outputTokens += res.completionTokens;
+        const corrected = res.text.trim();
         if (corrected) finalAnswer = corrected;
         bad = unverifiedValues(finalAnswer, corpus);
       }
@@ -907,6 +1198,7 @@ serve(async (req) => {
           steps,
           usage,
           credits_charged: isAdmin ? 0 : CREDITS_PER_TASK,
+          provider: servingProvider,
         });
       }
 
@@ -923,6 +1215,7 @@ serve(async (req) => {
         steps,
         usage,
         credits_charged: isAdmin ? 0 : CREDITS_PER_TASK,
+        provider: servingProvider,
       });
     } catch (e) {
       await logRun(null, inputTokens, outputTokens, 0, "error");
@@ -934,6 +1227,7 @@ serve(async (req) => {
           steps,
           usage: { input_tokens: inputTokens, output_tokens: outputTokens },
           credits_charged: 0,
+          provider: servingProvider,
         },
         502,
       );
