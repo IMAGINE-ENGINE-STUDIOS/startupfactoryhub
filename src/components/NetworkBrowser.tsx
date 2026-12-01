@@ -33,9 +33,10 @@ interface PendingRequest extends Connection {
   connection_id: string;
 }
 
-export default function NetworkBrowser({ mode = 'network' }: { mode?: 'network' | 'community' } = {}) {
+export default function NetworkBrowser({ mode = 'network' }: { mode?: 'network' | 'community' | 'requests' } = {}) {
   const [currentConnections, setCurrentConnections] = useState<Connection[]>([]);
   const [pendingRequests, setPendingRequests] = useState<PendingRequest[]>([]);
+  const [requestsError, setRequestsError] = useState<string | null>(null);
   const [searchResults, setSearchResults] = useState<Connection[]>([]);
   const [suggestedUsers, setSuggestedUsers] = useState<Connection[]>([]);
   const [allMembers, setAllMembers] = useState<Connection[]>([]);
@@ -234,13 +235,21 @@ export default function NetworkBrowser({ mode = 'network' }: { mode?: 'network' 
 
     try {
       // Get pending connection requests where current user is the addressee
-      const { data: requests } = await supabase
+      const { data: requests, error: requestsQueryError } = await supabase
         .from('connections')
         .select('id, requester_id')
         .eq('addressee_id', user.id)
         .eq('status', 'pending');
 
+      if (requestsQueryError) {
+        console.error('Error fetching pending requests:', requestsQueryError);
+        setRequestsError(requestsQueryError.message);
+        setPendingRequests([]);
+        return;
+      }
+
       if (!requests || requests.length === 0) {
+        setRequestsError(null);
         setPendingRequests([]);
         return;
       }
@@ -249,40 +258,52 @@ export default function NetworkBrowser({ mode = 'network' }: { mode?: 'network' 
       const requesterIds = requests.map(r => r.requester_id);
 
       // Fetch profiles
-      const { data: profiles } = await supabase
+      const { data: profiles, error: profilesQueryError } = await supabase
         .from('profiles')
         .select('user_id, full_name, avatar_url, bio, location, is_official_mentor, venezuela_rebuild')
         .in('user_id', requesterIds);
 
-      if (profiles) {
-        // Get roles
-        const { data: userRoles } = await supabase
-          .from('user_roles')
-          .select('user_id, role')
-          .in('user_id', requesterIds);
-
-        const profilesWithRoles = profiles.filter(isVisibleCommunityProfile).map(profile => {
-          const userRole = userRoles?.find(ur => ur.user_id === profile.user_id);
-          const request = requests.find(r => r.requester_id === profile.user_id);
-          return {
-            ...profile,
-            role: userRole?.role || null,
-            connection_id: request!.id
-          };
-        });
-
-        // Deduplicate by user_id to prevent showing duplicate pending requests
-        const seen = new Set<string>();
-        const uniqueRequests = profilesWithRoles.filter(profile => {
-          if (seen.has(profile.user_id)) return false;
-          seen.add(profile.user_id);
-          return true;
-        });
-
-        setPendingRequests(uniqueRequests);
+      if (profilesQueryError) {
+        console.error('Error fetching requester profiles:', profilesQueryError);
+        setRequestsError(profilesQueryError.message);
+        setPendingRequests([]);
+        return;
       }
+
+      // Get roles (best-effort: a failure here must not hide the requests)
+      const { data: userRoles } = await supabase
+        .from('user_roles')
+        .select('user_id, role')
+        .in('user_id', requesterIds);
+
+      // Build the list FROM the requests: a requester must always be
+      // answerable, even if their profile row is missing or would be
+      // filtered out of the community views. Never drop a request silently.
+      const profileById = new Map((profiles || []).map(p => [p.user_id, p]));
+      const seen = new Set<string>();
+      const list: PendingRequest[] = [];
+      for (const request of requests) {
+        if (seen.has(request.requester_id)) continue;
+        seen.add(request.requester_id);
+        const profile: any = profileById.get(request.requester_id);
+        list.push({
+          user_id: request.requester_id,
+          full_name: profile?.full_name || 'User',
+          avatar_url: profile?.avatar_url ?? null,
+          bio: profile?.bio ?? null,
+          location: profile?.location ?? null,
+          is_official_mentor: profile?.is_official_mentor,
+          venezuela_rebuild: profile?.venezuela_rebuild,
+          role: userRoles?.find(ur => ur.user_id === request.requester_id)?.role || null,
+          connection_id: request.id
+        });
+      }
+
+      setRequestsError(null);
+      setPendingRequests(list);
     } catch (error) {
       console.error('Error fetching pending requests:', error);
+      setRequestsError('Could not load connection requests.');
     }
   };
 
@@ -584,6 +605,112 @@ export default function NetworkBrowser({ mode = 'network' }: { mode?: 'network' 
     if (accountGroups.size === 0 || base.some((c: any) => 'connection_id' in c)) return base;
     return unifyLinked(base as any, accountGroups) as unknown as T[];
   };
+
+  // ---- Requests inbox: every pending request addressed to the user, with
+  // Accept/Decline. Deliberately unfiltered — no community filter (Venezuela,
+  // demo/test visibility, linked-account unification) may hide a request,
+  // and a load failure shows an error instead of an empty list.
+  if (mode === 'requests') {
+    return (
+      <div className="space-y-6">
+        <Card className="tech-card border-primary/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Bell className="h-5 w-5 text-primary" />
+              Connection Requests
+              <Badge variant="default" className="ml-auto">
+                {pendingRequests.length}
+              </Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {requestsError ? (
+              <div className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                Could not load your connection requests: {requestsError}
+              </div>
+            ) : pendingRequests.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No pending requests. When someone asks to connect with you, their request will appear here.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {pendingRequests.map((request) => (
+                  <Card key={request.connection_id} className="border-primary/30 hover:border-primary transition-colors">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3 mb-3">
+                        <Avatar className="h-12 w-12 ring-2 ring-primary/20">
+                          <AvatarImage src={request.avatar_url || undefined} alt={request.full_name || 'User'} />
+                          <AvatarFallback className="bg-gradient-primary text-primary-foreground">
+                            {request.full_name?.split(' ').map(n => n[0]).join('').toUpperCase() || 'U'}
+                          </AvatarFallback>
+                        </Avatar>
+
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-semibold text-sm truncate">{request.full_name || 'User'}</h4>
+                          <Badge variant="secondary" className={`text-xs ${getRoleBadgeColor(request.role)}`}>
+                            {getRoleLabel(request.role)}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      {request.bio && (
+                        <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
+                          {request.bio}
+                        </p>
+                      )}
+
+                      {request.location && (
+                        <p className="flex items-center gap-1 text-xs text-muted-foreground mb-3">
+                          <MapPin className="h-3 w-3" /> {request.location}
+                        </p>
+                      )}
+
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => viewProfile(request)}
+                        >
+                          <Eye className="w-3 h-3 mr-1" />
+                          View
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="flex-1 bg-green-500 hover:bg-green-600"
+                          onClick={() => handleAcceptRequest(request.connection_id, request.full_name || 'this user', request.user_id)}
+                        >
+                          <UserCheck className="w-3 h-3 mr-1" />
+                          Accept
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="flex-1"
+                          onClick={() => handleDeclineRequest(request.connection_id, request.full_name || 'this user')}
+                        >
+                          <UserX className="w-3 h-3 mr-1" />
+                          Decline
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Profile Dialog */}
+        <UserProfileDialog
+          userId={selectedProfile?.user_id || null}
+          open={profileDialogOpen}
+          onOpenChange={setProfileDialogOpen}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
