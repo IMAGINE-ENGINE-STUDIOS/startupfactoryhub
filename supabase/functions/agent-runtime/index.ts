@@ -21,6 +21,18 @@
 // turns × 4000 chars). They join the canonical transcript between the
 // system messages and the new task, so every provider adapter — the
 // OpenAI-compatible path and the Gemini converter alike — sees them.
+//
+// Background modes (Job 3, 2026-12-01) share the same run core:
+//   { mode: "enqueue", agent_id, task, history?, conversation_id? }
+//     with the caller's JWT — validates agent ownership exactly like
+//     the sync path, stores an agent_tasks row (status "queued") and
+//     returns { task_id, status: "queued" }. No credit moves here.
+//   { mode: "drain" } — authorized ONLY by the service-role key
+//     (Authorization bearer or apikey header); claims up to 3 queued
+//     tasks and runs each through runAgentCore as its owner, writing
+//     steps to agent_task_steps and the outcome back to agent_tasks.
+//     Invoked every minute by pg_cron via pg_net (migration
+//     20261201030000), with the key read from Vault at fire time.
 // Response: { status: "done" | "unverified" | "error", answer,
 //             steps: [{ tool, args, result_summary }],
 //             usage: { input_tokens, output_tokens }, credits_charged,
@@ -931,6 +943,489 @@ async function callGemini(
   }
 }
 
+// ─────────────────── Shared request helpers ───────────────────
+type ChatHistory = { role: "user" | "assistant"; content: string }[];
+
+// Prior conversation turns (Agents console chat). Plain text only,
+// hard-capped, roles restricted to user/assistant — anything else in
+// the payload is dropped, never trusted. Used for the live request
+// body and, in drain mode, for the history stored on a queued task.
+function parseHistory(raw: unknown): ChatHistory {
+  const history: ChatHistory = [];
+  if (Array.isArray(raw)) {
+    for (const h of raw.slice(-20)) {
+      const role = h?.role === "assistant"
+        ? "assistant"
+        : h?.role === "user"
+        ? "user"
+        : null;
+      const content = typeof h?.content === "string"
+        ? h.content.trim().slice(0, 4000)
+        : "";
+      if (role && content) history.push({ role, content });
+    }
+  }
+  return history;
+}
+
+// ─────────────────────── The agent run core ───────────────────────
+// Everything the synchronous POST path has always done — admin check,
+// credit reserve/refund, the tool loop, the anti-hallucination guard,
+// call_agent_runs logging — extracted verbatim so background tasks
+// (drain mode) run the EXACT same code for the task's owner. Returns
+// { httpStatus, payload } where payload is precisely the JSON body
+// the sync handler returns today; the sync path re-emits it untouched.
+interface CoreResult {
+  httpStatus: number;
+  payload: Record<string, any>;
+}
+
+async function runAgentCore(
+  admin: any,
+  providers: ProviderDef[],
+  user: { id: string; email?: string | null },
+  agent: any,
+  task: string,
+  history: ChatHistory,
+): Promise<CoreResult> {
+  const { data: roleRow } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id)
+    .eq("role", "admin")
+    .maybeSingle();
+  const isAdmin = !!roleRow || user.email === "ceo@imagineengine.space";
+
+  // Reserve credits up front (admins pay 0, mirroring call-agents).
+  const reserve = isAdmin ? 0 : RESERVE;
+  if (reserve > 0) {
+    const { data: nb, error: ce } = await admin.rpc("ai_credits_consume", {
+      _user_id: user.id,
+      _amount: reserve,
+      _reason: "agent-runtime:reserve",
+    });
+    if (ce) {
+      console.error("agent-runtime credit consume failed", ce);
+      return {
+        httpStatus: 500,
+        payload: {
+          error: "Could not check your credits. Please try again.",
+        },
+      };
+    }
+    if (Number(nb) < 0) {
+      return {
+        httpStatus: 402,
+        payload: {
+          error:
+            "You're out of credits. You get 5 free credits every day, or upgrade to a monthly plan for more.",
+          code: "no_credits",
+        },
+      };
+    }
+  }
+  // ai_credits_grant returns a boolean (applied or not), never the balance.
+  const refundReserve = async () => {
+    if (reserve <= 0) return;
+    await admin.rpc("ai_credits_grant", {
+      _user_id: user.id,
+      _amount: reserve,
+      _reason: "agent-runtime:refund",
+      _ref: "agent-runtime:refund:" + crypto.randomUUID(),
+    });
+  };
+  const logRun = async (
+    output: string | null,
+    promptTokens: number,
+    completionTokens: number,
+    credits: number,
+    status: string,
+  ) => {
+    await admin.from("call_agent_runs").insert({
+      agent_id: agent.id,
+      user_id: user.id,
+      input: task,
+      output,
+      prompt_tokens: promptTokens,
+      completion_tokens: completionTokens,
+      credits_charged: credits,
+      status,
+    });
+  };
+
+  const temperature = clampTemp((agent as any).temperature);
+  const maxTokens = clampTokens((agent as any).max_tokens);
+  const messages: any[] = [
+    {
+      role: "system",
+      content: [
+        String((agent as any).system_prompt ?? "").trim(),
+        RUNTIME_PREAMBLE,
+      ].filter(Boolean).join("\n\n"),
+    },
+    ...history,
+    { role: "user", content: task },
+  ];
+
+  interface Step {
+    tool: string;
+    args: Record<string, unknown>;
+    result_summary: string;
+  }
+  const steps: Step[] = [];
+  const corpusParts: string[] = []; // every tool detail fed to the model — the guard's ground truth
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let finalAnswer = "";
+
+  // Sticky provider fallback: a failed call advances providerIdx
+  // and retries the SAME turn on the next provider; later turns
+  // start from the provider that last served. Only when every
+  // provider has failed does the run give up — with the same
+  // honest "model unavailable" error (and refund) as before.
+  let providerIdx = 0;
+  let servingProvider: string | null = null;
+  const callWithFallback = async (
+    withTools: boolean,
+  ): Promise<ModelResult> => {
+    while (providerIdx < providers.length) {
+      const provider = providers[providerIdx];
+      try {
+        const result = provider.kind === "gemini"
+          ? await callGemini(
+            provider,
+            messages,
+            withTools,
+            temperature,
+            maxTokens,
+          )
+          : await callOpenAICompatible(
+            provider,
+            messages,
+            withTools,
+            temperature,
+            maxTokens,
+          );
+        servingProvider = provider.name;
+        return result;
+      } catch (e) {
+        console.error(
+          `agent-runtime provider ${provider.label} failed; falling back:`,
+          e instanceof Error ? e.message : e,
+        );
+        providerIdx++;
+      }
+    }
+    throw new Error(
+      "The agent's model is unavailable right now. You have not been charged.",
+    );
+  };
+
+  try {
+    // ── The loop: model decides → tools run → results come back ──
+    for (let turn = 0; turn < MAX_TURNS; turn++) {
+      const res = await callWithFallback(true);
+      inputTokens += res.promptTokens;
+      outputTokens += res.completionTokens;
+      // Normalize the reply back into the canonical transcript so a
+      // later turn (possibly served by another provider after a
+      // fallback) converts cleanly.
+      const assistantMsg: any = {
+        role: "assistant",
+        content: res.text ? res.text : null,
+      };
+      if (res.toolCalls.length) {
+        assistantMsg.tool_calls = res.toolCalls.map((tc) => ({
+          id: tc.id,
+          type: "function",
+          function: {
+            name: tc.name,
+            arguments: JSON.stringify(tc.args ?? {}),
+          },
+        }));
+      }
+      messages.push(assistantMsg);
+      if (!res.toolCalls.length) {
+        finalAnswer = res.text.trim();
+        break;
+      }
+      for (const call of res.toolCalls) {
+        const name = call.name;
+        const args = call.args;
+        const outcome = await executeTool(name, args, admin, user.id);
+        console.log(
+          "agent-runtime tool:",
+          name,
+          "agent:",
+          (agent as any).name,
+          "—",
+          outcome.summary,
+        );
+        steps.push({ tool: name, args, result_summary: outcome.summary });
+        corpusParts.push(outcome.detail);
+        messages.push({
+          role: "tool",
+          tool_call_id: call.id,
+          content: outcome.detail,
+        });
+      }
+    }
+    // Turn cap reached while the model still wanted tools: one final
+    // no-tools call so the task still gets an answer from real results.
+    if (!finalAnswer) {
+      const res = await callWithFallback(false);
+      inputTokens += res.promptTokens;
+      outputTokens += res.completionTokens;
+      finalAnswer = res.text.trim();
+    }
+    if (!finalAnswer) {
+      throw new Error(
+        "The agent did not produce a final answer. You have not been charged.",
+      );
+    }
+
+    // ── The guard: no email or URL may appear that no tool returned ──
+    const corpus = corpusParts.join("\n");
+    let bad = unverifiedValues(finalAnswer, corpus);
+    if (bad.length) {
+      messages.push({ role: "assistant", content: finalAnswer });
+      messages.push({
+        role: "user",
+        content:
+          `Correction: these values in your answer do not appear in any tool result from this run: ${
+            bad.join(", ")
+          }. ` +
+          "Answer the original task again using ONLY facts from the tool results above. " +
+          "If the records do not contain the answer, say plainly that it was not found. " +
+          "Do not include any email address or URL that is not in the tool results.",
+      });
+      const res = await callWithFallback(false);
+      inputTokens += res.promptTokens;
+      outputTokens += res.completionTokens;
+      const corrected = res.text.trim();
+      if (corrected) finalAnswer = corrected;
+      bad = unverifiedValues(finalAnswer, corpus);
+    }
+
+    const usage = { input_tokens: inputTokens, output_tokens: outputTokens };
+    if (bad.length) {
+      // Still unverifiable after the correction turn: return the
+      // honest status and what the tools ACTUALLY returned — never
+      // the fabricated text as fact.
+      const honest =
+        "I checked your records, but the answer I drafted included details that are not in them, so I won't present it as fact. " +
+        (steps.length
+          ? `Here is what the tools actually returned: ${
+            steps.map((s) => s.result_summary).join(" · ")
+          }`
+          : "No tool results were available to verify it against.");
+      await logRun(
+        honest,
+        inputTokens,
+        outputTokens,
+        isAdmin ? 0 : CREDITS_PER_TASK,
+        "unverified",
+      );
+      return {
+        httpStatus: 200,
+        payload: {
+          status: "unverified",
+          answer: honest,
+          steps,
+          usage,
+          credits_charged: isAdmin ? 0 : CREDITS_PER_TASK,
+          provider: servingProvider,
+        },
+      };
+    }
+
+    await logRun(
+      finalAnswer,
+      inputTokens,
+      outputTokens,
+      isAdmin ? 0 : CREDITS_PER_TASK,
+      "ok",
+    );
+    return {
+      httpStatus: 200,
+      payload: {
+        status: "done",
+        answer: finalAnswer,
+        steps,
+        usage,
+        credits_charged: isAdmin ? 0 : CREDITS_PER_TASK,
+        provider: servingProvider,
+      },
+    };
+  } catch (e) {
+    await logRun(null, inputTokens, outputTokens, 0, "error");
+    await refundReserve();
+    return {
+      httpStatus: 502,
+      payload: {
+        status: "error",
+        answer: e instanceof Error ? e.message : "The run failed.",
+        steps,
+        usage: { input_tokens: inputTokens, output_tokens: outputTokens },
+        credits_charged: 0,
+        provider: servingProvider,
+      },
+    };
+  }
+}
+
+// ─────────────────── Background tasks (drain) ───────────────────
+// Queued rows in agent_tasks (written by the enqueue mode below, or
+// by any client allowed by that table's owner RLS) are claimed and
+// run here. PostgREST has no SELECT … FOR UPDATE SKIP LOCKED, so
+// claiming is a guarded UPDATE: it only lands while the row is still
+// 'queued', and Postgres makes that check-and-set atomic per row — a
+// concurrent drain's identical update matches 0 rows and moves on.
+// A task can therefore never be claimed — or run — twice.
+const DRAIN_BATCH = 3;
+
+async function finishTask(
+  admin: any,
+  taskId: string,
+  status: string,
+  patch: Record<string, unknown>,
+): Promise<string> {
+  await admin
+    .from("agent_tasks")
+    .update({
+      status,
+      finished_at: new Date().toISOString(),
+      ...patch,
+    })
+    .eq("id", taskId);
+  return status;
+}
+
+async function runClaimedTask(
+  admin: any,
+  providers: ProviderDef[],
+  taskRow: any,
+): Promise<string> {
+  try {
+    // The run is executed AS the task's owner: their credits, their
+    // data scope, their admin exemption — identical rules to a live
+    // synchronous run by that user.
+    const { data: ownerData, error: ownerErr } = await admin.auth.admin
+      .getUserById(taskRow.user_id);
+    const owner = ownerData?.user;
+    if (ownerErr || !owner) {
+      return await finishTask(admin, taskRow.id, "error", {
+        error: "The task's owner account no longer exists.",
+      });
+    }
+    let agent: any = null;
+    if (taskRow.agent_id) {
+      const { data } = await admin
+        .from("call_agents")
+        .select("*")
+        .eq("id", taskRow.agent_id)
+        .maybeSingle();
+      // The agent must still belong to the task's owner; an agent
+      // that is gone (or no longer theirs) ends the task as an
+      // error with NO charge — the core never runs.
+      if (data && (data as any).user_id === taskRow.user_id) agent = data;
+    }
+    if (!agent) {
+      return await finishTask(admin, taskRow.id, "error", {
+        error: "The agent for this task no longer exists.",
+      });
+    }
+    const core = await runAgentCore(
+      admin,
+      providers,
+      { id: owner.id, email: owner.email },
+      agent,
+      String(taskRow.task ?? ""),
+      parseHistory(taskRow.history),
+    );
+    const payload = core.payload;
+    const steps = Array.isArray(payload.steps) ? payload.steps : [];
+    if (steps.length) {
+      const { error: stepErr } = await admin.from("agent_task_steps").insert(
+        steps.map((s: any) => ({
+          task_id: taskRow.id,
+          user_id: taskRow.user_id,
+          tool: s.tool,
+          args: s.args ?? {},
+          result_summary: s.result_summary,
+        })),
+      );
+      if (stepErr) {
+        console.error("agent-runtime drain step write failed", stepErr);
+      }
+    }
+    const status = payload.status === "done"
+      ? "done"
+      : payload.status === "unverified"
+      ? "unverified"
+      : "error";
+    return await finishTask(admin, taskRow.id, status, {
+      result: {
+        answer: payload.answer ?? payload.error ?? "",
+        provider: payload.provider ?? null,
+        credits_charged: payload.credits_charged ?? 0,
+      },
+      error: status === "error"
+        ? String(payload.answer ?? payload.error ?? "The run failed.")
+        : null,
+      credits_charged: payload.credits_charged ?? 0,
+    });
+  } catch (e) {
+    // A core-level failure still finishes the row as an error —
+    // a task is never left sitting in 'running'.
+    console.error("agent-runtime drain task failed", taskRow.id, e);
+    try {
+      return await finishTask(admin, taskRow.id, "error", {
+        error: e instanceof Error ? e.message : "The run failed.",
+      });
+    } catch {
+      return "error";
+    }
+  }
+}
+
+async function drainTasks(
+  admin: any,
+  providers: ProviderDef[],
+): Promise<{ processed: number; results: { task_id: string; status: string }[] }> {
+  // Fetch a few more candidates than the batch size so rows lost to
+  // a concurrent claim don't shrink this drain's batch.
+  const { data: candidates, error: candErr } = await admin
+    .from("agent_tasks")
+    .select("id")
+    .eq("status", "queued")
+    .order("created_at", { ascending: true })
+    .limit(DRAIN_BATCH * 3);
+  if (candErr) throw candErr;
+  const claimed: any[] = [];
+  for (const cand of candidates ?? []) {
+    if (claimed.length >= DRAIN_BATCH) break;
+    const { data: rows } = await admin
+      .from("agent_tasks")
+      .update({
+        status: "running",
+        started_at: new Date().toISOString(),
+      })
+      .eq("id", cand.id)
+      .eq("status", "queued")
+      .select("*");
+    if (rows && rows.length) claimed.push(rows[0]);
+  }
+  const results: { task_id: string; status: string }[] = [];
+  for (const taskRow of claimed) {
+    results.push({
+      task_id: taskRow.id,
+      status: await runClaimedTask(admin, providers, taskRow),
+    });
+  }
+  return { processed: claimed.length, results };
+}
+
 // ─────────────────────────── Main handler ───────────────────────────
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -985,6 +1480,29 @@ serve(async (req) => {
       return json({ error: "Service configuration is unavailable" }, 503);
     }
 
+    const body = await req.json().catch(() => ({}));
+
+    // ── Drain mode (background task worker) ──
+    // Authorized ONLY by the service-role key, presented as the
+    // Authorization bearer or the apikey header — the pg_cron job
+    // sends both, read from Vault at fire time. No user JWT is
+    // involved; a caller's JWT can never drain the queue.
+    if (body?.mode === "drain") {
+      const bearer = (req.headers.get("Authorization") ?? "").replace(
+        /^Bearer\s+/i,
+        "",
+      );
+      const apiKeyHeader = req.headers.get("apikey") ?? "";
+      if (bearer !== serviceKey && apiKeyHeader !== serviceKey) {
+        return json({ error: "Forbidden" }, 403);
+      }
+      const admin = createClient(url, serviceKey, {
+        auth: { persistSession: false },
+      });
+      const drained = await drainTasks(admin, providers);
+      return json({ status: "ok", mode: "drain", ...drained });
+    }
+
     const authed = createClient(url, anonKey, {
       global: {
         headers: { Authorization: req.headers.get("Authorization") ?? "" },
@@ -998,37 +1516,14 @@ serve(async (req) => {
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false },
     });
-    const { data: roleRow } = await admin
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .eq("role", "admin")
-      .maybeSingle();
-    const isAdmin = !!roleRow || user.email === "ceo@imagineengine.space";
 
-    const body = await req.json().catch(() => ({}));
     const agentId = String(body.agent_id ?? "");
     const task = String(body.task ?? "").trim().slice(0, 4000);
     if (!agentId) return json({ error: "agent_id is required." }, 400);
     if (!task) return json({ error: "task is required." }, 400);
 
-    // Optional prior conversation turns (Agents console chat). Plain
-    // text only, hard-capped, roles restricted to user/assistant —
-    // anything else in the payload is dropped, never trusted.
-    const history: { role: "user" | "assistant"; content: string }[] = [];
-    if (Array.isArray(body.history)) {
-      for (const h of body.history.slice(-20)) {
-        const role = h?.role === "assistant"
-          ? "assistant"
-          : h?.role === "user"
-          ? "user"
-          : null;
-        const content = typeof h?.content === "string"
-          ? h.content.trim().slice(0, 4000)
-          : "";
-        if (role && content) history.push({ role, content });
-      }
-    }
+    // Optional prior conversation turns (Agents console chat).
+    const history = parseHistory(body.history);
 
     // The agent must belong to the caller — refuse anyone else's agent.
     const { data: agent, error: agentErr } = await admin
@@ -1043,273 +1538,39 @@ serve(async (req) => {
     }
     if (!agent) return json({ error: "Agent not found." }, 404);
 
-    // Reserve credits up front (admins pay 0, mirroring call-agents).
-    const reserve = isAdmin ? 0 : RESERVE;
-    if (reserve > 0) {
-      const { data: nb, error: ce } = await admin.rpc("ai_credits_consume", {
-        _user_id: user.id,
-        _amount: reserve,
-        _reason: "agent-runtime:reserve",
-      });
-      if (ce) {
-        console.error("agent-runtime credit consume failed", ce);
-        return json({
-          error: "Could not check your credits. Please try again.",
-        }, 500);
+    // ── Enqueue mode (background tasks) ──
+    // Same ownership validation as the sync path above; the task is
+    // stored for the drain worker and NO credit moves here — the
+    // charge happens inside runAgentCore when the task actually
+    // runs, under the exact sync rules.
+    if (body?.mode === "enqueue") {
+      const conversationId =
+        typeof body.conversation_id === "string" &&
+          /^[0-9a-fA-F-]{36}$/.test(body.conversation_id)
+          ? body.conversation_id
+          : null;
+      const { data: row, error: insErr } = await admin
+        .from("agent_tasks")
+        .insert({
+          user_id: user.id,
+          agent_id: agent.id,
+          conversation_id: conversationId,
+          task,
+          history: history.length ? history : null,
+          status: "queued",
+        })
+        .select("id")
+        .single();
+      if (insErr) {
+        console.error("agent-runtime enqueue failed", insErr);
+        return json({ error: "Could not queue the task." }, 500);
       }
-      if (Number(nb) < 0) {
-        return json(
-          {
-            error:
-              "You're out of credits. You get 5 free credits every day, or upgrade to a monthly plan for more.",
-            code: "no_credits",
-          },
-          402,
-        );
-      }
+      return json({ task_id: row.id, status: "queued" });
     }
-    // ai_credits_grant returns a boolean (applied or not), never the balance.
-    const refundReserve = async () => {
-      if (reserve <= 0) return;
-      await admin.rpc("ai_credits_grant", {
-        _user_id: user.id,
-        _amount: reserve,
-        _reason: "agent-runtime:refund",
-        _ref: "agent-runtime:refund:" + crypto.randomUUID(),
-      });
-    };
-    const logRun = async (
-      output: string | null,
-      promptTokens: number,
-      completionTokens: number,
-      credits: number,
-      status: string,
-    ) => {
-      await admin.from("call_agent_runs").insert({
-        agent_id: agent.id,
-        user_id: user.id,
-        input: task,
-        output,
-        prompt_tokens: promptTokens,
-        completion_tokens: completionTokens,
-        credits_charged: credits,
-        status,
-      });
-    };
 
-    const temperature = clampTemp((agent as any).temperature);
-    const maxTokens = clampTokens((agent as any).max_tokens);
-    const messages: any[] = [
-      {
-        role: "system",
-        content: [
-          String((agent as any).system_prompt ?? "").trim(),
-          RUNTIME_PREAMBLE,
-        ].filter(Boolean).join("\n\n"),
-      },
-      ...history,
-      { role: "user", content: task },
-    ];
-
-    interface Step {
-      tool: string;
-      args: Record<string, unknown>;
-      result_summary: string;
-    }
-    const steps: Step[] = [];
-    const corpusParts: string[] = []; // every tool detail fed to the model — the guard's ground truth
-    let inputTokens = 0;
-    let outputTokens = 0;
-    let finalAnswer = "";
-
-    // Sticky provider fallback: a failed call advances providerIdx
-    // and retries the SAME turn on the next provider; later turns
-    // start from the provider that last served. Only when every
-    // provider has failed does the run give up — with the same
-    // honest "model unavailable" error (and refund) as before.
-    let providerIdx = 0;
-    let servingProvider: string | null = null;
-    const callWithFallback = async (
-      withTools: boolean,
-    ): Promise<ModelResult> => {
-      while (providerIdx < providers.length) {
-        const provider = providers[providerIdx];
-        try {
-          const result = provider.kind === "gemini"
-            ? await callGemini(
-              provider,
-              messages,
-              withTools,
-              temperature,
-              maxTokens,
-            )
-            : await callOpenAICompatible(
-              provider,
-              messages,
-              withTools,
-              temperature,
-              maxTokens,
-            );
-          servingProvider = provider.name;
-          return result;
-        } catch (e) {
-          console.error(
-            `agent-runtime provider ${provider.label} failed; falling back:`,
-            e instanceof Error ? e.message : e,
-          );
-          providerIdx++;
-        }
-      }
-      throw new Error(
-        "The agent's model is unavailable right now. You have not been charged.",
-      );
-    };
-
-    try {
-      // ── The loop: model decides → tools run → results come back ──
-      for (let turn = 0; turn < MAX_TURNS; turn++) {
-        const res = await callWithFallback(true);
-        inputTokens += res.promptTokens;
-        outputTokens += res.completionTokens;
-        // Normalize the reply back into the canonical transcript so a
-        // later turn (possibly served by another provider after a
-        // fallback) converts cleanly.
-        const assistantMsg: any = {
-          role: "assistant",
-          content: res.text ? res.text : null,
-        };
-        if (res.toolCalls.length) {
-          assistantMsg.tool_calls = res.toolCalls.map((tc) => ({
-            id: tc.id,
-            type: "function",
-            function: {
-              name: tc.name,
-              arguments: JSON.stringify(tc.args ?? {}),
-            },
-          }));
-        }
-        messages.push(assistantMsg);
-        if (!res.toolCalls.length) {
-          finalAnswer = res.text.trim();
-          break;
-        }
-        for (const call of res.toolCalls) {
-          const name = call.name;
-          const args = call.args;
-          const outcome = await executeTool(name, args, admin, user.id);
-          console.log(
-            "agent-runtime tool:",
-            name,
-            "agent:",
-            (agent as any).name,
-            "—",
-            outcome.summary,
-          );
-          steps.push({ tool: name, args, result_summary: outcome.summary });
-          corpusParts.push(outcome.detail);
-          messages.push({
-            role: "tool",
-            tool_call_id: call.id,
-            content: outcome.detail,
-          });
-        }
-      }
-      // Turn cap reached while the model still wanted tools: one final
-      // no-tools call so the task still gets an answer from real results.
-      if (!finalAnswer) {
-        const res = await callWithFallback(false);
-        inputTokens += res.promptTokens;
-        outputTokens += res.completionTokens;
-        finalAnswer = res.text.trim();
-      }
-      if (!finalAnswer) {
-        throw new Error(
-          "The agent did not produce a final answer. You have not been charged.",
-        );
-      }
-
-      // ── The guard: no email or URL may appear that no tool returned ──
-      const corpus = corpusParts.join("\n");
-      let bad = unverifiedValues(finalAnswer, corpus);
-      if (bad.length) {
-        messages.push({ role: "assistant", content: finalAnswer });
-        messages.push({
-          role: "user",
-          content:
-            `Correction: these values in your answer do not appear in any tool result from this run: ${
-              bad.join(", ")
-            }. ` +
-            "Answer the original task again using ONLY facts from the tool results above. " +
-            "If the records do not contain the answer, say plainly that it was not found. " +
-            "Do not include any email address or URL that is not in the tool results.",
-        });
-        const res = await callWithFallback(false);
-        inputTokens += res.promptTokens;
-        outputTokens += res.completionTokens;
-        const corrected = res.text.trim();
-        if (corrected) finalAnswer = corrected;
-        bad = unverifiedValues(finalAnswer, corpus);
-      }
-
-      const usage = { input_tokens: inputTokens, output_tokens: outputTokens };
-      if (bad.length) {
-        // Still unverifiable after the correction turn: return the
-        // honest status and what the tools ACTUALLY returned — never
-        // the fabricated text as fact.
-        const honest =
-          "I checked your records, but the answer I drafted included details that are not in them, so I won't present it as fact. " +
-          (steps.length
-            ? `Here is what the tools actually returned: ${
-              steps.map((s) => s.result_summary).join(" · ")
-            }`
-            : "No tool results were available to verify it against.");
-        await logRun(
-          honest,
-          inputTokens,
-          outputTokens,
-          isAdmin ? 0 : CREDITS_PER_TASK,
-          "unverified",
-        );
-        return json({
-          status: "unverified",
-          answer: honest,
-          steps,
-          usage,
-          credits_charged: isAdmin ? 0 : CREDITS_PER_TASK,
-          provider: servingProvider,
-        });
-      }
-
-      await logRun(
-        finalAnswer,
-        inputTokens,
-        outputTokens,
-        isAdmin ? 0 : CREDITS_PER_TASK,
-        "ok",
-      );
-      return json({
-        status: "done",
-        answer: finalAnswer,
-        steps,
-        usage,
-        credits_charged: isAdmin ? 0 : CREDITS_PER_TASK,
-        provider: servingProvider,
-      });
-    } catch (e) {
-      await logRun(null, inputTokens, outputTokens, 0, "error");
-      await refundReserve();
-      return json(
-        {
-          status: "error",
-          answer: e instanceof Error ? e.message : "The run failed.",
-          steps,
-          usage: { input_tokens: inputTokens, output_tokens: outputTokens },
-          credits_charged: 0,
-          provider: servingProvider,
-        },
-        502,
-      );
-    }
+    // ── Synchronous run: the original contract, unchanged ──
+    const core = await runAgentCore(admin, providers, user, agent, task, history);
+    return json(core.payload, core.httpStatus);
   } catch (e) {
     console.error("agent-runtime failed", e);
     return json({

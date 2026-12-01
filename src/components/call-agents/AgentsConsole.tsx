@@ -6,6 +6,8 @@ import {
   ChevronDown,
   FileText,
   KanbanSquare,
+  Layers,
+  ListChecks,
   Loader2,
   PanelLeft,
   Plus,
@@ -35,6 +37,13 @@ import type { CallAgent } from "./agentShared";
 // migration 20261201020000). Until they do — or if a write ever fails —
 // the console falls back to localStorage and behaves identically from
 // the user's point of view; it never hard-fails on the tables.
+//
+// The composer also has a Background toggle: the message is queued on
+// agent_tasks (migration 20261201030000) via the runtime's enqueue
+// mode, the rail lists the queue, and a 5s poll delivers each finished
+// task's answer into the conversation it was sent from. If the task
+// tables are absent, the toggle notes that plainly and the message
+// runs synchronously instead.
 
 const GLASS_PANEL =
   "rounded-[2rem] border border-border bg-card/70 shadow-[0_10px_40px_rgba(6,78,59,0.08)] backdrop-blur-xl";
@@ -127,6 +136,27 @@ interface Conversation {
   local: boolean;
 }
 
+// A background task row (agent_tasks, migration 20261201030000). The
+// runtime's drain worker runs these through the same agent core as a
+// live chat run; the console polls for outcomes and delivers finished
+// answers into the conversation they were sent from.
+interface BgTask {
+  id: string;
+  agent_id: string | null;
+  conversation_id: string | null;
+  task: string;
+  status: string; // queued | running | done | unverified | error
+  result: {
+    answer?: string;
+    provider?: string | null;
+    credits_charged?: number;
+  } | null;
+  error: string | null;
+  credits_charged: number | null;
+  created_at: string;
+  finished_at: string | null;
+}
+
 const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -188,6 +218,58 @@ async function runAgentRuntime(
   }
   if (data?.error && !data?.answer) throw new Error(String(data.error));
   return data;
+}
+
+// Queue a message on the runtime's background task queue instead of
+// running it now. Returns the queued task id, or — when a runtime
+// without the enqueue mode answers (it runs the task synchronously
+// and returns the finished result) — that result, so the caller can
+// render it directly instead of running the task a second time.
+async function enqueueAgentTask(
+  agentId: string,
+  task: string,
+  history: { role: string; content: string }[],
+  conversationId: string,
+): Promise<{ taskId: string } | { syncResult: any }> {
+  const { data, error } = await supabase.functions.invoke("agent-runtime", {
+    body: {
+      mode: "enqueue",
+      agent_id: agentId,
+      task,
+      history,
+      conversation_id: conversationId,
+    },
+  });
+  if (error) {
+    let payload: any = null;
+    try {
+      payload = await (error as any).context?.json?.();
+    } catch {
+      /* no readable body — the generic failure below is honest */
+    }
+    throw new Error(
+      payload?.error || error.message || "Could not queue the task.",
+    );
+  }
+  if (data?.task_id) return { taskId: String(data.task_id) };
+  if (data?.answer) return { syncResult: data };
+  throw new Error("Could not queue the task.");
+}
+
+// Build the assistant chat message from a runtime result payload —
+// the same shape the synchronous send path renders.
+function agentMessageFrom(data: any): ChatMessage {
+  return {
+    id: newId(),
+    role: "assistant",
+    content: String(data?.answer ?? ""),
+    steps: Array.isArray(data?.steps) ? data.steps : [],
+    provider: data?.provider ?? null,
+    credits:
+      typeof data?.credits_charged === "number" ? data.credits_charged : null,
+    status: data?.status ?? "done",
+    created_at: new Date().toISOString(),
+  };
 }
 
 function StepsBlock({ steps }: { steps: RuntimeStep[] }) {
@@ -273,7 +355,14 @@ export default function AgentsConsole({
   const [sending, setSending] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const [runInBackground, setRunInBackground] = useState(false);
+  const [bgAvailable, setBgAvailable] = useState(false);
+  const [bgTasks, setBgTasks] = useState<BgTask[]>([]);
+  const [bgNote, setBgNote] = useState("");
+
   const serverRef = useRef<boolean | null>(null);
+  const bgServerRef = useRef<boolean | null>(null);
+  const deliveredBgRef = useRef<Set<string>>(new Set());
   const threadRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -534,6 +623,133 @@ export default function AgentsConsole({
     [user],
   );
 
+  /* ── background tasks (agent_tasks; best-effort like threads) ── */
+  // Latest-value mirrors so the 5s poller can deliver results into
+  // whichever conversation is open without re-arming its interval.
+  const stateRef = useRef({ activeConversationId, conversations });
+  stateRef.current = { activeConversationId, conversations };
+  const appendMessageRef = useRef(appendMessage);
+  appendMessageRef.current = appendMessage;
+
+  const probeBgTasks = useCallback(async (): Promise<boolean> => {
+    if (bgServerRef.current !== null) return bgServerRef.current;
+    try {
+      const { error } = await db.from("agent_tasks").select("id").limit(1);
+      bgServerRef.current = !error;
+    } catch {
+      bgServerRef.current = false;
+    }
+    return bgServerRef.current;
+  }, []);
+
+  // Append a finished task's answer to its conversation — once. The
+  // delivered message carries id `bgtask-<task id>` through the normal
+  // persistence path, so a reopened thread re-seeds the delivered set
+  // from its own messages and nothing is ever appended twice.
+  const deliverBgResults = useCallback(async (tasks: BgTask[]) => {
+    const { activeConversationId: convId, conversations: convs } =
+      stateRef.current;
+    if (!convId) return;
+    const conv = convs.find((c) => c.id === convId);
+    if (!conv) return;
+    for (const t of tasks) {
+      if (t.conversation_id !== convId) continue;
+      if (!["done", "unverified", "error"].includes(t.status)) continue;
+      if (deliveredBgRef.current.has(t.id)) continue;
+      deliveredBgRef.current.add(t.id);
+      let steps: RuntimeStep[] | undefined;
+      try {
+        const { data } = await db
+          .from("agent_task_steps")
+          .select("tool, args, result_summary")
+          .eq("task_id", t.id)
+          .order("created_at", { ascending: true });
+        if (Array.isArray(data) && data.length) {
+          steps = data.map((s: any) => ({
+            tool: s.tool,
+            args: s.args ?? undefined,
+            result_summary: s.result_summary,
+          }));
+        }
+      } catch {
+        /* steps are decoration — the answer still delivers */
+      }
+      const msg: ChatMessage = {
+        id: `bgtask-${t.id}`,
+        role: "assistant",
+        content:
+          t.status === "error"
+            ? (t.error ||
+              t.result?.answer ||
+              "The background run failed.")
+            : (t.result?.answer ??
+              "The background run finished without an answer."),
+        steps,
+        provider: t.result?.provider ?? null,
+        credits:
+          typeof t.result?.credits_charged === "number"
+            ? t.result.credits_charged
+            : typeof t.credits_charged === "number"
+              ? t.credits_charged
+              : null,
+        status: t.status,
+        created_at: t.finished_at ?? new Date().toISOString(),
+      };
+      setMessages((prev) =>
+        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
+      );
+      void appendMessageRef.current(conv, msg);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setBgAvailable(false);
+      setBgTasks([]);
+      return;
+    }
+    let off = false;
+    const tick = async () => {
+      const ok = await probeBgTasks();
+      if (off) return;
+      setBgAvailable(ok);
+      if (!ok) return;
+      try {
+        const { data, error } = await db
+          .from("agent_tasks")
+          .select(
+            "id, agent_id, conversation_id, task, status, result, error, credits_charged, created_at, finished_at",
+          )
+          .order("created_at", { ascending: false })
+          .limit(30);
+        if (error) throw error;
+        if (off) return;
+        const rows = (data ?? []) as BgTask[];
+        setBgTasks(rows);
+        void deliverBgResults(rows);
+      } catch {
+        bgServerRef.current = false;
+        if (!off) setBgAvailable(false);
+      }
+    };
+    void tick();
+    const iv = setInterval(() => void tick(), 5000);
+    return () => {
+      off = true;
+      clearInterval(iv);
+    };
+  }, [user, probeBgTasks, deliverBgResults]);
+
+  // Remember which background answers a loaded thread already holds,
+  // so the poller never delivers them a second time.
+  const seedDelivered = useCallback((msgs: ChatMessage[]) => {
+    for (const m of msgs) {
+      if (m.id.startsWith("bgtask-")) {
+        deliveredBgRef.current.add(m.id.slice("bgtask-".length));
+      }
+    }
+  }, []);
+
   /* ── selection: load the agent's threads, open the latest ─────── */
   useEffect(() => {
     if (!selectedAgentId || !user) {
@@ -551,7 +767,10 @@ export default function AgentsConsole({
       if (first) {
         setActiveConversationId(first.id);
         const msgs = await fetchMessages(first);
-        if (!off) setMessages(msgs);
+        if (!off) {
+          seedDelivered(msgs);
+          setMessages(msgs);
+        }
       } else {
         setActiveConversationId(null);
         setMessages([]);
@@ -560,14 +779,16 @@ export default function AgentsConsole({
     return () => {
       off = true;
     };
-  }, [selectedAgentId, user, fetchConversations, fetchMessages]);
+  }, [selectedAgentId, user, fetchConversations, fetchMessages, seedDelivered]);
 
   const openConversation = useCallback(
     async (conv: Conversation) => {
       setActiveConversationId(conv.id);
-      setMessages(await fetchMessages(conv));
+      const msgs = await fetchMessages(conv);
+      seedDelivered(msgs);
+      setMessages(msgs);
     },
-    [fetchMessages],
+    [fetchMessages, seedDelivered],
   );
 
   const newChat = useCallback(() => {
@@ -582,11 +803,115 @@ export default function AgentsConsole({
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages, sending]);
 
+  /* ── send (background): queue it; the poller delivers the answer ── */
+  const sendBackground = useCallback(
+    async (text: string) => {
+      if (!selectedAgent || !user) return;
+      const history = messages
+        .slice(-20)
+        .map((m) => ({ role: m.role, content: m.content }));
+      const userMsg: ChatMessage = {
+        id: newId(),
+        role: "user",
+        content: text,
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, userMsg]);
+      let conv =
+        conversations.find((c) => c.id === activeConversationId) ?? null;
+      try {
+        if (!conv) {
+          conv = await createConversation(
+            selectedAgent.id,
+            text.slice(0, 48),
+          );
+          setConversations((prev) => [conv as Conversation, ...prev]);
+          setActiveConversationId(conv.id);
+        }
+        await appendMessage(conv, userMsg);
+        const queued = await enqueueAgentTask(
+          selectedAgent.id,
+          text,
+          history,
+          conv.id,
+        );
+        if ("syncResult" in queued) {
+          // A runtime without the enqueue mode ran the task
+          // synchronously and returned the finished result — render
+          // it here; never run the task a second time.
+          const agentMsg = agentMessageFrom(queued.syncResult);
+          setMessages((prev) => [...prev, agentMsg]);
+          await appendMessage(conv, agentMsg);
+          return;
+        }
+        setBgNote("");
+        setBgTasks((prev) => [
+          {
+            id: queued.taskId,
+            agent_id: selectedAgent.id,
+            conversation_id: conv.id,
+            task: text,
+            status: "queued",
+            result: null,
+            error: null,
+            credits_charged: 0,
+            created_at: new Date().toISOString(),
+            finished_at: null,
+          },
+          ...prev.filter((t) => t.id !== queued.taskId),
+        ]);
+      } catch {
+        // The queue refused the task — run it inline instead, and
+        // say so plainly above the composer.
+        setBgNote("Background tasks unavailable right now");
+        try {
+          const data = await runAgentRuntime(selectedAgent.id, text, history);
+          const agentMsg = agentMessageFrom(data);
+          setMessages((prev) => [...prev, agentMsg]);
+          if (conv) await appendMessage(conv, agentMsg);
+        } catch (e2) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: newId(),
+              role: "assistant",
+              content:
+                e2 instanceof Error ? e2.message : "The run failed.",
+              status: "error",
+              created_at: new Date().toISOString(),
+            },
+          ]);
+        }
+      }
+    },
+    [
+      selectedAgent,
+      user,
+      messages,
+      conversations,
+      activeConversationId,
+      createConversation,
+      appendMessage,
+    ],
+  );
+
   /* ── send ─────────────────────────────────────────────────────── */
   const send = useCallback(
     async (raw?: string) => {
       const text = (raw ?? input).trim();
-      if (!text || sending || !selectedAgent) return;
+      if (!text || !selectedAgent) return;
+      if (runInBackground) {
+        // Fire-and-forget never waits on the synchronous `sending`
+        // lock. If the task tables are not there yet, note it and
+        // run the message synchronously below, exactly as before.
+        setInput("");
+        if (await probeBgTasks()) {
+          void sendBackground(text);
+          return;
+        }
+        setBgNote("Background tasks unavailable right now");
+      }
+      if (sending) return;
       setInput("");
       const history = messages
         .slice(-20)
@@ -657,6 +982,9 @@ export default function AgentsConsole({
       activeConversationId,
       createConversation,
       appendMessage,
+      runInBackground,
+      probeBgTasks,
+      sendBackground,
     ],
   );
 
@@ -874,6 +1202,78 @@ export default function AgentsConsole({
                 </div>
               ))}
             </div>
+
+            {/* Background tasks — renders only when agent_tasks exists */}
+            {bgAvailable && (
+              <>
+                <div className="mt-5 flex items-center gap-2">
+                  <ListChecks className="h-3.5 w-3.5 text-primary" />
+                  <p className={FIELD_LABEL}>Background tasks</p>
+                </div>
+                <div className="mt-2 space-y-1">
+                  {bgTasks.length === 0 && (
+                    <div className="px-1 py-1 text-[11px] leading-snug text-muted-foreground">
+                      Nothing queued. Turn on Background in the composer
+                      and a message runs here while you keep working.
+                    </div>
+                  )}
+                  {bgTasks.slice(0, 12).map((t) => {
+                    const agentName =
+                      agents.find((a) => a.id === t.agent_id)?.name ??
+                      "Agent";
+                    const snippet =
+                      t.task.length > 42
+                        ? `${t.task.slice(0, 42)}…`
+                        : t.task;
+                    return (
+                      <div
+                        key={t.id}
+                        className="flex items-start gap-2.5 rounded-xl px-2 py-1.5"
+                        title={t.task}
+                      >
+                        <span
+                          className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                            t.status === "running"
+                              ? "animate-pulse bg-emerald-500"
+                              : t.status === "queued"
+                                ? "bg-amber-500"
+                                : t.status === "done"
+                                  ? "bg-emerald-500"
+                                  : t.status === "unverified"
+                                    ? "bg-amber-500"
+                                    : "bg-destructive"
+                          }`}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-medium text-foreground">
+                            {snippet}
+                          </span>
+                          <span className="block text-[10px] text-muted-foreground">
+                            {agentName} ·{" "}
+                            {t.status === "done"
+                              ? "Done"
+                              : t.status === "running"
+                                ? "Running…"
+                                : t.status === "queued"
+                                  ? "Queued"
+                                  : t.status === "unverified"
+                                    ? "Unverified"
+                                    : "Failed"}
+                          </span>
+                        </span>
+                        {(t.status === "queued" ||
+                          t.status === "running") && (
+                          <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+                        )}
+                        {t.status === "done" && (
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Rail footer: manage + credits */}
@@ -1107,6 +1507,21 @@ export default function AgentsConsole({
                 disabled={!selectedAgent || sending}
                 className="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border-input bg-background/60 backdrop-blur transition focus-visible:ring-2 focus-visible:ring-emerald-400/60"
               />
+              <button
+                type="button"
+                onClick={() => setRunInBackground((v) => !v)}
+                aria-pressed={runInBackground}
+                disabled={!selectedAgent}
+                title="Run in background — the answer lands in this chat when it's ready"
+                className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition disabled:opacity-50 ${
+                  runInBackground
+                    ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-[0_6px_16px_rgba(16,185,129,0.45)]"
+                    : "bg-background/60 text-muted-foreground ring-1 ring-border backdrop-blur hover:text-foreground"
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Background</span>
+              </button>
               <Button
                 type="submit"
                 disabled={!input.trim() || sending || !selectedAgent}
@@ -1120,6 +1535,11 @@ export default function AgentsConsole({
                 )}
               </Button>
             </div>
+            {bgNote && (
+              <p className="mt-2 text-[10px] font-medium text-amber-600">
+                {bgNote}
+              </p>
+            )}
             <p className="mt-2 text-[10px] text-muted-foreground">
               {isAdmin
                 ? "Admin account — runs are not billed."
