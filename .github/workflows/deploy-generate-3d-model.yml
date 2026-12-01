@@ -1,0 +1,29 @@
+# Deploy the generate-3d-model Supabase edge function FROM GITHUB ONLY.
+#
+# Founder rule (2026-12-01): all building and shipping goes through the
+# GitHub pipeline — NO exceptions, no dashboard/panel deploys. This
+# workflow is the compliant route for this lane's function: the source in
+# supabase/functions/generate-3d-model/ is deployed by GitHub Actions
+# using the Supabase CLI. Manual trigger only; deploys nothing else.
+#
+# One-time setup (repo admin): add the GitHub secret
+#   SUPABASE_ACCESS_TOKEN  — a Supabase access token
+#   (supabase.com → Account → Access Tokens). Without it this fails
+#   harmlessly at the deploy step and nothing is deployed.
+name: Deploy generate-3d-model function
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy generate-3d-model
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy generate-3d-model --project-ref zqiihhmdsdgwdcwmryym
