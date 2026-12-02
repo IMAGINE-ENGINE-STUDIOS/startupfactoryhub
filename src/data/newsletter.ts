@@ -7,6 +7,8 @@
  * single source. Do not add an edition that has not actually published.
  */
 
+import seriesLogo from "@/assets/newsletter-series-logo.png";
+
 export interface NewsletterSource {
   label: string;
   url: string;
@@ -78,8 +80,43 @@ export const WEEKLY_TOPICS: WeeklyTopic[] = [
   },
 ];
 
-/** Published editions, newest last. Empty until Edition 1 publishes on LinkedIn. */
-export const EDITIONS: NewsletterEdition[] = [];
+/** Published editions, newest last. */
+export const EDITIONS: NewsletterEdition[] = [
+  {
+    slug: "the-journey-is-the-curriculum",
+    edition: 1,
+    topic: "The Founder Journey",
+    date: "2026-12-02",
+    title: "The Journey Is the Curriculum",
+    standfirst:
+      "Every founder walks the same road. What separates the ones who arrive is what the road teaches them — and whether they were paying attention.",
+    cover: seriesLogo,
+    body: [
+      "There is a temptation, at the start, to treat building a company as a subject that can be studied in advance: read enough, plan enough, and the execution will follow. Founders who have finished the road know better. The knowledge that matters is distributed along the path itself, and it is only issued to people walking it. The journey is the curriculum.",
+      "Build: the idea meets the world",
+      "Every company begins as a claim — that a problem exists, that it matters, and that a particular solution deserves to exist. The build stage is where that claim first meets resistance. A prototype is not a smaller version of the company; it is a question, asked in material form: does anyone want this?",
+      "Founders who build well build to learn. They put the smallest honest version of the idea in front of real people and watch what happens, rather than polishing in private what the market has not yet judged. At Startup Factory Hub, this is where the work starts — inside a community of 300+ members building at the same time, where an idea can be tested against real reactions from day one.",
+      "Validate: evidence over enthusiasm",
+      "Validation is the stage founders most want to skip, because it is the stage that can say no. It is also the stage that saves them. Enthusiasm is cheap — friends, family, and polite strangers supply it freely. Evidence is expensive: a customer who pays, returns, or complains is worth a hundred compliments.",
+      "The discipline of validation is learning to ask questions whose answers can hurt. Not \"do you like it?\" but \"what would you pay, and when?\" Not \"is this a good idea?\" but \"what are you using today, and what does it cost you?\" The founders who reach a raise with their story intact are the ones who let the market edit their idea while editing was still cheap.",
+      "Launch: the company becomes real",
+      "Launch is where a project becomes a company — with customers, obligations, and a public name to protect. It is also where the founder's job changes underneath them. The skills that built the product are not the skills that run the business: structure, hiring, operations, and finance arrive all at once, and they arrive before they feel urgent.",
+      "This is the stretch where the surrounding structure matters most. A founder launching inside a network — 56 partners and collaborators, 4 global hubs, an office network spanning 150 countries — does not have to invent every answer alone. The company becomes real faster when the rooms it needs to enter already exist.",
+      "Scale and the raise: preparation meets its test",
+      "A funded company is not the end of the journey; it is the journey with larger consequences. The raise itself is best understood as an examination the previous stages have been preparing for. Investors are not buying the pitch — they are buying the evidence underneath it: the validated demand, the launched company, the numbers that hold up under questions.",
+      "That is why the raise rewards preparation over performance. A founder who has genuinely built, validated, and launched can answer the hard questions plainly, because the answers are facts, not theatre. Investor matching — connecting the right company to the right investor at the right stage — works when there is something real to match.",
+      "What the road teaches",
+      "Across 50 startups accelerated, the same lessons repeat. Speed matters less than sequence. Evidence beats opinion, including the founder's own. The company, not the product, is the thing being built. And no stage can be skipped — the curriculum is the order of the road itself.",
+      "The Founder's Path exists to walk that road in the open: one stretch each week, drawn from the work of founders actually walking it. Next week, we begin again at the start — the founder journey, taken slowly.",
+      "1. Where are you on the road right now — building, validating, launching, or raising?",
+      "2. What is the last piece of real evidence the market gave you, and what did it change?",
+      "3. Which stage are you most tempted to skip — and what would it cost you if you did?",
+      "Startup Factory Hub — BUILD • VALIDATE • LAUNCH • SCALE",
+    ],
+    sources: [],
+    linkedinUrl: "https://www.linkedin.com/newsletters/7532212333679427587/",
+  },
+];
 
 export const getEdition = (slug: string | undefined): NewsletterEdition | undefined =>
   EDITIONS.find((edition) => edition.slug === slug);
