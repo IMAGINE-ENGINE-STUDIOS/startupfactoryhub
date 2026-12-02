@@ -7,6 +7,7 @@ import {
   FileText,
   Globe,
   KanbanSquare,
+  KeyRound,
   Layers,
   ListChecks,
   Loader2,
@@ -107,6 +108,11 @@ const RUNTIME_TOOLS: {
     label: "Web fetch",
     icon: Globe,
     blurb: "Read a web page.",
+  },
+  {
+    label: "Vault keys",
+    icon: KeyRound,
+    blurb: "Your saved keys power your agents.",
   },
 ];
 

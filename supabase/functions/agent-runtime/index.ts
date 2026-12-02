@@ -126,6 +126,16 @@ const RUNTIME_PREAMBLE =
 // otherwise; SSRF-guarded page fetch) and rebuilt as native tools
 // instead of prompt-stuffing. The only thing that leaves the platform
 // is the query text / URL the model itself composed.
+// vault_fetch (Job 4, founder capability tier §7 step 2) is the one
+// authenticated read: it fetches a page with one of the caller's own
+// saved credentials from the SAME vault call-agents uses (table
+// user_credentials, AES-GCM under CREDENTIALS_ENC_KEY — the crypto
+// below is ported from call-agents unchanged). The decrypted value is
+// injected into the Authorization header server-side at fetch time
+// and never enters the transcript, a tool result, or a log line.
+// The same vault also powers BYOK: a caller-saved provider key
+// replaces the platform env key for that provider's calls in their
+// own runs (see applyByokProviders).
 
 const TOOL_DEFS = [
   {
@@ -250,6 +260,29 @@ const TOOL_DEFS = [
           },
         },
         required: ["url"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "vault_fetch",
+      description:
+        "Fetch one web page (http/https) using one of the user's saved vault credentials (by its exact label) — for pages behind a login or an API key the user saved. The credential is injected by the server at fetch time; you never see its value. Returns the page's readable text (first 8000 characters) and names the credential label used.",
+      parameters: {
+        type: "object",
+        properties: {
+          url: {
+            type: "string",
+            description: "The full URL to read, including https://.",
+          },
+          credential_label: {
+            type: "string",
+            description:
+              "The exact label of the user's saved credential to authenticate with, as they named it in their vault.",
+          },
+        },
+        required: ["url", "credential_label"],
       },
     },
   },
@@ -1050,6 +1083,383 @@ async function toolWebFetch(urlRaw: unknown): Promise<ToolOutcome> {
   }
 }
 
+// ─────────────────── Credential vault (Job 4) ───────────────────
+// The vault is call-agents' vault, reused as-is: table
+// user_credentials (id, user_id, label, site_url, username,
+// secret_ciphertext, secret_iv, created_at — there is NO kind/type
+// column; the label is the only human-chosen marker) and AES-GCM
+// encryption with the key = SHA-256(CREDENTIALS_ENC_KEY). The crypto
+// functions below are ported verbatim from call-agents so both
+// runtimes decrypt the same rows the same way.
+
+function b64encode(bytes: Uint8Array): string {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+}
+function b64decode(b64: string): Uint8Array {
+  const s = atob(b64);
+  const bytes = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+  return bytes;
+}
+
+async function vaultKey(): Promise<CryptoKey | null> {
+  const secret = Deno.env.get("CREDENTIALS_ENC_KEY");
+  if (!secret) return null;
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(secret),
+  );
+  return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, [
+    "encrypt",
+    "decrypt",
+  ]);
+}
+
+async function decryptSecret(
+  ciphertextB64: string,
+  ivB64: string,
+  key: CryptoKey,
+): Promise<string> {
+  // Uint8Array.from copies into a fresh ArrayBuffer — the same
+  // bytes, typed the way current lib.dom wants a BufferSource
+  // (call-agents' inline form predates that typing change).
+  const pt = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: Uint8Array.from(b64decode(ivB64)) },
+    key,
+    Uint8Array.from(b64decode(ciphertextB64)),
+  );
+  return new TextDecoder().decode(pt);
+}
+
+// VAULT_HELPERS_START — pure matching + header construction (no
+// fetch, no Deno APIs beyond TextEncoder/btoa; smoke-tested
+// offline. Keep this block dependency-free.)
+
+// The vault has no kind column, so a provider key is recognized by
+// the conventions its fields do offer: the label names the provider
+// (case-insensitive substring — "OpenAI", "my gemini key", "Groq
+// BYOK"), or the credential's site_url is the provider's own API
+// host. PROVIDER_VAULT_TOKENS maps the runtime's provider names to
+// the label tokens and API host for each.
+const PROVIDER_VAULT_TOKENS: Record<
+  string,
+  { tokens: string[]; apiHost: string }
+> = {
+  openai: { tokens: ["openai"], apiHost: "api.openai.com" },
+  gemini: {
+    tokens: ["gemini", "google"],
+    apiHost: "generativelanguage.googleapis.com",
+  },
+  groq: { tokens: ["groq"], apiHost: "api.groq.com" },
+};
+
+function providerVaultMatch(
+  providerName: string,
+  label: unknown,
+  siteUrl: unknown,
+): boolean {
+  const spec = PROVIDER_VAULT_TOKENS[providerName];
+  if (!spec) return false;
+  const l = String(label ?? "").toLowerCase();
+  if (spec.tokens.some((t) => l.includes(t))) return true;
+  try {
+    const host = new URL(String(siteUrl ?? "")).hostname.toLowerCase();
+    return host === spec.apiHost;
+  } catch {
+    return false;
+  }
+}
+
+// Authorization header for a decrypted credential, mirroring
+// call-agents' applyVaultAuth: a stored username means a site login
+// → Basic base64(username:secret); a secret on its own is an API
+// key / token → Bearer.
+function buildVaultAuthHeader(
+  username: string | null | undefined,
+  secret: string,
+): string {
+  const u = String(username ?? "").trim();
+  if (u) {
+    return "Basic " +
+      b64encode(new TextEncoder().encode(`${u}:${secret}`));
+  }
+  return `Bearer ${secret}`;
+}
+// VAULT_HELPERS_END
+
+interface VaultCredential {
+  id: string;
+  label: string;
+  site_url: string | null;
+  username: string | null;
+  secret_ciphertext: string;
+  secret_iv: string;
+}
+
+// The caller's vault rows, newest first (the order vault_list
+// presents them). Any failure reads as an empty vault — BYOK and
+// vault_fetch degrade to their honest fallbacks, never throw.
+async function loadCallerCredentials(
+  admin: any,
+  userId: string,
+): Promise<VaultCredential[]> {
+  try {
+    const { data, error } = await admin
+      .from("user_credentials")
+      .select(
+        "id, label, site_url, username, secret_ciphertext, secret_iv, created_at",
+      )
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    if (error) return [];
+    return (data ?? []) as VaultCredential[];
+  } catch {
+    return [];
+  }
+}
+
+// BYOK: substitute the caller's own saved provider keys for the
+// platform env keys, per provider, for this run only. A credential
+// matches a provider by providerVaultMatch (label names the
+// provider, or site_url is the provider's API host); the newest
+// match wins. The decrypted value goes ONLY into the returned
+// ProviderDef's apiKey (used in the provider fetch headers) — never
+// into the transcript, a tool result, the response, or a log line.
+// A decrypt failure falls back to the env key silently.
+async function applyByokProviders(
+  admin: any,
+  providers: ProviderDef[],
+  userId: string,
+): Promise<ProviderDef[]> {
+  const key = await vaultKey();
+  if (!key) return providers;
+  const creds = await loadCallerCredentials(admin, userId);
+  if (!creds.length) return providers;
+  const out: ProviderDef[] = [];
+  for (const p of providers) {
+    const match = creds.find((c) =>
+      providerVaultMatch(p.name, c.label, c.site_url)
+    );
+    if (!match) {
+      out.push(p);
+      continue;
+    }
+    try {
+      const plain = await decryptSecret(
+        String(match.secret_ciphertext),
+        String(match.secret_iv),
+        key,
+      );
+      if (plain) {
+        console.log(
+          `agent-runtime: using caller vault key for ${p.name}`,
+        );
+        out.push({ ...p, apiKey: plain });
+        continue;
+      }
+    } catch {
+      /* decrypt miss — the env key serves, silently */
+    }
+    out.push(p);
+  }
+  return out;
+}
+
+// Fetch one page authenticated by one of the caller's saved vault
+// credentials, named by exact label (case-insensitive). The URL
+// passes the same SSRF validation as web_fetch BEFORE any vault
+// lookup; redirects are followed manually with every hop
+// re-validated, and the Authorization header is attached only while
+// the hop's host is the original URL's host — a redirect to a
+// different host is followed WITHOUT the credential. The decrypted
+// value exists only inside this function's scope, in the header.
+async function toolVaultFetch(
+  admin: any,
+  userId: string,
+  urlRaw: unknown,
+  labelRaw: unknown,
+): Promise<ToolOutcome> {
+  const raw = String(urlRaw ?? "").trim().slice(0, 2000);
+  const first = parsePublicUrl(raw);
+  if ("error" in first) {
+    return {
+      summary: "Vault fetch refused",
+      detail:
+        `That page was not fetched: ${first.error}. Tell the user plainly why — do not invent the page's contents.`,
+    };
+  }
+  const label = String(labelRaw ?? "").trim().slice(0, 120);
+  if (!label) {
+    return {
+      summary: "Vault fetch: no credential label",
+      detail:
+        "No credential label was given. Ask the user which saved credential to use — name the label exactly as it appears in their vault.",
+    };
+  }
+  const key = await vaultKey();
+  if (!key) {
+    return {
+      summary: "Vault fetch unavailable (vault not configured)",
+      detail:
+        "The credential vault is not configured on this workspace, so no saved credential can be used. Tell the user plainly.",
+    };
+  }
+  const creds = await loadCallerCredentials(admin, userId);
+  const cred = creds.find((c) =>
+    String(c.label ?? "").trim().toLowerCase() === label.toLowerCase()
+  );
+  if (!cred) {
+    return {
+      summary: `Vault fetch: no credential labeled "${label}"`,
+      detail:
+        `The user has no saved credential with the label "${label}". Tell them plainly that no saved credential has that label — do not guess another one, and do not fetch the page without it unless they say so.`,
+    };
+  }
+  let authHeader: string;
+  try {
+    const plain = await decryptSecret(
+      String(cred.secret_ciphertext),
+      String(cred.secret_iv),
+      key,
+    );
+    authHeader = buildVaultAuthHeader(cred.username, plain);
+  } catch {
+    return {
+      summary: `Vault fetch: credential "${label}" could not be decrypted`,
+      detail:
+        `The saved credential labeled "${label}" could not be decrypted, so the page was not fetched with it. Tell the user plainly.`,
+    };
+  }
+  const refused = (why: string): ToolOutcome => ({
+    summary: "Vault fetch refused",
+    detail:
+      `That page was not fetched: ${why}. Tell the user plainly why — do not invent the page's contents.`,
+  });
+  const originHost = first.url.hostname;
+  let current: URL = first.url;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), WEB_FETCH_TIMEOUT_MS);
+  try {
+    for (let hop = 0; hop <= WEB_MAX_REDIRECTS; hop++) {
+      const headers: Record<string, string> = {
+        "User-Agent": BROWSER_UA,
+        Accept: "text/html,text/plain,*/*",
+      };
+      // The credential travels only to the host the user aimed it
+      // at; a cross-host redirect drops it for that hop and beyond
+      // (the comparison is always against the original host).
+      if (current.hostname === originHost) {
+        headers.Authorization = authHeader;
+      }
+      const resp = await fetch(current.toString(), {
+        headers,
+        redirect: "manual",
+        signal: controller.signal,
+      });
+      if (resp.status >= 300 && resp.status < 400) {
+        try {
+          await resp.body?.cancel();
+        } catch {
+          /* body cleanup is best-effort */
+        }
+        const location = resp.headers.get("location");
+        if (!location) {
+          return {
+            summary: "Vault fetch failed (redirect with no destination)",
+            detail:
+              `${current.toString()} redirected without saying where to. Tell the user plainly that the page could not be loaded — do not invent its contents.`,
+          };
+        }
+        if (hop === WEB_MAX_REDIRECTS) {
+          return {
+            summary: "Vault fetch failed (too many redirects)",
+            detail:
+              `${first.url.toString()} redirected more than ${WEB_MAX_REDIRECTS} times. Tell the user plainly that the page could not be loaded — do not invent its contents.`,
+          };
+        }
+        let nextRaw = "";
+        try {
+          nextRaw = new URL(location, current).toString();
+        } catch {
+          return refused("the page redirects to an invalid address");
+        }
+        const next = parsePublicUrl(nextRaw);
+        if ("error" in next) {
+          return refused(
+            `the page redirects somewhere that is not fetched (${next.error})`,
+          );
+        }
+        current = next.url;
+        continue;
+      }
+      if (!resp.ok) {
+        return {
+          summary: `Vault fetch failed (HTTP ${resp.status})`,
+          detail:
+            `${current.toString()} answered HTTP ${resp.status} when read with the saved credential "${label}". Tell the user plainly that the page could not be loaded — do not invent its contents.`,
+        };
+      }
+      const ct = (resp.headers.get("content-type") || "").toLowerCase();
+      const isHtml = ct.includes("html");
+      const isText = !ct || isHtml || ct.includes("text") ||
+        ct.includes("json");
+      if (!isText) {
+        return {
+          summary: `Vault fetch: not readable text (${clip(ct, 60)})`,
+          detail:
+            `${current.toString()} is ${
+              ct || "an unknown file type"
+            }, not a readable web page, so it could not be read as text. Tell the user plainly.`,
+        };
+      }
+      const body = await resp.text();
+      const text = isHtml
+        ? stripHtml(body)
+        : body.replace(/\s+/g, " ").trim();
+      if (!text) {
+        return {
+          summary: "Vault fetch: no readable text",
+          detail:
+            `${current.toString()} loaded but held no readable text (it may be an app shell, an image or a script-driven page). Tell the user plainly — do not invent its contents.`,
+        };
+      }
+      const truncated = text.length > WEB_TEXT_CAP;
+      const shown = truncated ? text.slice(0, WEB_TEXT_CAP) : text;
+      return {
+        summary: `Fetched ${current.hostname} with credential "${label}": ${shown.length} chars${
+          truncated ? " (truncated)" : ""
+        }`,
+        detail: `SOURCE ${current.toString()} (read with the user's saved credential "${label}"):\n${shown}${
+          truncated
+            ? `\n[Truncated — the page continues beyond the first ${WEB_TEXT_CAP} characters.]`
+            : ""
+        }`,
+      };
+    }
+    return {
+      summary: "Vault fetch failed (too many redirects)",
+      detail:
+        `${first.url.toString()} redirected more than ${WEB_MAX_REDIRECTS} times. Tell the user plainly that the page could not be loaded — do not invent its contents.`,
+    };
+  } catch (e) {
+    const timedOut = (e as { name?: string } | null)?.name === "AbortError";
+    return {
+      summary: "Vault fetch failed",
+      detail: `Fetching ${current.toString()} failed (${
+        timedOut
+          ? `it took longer than ${WEB_FETCH_TIMEOUT_MS / 1000} seconds`
+          : e instanceof Error
+          ? e.message
+          : "network error"
+      }). Tell the user plainly that the page could not be fetched just now — do not invent its contents.`,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function executeTool(
   name: string,
   args: Record<string, unknown>,
@@ -1087,6 +1497,13 @@ async function executeTool(
         return await toolWebSearch(args.query);
       case "web_fetch":
         return await toolWebFetch(args.url);
+      case "vault_fetch":
+        return await toolVaultFetch(
+          admin,
+          userId,
+          args.url,
+          args.credential_label,
+        );
       default:
         return {
           summary: `Unknown tool ${name}`,
@@ -1510,6 +1927,13 @@ async function runAgentCore(
   let outputTokens = 0;
   let finalAnswer = "";
 
+  // BYOK (Job 4): for THIS run, the caller's own saved provider
+  // keys from the credential vault replace the platform env keys
+  // where they have them (see applyByokProviders). Applies equally
+  // to synchronous runs and to drained background tasks, which reach
+  // this core as their owner.
+  const runProviders = await applyByokProviders(admin, providers, user.id);
+
   // Sticky provider fallback: a failed call advances providerIdx
   // and retries the SAME turn on the next provider; later turns
   // start from the provider that last served. Only when every
@@ -1520,8 +1944,8 @@ async function runAgentCore(
   const callWithFallback = async (
     withTools: boolean,
   ): Promise<ModelResult> => {
-    while (providerIdx < providers.length) {
-      const provider = providers[providerIdx];
+    while (providerIdx < runProviders.length) {
+      const provider = runProviders[providerIdx];
       try {
         const result = provider.kind === "gemini"
           ? await callGemini(
