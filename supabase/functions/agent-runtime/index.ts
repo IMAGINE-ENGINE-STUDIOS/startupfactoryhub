@@ -1863,12 +1863,22 @@ async function drainTasks(
 // which can be a different generation from the env-injected
 // SUPABASE_SERVICE_ROLE_KEY — Supabase also injects the newer
 // SUPABASE_SECRET_KEYS reserved secret (a JSON object of named keys,
-// or an array of key entries). Accept a credential from any of these
-// sources; a user JWT matches none of them and can never drain.
-function drainAcceptedKeys(): { keys: Set<string>; secretKeyCount: number } {
+// or an array of key entries). A dedicated AGENT_DRAIN_TOKEN env var,
+// when set, is also accepted — it lets the cron job authenticate with
+// a token minted only for draining, independent of key generations.
+// Accept a credential from any of these sources; a user JWT matches
+// none of them and can never drain.
+function drainAcceptedKeys(): {
+  keys: Set<string>;
+  secretKeyCount: number;
+  drainToken: boolean;
+} {
   const keys = new Set<string>();
   const envKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (envKey) keys.add(envKey);
+  const drainTokenValue = Deno.env.get("AGENT_DRAIN_TOKEN");
+  const drainToken = !!drainTokenValue;
+  if (drainTokenValue) keys.add(drainTokenValue);
   let secretKeyCount = 0;
   const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
   if (raw) {
@@ -1894,7 +1904,7 @@ function drainAcceptedKeys(): { keys: Set<string>; secretKeyCount: number } {
       // Not JSON — ignore this source; the env key may still match.
     }
   }
-  return { keys, secretKeyCount };
+  return { keys, secretKeyCount, drainToken };
 }
 
 // ─────────────────────────── Main handler ───────────────────────────
@@ -1959,7 +1969,8 @@ serve(async (req) => {
     // sends both, read from Vault at fire time. The Vault copy can
     // be a different key generation from the env-injected service
     // key, so any known service credential is accepted (see
-    // drainAcceptedKeys). No user JWT is involved; a caller's JWT
+    // drainAcceptedKeys); a dedicated AGENT_DRAIN_TOKEN is accepted
+    // too when configured. No user JWT is involved; a caller's JWT
     // can never drain the queue.
     if (body?.mode === "drain") {
       const bearer = (req.headers.get("Authorization") ?? "").replace(
@@ -1967,10 +1978,10 @@ serve(async (req) => {
         "",
       );
       const apiKeyHeader = req.headers.get("apikey") ?? "";
-      const { keys: drainKeys, secretKeyCount } = drainAcceptedKeys();
+      const { keys: drainKeys, secretKeyCount, drainToken } = drainAcceptedKeys();
       if (!drainKeys.has(bearer) && !drainKeys.has(apiKeyHeader)) {
         console.error(
-          `agent-runtime drain auth rejected: envKey=${!!serviceKey} secretKeys=${secretKeyCount} presented=${!!(bearer || apiKeyHeader)}`,
+          `agent-runtime drain auth rejected: envKey=${!!serviceKey} secretKeys=${secretKeyCount} drainToken=${drainToken} presented=${!!(bearer || apiKeyHeader)}`,
         );
         return json({ error: "Forbidden" }, 403);
       }
