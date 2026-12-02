@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
-  BookOpen,
   Check,
-  ChevronDown,
-  FileText,
-  Globe,
-  KanbanSquare,
-  KeyRound,
   Layers,
   ListChecks,
   Loader2,
   PanelLeft,
   Plus,
-  Route,
   Search,
   Send,
   Settings2,
@@ -73,60 +66,11 @@ const CONSOLE_CSS = `
 .ac-avatar-live { animation: ac-pulsering 1.4s ease-out infinite; }
 `;
 
-// The runtime's REAL toolset — the honest list shown in the rail.
-const RUNTIME_TOOLS: {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  blurb: string;
-}[] = [
-  {
-    label: "CRM",
-    icon: KanbanSquare,
-    blurb: "Search and read your CRM contacts and cards.",
-  },
-  {
-    label: "Journey",
-    icon: Route,
-    blurb: "Read your profile, company and roadmap progress.",
-  },
-  {
-    label: "Resources",
-    icon: BookOpen,
-    blurb: "Search the platform resource library.",
-  },
-  {
-    label: "LightPaper",
-    icon: FileText,
-    blurb: "List and read your LightPaper documents.",
-  },
-  {
-    label: "Web search",
-    icon: Search,
-    blurb: "Search the web.",
-  },
-  {
-    label: "Web fetch",
-    icon: Globe,
-    blurb: "Read a web page.",
-  },
-  {
-    label: "Vault keys",
-    icon: KeyRound,
-    blurb: "Your saved keys power your agents.",
-  },
-];
-
-const PROVIDER_LABELS: Record<string, string> = {
-  gemini: "Gemini",
-  openai: "OpenAI",
-  groq: "Groq",
-};
-
 const STARTERS = [
   "Find a contact in my CRM",
-  "List my LightPaper documents",
+  "What LightPaper documents do I have?",
   "How is my startup journey going?",
-  "Search the resources for pitch help",
+  "What's the next total solar eclipse visible from Florida?",
 ];
 
 interface RuntimeStep {
@@ -289,37 +233,6 @@ function agentMessageFrom(data: any): ChatMessage {
     status: data?.status ?? "done",
     created_at: new Date().toISOString(),
   };
-}
-
-function StepsBlock({ steps }: { steps: RuntimeStep[] }) {
-  const [open, setOpen] = useState(false);
-  if (!steps.length) return null;
-  return (
-    <div className="mt-2.5 border-t border-border/70 pt-2">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground transition hover:text-foreground"
-      >
-        <ChevronDown
-          className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
-        />
-        {steps.length} tool {steps.length === 1 ? "step" : "steps"}
-      </button>
-      {open && (
-        <ul className="mt-1.5 space-y-1.5">
-          {steps.map((s, i) => (
-            <li key={i} className="flex items-start gap-2 text-xs">
-              <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground">
-                {s.tool}
-              </span>
-              <span className="text-muted-foreground">{s.result_summary}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
 }
 
 // Skill tile helpers — the same gradient/initials treatment as the
@@ -1199,29 +1112,6 @@ export default function AgentsConsole({
               </div>
             )}
 
-            {/* Tools — what the agents can really use */}
-            <p className={`${FIELD_LABEL} mt-5`}>Tools</p>
-            <div className="mt-2 space-y-1">
-              {RUNTIME_TOOLS.map((t) => (
-                <div
-                  key={t.label}
-                  className="flex items-start gap-2.5 rounded-xl px-2 py-1.5"
-                >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-foreground">
-                    <t.icon className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs font-semibold text-foreground">
-                      {t.label}
-                    </span>
-                    <span className="block text-[11px] leading-snug text-muted-foreground">
-                      {t.blurb}
-                    </span>
-                  </span>
-                </div>
-              ))}
-            </div>
-
             {/* Background tasks — renders only when agent_tasks exists */}
             {bgAvailable && (
               <>
@@ -1459,21 +1349,6 @@ export default function AgentsConsole({
                         Run error
                       </span>
                     )}
-                    {m.steps && <StepsBlock steps={m.steps} />}
-                    {(m.provider || m.credits != null) && (
-                      <div className="mt-2 text-[10px] text-muted-foreground">
-                        {[
-                          m.provider
-                            ? (PROVIDER_LABELS[m.provider] ?? m.provider)
-                            : null,
-                          m.credits != null
-                            ? `${m.credits} credit${m.credits === 1 ? "" : "s"}`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </div>
-                    )}
                   </div>
                 </div>
               ),
@@ -1491,9 +1366,6 @@ export default function AgentsConsole({
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Working…
                   </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    {selectedAgent.name} is checking your tools.
-                  </p>
                 </div>
               </div>
             )}
