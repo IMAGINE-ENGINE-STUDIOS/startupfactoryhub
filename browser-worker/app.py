@@ -35,14 +35,15 @@ TOKEN_ENV_VAR = "BROWSER_WORKER_TOKEN"
 TOKEN_HEADERS = ("authorization", "x-browser-worker-token")
 
 image = (
-    modal.Image.debian_slim(python_version="3.12")
+    # Microsoft's official Playwright Python image (matching the pinned
+    # Playwright 1.49.1) ships Chromium and all of its system dependencies
+    # preinstalled under /ms-playwright, so no apt-based browser install is
+    # needed at build time.
+    modal.Image.from_registry("mcr.microsoft.com/playwright/python:v1.49.1-jammy")
     .pip_install(
-        "playwright==1.49.1",
+        "modal==1.6.4",
         "fastapi[standard]==0.115.6",
     )
-    # Chromium + its system libraries, baked into the image so a cold start
-    # only pays for the browser launch, not a download.
-    .run_commands("playwright install --with-deps chromium")
 )
 
 app = modal.App(APP_NAME, image=image)

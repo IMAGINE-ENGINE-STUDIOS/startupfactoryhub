@@ -87,8 +87,9 @@ Modal bills per second of container time (CPU/memory) and the app scales to
 zero between calls: no tasks, no containers, no cost. A typical read-only
 task runs well under the 120-second cap, so the cost per task is cents at
 most. Cold starts pay a few extra seconds for the Chromium launch; the
-browser binary and its system libraries are baked into the image, so there
-is no per-run download.
+image is based on Microsoft's official Playwright Python image
+(`mcr.microsoft.com/playwright/python:v1.49.1-jammy`), which ships Chromium
+and its system libraries preinstalled, so there is no per-run download.
 
 ## Deploy (later, with the founder present — needs her Modal token)
 
