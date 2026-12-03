@@ -1,0 +1,14 @@
+# SFH Browser Worker — Python dependencies.
+#
+# AUTHORITATIVE INSTALL: the Modal Image definition inside app.py
+# (modal.Image.debian_slim(...).pip_install(...)) is what the deployed
+# container actually installs, including the Chromium browser binary via
+# `playwright install --with-deps chromium`. This file mirrors those pins
+# for local tooling (syntax checks, helper tests, editor support).
+#
+# modal itself is NOT in the image (the Modal runtime provides it); it is
+# listed here only so a local environment can import app.py.
+
+modal==1.6.4
+playwright==1.49.1
+fastapi[standard]==0.115.6
