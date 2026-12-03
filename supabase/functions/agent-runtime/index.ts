@@ -2730,6 +2730,13 @@ interface ModelToolCall {
   id: string;
   name: string;
   args: Record<string, unknown>;
+  // Gemini only: the thoughtSignature the model attached to this
+  // functionCall part. Gemini REQUIRES it back on the next turn —
+  // without it every follow-up Gemini call in the run is rejected
+  // with a 400 ("Function call is missing a thought_signature").
+  // Carried on the canonical tool call (see the loop) and re-emitted
+  // by toGeminiBody; stripped before OpenAI-format requests.
+  thoughtSignature?: string;
 }
 
 interface ModelResult {
@@ -2738,6 +2745,136 @@ interface ModelResult {
   promptTokens: number;
   completionTokens: number;
 }
+
+// PROVIDER_HELPERS_START — pure provider-layer helpers (no fetch,
+// no Deno APIs; extracted verbatim by the offline provider test).
+//
+// Retry rule for HTTP 429 (implemented in callWithFallback): a
+// rate-limited provider is retried ONCE per turn after a short wait
+// instead of being abandoned instantly — Groq's TPM limit asks for
+// 0.5–15s and Gemini's quota errors carry a similar retryDelay.
+// The wait comes from the error body when parseable (default 5s),
+// is only taken when ≤ 20s, and the total added wait per turn is
+// bounded to ~25s by the caller. A 429 whose body shows a PERMANENT
+// quota failure (OpenAI's insufficient_quota /
+// credit_balance_exhausted — the account has no funds) is never
+// retried: the chain falls through immediately, as before.
+
+// Seconds the provider asked us to wait, from the raw error body:
+// Gemini's RetryInfo detail ("retryDelay": "5s"), or the plain-text
+// form Groq and Gemini both use ("Please try again in 5.04s" /
+// "Please retry in 472.5ms"). Null when nothing parseable is found.
+function parseRetryDelaySeconds(bodyText: string): number | null {
+  if (!bodyText) return null;
+  const retryInfo = bodyText.match(
+    /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/,
+  );
+  if (retryInfo) return Number(retryInfo[1]);
+  const text = bodyText.match(
+    /(?:try again|retry) in\s+(\d+(?:\.\d+)?)\s*(ms|s)\b/i,
+  );
+  if (text) {
+    const value = Number(text[1]);
+    return text[2].toLowerCase() === "ms" ? value / 1000 : value;
+  }
+  return null;
+}
+
+// True when a 429 is a permanent balance/quota failure that waiting
+// cannot fix (OpenAI credit exhaustion).
+function isPermanentQuotaError(bodyText: string): boolean {
+  return /insufficient_quota|credit_balance_exhausted/i.test(bodyText ?? "");
+}
+
+// The wait before the single same-provider retry of a failed call,
+// in seconds — or null when this failure must NOT be retried
+// (non-429, permanent quota, or the provider asked for > 20s).
+function retryDelayFor429(status: number, bodyText: string): number | null {
+  if (status !== 429) return null;
+  if (isPermanentQuotaError(bodyText)) return null;
+  const delay = parseRetryDelaySeconds(bodyText) ?? 5;
+  if (delay > 20) return null;
+  return Math.max(delay, 0);
+}
+
+// Canonical transcript → the copy sent to OpenAI-format providers.
+// Gemini thought signatures live on canonical tool_calls entries as
+// `thought_signature`; OpenAI/Groq must never see that unknown
+// field, so tool_calls entries are rebuilt with only id / type /
+// function. Messages without tool calls pass through untouched.
+function stripThoughtSignatures(messages: any[]): any[] {
+  return messages.map((m) => {
+    if (!Array.isArray(m?.tool_calls)) return m;
+    return {
+      ...m,
+      tool_calls: m.tool_calls.map((tc: any) => ({
+        id: tc?.id,
+        type: tc?.type ?? "function",
+        function: {
+          name: tc?.function?.name ?? "",
+          arguments: tc?.function?.arguments ?? "{}",
+        },
+      })),
+    };
+  });
+}
+
+// Gemini response parts → canonical tool calls, capturing each
+// functionCall part's thoughtSignature (when the model sent one) so
+// it can be stored on the transcript and sent back next turn.
+function geminiPartsToToolCalls(
+  parts: any[],
+): {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+  thoughtSignature?: string;
+}[] {
+  const calls: {
+    id: string;
+    name: string;
+    args: Record<string, unknown>;
+    thoughtSignature?: string;
+  }[] = [];
+  for (const p of parts) {
+    if (p?.functionCall) {
+      const call: {
+        id: string;
+        name: string;
+        args: Record<string, unknown>;
+        thoughtSignature?: string;
+      } = {
+        id: `gemini-${crypto.randomUUID()}`,
+        name: String(p.functionCall.name ?? ""),
+        args: (p.functionCall.args ?? {}) as Record<string, unknown>,
+      };
+      if (
+        typeof p.thoughtSignature === "string" && p.thoughtSignature
+      ) {
+        call.thoughtSignature = p.thoughtSignature;
+      }
+      calls.push(call);
+    }
+  }
+  return calls;
+}
+// PROVIDER_HELPERS_END
+
+// A provider call that failed with an HTTP status. Carries the raw
+// error body so callWithFallback can apply the 429 retry rule
+// (parse the asked-for delay; never retry permanent quota errors).
+class ProviderCallError extends Error {
+  status: number;
+  bodyText: string;
+  constructor(label: string, status: number, bodyText: string) {
+    super(`${label} call failed (${status})`);
+    this.status = status;
+    this.bodyText = bodyText;
+  }
+}
+
+const sleepMs = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 // OpenAI-compatible chat completions (OpenAI itself + Groq).
 async function callOpenAICompatible(
@@ -2759,7 +2896,9 @@ async function callOpenAICompatible(
       },
       body: JSON.stringify({
         model: provider.model,
-        messages,
+        // Canonical tool_calls may carry Gemini thought signatures;
+        // OpenAI-format providers must not receive that field.
+        messages: stripThoughtSignatures(messages),
         temperature,
         max_tokens: maxTokens,
         ...(withTools
@@ -2783,7 +2922,11 @@ async function callOpenAICompatible(
         resp.status,
         JSON.stringify(data)?.slice(0, 400),
       );
-      throw new Error(`${provider.label} call failed (${resp.status})`);
+      throw new ProviderCallError(
+        provider.label,
+        resp.status,
+        data ? JSON.stringify(data) : "",
+      );
     }
     const msg = data?.choices?.[0]?.message;
     if (!msg) {
@@ -2875,9 +3018,19 @@ function toGeminiBody(
           } catch {
             args = {};
           }
-          parts.push({
+          const part: any = {
             functionCall: { name: String(tc?.function?.name ?? ""), args },
-          });
+          };
+          // Gemini requires the thoughtSignature it issued with a
+          // functionCall to come back on that same part; without it
+          // the request is rejected with a 400. The canonical entry
+          // carries it as `thought_signature` (captured by
+          // geminiPartsToToolCalls when the call was made).
+          const sig = (tc as any)?.thought_signature;
+          if (typeof sig === "string" && sig) {
+            part.thoughtSignature = sig;
+          }
+          parts.push(part);
         }
       }
       if (!parts.length) parts.push({ text: "" });
@@ -2943,7 +3096,7 @@ async function callGemini(
         resp.status,
         raw.slice(0, 200),
       );
-      throw new Error(`Gemini call failed (${resp.status})`);
+      throw new ProviderCallError("Gemini", resp.status, raw);
     }
     let data: any = null;
     try {
@@ -2956,17 +3109,12 @@ async function callGemini(
       throw new Error("Gemini returned an empty response");
     }
     let text = "";
-    const toolCalls: ModelToolCall[] = [];
     for (const p of parts) {
       if (typeof p?.text === "string" && p.thought !== true) text += p.text;
-      if (p?.functionCall) {
-        toolCalls.push({
-          id: `gemini-${crypto.randomUUID()}`,
-          name: String(p.functionCall.name ?? ""),
-          args: (p.functionCall.args ?? {}) as Record<string, unknown>,
-        });
-      }
     }
+    // Tool calls (with their thoughtSignatures) are captured by the
+    // shared helper so the signatures survive into the transcript.
+    const toolCalls: ModelToolCall[] = geminiPartsToToolCalls(parts);
     return {
       text,
       toolCalls,
@@ -3193,6 +3341,10 @@ async function runAgentCore(
   // start from the provider that last served. Only when every
   // provider has failed does the run give up — with the same
   // honest "model unavailable" error (and refund) as before.
+  // One exception: an HTTP 429 (rate/quota limit with a short
+  // retry window) first earns ONE same-provider retry after the
+  // wait the provider asked for — see retryDelayFor429. Permanent
+  // quota failures (OpenAI credit exhaustion) never wait.
   let providerIdx = 0;
   let servingProvider: string | null = null;
   // forcedTool (deterministic intent routing): when set, the
@@ -3206,6 +3358,10 @@ async function runAgentCore(
     withTools: boolean,
     forcedTool: string | null = null,
   ): Promise<ModelResult> => {
+    // Per-turn 429 retry state: each provider may be retried once,
+    // and the waits across providers this turn stay under ~25s.
+    const retriedProviders = new Set<number>();
+    let waitedMs = 0;
     while (providerIdx < runProviders.length) {
       const provider = runProviders[providerIdx];
       try {
@@ -3229,6 +3385,27 @@ async function runAgentCore(
         servingProvider = provider.name;
         return result;
       } catch (e) {
+        // 429 with a short, non-permanent retry window: wait what
+        // the provider asked for and retry THIS provider once
+        // before falling back (Groq's TPM limit resets in seconds;
+        // abandoning it instantly lost whole runs in the benchmark).
+        const delaySec = e instanceof ProviderCallError
+          ? retryDelayFor429(e.status, e.bodyText)
+          : null;
+        if (
+          delaySec !== null &&
+          !retriedProviders.has(providerIdx) &&
+          waitedMs + delaySec * 1000 <= 25000
+        ) {
+          retriedProviders.add(providerIdx);
+          waitedMs += delaySec * 1000;
+          console.error(
+            `agent-runtime provider ${provider.label} rate-limited (429); retrying in ${delaySec}s:`,
+            e instanceof Error ? e.message : e,
+          );
+          await sleepMs(delaySec * 1000);
+          continue;
+        }
         console.error(
           `agent-runtime provider ${provider.label} failed; falling back:`,
           e instanceof Error ? e.message : e,
@@ -3269,6 +3446,14 @@ async function runAgentCore(
             name: tc.name,
             arguments: JSON.stringify(tc.args ?? {}),
           },
+          // Gemini thought signature, when this call came from
+          // Gemini: kept on the canonical entry so toGeminiBody can
+          // re-emit it next turn (Gemini rejects the follow-up call
+          // without it). stripThoughtSignatures keeps it out of
+          // OpenAI-format requests.
+          ...(tc.thoughtSignature
+            ? { thought_signature: tc.thoughtSignature }
+            : {}),
         }));
       }
       messages.push(assistantMsg);
