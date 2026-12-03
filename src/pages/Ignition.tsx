@@ -467,13 +467,13 @@ const Ignition = () => {
           <span aria-hidden className="pointer-events-none absolute bottom-5 right-5 h-8 w-8 border-b-2 border-r-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
 
           {/* content composed into the scene */}
-          <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:py-20 lg:grid-cols-[auto,1fr] lg:gap-14">
+          <div className="relative z-10 mx-auto grid min-h-[100svh] w-full max-w-7xl items-center gap-10 px-4 py-20 md:py-28 lg:grid-cols-[auto,1fr] lg:gap-16">
             {/* SFH orb logo — no ring, no halo */}
             <div className="mx-auto lg:mx-0">
               <img
                 src={sfhEmblem}
                 alt="Startup Factory Hub logo"
-                className="h-auto w-44 sm:w-56 lg:w-72"
+                className="h-auto w-52 sm:w-64 lg:w-80"
                 style={{ filter: 'drop-shadow(0 18px 44px rgba(0,0,0,0.55))' }}
               />
             </div>
@@ -483,7 +483,7 @@ const Ignition = () => {
 
               <div aria-hidden="true">
                 <span
-                  className="block font-extrabold uppercase leading-[0.95] tracking-tight text-[64px] sm:text-[88px] lg:text-[108px]"
+                  className="block font-extrabold uppercase leading-[0.95] tracking-tight text-[76px] sm:text-[104px] lg:text-[136px]"
                   style={{
                     backgroundImage: 'linear-gradient(180deg, #ecfdf5 0%, #10b981 100%)',
                     WebkitBackgroundClip: 'text',
@@ -495,7 +495,7 @@ const Ignition = () => {
                   Ignition
                 </span>
                 <span
-                  className="mt-1 block text-4xl font-black uppercase italic tracking-wide sm:text-5xl"
+                  className="mt-1 block text-5xl font-black uppercase italic tracking-wide sm:text-6xl"
                   style={{
                     backgroundImage: 'linear-gradient(180deg, #ffffff 0%, rgba(167,243,208,0.9) 100%)',
                     WebkitBackgroundClip: 'text',
@@ -513,7 +513,7 @@ const Ignition = () => {
                 style={{ background: 'linear-gradient(90deg, rgba(34,197,94,0.9), rgba(34,197,94,0))' }}
               />
 
-              <p className="mt-6 text-lg font-medium text-white sm:text-xl">
+              <p className="mt-6 text-xl font-medium text-white sm:text-2xl">
                 Scale in the U.S. — Build · Connect · Raise · Hire
               </p>
               <p className="mt-2 text-sm text-emerald-200/85 sm:text-[15px]">
