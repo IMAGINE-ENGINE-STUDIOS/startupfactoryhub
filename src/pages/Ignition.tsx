@@ -48,7 +48,7 @@ const DELIVERABLES = [
   {
     video: orlandoWeekVideo.url,
     title: '1 Week in Orlando',
-    desc: 'Five days on the ground in Florida with the SFH operating team: customer meetings, partner intros and a working agenda built around your U.S. entry plan.',
+    desc: 'Five days on the ground in Florida with the SFH operating team: customer meetings, partner intros and a working agenda built around your U.S. growth plan.',
   },
   {
     video: pitchDayVideo.url,
@@ -332,6 +332,18 @@ const Ignition = () => {
             10% { color: #ecfdf5; text-shadow: 0 0 24px rgba(16,185,129,0.95); }
             22% { color: rgba(110,231,183,0.65); text-shadow: none; }
           }
+          @keyframes ign-kenburns {
+            0% { transform: scale(1.12) translate3d(0, 0, 0); }
+            100% { transform: scale(1.22) translate3d(-1.6%, -2.2%, 0); }
+          }
+          @keyframes ign-aurora-a {
+            0% { transform: translate3d(0, -4%, 0) scale(1); opacity: 0.75; }
+            100% { transform: translate3d(16%, 10%, 0) scale(1.18); opacity: 1; }
+          }
+          @keyframes ign-aurora-b {
+            0% { transform: translate3d(0, 4%, 0) scale(1.1); opacity: 0.9; }
+            100% { transform: translate3d(-14%, -8%, 0) scale(0.96); opacity: 0.65; }
+          }
           @keyframes ign-scan {
             0% { top: -14%; opacity: 0; }
             10% { opacity: 1; }
@@ -357,10 +369,35 @@ const Ignition = () => {
 
         {/* Scene */}
         <div className="relative">
-          {/* cosmic background plate */}
+          {/* HD artwork plate — highest-resolution art, slow cinematic drift */}
           <div
-            className="pointer-events-none absolute inset-0 bg-cover bg-center brightness-[1.55] lg:brightness-100"
-            style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
+            className="pointer-events-none absolute inset-0 bg-cover bg-center brightness-[1.3] lg:brightness-100"
+            style={{
+              backgroundImage: `url(${ignition4kHero})`,
+              animation: 'ign-kenburns 26s ease-in-out infinite alternate',
+            }}
+          />
+          {/* cosmic layer blended over the plate for depth */}
+          <div
+            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
+            style={{ backgroundImage: `url(${ignitionCosmicBg})`, mixBlendMode: 'screen' }}
+          />
+          {/* drifting aurora glows — the artwork itself is alive */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-40 top-0 h-[34rem] w-[34rem] rounded-full blur-3xl"
+            style={{
+              background: 'radial-gradient(circle, rgba(16,185,129,0.32) 0%, transparent 65%)',
+              animation: 'ign-aurora-a 16s ease-in-out infinite alternate',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-40 bottom-0 h-[38rem] w-[38rem] rounded-full blur-3xl"
+            style={{
+              background: 'radial-gradient(circle, rgba(45,212,191,0.26) 0%, transparent 65%)',
+              animation: 'ign-aurora-b 22s ease-in-out infinite alternate',
+            }}
           />
           {/* dark gradient overlays — the banner's treatment */}
           <div
@@ -477,10 +514,10 @@ const Ignition = () => {
               />
 
               <p className="mt-6 text-lg font-medium text-white sm:text-xl">
-                Expand to the U.S. — Build · Connect · Raise · Hire
+                Scale in the U.S. — Build · Connect · Raise · Hire
               </p>
               <p className="mt-2 text-sm text-emerald-200/85 sm:text-[15px]">
-                For Seed-stage founders ready to scale in the United States
+                For U.S. and international seed-stage founders ready to scale in the United States
               </p>
               <p className="mt-3 font-mono text-[11px] font-bold tracking-[0.22em] text-emerald-300 sm:text-xs">
                 APPLICATIONS OPEN NOW&nbsp;&nbsp;●&nbsp;&nbsp;PROGRAM STARTS EARLY 2027
@@ -655,8 +692,8 @@ const Ignition = () => {
             Seed-stage founders ready to scale in the United States
           </h2>
           <p className="mx-auto max-w-3xl text-lg text-white/75">
-            Aerospace, Deep Tech, Photonics and A.I. companies that want a fast, structured path to
-            U.S. presence — incorporation, customers, capital and talent.
+            U.S. and international Aerospace, Deep Tech, Photonics and A.I. companies that want a
+            fast, structured path to U.S. growth — customers, capital, talent and presence.
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
             {INDUSTRIES.filter((i) => i !== 'Other').map((tag) => (
