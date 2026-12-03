@@ -355,7 +355,7 @@ const Ignition = () => {
             <span className="truncate">
               &gt; SYS://IGNITION_PROGRAM.INIT &nbsp;●&nbsp; STATUS:{' '}
               {cohort?.status === 'applications_open' ? 'ACCEPTING_APPLICATIONS' : (cohort?.status || 'COMING_SOON').toUpperCase()}
-              &nbsp;●&nbsp; COHORT_2026
+              &nbsp;●&nbsp; COHORT_2027
             </span>
           </div>
         </div>
@@ -480,6 +480,9 @@ const Ignition = () => {
               </p>
               <p className="mt-2 text-sm text-emerald-200/85 sm:text-[15px]">
                 For Seed-stage founders ready to scale in the United States
+              </p>
+              <p className="mt-3 font-mono text-[11px] font-bold tracking-[0.22em] text-emerald-300 sm:text-xs">
+                APPLICATIONS OPEN NOW&nbsp;&nbsp;●&nbsp;&nbsp;PROGRAM STARTS EARLY 2027
               </p>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
