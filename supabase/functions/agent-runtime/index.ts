@@ -2746,6 +2746,7 @@ async function callOpenAICompatible(
   withTools: boolean,
   temperature: number,
   maxTokens: number,
+  forcedTool: string | null = null,
 ): Promise<ModelResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 90000);
@@ -2762,7 +2763,15 @@ async function callOpenAICompatible(
         temperature,
         max_tokens: maxTokens,
         ...(withTools
-          ? { tools: TOOL_DEFS, tool_choice: "auto" }
+          ? forcedTool
+            ? {
+              tools: TOOL_DEFS,
+              tool_choice: {
+                type: "function",
+                function: { name: forcedTool },
+              },
+            }
+            : { tools: TOOL_DEFS, tool_choice: "auto" }
           : { tool_choice: "none" }),
       }),
       signal: controller.signal,
@@ -2816,6 +2825,7 @@ function toGeminiBody(
   withTools: boolean,
   temperature: number,
   maxTokens: number,
+  forcedTool: string | null = null,
 ) {
   const callNames = new Map<string, string>();
   for (const m of messages) {
@@ -2889,7 +2899,14 @@ function toGeminiBody(
             parameters: d.function.parameters,
           })),
         }],
-        toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+        toolConfig: forcedTool
+          ? {
+            functionCallingConfig: {
+              mode: "ANY",
+              allowedFunctionNames: [forcedTool],
+            },
+          }
+          : { functionCallingConfig: { mode: "AUTO" } },
       }
       : {}),
     generationConfig: { temperature, maxOutputTokens: maxTokens },
@@ -2903,6 +2920,7 @@ async function callGemini(
   withTools: boolean,
   temperature: number,
   maxTokens: number,
+  forcedTool: string | null = null,
 ): Promise<ModelResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 90000);
@@ -2914,7 +2932,7 @@ async function callGemini(
         "x-goog-api-key": provider.apiKey,
       },
       body: JSON.stringify(
-        toGeminiBody(messages, withTools, temperature, maxTokens),
+        toGeminiBody(messages, withTools, temperature, maxTokens, forcedTool),
       ),
       signal: controller.signal,
     });
@@ -2984,6 +3002,69 @@ function parseHistory(raw: unknown): ChatHistory {
   }
   return history;
 }
+
+// INTENT_HELPERS_START — pure intent detection over the member's
+// task text (no fetch, no Deno APIs; extracted verbatim by the
+// offline detector test).
+//
+// Deterministic email-send routing (2026-12-02): when Gemini
+// serves a turn it reliably refuses to choose the send_email tool
+// on its own — it drafts in prose and the anti-hallucination
+// guard then blocks the answer. Prompt wording did not fix the
+// model's tool choice, so the runtime detects the intent itself
+// and forces the tool call on the run's first model turn (see
+// callWithFallback in runAgentCore).
+//
+// The rule, deliberately simple and predictable — the task text
+// must contain BOTH:
+//   1. an email address (the simple regex below), AND
+//   2. a send intent, in either of two shapes:
+//      a. a strong send verb — send / envía / enviar / manda /
+//         mandar, whole word, case-insensitive — whose span ends
+//         at most EMAIL_INTENT_NEAR_CHARS before the address
+//         starts, or starts at most that far after it ends; OR
+//      b. the whole word "email" or "mail" OPENING the message or
+//         a sentence — the imperative "Email a@b.com the report".
+// The noun "email" anywhere else does NOT count: in "Her email is
+// a@b.com" or "…, email a@b.com, …" the word is a label handing
+// over data (the classic add-a-contact phrasing), not an order to
+// send — forcing send_email there would hijack the run's first
+// turn with an email proposal the member never asked for. A bare
+// address with no send verb does not match either, and neither do
+// questions ABOUT an address ("What's Robert's email?" carries no
+// address in the text). A miss costs nothing (the model keeps its
+// normal tool choice); a match never sends anything by itself —
+// it only produces the usual approval proposal.
+const EMAIL_INTENT_NEAR_CHARS = 80;
+const EMAIL_INTENT_ADDRESS_RE =
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+const EMAIL_INTENT_VERB_RE = /\b(send|envía|enviar|manda|mandar)\b/gi;
+const EMAIL_INTENT_OPENING_RE = /(^|[.!?]\s+)(email|mail)\b/i;
+
+function detectEmailSendIntent(task: string): boolean {
+  const text = String(task ?? "");
+  const addr = EMAIL_INTENT_ADDRESS_RE.exec(text);
+  if (!addr) return false;
+  if (EMAIL_INTENT_OPENING_RE.test(text)) return true;
+  const addrStart = addr.index;
+  const addrEnd = addrStart + addr[0].length;
+  EMAIL_INTENT_VERB_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = EMAIL_INTENT_VERB_RE.exec(text)) !== null) {
+    const verbStart = m.index;
+    const verbEnd = verbStart + m[0].length;
+    const gapBefore = addrStart - verbEnd; // verb sits before the address
+    const gapAfter = verbStart - addrEnd; // verb sits after the address
+    if (
+      (gapBefore >= 0 && gapBefore <= EMAIL_INTENT_NEAR_CHARS) ||
+      (gapAfter >= 0 && gapAfter <= EMAIL_INTENT_NEAR_CHARS)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+// INTENT_HELPERS_END
 
 // ─────────────────────── The agent run core ───────────────────────
 // Everything the synchronous POST path has always done — admin check,
@@ -3114,8 +3195,16 @@ async function runAgentCore(
   // honest "model unavailable" error (and refund) as before.
   let providerIdx = 0;
   let servingProvider: string | null = null;
+  // forcedTool (deterministic intent routing): when set, the
+  // adapters must call that one tool on this turn — OpenAI-style
+  // via a forced tool_choice, Gemini via functionCallingConfig
+  // mode ANY with the single allowed name. It is passed ONLY for
+  // the loop's first turn; if a provider rejects the forced
+  // config, the fallback below advances and the next provider
+  // receives the same forced first turn.
   const callWithFallback = async (
     withTools: boolean,
+    forcedTool: string | null = null,
   ): Promise<ModelResult> => {
     while (providerIdx < runProviders.length) {
       const provider = runProviders[providerIdx];
@@ -3127,6 +3216,7 @@ async function runAgentCore(
             withTools,
             temperature,
             maxTokens,
+            forcedTool,
           )
           : await callOpenAICompatible(
             provider,
@@ -3134,6 +3224,7 @@ async function runAgentCore(
             withTools,
             temperature,
             maxTokens,
+            forcedTool,
           );
         servingProvider = provider.name;
         return result;
@@ -3150,10 +3241,17 @@ async function runAgentCore(
     );
   };
 
+  // Deterministic email routing: when the member's task carries
+  // an address and a send intent, the FIRST model call of the run
+  // is forced to send_email (see detectEmailSendIntent) — Gemini
+  // in particular will not choose that tool on its own. From the
+  // second turn on, tool choice returns to auto.
+  const forcedTool = detectEmailSendIntent(task) ? "send_email" : null;
+
   try {
     // ── The loop: model decides → tools run → results come back ──
     for (let turn = 0; turn < MAX_TURNS; turn++) {
-      const res = await callWithFallback(true);
+      const res = await callWithFallback(true, turn === 0 ? forcedTool : null);
       inputTokens += res.promptTokens;
       outputTokens += res.completionTokens;
       // Normalize the reply back into the canonical transcript so a
