@@ -30,6 +30,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import ignitionCosmicBg from '@/assets/ignition-cosmic-bg.jpg';
+import ignition4kHero from '@/assets/ignition-4k-hero.jpg';
 import sfhEmblem from '@/assets/sfh-logo-emblem.png';
 import orlandoWeekVideo from '@/assets/ignition/orlando-week.mp4.asset.json';
 import pitchDayVideo from '@/assets/ignition/pitch-day.mp4.asset.json';
@@ -107,7 +108,14 @@ interface CohortRow {
 /* Matrix rain lifted from IgnitionProgramAnimatedBanner — atmosphere layer only. */
 const RAIN_CHARSET = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモ<>{}[]/\\=+';
 
-
+type RainColumn = {
+  x: number;
+  y: number;
+  speed: number;
+  trailLen: number;
+  chars: string[];
+  charSwapTimer: number;
+};
 
 const MatrixRain = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -120,48 +128,22 @@ const MatrixRain = () => {
 
     const W = Math.max(320, canvas.clientWidth || 1200);
     const H = Math.max(320, canvas.clientHeight || 760);
+    const COL_COUNT = Math.max(24, Math.floor(W / 17));
+    const COL_W = W / COL_COUNT;
     const pick = () => RAIN_CHARSET[Math.floor(Math.random() * RAIN_CHARSET.length)];
-    const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
-    type LayerCfg = { font: number; spacing: number; speed: [number, number]; trail: [number, number]; alpha: number; glow: number };
-    const LAYERS: LayerCfg[] = [
-      { font: 11, spacing: 30, speed: [26, 52], trail: [10, 18], alpha: 0.34, glow: 0 },
-      { font: 15, spacing: 21, speed: [52, 96], trail: [12, 22], alpha: 0.62, glow: 5 },
-      { font: 21, spacing: 17, speed: [88, 150], trail: [14, 26], alpha: 0.95, glow: 11 },
-    ];
-
-    type Col = { layer: number; x: number; y: number; speed: number; trailLen: number; chars: string[]; swap: number; pulse: number };
-    const cols: Col[] = [];
-    LAYERS.forEach((cfg, li) => {
-      const count = Math.max(8, Math.floor(W / cfg.spacing));
-      for (let i = 0; i < count; i++) {
-        const trailLen = Math.floor(rand(cfg.trail[0], cfg.trail[1]));
-        const chars: string[] = [];
-        for (let j = 0; j < trailLen; j++) chars.push(pick());
-        cols.push({
-          layer: li,
-          x: (i + 0.5) * (W / count) + rand(-3, 3),
-          y: rand(-H * 0.4, H),
-          speed: rand(cfg.speed[0], cfg.speed[1]),
-          trailLen,
-          chars,
-          swap: rand(0, 0.2),
-          pulse: 0,
-        });
-      }
-    });
-
-    type Star = { x: number; y: number; r: number; phase: number; speed: number; tint: string };
-    const TINTS = ['255,255,255', '167,243,208', '153,246,228', '110,231,183'];
-    const stars: Star[] = [];
-    for (let i = 0; i < 160; i++) {
-      stars.push({
-        x: Math.random() * W,
+    const cols: RainColumn[] = [];
+    for (let i = 0; i < COL_COUNT; i++) {
+      const trailLen = 8 + Math.floor(Math.random() * 16);
+      const chars: string[] = [];
+      for (let j = 0; j < trailLen; j++) chars.push(pick());
+      cols.push({
+        x: i * COL_W + (Math.random() * 4 - 2),
         y: Math.random() * H,
-        r: rand(0.5, 1.7),
-        phase: rand(0, Math.PI * 2),
-        speed: rand(0.4, 1.6),
-        tint: TINTS[Math.floor(Math.random() * TINTS.length)],
+        speed: 1.2 + Math.random() * 2.4,
+        trailLen,
+        chars,
+        charSwapTimer: Math.random() * 6,
       });
     }
 
@@ -170,64 +152,41 @@ const MatrixRain = () => {
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const draw = (now: number, dt: number) => {
-      ctx.clearRect(0, 0, W, H);
-      for (const s of stars) {
-        const tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(now / 1000 * s.speed + s.phase));
-        ctx.fillStyle = `rgba(${s.tint},${(tw * 0.85).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      LAYERS.forEach((cfg, li) => {
-        ctx.font = `${cfg.font}px "Courier New", monospace`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        const step = cfg.font * 1.18;
-        for (const c of cols) {
-          if (c.layer !== li) continue;
-          c.y += c.speed * dt;
-          if (c.y - c.trailLen * step > H) {
-            c.y = rand(-120, -20);
-            c.speed = rand(cfg.speed[0], cfg.speed[1]);
-            if (Math.random() < 0.06) c.pulse = 1;
-          }
-          c.swap -= dt;
-          if (c.swap <= 0) {
-            c.chars[Math.floor(Math.random() * c.chars.length)] = pick();
-            c.swap = rand(0.04, 0.22);
-          }
-          if (c.pulse > 0) c.pulse = Math.max(0, c.pulse - dt * 0.7);
-          const boost = 1 + c.pulse * 0.9;
-          for (let i = 0; i < c.trailLen; i++) {
-            const y = c.y - i * step;
-            if (y < -step || y > H + step) continue;
-            if (i === 0) {
-              ctx.fillStyle = `rgba(214, 255, 235, ${(0.92 * cfg.alpha * boost).toFixed(3)})`;
-              ctx.shadowColor = 'rgba(52, 255, 160, 0.95)';
-              ctx.shadowBlur = cfg.glow;
-            } else {
-              const fade = 1 - i / c.trailLen;
-              ctx.fillStyle = `rgba(34, 230, 120, ${(fade * cfg.alpha * 0.75 * boost).toFixed(3)})`;
-              ctx.shadowBlur = 0;
-            }
-            ctx.fillText(c.chars[i], c.x, y);
-          }
-        }
-      });
-      ctx.shadowBlur = 0;
-    };
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      draw(1200, 0);
-      return;
-    }
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      draw(now, dt);
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = '14px "Courier New", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      for (const c of cols) {
+        c.y += c.speed * dt * 16;
+        if (c.y - c.trailLen * 16 > H) {
+          c.y = -Math.random() * 80;
+          c.speed = 1.2 + Math.random() * 2.4;
+        }
+        c.charSwapTimer -= dt;
+        if (c.charSwapTimer <= 0) {
+          c.chars[Math.floor(Math.random() * c.chars.length)] = pick();
+          c.charSwapTimer = 0.05 + Math.random() * 0.15;
+        }
+        for (let i = 0; i < c.trailLen; i++) {
+          const y = c.y - i * 16;
+          if (y < -16 || y > H + 16) continue;
+          if (i === 0) {
+            ctx.fillStyle = 'rgba(200, 255, 230, 0.8)';
+            ctx.shadowColor = 'rgba(34, 197, 94, 0.9)';
+            ctx.shadowBlur = 6;
+          } else {
+            ctx.fillStyle = `rgba(34, 197, 94, ${(1 - i / c.trailLen) * 0.5})`;
+            ctx.shadowBlur = 0;
+          }
+          ctx.fillText(c.chars[i], c.x, y);
+        }
+      }
+      ctx.shadowBlur = 0;
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -238,7 +197,7 @@ const MatrixRain = () => {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full"
+      className="pointer-events-none absolute inset-0 h-full w-full opacity-90 lg:opacity-60"
     />
   );
 };
@@ -373,9 +332,9 @@ const Ignition = () => {
             10% { color: #ecfdf5; text-shadow: 0 0 24px rgba(16,185,129,0.95); }
             22% { color: rgba(110,231,183,0.65); text-shadow: none; }
           }
-          @keyframes ign-nebula-drift {
-            0% { transform: scale(1.06) translate3d(0, 0, 0); }
-            100% { transform: scale(1.15) translate3d(-1.2%, -1.6%, 0); }
+          @keyframes ign-kenburns {
+            0% { transform: scale(1.12) translate3d(0, 0, 0); }
+            100% { transform: scale(1.22) translate3d(-1.6%, -2.2%, 0); }
           }
           @keyframes ign-aurora-a {
             0% { transform: translate3d(0, -4%, 0) scale(1); opacity: 0.75; }
@@ -410,20 +369,25 @@ const Ignition = () => {
 
         {/* Scene */}
         <div className="relative">
-          {/* abstract cosmic nebula — rendered scene, no real place */}
+          {/* HD artwork plate — highest-resolution art, slow cinematic drift */}
           <div
-            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60 brightness-[1.2]"
+            className="pointer-events-none absolute inset-0 bg-cover bg-center brightness-[1.3] lg:brightness-100"
             style={{
-              backgroundImage: `url(${ignitionCosmicBg})`,
-              animation: 'ign-nebula-drift 30s ease-in-out infinite alternate',
+              backgroundImage: `url(${ignition4kHero})`,
+              animation: 'ign-kenburns 26s ease-in-out infinite alternate',
             }}
+          />
+          {/* cosmic layer blended over the plate for depth */}
+          <div
+            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
+            style={{ backgroundImage: `url(${ignitionCosmicBg})`, mixBlendMode: 'screen' }}
           />
           {/* drifting aurora glows — the artwork itself is alive */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -left-40 top-0 h-[34rem] w-[34rem] rounded-full blur-3xl"
             style={{
-              background: 'radial-gradient(circle, rgba(16,185,129,0.34) 0%, transparent 65%)',
+              background: 'radial-gradient(circle, rgba(16,185,129,0.32) 0%, transparent 65%)',
               animation: 'ign-aurora-a 16s ease-in-out infinite alternate',
             }}
           />
@@ -431,11 +395,43 @@ const Ignition = () => {
             aria-hidden="true"
             className="pointer-events-none absolute -right-40 bottom-0 h-[38rem] w-[38rem] rounded-full blur-3xl"
             style={{
-              background: 'radial-gradient(circle, rgba(45,212,191,0.28) 0%, transparent 65%)',
+              background: 'radial-gradient(circle, rgba(45,212,191,0.26) 0%, transparent 65%)',
               animation: 'ign-aurora-b 22s ease-in-out infinite alternate',
             }}
           />
-          {/* starfield + next-level matrix rain (canvas, rendered live) */}
+          {/* dark gradient overlays — the banner's treatment */}
+          <div
+            className="pointer-events-none absolute inset-0 hidden lg:block"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(0,8,6,0.55) 0%, rgba(0,10,8,0.78) 60%, rgba(0,0,0,0.94) 100%)',
+            }}
+          />
+          <div
+            className="pointer-events-none absolute inset-0 hidden lg:block"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(0,5,3,0.88) 0%, rgba(0,8,6,0.42) 55%, rgba(0,5,3,0.22) 100%)',
+            }}
+          />
+          {/* lighter overlays at phone width so the cosmic plate stays visible */}
+          <div
+            className="pointer-events-none absolute inset-0 lg:hidden"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(0,8,6,0.22) 0%, rgba(0,10,8,0.40) 55%, rgba(0,0,0,0.78) 100%)',
+            }}
+          />
+          {/* tech grid */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(34,197,94,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.07) 1px, transparent 1px)',
+              backgroundSize: '60px 60px',
+            }}
+          />
+          {/* live matrix rain */}
           <MatrixRain />
           {/* travelling scanline */}
           <div
@@ -592,25 +588,15 @@ const Ignition = () => {
       <section id="what-you-get" className="relative isolate overflow-hidden bg-black">
         {/* scene backdrop — the same world as the hero */}
         <div
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-45"
-          style={{ backgroundImage: `url(${ignitionCosmicBg})`, mixBlendMode: 'screen' }}
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
+          style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
         />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,10,8,0.42) 50%, rgba(0,0,0,0.72) 100%)',
+              'linear-gradient(180deg, rgba(0,0,0,0.88) 0%, rgba(0,10,8,0.82) 50%, rgba(0,0,0,0.95) 100%)',
           }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-32 top-10 h-[26rem] w-[26rem] rounded-full blur-3xl"
-          style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.22) 0%, transparent 65%)' }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-32 bottom-10 h-[26rem] w-[26rem] rounded-full blur-3xl"
-          style={{ background: 'radial-gradient(circle, rgba(45,212,191,0.18) 0%, transparent 65%)' }}
         />
         <div
           className="pointer-events-none absolute inset-0"
@@ -662,9 +648,9 @@ const Ignition = () => {
                 playsInline
                 preload="metadata"
                 aria-hidden="true"
-                className="absolute inset-0 w-full h-full object-cover opacity-75 group-hover:opacity-95 transition-opacity duration-500"
+                className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-70 transition-opacity duration-500"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-background/10" />
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/85 to-background/40" />
               <CardContent className="relative z-10 flex min-h-[280px] flex-col justify-end space-y-3 p-8">
                 <span className="font-mono text-sm font-bold tracking-[0.25em] text-emerald-400">
                   {String(i + 1).padStart(2, '0')}
@@ -682,20 +668,15 @@ const Ignition = () => {
       {/* ===================== WHO IT'S FOR ===================== */}
       <section className="relative isolate overflow-hidden border-y border-emerald-500/20 bg-black">
         <div
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-45"
-          style={{ backgroundImage: `url(${ignitionCosmicBg})`, mixBlendMode: 'screen' }}
+          className="pointer-events-none absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${ignition4kHero})` }}
         />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(0,8,6,0.5) 0%, rgba(0,10,8,0.42) 55%, rgba(0,0,0,0.68) 100%)',
+              'linear-gradient(180deg, rgba(0,8,6,0.78) 0%, rgba(0,10,8,0.72) 55%, rgba(0,0,0,0.92) 100%)',
           }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 top-0 h-[22rem] w-[22rem] rounded-full blur-3xl"
-          style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.25) 0%, transparent 65%)' }}
         />
         <div
           className="pointer-events-none absolute inset-0"
@@ -730,33 +711,22 @@ const Ignition = () => {
 
       {/* ===================== APPLY ===================== */}
       <section id="apply" className="relative isolate overflow-hidden bg-black">
-        {/* full cosmic scene — same language as the hero, no more near-black */}
         <div
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-45"
-          style={{ backgroundImage: `url(${ignitionCosmicBg})`, mixBlendMode: 'screen' }}
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-50"
+          style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
         />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,10,8,0.38) 50%, rgba(0,0,0,0.7) 100%)',
+              'linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,10,8,0.84) 50%, rgba(0,0,0,0.96) 100%)',
           }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full blur-3xl"
-          style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.26) 0%, transparent 65%)' }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-32 bottom-0 h-[28rem] w-[28rem] rounded-full blur-3xl"
-          style={{ background: 'radial-gradient(circle, rgba(45,212,191,0.22) 0%, transparent 65%)' }}
         />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              'linear-gradient(rgba(34,197,94,0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.09) 1px, transparent 1px)',
+              'linear-gradient(rgba(34,197,94,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.06) 1px, transparent 1px)',
             backgroundSize: '60px 60px',
           }}
         />
