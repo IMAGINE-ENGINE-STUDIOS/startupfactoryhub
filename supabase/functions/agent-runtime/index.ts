@@ -1657,20 +1657,41 @@ async function toolVaultFetch(
 // BROWSER_HELPERS_START — pure text builders (no fetch, no Deno
 // APIs; smoke-tested offline. Keep this block dependency-free.)
 
-const BROWSER_ANSWER_TEXT_CAP = 1200;
+const BROWSER_ANSWER_TEXT_CAP = 500;
 
 // The plain-language outcome of an approved signed-in visit: the
-// worker's own summary, then the key text it found, capped so the
-// member reads an answer, not a page dump.
+// worker's summary, lightly cleaned of its machinery talk, then
+// the first meaningful lines of the text it found, capped so the
+// member reads a person reporting back — not a page dump.
 function buildBrowserAnswer(summary: unknown, extractedText: unknown): string {
-  const s = String(summary ?? "").replace(/\s+/g, " ").trim();
-  const text = String(extractedText ?? "").trim();
+  let s = String(summary ?? "").replace(/\s+/g, " ").trim();
+  // The keyword-coverage verdict is machinery talk, not conversation.
+  s = s
+    .replace(/\s*The goal's keywords were only partly covered by the pages reached\.?/g, "")
+    .trim();
+  // Drop the visit-log opener when the rest of the summary already
+  // says what happened; keep the summary whole when it doesn't.
+  const opener = s.match(/^Visited \d+ pages?\(s\) starting at \S+\.\s+/);
+  if (opener && s.length > opener[0].length) {
+    s = s.slice(opener[0].length).trim();
+  }
+  // First meaningful lines of the page text: no "--- <url> ---"
+  // marker lines, no blank-line runs.
+  const text = String(extractedText ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !/^---\s.*\s---$/.test(line))
+    .join("\n")
+    .trim();
   if (!text) {
     return s || "I opened the page, but it didn't show any readable text.";
   }
-  const capped = text.length > BROWSER_ANSWER_TEXT_CAP
-    ? text.slice(0, BROWSER_ANSWER_TEXT_CAP).trimEnd() + "…"
-    : text;
+  let capped = text;
+  if (text.length > BROWSER_ANSWER_TEXT_CAP) {
+    const slice = text.slice(0, BROWSER_ANSWER_TEXT_CAP);
+    const boundary = Math.max(slice.lastIndexOf(" "), slice.lastIndexOf("\n"));
+    capped = (boundary > 0 ? slice.slice(0, boundary) : slice).trimEnd() + "…";
+  }
   return s ? `${s}\n\n${capped}` : capped;
 }
 // BROWSER_HELPERS_END
