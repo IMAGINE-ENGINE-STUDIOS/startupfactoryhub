@@ -730,22 +730,33 @@ const Ignition = () => {
 
       {/* ===================== APPLY ===================== */}
       <section id="apply" className="relative isolate overflow-hidden bg-black">
+        {/* full cosmic scene — same language as the hero, no more near-black */}
         <div
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-50"
-          style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-45"
+          style={{ backgroundImage: `url(${ignitionCosmicBg})`, mixBlendMode: 'screen' }}
         />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,10,8,0.84) 50%, rgba(0,0,0,0.96) 100%)',
+              'linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,10,8,0.38) 50%, rgba(0,0,0,0.7) 100%)',
           }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full blur-3xl"
+          style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.26) 0%, transparent 65%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-32 bottom-0 h-[28rem] w-[28rem] rounded-full blur-3xl"
+          style={{ background: 'radial-gradient(circle, rgba(45,212,191,0.22) 0%, transparent 65%)' }}
         />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              'linear-gradient(rgba(34,197,94,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.06) 1px, transparent 1px)',
+              'linear-gradient(rgba(34,197,94,0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.09) 1px, transparent 1px)',
             backgroundSize: '60px 60px',
           }}
         />
