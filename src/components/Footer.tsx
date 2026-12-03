@@ -45,6 +45,12 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/news" className="text-sm text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2">
+                  <Newspaper className="h-3 w-3" />
+                  News
+                </Link>
+              </li>
+              <li>
                 <Link to="/guidelines" className="text-sm text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2">
                   <BookOpen className="h-3 w-3" />
                   {t('nav.guidelines')}
