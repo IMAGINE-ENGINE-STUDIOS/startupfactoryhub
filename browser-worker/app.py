@@ -45,6 +45,7 @@ image = (
     .pip_install(
         "modal==1.6.4",
         "fastapi[standard]==0.115.6",
+        "playwright==1.49.1",
     )
 )
 
