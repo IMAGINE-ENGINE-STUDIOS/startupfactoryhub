@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,7 +29,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import IgnitionProgramAnimatedBanner from '@/components/marketing/IgnitionProgramAnimatedBanner';
+import ignitionCosmicBg from '@/assets/ignition-cosmic-bg.jpg';
+import sfhEmblem from '@/assets/sfh-logo-emblem.png';
 import orlandoWeekVideo from '@/assets/ignition/orlando-week.mp4.asset.json';
 import pitchDayVideo from '@/assets/ignition/pitch-day.mp4.asset.json';
 import mentorshipVideo from '@/assets/ignition/mentorship.mp4.asset.json';
@@ -108,6 +109,112 @@ interface CohortRow {
   focus_industries: string[] | null;
   status: string | null;
 }
+
+/* Matrix rain lifted from IgnitionProgramAnimatedBanner — atmosphere layer only. */
+const RAIN_CHARSET = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモ<>{}[]/\\=+';
+
+type RainColumn = {
+  x: number;
+  y: number;
+  speed: number;
+  trailLen: number;
+  chars: string[];
+  charSwapTimer: number;
+};
+
+const MatrixRain = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const W = 1200;
+    const H = 760;
+    const COL_COUNT = 70;
+    const COL_W = W / COL_COUNT;
+    const pick = () => RAIN_CHARSET[Math.floor(Math.random() * RAIN_CHARSET.length)];
+
+    const cols: RainColumn[] = [];
+    for (let i = 0; i < COL_COUNT; i++) {
+      const trailLen = 8 + Math.floor(Math.random() * 16);
+      const chars: string[] = [];
+      for (let j = 0; j < trailLen; j++) chars.push(pick());
+      cols.push({
+        x: i * COL_W + (Math.random() * 4 - 2),
+        y: Math.random() * H,
+        speed: 1.2 + Math.random() * 2.4,
+        trailLen,
+        chars,
+        charSwapTimer: Math.random() * 6,
+      });
+    }
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = '14px "Courier New", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      for (const c of cols) {
+        c.y += c.speed * dt * 16;
+        if (c.y - c.trailLen * 16 > H) {
+          c.y = -Math.random() * 80;
+          c.speed = 1.2 + Math.random() * 2.4;
+        }
+        c.charSwapTimer -= dt;
+        if (c.charSwapTimer <= 0) {
+          c.chars[Math.floor(Math.random() * c.chars.length)] = pick();
+          c.charSwapTimer = 0.05 + Math.random() * 0.15;
+        }
+        for (let i = 0; i < c.trailLen; i++) {
+          const y = c.y - i * 16;
+          if (y < -16 || y > H + 16) continue;
+          if (i === 0) {
+            ctx.fillStyle = 'rgba(200, 255, 230, 0.8)';
+            ctx.shadowColor = 'rgba(34, 197, 94, 0.9)';
+            ctx.shadowBlur = 6;
+          } else {
+            ctx.fillStyle = `rgba(34, 197, 94, ${(1 - i / c.trailLen) * 0.5})`;
+            ctx.shadowBlur = 0;
+          }
+          ctx.fillText(c.chars[i], c.x, y);
+        }
+      }
+      ctx.shadowBlur = 0;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full opacity-60"
+    />
+  );
+};
+
+const HERO_PILLARS = [
+  { n: '01', t: 'LAND' },
+  { n: '02', t: 'CONNECT' },
+  { n: '03', t: 'BUILD' },
+  { n: '04', t: 'RAISE' },
+  { n: '05', t: 'HIRE' },
+  { n: '06', t: 'DEMO DAY' },
+];
 
 const Ignition = () => {
   const [cohort, setCohort] = useState<CohortRow | null>(null);
@@ -218,63 +325,215 @@ const Ignition = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
-      {/* ===================== HERO (Animated Banner) ===================== */}
+      {/* ===================== HERO — full-bleed animated scene ===================== */}
       <section className="relative isolate overflow-hidden bg-black">
+        <style>{`
+          @keyframes ign-title-pulse {
+            0%, 100% { filter: drop-shadow(0 0 16px rgba(16,185,129,0.45)); }
+            50% { filter: drop-shadow(0 0 36px rgba(16,185,129,0.8)); }
+          }
+          @keyframes ign-pillar-wave {
+            0%, 100% { color: rgba(110,231,183,0.65); text-shadow: none; }
+            10% { color: #ecfdf5; text-shadow: 0 0 24px rgba(16,185,129,0.95); }
+            22% { color: rgba(110,231,183,0.65); text-shadow: none; }
+          }
+          @keyframes ign-scan {
+            0% { top: -14%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 104%; opacity: 0; }
+          }
+          @keyframes ign-badge-pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0.55); }
+            50% { box-shadow: 0 0 22px 3px rgba(52,211,153,0.45); }
+          }
+        `}</style>
+
         {/* Top status ribbon */}
-        <div className="relative z-10 border-b border-emerald-500/30 bg-emerald-950/40 backdrop-blur-sm">
+        <div className="relative z-20 border-b border-emerald-500/30 bg-emerald-950/40 backdrop-blur-sm">
           <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between text-[11px] font-mono text-emerald-300/90">
             <span className="truncate">
               &gt; SYS://IGNITION_PROGRAM.INIT &nbsp;●&nbsp; STATUS:{' '}
               {cohort?.status === 'applications_open' ? 'ACCEPTING_APPLICATIONS' : (cohort?.status || 'COMING_SOON').toUpperCase()}
               &nbsp;●&nbsp; COHORT_2026
             </span>
-            <span className="hidden sm:inline">ORLANDO_FL // USA</span>
           </div>
         </div>
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 py-10 md:py-14 space-y-8">
-          {/* Embedded animated banner */}
-          <div className="rounded-xl overflow-hidden border border-emerald-500/30 shadow-[0_0_60px_rgba(16,185,129,0.25)]">
-            <IgnitionProgramAnimatedBanner />
-          </div>
+        {/* Scene */}
+        <div className="relative">
+          {/* cosmic background plate */}
+          <div
+            className="pointer-events-none absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
+          />
+          {/* dark gradient overlays — the banner's treatment */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(0,8,6,0.55) 0%, rgba(0,10,8,0.78) 60%, rgba(0,0,0,0.94) 100%)',
+            }}
+          />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(0,5,3,0.88) 0%, rgba(0,8,6,0.42) 55%, rgba(0,5,3,0.22) 100%)',
+            }}
+          />
+          {/* tech grid */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(34,197,94,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.07) 1px, transparent 1px)',
+              backgroundSize: '60px 60px',
+            }}
+          />
+          {/* live matrix rain */}
+          <MatrixRain />
+          {/* travelling scanline */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 right-0 h-20"
+            style={{
+              background: 'linear-gradient(180deg, transparent, rgba(110,231,183,0.14), transparent)',
+              animation: 'ign-scan 7s linear infinite',
+            }}
+          />
+          {/* vignette */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: 'radial-gradient(ellipse at 50% 42%, transparent 38%, rgba(0,0,0,0.72) 100%)',
+            }}
+          />
+          {/* top accent line */}
+          <div
+            className="pointer-events-none absolute left-0 right-0 top-0 h-px"
+            style={{ background: 'linear-gradient(90deg, #22c55e, #34d399, transparent)' }}
+          />
+          {/* corner brackets */}
+          <span aria-hidden className="pointer-events-none absolute left-5 top-5 h-8 w-8 border-l-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
+          <span aria-hidden className="pointer-events-none absolute right-5 top-5 h-8 w-8 border-r-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
+          <span aria-hidden className="pointer-events-none absolute bottom-5 left-5 h-8 w-8 border-b-2 border-l-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
+          <span aria-hidden className="pointer-events-none absolute bottom-5 right-5 h-8 w-8 border-b-2 border-r-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
 
-          <h1 className="sr-only">Ignition Startup Accelerator Cohort by Startup Factory Hub</h1>
-          {/* CTAs + tags */}
-          <div className="flex flex-col items-center text-center space-y-5">
-            <div className="flex flex-wrap justify-center gap-2">
-              {(cohort?.focus_industries ?? ['Aerospace', 'Deep Tech', 'Photonics', 'AI/ML']).map((tag) => (
-                <Badge
-                  key={tag}
-                  variant="outline"
-                  className="border-emerald-400/50 bg-emerald-950/40 text-emerald-200 font-mono text-[11px] tracking-wider"
-                >
-                  {tag.toUpperCase()}
-                </Badge>
-              ))}
+          {/* content composed into the scene */}
+          <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:py-20 lg:grid-cols-[auto,1fr] lg:gap-14">
+            {/* SFH orb logo — no ring, no halo */}
+            <div className="mx-auto lg:mx-0">
+              <img
+                src={sfhEmblem}
+                alt="Startup Factory Hub logo"
+                className="h-auto w-44 sm:w-56 lg:w-72"
+                style={{ filter: 'drop-shadow(0 18px 44px rgba(0,0,0,0.55))' }}
+              />
             </div>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button
-                size="lg"
-                onClick={scrollToApply}
-                className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold"
-              >
-                <Flame className="w-4 h-4 mr-2" />
-                Apply to Cohort
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={() => document.getElementById('what-you-get')?.scrollIntoView({ behavior: 'smooth' })}
-                className="border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/10"
-              >
-                View program details
-              </Button>
+
+            <div className="text-center lg:text-left">
+              <h1 className="sr-only">Ignition Startup Accelerator Cohort by Startup Factory Hub</h1>
+
+              <div aria-hidden="true">
+                <span
+                  className="block font-extrabold uppercase leading-[0.95] tracking-tight text-[64px] sm:text-[88px] lg:text-[108px]"
+                  style={{
+                    backgroundImage: 'linear-gradient(180deg, #ecfdf5 0%, #10b981 100%)',
+                    WebkitBackgroundClip: 'text',
+                    backgroundClip: 'text',
+                    color: 'transparent',
+                    animation: 'ign-title-pulse 3.2s ease-in-out infinite',
+                  }}
+                >
+                  Ignition
+                </span>
+                <span
+                  className="mt-1 block text-4xl font-black uppercase italic tracking-wide sm:text-5xl"
+                  style={{
+                    backgroundImage: 'linear-gradient(180deg, #ffffff 0%, rgba(167,243,208,0.9) 100%)',
+                    WebkitBackgroundClip: 'text',
+                    backgroundClip: 'text',
+                    color: 'transparent',
+                    filter: 'drop-shadow(0 0 14px rgba(16,185,129,0.5))',
+                  }}
+                >
+                  Program
+                </span>
+              </div>
+
+              <div
+                className="mx-auto mt-6 h-[2px] w-full max-w-md lg:mx-0"
+                style={{ background: 'linear-gradient(90deg, rgba(34,197,94,0.9), rgba(34,197,94,0))' }}
+              />
+
+              <p className="mt-6 text-lg font-medium text-white sm:text-xl">
+                Expand to the U.S. — Build · Connect · Raise · Hire
+              </p>
+              <p className="mt-2 text-sm text-emerald-200/85 sm:text-[15px]">
+                For Seed-stage founders ready to scale in the United States
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
+                <span
+                  className="inline-flex items-center rounded px-3.5 py-1.5 font-mono text-xs font-bold tracking-[0.22em] text-emerald-950"
+                  style={{ background: '#10b981', animation: 'ign-badge-pulse 3s ease-in-out infinite' }}
+                >
+                  DEMO DAY
+                </span>
+              </div>
+
+              <div className="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start">
+                {INDUSTRIES.filter((i) => i !== 'Other').map((tag) => (
+                  <Badge
+                    key={tag}
+                    variant="outline"
+                    className="border-emerald-400/50 bg-emerald-950/40 text-emerald-200 font-mono text-[11px] tracking-wider"
+                  >
+                    {tag.toUpperCase()}
+                  </Badge>
+                ))}
+              </div>
+
+              <div className="mt-9 flex flex-wrap justify-center gap-x-8 gap-y-4 lg:justify-start">
+                {HERO_PILLARS.map((p, i) => (
+                  <div key={p.n} className="flex flex-col items-center lg:items-start">
+                    <span
+                      className="text-3xl font-extrabold leading-none"
+                      style={{ animation: `ign-pillar-wave 4.2s ease-in-out ${i * 0.7}s infinite` }}
+                    >
+                      {p.n}
+                    </span>
+                    <span className="mt-1.5 text-[11px] font-semibold tracking-[0.18em] text-white/85">
+                      {p.t}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-10 flex flex-wrap justify-center gap-3 lg:justify-start">
+                <Button
+                  size="lg"
+                  onClick={scrollToApply}
+                  className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold"
+                >
+                  <Flame className="w-4 h-4 mr-2" />
+                  Apply to Cohort
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={() => document.getElementById('what-you-get')?.scrollIntoView({ behavior: 'smooth' })}
+                  className="border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/10"
+                >
+                  View program details
+                </Button>
+              </div>
             </div>
           </div>
         </div>
       </section>
-
 
       {/* ===================== WHAT YOU GET ===================== */}
       <section id="what-you-get" className="max-w-7xl mx-auto px-4 py-20">
