@@ -741,11 +741,18 @@ export default function AgentsConsole({
       } catch {
         /* steps are decoration — the answer still delivers */
       }
+      // A declined proposal settles server-side as status "error"
+      // with the marker below — it is a normal outcome, not a
+      // failure, so it delivers as a plain assistant message
+      // carrying its stored answer, never the marker or a label.
+      const declinedBg =
+        t.status === "error" && t.error === "Declined by the member";
       const msg: ChatMessage = {
         id: `bgtask-${t.id}`,
         role: "assistant",
-        content:
-          t.status === "error"
+        content: declinedBg
+          ? (t.result?.answer ?? "No problem — I didn't do it.")
+          : t.status === "error"
             ? (t.error ||
               t.result?.answer ||
               "The background run failed.")
@@ -759,7 +766,7 @@ export default function AgentsConsole({
             : typeof t.credits_charged === "number"
               ? t.credits_charged
               : null,
-        status: t.status,
+        status: declinedBg ? "done" : t.status,
         created_at: t.finished_at ?? new Date().toISOString(),
       };
       setMessages((prev) =>
@@ -848,6 +855,13 @@ export default function AgentsConsole({
             ? "Done."
             : "No problem — I didn't do it.");
         const ok = res.status === "done";
+        // A decline is a normal outcome, not a failure: the runtime
+        // answers it with status "declined" and settles the row as
+        // error / "Declined by the member" (the shape the rail
+        // already reads as "Declined"). Mirror that exact shape
+        // locally and land the outcome as a plain assistant
+        // message — no error label.
+        const declined = res.status === "declined";
         setApprovalOutcomes((prev) => ({
           ...prev,
           [taskId]: { answer, ok },
@@ -859,7 +873,11 @@ export default function AgentsConsole({
                   ...t,
                   status: ok ? "done" : "error",
                   result: { ...(t.result ?? {}), answer },
-                  error: ok ? null : answer,
+                  error: ok
+                    ? null
+                    : declined
+                      ? "Declined by the member"
+                      : answer,
                   finished_at: new Date().toISOString(),
                 }
               : t,
@@ -879,7 +897,7 @@ export default function AgentsConsole({
             id: `bgtask-${taskId}`,
             role: "assistant",
             content: answer,
-            status: ok ? "done" : "error",
+            status: ok || declined ? "done" : "error",
             created_at: new Date().toISOString(),
           };
           if (stateRef.current.activeConversationId === conv.id) {
