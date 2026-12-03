@@ -88,7 +88,7 @@ zero between calls: no tasks, no containers, no cost. A typical read-only
 task runs well under the 120-second cap, so the cost per task is cents at
 most. Cold starts pay a few extra seconds for the Chromium launch; the
 image is based on Microsoft's official Playwright Python image
-(`mcr.microsoft.com/playwright/python:v1.49.1-jammy`), which ships Chromium
+(`mcr.microsoft.com/playwright/python:v1.49.1-noble`), which ships Chromium
 and its system libraries preinstalled, so there is no per-run download.
 
 ## Deploy (later, with the founder present — needs her Modal token)

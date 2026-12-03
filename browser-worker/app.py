@@ -39,7 +39,7 @@ image = (
     # Playwright 1.49.1) ships Chromium and all of its system dependencies
     # preinstalled under /ms-playwright, so no apt-based browser install is
     # needed at build time.
-    modal.Image.from_registry("mcr.microsoft.com/playwright/python:v1.49.1-jammy")
+    modal.Image.from_registry("mcr.microsoft.com/playwright/python:v1.49.1-noble")
     .pip_install(
         "modal==1.6.4",
         "fastapi[standard]==0.115.6",
