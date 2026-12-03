@@ -24,6 +24,8 @@ import time
 from urllib.parse import urlparse
 
 import modal
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 # --------------------------------------------------------------------------
 # Modal app + image
@@ -413,9 +415,6 @@ async def _browse(clean: dict) -> dict:
 )
 @modal.asgi_app()
 def web():
-    from fastapi import FastAPI, Request
-    from fastapi.responses import JSONResponse
-
     api = FastAPI(title=APP_NAME)
 
     @api.post("/")
