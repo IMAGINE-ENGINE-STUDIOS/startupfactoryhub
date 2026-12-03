@@ -114,7 +114,7 @@ export const EDITIONS: NewsletterEdition[] = [
       "Startup Factory Hub — BUILD • VALIDATE • LAUNCH • SCALE",
     ],
     sources: [],
-    linkedinUrl: "https://www.linkedin.com/newsletters/7532212333679427587/",
+    linkedinUrl: "https://www.linkedin.com/pulse/journey-curriculum-startup-factory-hub-emnoe/",
   },
 ];
 
