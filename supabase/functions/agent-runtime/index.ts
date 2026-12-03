@@ -58,6 +58,18 @@
 // The drain only ever claims "queued" rows, so proposals are never
 // picked up by the background worker.
 //
+// Send email (Job 7, 2026-12-02) — the founder asked an agent to
+// send an email and it refused for lack of a tool ("it needs to
+// perform tasks outside the functions of the platform, like you,
+// send emails"). send_email joins the SAME gate: the stored
+// proposal carries the member's own draft { to, subject, body },
+// and on approve execSendEmail sends it through Resend
+// (RESEND_API_KEY — the same provider the platform's notification
+// mail uses) From: Startup Factory Hub
+// <info@startupfactoryhub.com>. The preamble makes the agent show
+// the FULL draft in its own message before asking, so the member
+// approves the exact text, never a summary alone.
+//
 // Browser browsing (Job 5b, 2026-12-02) — browser_browse opens a
 // page in the real headless-Chromium worker on the founder's Modal
 // account (browser-worker/ in this repo; POST BROWSER_WORKER_URL
@@ -163,7 +175,10 @@ const RUNTIME_PREAMBLE =
   "If the user asks how you know something, you may say in plain words that you checked their records — still without naming any tool or system part. " +
   "You can also do things for the user, not just answer questions: you can add a contact to their CRM, move one of their CRM contacts to a different stage, and create a LightPaper document for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
   "Every such action needs the user's OK before it happens: using an action only PROPOSES it, and nothing is done until the user approves. When you propose one, ask them naturally in plain words — for example, 'Want me to add her?' — and end your turn there. Never say an action is done, added, saved, moved or completed until it actually is; a proposal is not a result. " +
-  "When a later message in the conversation tells you the outcome of an action the user approved, confirm it briefly in plain words.";
+  "When a later message in the conversation tells you the outcome of an action the user approved, confirm it briefly in plain words. " +
+  "You can also send an email for the user, with the send_email action — it works like your other actions: using it only proposes the email, and the email is sent only after the user approves it. " +
+  "When you propose an email, show the user the FULL draft in your own message first — who it goes to, the subject line, and the complete body, in plain words — and then ask whether to send it. The user approves the exact text, never a summary alone. " +
+  "Never say an email is sent, delivered or on its way until a later message tells you the outcome of the approved send.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
 // Read tools, plus — since Job 6 — three WRITE tools
@@ -198,6 +213,10 @@ const RUNTIME_PREAMBLE =
 // sign-in. Public browsing runs in the loop like web_fetch;
 // browsing WITH a credential_label is approval-gated like a write
 // (see the browser section below).
+// send_email (Job 7) is the first tool that acts OUTSIDE the
+// platform: approval-gated exactly like a write, executed through
+// Resend only after the member approves the full draft (see the
+// email executor near the write section below).
 
 const TOOL_DEFS = [
   {
@@ -449,6 +468,32 @@ const TOOL_DEFS = [
           },
         },
         required: ["title", "content_text"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "send_email",
+      description:
+        "Propose sending an email for the user. This does NOT send it immediately — it drafts the email and asks the user to approve first; the email goes out only after they say yes. Before asking, show the user the full draft (to, subject and complete body) in your own message. Use the exact address, subject and wording the user wants; never invent them.",
+      parameters: {
+        type: "object",
+        properties: {
+          to: {
+            type: "string",
+            description: "The recipient's email address.",
+          },
+          subject: {
+            type: "string",
+            description: "The email's subject line.",
+          },
+          body: {
+            type: "string",
+            description: "The email's full message text.",
+          },
+        },
+        required: ["to", "subject", "body"],
       },
     },
   },
@@ -1933,7 +1978,8 @@ async function execBrowserBrowse(
 }
 
 // ─────────────────── Write actions + approval gate (Job 6) ───────────────────
-// The three write tools NEVER run inside the model loop. A call is
+// The write tools NEVER run inside the model loop (the three Job 6
+// data writes, plus send_email since Job 7). A call is
 // turned into a proposal: an agent_tasks row with status
 // "awaiting_approval", task = the plain-language summary and
 // result = { approval: { tool, args, summary } }. The member
@@ -1953,6 +1999,7 @@ const WRITE_TOOL_NAMES_LIST = [
   "crm_create_contact",
   "crm_move_stage",
   "lightpaper_create",
+  "send_email",
 ];
 
 // browser_browse (Job 5b) is not a write — public browsing runs in
@@ -1988,6 +2035,11 @@ function summarizeWriteAction(
     case "lightpaper_create": {
       const title = wClip(args.title, 120) || "Untitled";
       return `Create a LightPaper document called "${title}"`;
+    }
+    case "send_email": {
+      const to = wClip(args.to, 120) || "someone";
+      const subject = wClip(args.subject, 120) || "(no subject)";
+      return `Send an email to ${to} — "${subject}"`;
     }
     case "browser_browse": {
       const label = wClip(args.credential_label, 120);
@@ -2055,6 +2107,39 @@ function buildLightpaperHtml(text: string): string {
     .filter(Boolean)
     .map((p) => `<p>${escapeHtmlText(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
+}
+
+// send_email (Job 7): the draft checks the executor runs BEFORE any
+// send, and the HTML twin of the plain-text body. Pure, so the
+// smoke test can prove a bad address is refused without any fetch.
+// Error strings are member-ready: the executor returns them as the
+// plain-language outcome.
+const EMAIL_ADDRESS_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function validateEmailDraft(
+  args: Record<string, unknown>,
+): { to: string; subject: string; body: string } | { error: string } {
+  const to = String(args.to ?? "").trim().slice(0, 320);
+  const subject = String(args.subject ?? "").trim().slice(0, 300);
+  const body = String(args.body ?? "").trim().slice(0, 20000);
+  if (!EMAIL_ADDRESS_RE.test(to)) {
+    return {
+      error:
+        "The address that email was headed to doesn't look like a complete email address, so it wasn't sent.",
+    };
+  }
+  if (!subject) {
+    return { error: "That email had no subject line, so it wasn't sent." };
+  }
+  if (!body) {
+    return { error: "That email had no message in it, so it wasn't sent." };
+  }
+  return { to, subject, body };
+}
+
+// The HTML twin of the plain-text body: escaped, line breaks kept.
+function buildEmailHtml(body: string): string {
+  return escapeHtmlText(body).replace(/\n/g, "<br>");
 }
 // WRITE_HELPERS_END
 
@@ -2348,6 +2433,86 @@ async function execLightpaperCreate(
   };
 }
 
+// ─────────────────── Send email (Job 7) ───────────────────
+// The executor behind an approved send_email proposal — the only
+// place an agent email is ever sent. Sends through Resend (the
+// provider the platform's notification mail already uses) from the
+// platform address. The API key is read from the environment at
+// execution time and exists only in the request header — never in
+// the stored proposal (which carries the member's own draft), an
+// answer, a step, or a log line. Every failure is an honest
+// WriteResult; nothing here throws.
+
+const RESEND_URL = "https://api.resend.com/emails";
+const RESEND_FROM = "Startup Factory Hub <info@startupfactoryhub.com>";
+const RESEND_TIMEOUT_MS = 20000;
+
+async function execSendEmail(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const draft = validateEmailDraft(args);
+  if ("error" in draft) return writeFail(draft.error);
+  const apiKey = String(Deno.env.get("RESEND_API_KEY") ?? "").trim();
+  if (!apiKey) {
+    return writeFail(
+      "Email isn't set up on this workspace yet, so that email couldn't be sent.",
+    );
+  }
+  let resp: Response;
+  try {
+    resp = await fetchWithTimeout(
+      RESEND_URL,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: RESEND_FROM,
+          to: [draft.to],
+          subject: draft.subject,
+          text: draft.body,
+          html: buildEmailHtml(draft.body),
+        }),
+      },
+      RESEND_TIMEOUT_MS,
+    );
+  } catch {
+    return writeFail(
+      `Your email to ${draft.to} couldn't be sent just now — the mail service didn't answer. Nothing was sent.`,
+    );
+  }
+  if (resp.status !== 200) {
+    // Drain the body so the connection closes cleanly; never
+    // surface it — provider errors can echo request data, and the
+    // member's answer stays plain.
+    try {
+      await resp.text();
+    } catch { /* ignore */ }
+    return writeFail(
+      `Your email to ${draft.to} couldn't be sent — the mail service refused it (HTTP ${resp.status}). Nothing was sent.`,
+    );
+  }
+  let id = "";
+  try {
+    const data: any = await resp.json();
+    id = String(data?.id ?? "");
+  } catch { /* a 200 without a parseable body confirms nothing */ }
+  if (!id) {
+    return writeFail(
+      `Your email to ${draft.to} may not have gone out — the mail service didn't confirm it. Please check before trying again.`,
+    );
+  }
+  return {
+    ok: true,
+    summary: `Sent email to ${draft.to} — "${clip(draft.subject, 60)}"`,
+    answer: `Done — your email to ${draft.to} is sent.`,
+  };
+}
+
 // The single dispatch every approved write goes through — the same
 // executors the tools would have used, factored so the loop (which
 // only proposes) and the approve mode (which executes) share them.
@@ -2370,6 +2535,10 @@ async function executeWriteAction(
         // kind that is not a data write. Its stored args carry the
         // credential LABEL; the secret is resolved inside.
         return await execBrowserBrowse(admin, userId, args);
+      case "send_email":
+        // An approved email (Job 7): the stored args are the
+        // member's own draft; the send happens inside the executor.
+        return await execSendEmail(admin, userId, args);
       default:
         return writeFail("That action isn't one I can carry out, so nothing was done.");
     }
@@ -2416,10 +2585,17 @@ async function proposeWriteAction(
     };
   }
   pending.push({ task_id: row.id, summary });
+  // An email proposal carries the member's own draft, and the model
+  // must show that draft IN FULL before asking — so the draft rides
+  // in the tool result itself (which also puts every address in it
+  // inside the anti-hallucination guard's corpus for this run).
+  const draftNote = tool === "send_email"
+    ? `\n\nTHE DRAFT YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask:\nTo: ${String(args.to ?? "")}\nSubject: ${String(args.subject ?? "")}\n\n${String(args.body ?? "")}`
+    : "";
   return {
     summary: `Proposed: ${summary} — waiting for the user's OK`,
     detail:
-      `PROPOSED ACTION (not done): ${summary}. Nothing has changed — this only happens if the user approves it. Ask the user in plain, natural words whether to go ahead (for example: "Want me to go ahead?"), then end your turn. Do not say it is done, added, saved, moved or completed.`,
+      `PROPOSED ACTION (not done): ${summary}. Nothing has changed — this only happens if the user approves it. Ask the user in plain, natural words whether to go ahead (for example: "Want me to go ahead?"), then end your turn. Do not say it is done, added, saved, moved or completed.${draftNote}`,
   };
 }
 
@@ -2483,6 +2659,7 @@ async function executeTool(
       case "crm_create_contact":
       case "crm_move_stage":
       case "lightpaper_create":
+      case "send_email":
         // Defense in depth: the run loop intercepts write tools
         // and turns them into approval proposals before they can
         // reach this switch. If one ever lands here, it still does
