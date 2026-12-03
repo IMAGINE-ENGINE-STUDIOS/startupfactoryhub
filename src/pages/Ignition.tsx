@@ -28,6 +28,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import PartnersCarousel from '@/components/PartnersCarousel';
 import { toast } from 'sonner';
 import ignitionCosmicBg from '@/assets/ignition-cosmic-bg.jpg';
 import ignition4kHero from '@/assets/ignition-4k-hero.jpg';
@@ -280,6 +281,11 @@ const Ignition = () => {
   const scrollToApply = () => {
     const el = document.getElementById('apply');
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const scrollToForm = () => {
+    const el = document.getElementById('apply-form');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -584,6 +590,9 @@ const Ignition = () => {
         </div>
       </section>
 
+      {/* ===================== PARTNERS CAROUSEL — directly under the hero ===================== */}
+      <PartnersCarousel />
+
       {/* ===================== WHAT YOU GET ===================== */}
       <section id="what-you-get" className="relative overflow-hidden border-b border-white/10">
 
@@ -671,18 +680,98 @@ const Ignition = () => {
       {/* ===================== APPLY ===================== */}
       <section id="apply" className="relative overflow-hidden border-b border-white/10">
 
-        <div className="relative z-10 mx-auto max-w-4xl px-4 py-24 md:py-32">
-        <div className="mb-10 text-center">
-          <p className="text-emerald-400 font-mono text-sm tracking-[0.25em] uppercase">Apply Now</p>
-          <h2 className="mt-3 text-4xl font-black tracking-tight md:text-5xl">
-            Apply to the Ignition Cohort
-          </h2>
-          <p className="mt-4 text-base text-white/70 md:text-lg">
-            Submissions are reviewed on a rolling basis by the Startup Factory Hub team.
+        <div className="relative z-10 mx-auto max-w-5xl px-4 py-24 md:py-32">
+        {/* READY TO BUILD — the intake section, founder's design */}
+        <div className="relative mb-14 text-center">
+          <h2 className="sr-only">Apply to the Ignition Cohort</h2>
+          {/* radar rings */}
+          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[46%] h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.05]" />
+          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[46%] h-[580px] w-[580px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.04]" />
+          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[46%] h-[800px] w-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.03]" />
+          <span aria-hidden="true" className="pointer-events-none absolute left-[16%] top-[26%] h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,255,160,0.9)]" />
+          <span aria-hidden="true" className="pointer-events-none absolute right-[14%] top-[52%] h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_14px_rgba(52,255,160,0.9)]" />
+
+          <div className="relative mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-8 gap-y-1 rounded-full border border-emerald-400/25 bg-white/[0.03] px-6 py-2.5 font-mono text-[10px] tracking-[0.3em] sm:text-[11px]">
+            <span className="flex items-center gap-2.5 text-emerald-300">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
+              LAUNCH SEQUENCE · ARMED
+            </span>
+            <span className="text-white/40">INTAKE OPEN</span>
+          </div>
+
+          <div aria-hidden="true" className="relative mt-10 font-black uppercase leading-[0.92]">
+            <span
+              className="block text-[54px] sm:text-[80px] lg:text-[104px]"
+              style={{
+                backgroundImage: 'linear-gradient(180deg, #ffffff 0%, #9aa7b4 100%)',
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                color: 'transparent',
+              }}
+            >
+              Ready to
+            </span>
+            <span
+              className="block text-[54px] sm:text-[80px] lg:text-[104px]"
+              style={{
+                backgroundImage: 'linear-gradient(90deg, #2dd4bf 0%, #38bdf8 55%, #818cf8 100%)',
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                color: 'transparent',
+                filter: 'drop-shadow(0 0 26px rgba(56,189,248,0.35))',
+              }}
+            >
+              Build
+            </span>
+            <span className="mt-4 block font-mono text-xs font-bold tracking-[0.85em] text-teal-200/90 sm:text-sm">
+              Your&nbsp;MVP
+            </span>
+          </div>
+
+          <p className="relative mx-auto mt-8 max-w-xl text-base leading-relaxed text-white/60 md:text-lg">
+            Create your free Startup Factory Hub account and submit your application through the
+            platform. Applications are reviewed on a rolling basis.
           </p>
+
+          <div className="relative mt-9 flex flex-wrap items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={scrollToForm}
+              className="rounded-full px-10 py-4 font-mono text-sm font-bold tracking-[0.2em] text-white shadow-[0_0_36px_rgba(45,212,191,0.35)] transition hover:brightness-110"
+              style={{ background: 'linear-gradient(90deg, #2dd4bf, #14b8a6)' }}
+            >
+              Apply Now →
+            </button>
+            <a
+              href="/auth"
+              className="rounded-full px-10 py-4 font-mono text-sm font-bold tracking-[0.2em] text-white shadow-[0_0_36px_rgba(129,140,248,0.35)] transition hover:brightness-110"
+              style={{ background: 'linear-gradient(90deg, #8b5cf6, #6366f1)' }}
+            >
+              Sign In
+            </a>
+          </div>
+
+          <div className="relative mx-auto mt-14 grid max-w-4xl grid-cols-2 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] text-left lg:grid-cols-4">
+            {[
+              ['01', 'Create account'],
+              ['02', 'Submit application'],
+              ['03', 'Selection review'],
+              ['04', 'Batch onboarding'],
+            ].map(([n, label], i) => (
+              <div
+                key={n}
+                className={`relative px-6 py-6 ${i > 0 ? 'border-white/[0.06] max-lg:odd:border-l lg:border-l' : ''}`}
+              >
+                <span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-3 w-3 border-l border-t border-emerald-400/50" />
+                <p className="font-mono text-[11px] tracking-[0.3em] text-emerald-300/80">STEP {n}</p>
+                <p className="mt-2.5 font-semibold text-white">{label}</p>
+                <div className="mt-4 h-px w-full bg-gradient-to-r from-emerald-400/50 to-transparent" />
+              </div>
+            ))}
+          </div>
         </div>
 
-        <Card className="border border-emerald-500/25 bg-black/60 shadow-[0_0_60px_rgba(16,185,129,0.12)] backdrop-blur-md">
+        <Card id="apply-form" className="mx-auto max-w-4xl border border-emerald-500/25 bg-black/60 shadow-[0_0_60px_rgba(16,185,129,0.12)] backdrop-blur-md">
           <CardContent className="p-6 md:p-10">
             {loadingCohort ? (
               <div className="flex items-center justify-center py-10 text-muted-foreground">
