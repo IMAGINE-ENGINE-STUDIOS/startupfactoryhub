@@ -585,29 +585,7 @@ const Ignition = () => {
       </section>
 
       {/* ===================== WHAT YOU GET ===================== */}
-      <section id="what-you-get" className="relative isolate overflow-hidden bg-black">
-        {/* scene backdrop — the same world as the hero */}
-        <div
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
-          style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(0,0,0,0.88) 0%, rgba(0,10,8,0.82) 50%, rgba(0,0,0,0.95) 100%)',
-          }}
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(34,197,94,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.06) 1px, transparent 1px)',
-            backgroundSize: '60px 60px',
-          }}
-        />
-        <span aria-hidden className="pointer-events-none absolute left-5 top-5 h-8 w-8 border-l-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
-        <span aria-hidden className="pointer-events-none absolute right-5 top-5 h-8 w-8 border-r-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
+      <section id="what-you-get" className="relative overflow-hidden border-b border-white/10">
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 py-24 md:py-32">
         <div className="mb-14 text-center md:text-left">
@@ -666,26 +644,7 @@ const Ignition = () => {
       </section>
 
       {/* ===================== WHO IT'S FOR ===================== */}
-      <section className="relative isolate overflow-hidden border-y border-emerald-500/20 bg-black">
-        <div
-          className="pointer-events-none absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${ignition4kHero})` }}
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(0,8,6,0.78) 0%, rgba(0,10,8,0.72) 55%, rgba(0,0,0,0.92) 100%)',
-          }}
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(34,197,94,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.05) 1px, transparent 1px)',
-            backgroundSize: '60px 60px',
-          }}
-        />
+      <section className="relative overflow-hidden border-b border-white/10">
         <div className="relative z-10 mx-auto max-w-5xl space-y-7 px-4 py-24 text-center md:py-32">
           <p className="text-emerald-400 font-mono text-sm tracking-[0.25em] uppercase">Who it's for</p>
           <h2 className="text-4xl font-black tracking-tight md:text-5xl lg:text-6xl">
@@ -710,28 +669,7 @@ const Ignition = () => {
       </section>
 
       {/* ===================== APPLY ===================== */}
-      <section id="apply" className="relative isolate overflow-hidden bg-black">
-        <div
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-50"
-          style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,10,8,0.84) 50%, rgba(0,0,0,0.96) 100%)',
-          }}
-        />
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(34,197,94,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.06) 1px, transparent 1px)',
-            backgroundSize: '60px 60px',
-          }}
-        />
-        <span aria-hidden className="pointer-events-none absolute left-5 top-5 h-8 w-8 border-l-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
-        <span aria-hidden className="pointer-events-none absolute right-5 top-5 h-8 w-8 border-r-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
+      <section id="apply" className="relative overflow-hidden border-b border-white/10">
 
         <div className="relative z-10 mx-auto max-w-4xl px-4 py-24 md:py-32">
         <div className="mb-10 text-center">
