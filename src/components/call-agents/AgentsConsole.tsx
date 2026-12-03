@@ -41,6 +41,17 @@ import type { CallAgent } from "./agentShared";
 // task's answer into the conversation it was sent from. If the task
 // tables are absent, the toggle notes that plainly and the message
 // runs synchronously instead.
+//
+// Write actions (Job 6) arrive as approval prompts: when a run wants
+// to change something (add a CRM contact, move a stage, create a
+// LightPaper document), the runtime stores the proposal on
+// agent_tasks as "awaiting_approval" and the sync response carries
+// pending_approvals. The console renders the plain-language summary
+// under the agent's message with "Yes, do it" / "Not now" buttons;
+// the runtime's approve/decline modes settle it and the outcome
+// answer lands back in the thread as a normal assistant message.
+// Unresolved proposals re-render on thread load from agent_tasks,
+// and the rail's Background section offers the same two buttons.
 
 const GLASS_PANEL =
   "rounded-[2rem] border border-border bg-card/70 shadow-[0_10px_40px_rgba(6,78,59,0.08)] backdrop-blur-xl";
@@ -108,16 +119,36 @@ interface BgTask {
   agent_id: string | null;
   conversation_id: string | null;
   task: string;
-  status: string; // queued | running | done | unverified | error
+  status: string; // queued | running | awaiting_approval | done | unverified | error
   result: {
     answer?: string;
     provider?: string | null;
     credits_charged?: number;
+    approval?: {
+      tool: string;
+      args?: Record<string, unknown>;
+      summary: string;
+    };
   } | null;
   error: string | null;
   credits_charged: number | null;
   created_at: string;
   finished_at: string | null;
+}
+
+// One write proposal waiting on the member (Job 6), as carried by a
+// sync run's pending_approvals or re-read from agent_tasks on thread
+// load. message_id ties it to the assistant message it arrived with;
+// reloaded proposals have none and render at the end of the thread.
+interface PendingApproval {
+  task_id: string;
+  summary: string;
+  conversation_id?: string | null;
+}
+
+interface ApprovalPrompt extends PendingApproval {
+  message_id: string | null;
+  conversation_id: string | null;
 }
 
 const newId = () =>
@@ -153,9 +184,15 @@ async function runAgentRuntime(
   agentId: string,
   task: string,
   history: { role: string; content: string }[],
+  conversationId?: string | null,
 ): Promise<any> {
   const { data, error } = await supabase.functions.invoke("agent-runtime", {
-    body: { agent_id: agentId, task, history },
+    body: {
+      agent_id: agentId,
+      task,
+      history,
+      ...(conversationId ? { conversation_id: conversationId } : {}),
+    },
   });
   if (error) {
     // The runtime answers failures with an honest JSON body (status
@@ -219,6 +256,39 @@ async function enqueueAgentTask(
   throw new Error("Could not queue the task.");
 }
 
+// Settle one write proposal (Job 6) through the runtime's
+// approve/decline modes. The runtime answers handled outcomes with
+// a 200 { status, answer }; anything else still carries its honest
+// body, recovered the same way runAgentRuntime recovers run errors.
+async function resolveApprovalRuntime(
+  taskId: string,
+  decision: "approve" | "decline",
+): Promise<{ status: string; answer: string }> {
+  const { data, error } = await supabase.functions.invoke("agent-runtime", {
+    body: { mode: decision, task_id: taskId },
+  });
+  if (error) {
+    let payload: any = null;
+    try {
+      payload = await (error as any).context?.json?.();
+    } catch {
+      /* no readable body — the generic failure below is honest */
+    }
+    if (payload && (payload.answer || payload.error)) {
+      return {
+        status: String(payload.status ?? "error"),
+        answer: String(payload.answer ?? payload.error),
+      };
+    }
+    throw new Error(error.message || "That didn't go through.");
+  }
+  if (data?.error && !data?.answer) throw new Error(String(data.error));
+  return {
+    status: String(data?.status ?? "done"),
+    answer: String(data?.answer ?? ""),
+  };
+}
+
 // Build the assistant chat message from a runtime result payload —
 // the same shape the synchronous send path renders.
 function agentMessageFrom(data: any): ChatMessage {
@@ -233,6 +303,59 @@ function agentMessageFrom(data: any): ChatMessage {
     status: data?.status ?? "done",
     created_at: new Date().toISOString(),
   };
+}
+
+// One approval prompt (Job 6): the plain-language summary of what
+// the agent wants to do, with the member's two choices. Purely
+// conversational — no tool names, no task ids, no machinery. Once
+// settled, the buttons give way to the outcome line (the outcome
+// also lands in the thread as its own assistant message).
+function ApprovalCard({
+  summary,
+  outcome,
+  busy,
+  onDecision,
+}: {
+  summary: string;
+  outcome: { answer: string; ok: boolean } | null;
+  busy: boolean;
+  onDecision: (decision: "approve" | "decline") => void;
+}) {
+  return (
+    <div className="mt-2.5 rounded-2xl border border-emerald-500/25 bg-background/60 px-3 py-2.5">
+      <p className="text-[13px] leading-snug text-foreground">{summary}</p>
+      {outcome ? (
+        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
+          {outcome.ok && (
+            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+          )}
+          <span>{outcome.answer}</span>
+        </p>
+      ) : (
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onDecision("approve")}
+            className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)] transition hover:opacity-90 disabled:opacity-50"
+          >
+            Yes, do it
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onDecision("decline")}
+            className="rounded-full bg-background/60 px-3 py-1.5 text-xs font-semibold text-foreground ring-1 ring-border backdrop-blur transition hover:bg-muted disabled:opacity-50"
+          >
+            Not now
+          </button>
+          {busy && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 // Skill tile helpers — the same gradient/initials treatment as the
@@ -291,6 +414,18 @@ export default function AgentsConsole({
   const [bgAvailable, setBgAvailable] = useState(false);
   const [bgTasks, setBgTasks] = useState<BgTask[]>([]);
   const [bgNote, setBgNote] = useState("");
+
+  // Write-approval prompts (Job 6): proposals awaiting the member's
+  // OK, keyed by their agent_tasks id, plus each settled outcome.
+  const [approvalPrompts, setApprovalPrompts] = useState<ApprovalPrompt[]>(
+    [],
+  );
+  const [approvalOutcomes, setApprovalOutcomes] = useState<
+    Record<string, { answer: string; ok: boolean }>
+  >({});
+  const [approvalBusy, setApprovalBusy] = useState<
+    Record<string, boolean>
+  >({});
 
   const serverRef = useRef<boolean | null>(null);
   const bgServerRef = useRef<boolean | null>(null);
@@ -634,6 +769,144 @@ export default function AgentsConsole({
     }
   }, []);
 
+  /* ── write approvals (Job 6) ──────────────────────────────────── */
+  // Register proposals a run just made, tied to the message they
+  // arrived with. Deduped by task id — the rail poll and the thread
+  // reload discover the same rows through other paths.
+  const registerApprovals = useCallback(
+    (
+      messageId: string | null,
+      conversationId: string | null,
+      list: PendingApproval[],
+    ) => {
+      if (!list.length) return;
+      setApprovalPrompts((prev) => {
+        const known = new Set(prev.map((p) => p.task_id));
+        const add = list
+          .filter((p) => p && p.task_id && !known.has(p.task_id))
+          .map((p) => ({
+            task_id: p.task_id,
+            summary: p.summary,
+            message_id: messageId,
+            conversation_id: p.conversation_id ?? conversationId,
+          }));
+        return add.length ? [...prev, ...add] : prev;
+      });
+    },
+    [],
+  );
+
+  // Re-read a conversation's still-unresolved proposals from
+  // agent_tasks so their buttons come back after a reload.
+  // Best-effort: any failure just leaves the prompts hidden.
+  const loadApprovalsFor = useCallback(
+    async (conversationId: string) => {
+      if (!(await probeBgTasks())) return;
+      try {
+        const { data, error } = await db
+          .from("agent_tasks")
+          .select("id, task, result, conversation_id")
+          .eq("conversation_id", conversationId)
+          .eq("status", "awaiting_approval")
+          .order("created_at", { ascending: true });
+        if (error) throw error;
+        const rows = (data ?? []) as any[];
+        if (!rows.length) return;
+        registerApprovals(
+          null,
+          conversationId,
+          rows.map((r) => ({
+            task_id: r.id,
+            summary: String(
+              r.result?.approval?.summary ??
+                r.task ??
+                "An action is waiting for your OK",
+            ),
+          })),
+        );
+      } catch {
+        /* best-effort — the conversation itself is unaffected */
+      }
+    },
+    [probeBgTasks, registerApprovals],
+  );
+
+  // Settle one proposal. The runtime's answer lands back in the
+  // proposal's conversation as a normal assistant message (id
+  // `bgtask-<task id>`, so the background poller never delivers it
+  // a second time), the prompt resolves inline, and the rail row
+  // flips to its final state immediately.
+  const handleApprovalDecision = useCallback(
+    async (taskId: string, decision: "approve" | "decline") => {
+      if (approvalBusy[taskId] || approvalOutcomes[taskId]) return;
+      setApprovalBusy((prev) => ({ ...prev, [taskId]: true }));
+      try {
+        const res = await resolveApprovalRuntime(taskId, decision);
+        const answer =
+          res.answer ||
+          (decision === "approve"
+            ? "Done."
+            : "No problem — I didn't do it.");
+        const ok = res.status === "done";
+        setApprovalOutcomes((prev) => ({
+          ...prev,
+          [taskId]: { answer, ok },
+        }));
+        setBgTasks((prev) =>
+          prev.map((t) =>
+            t.id === taskId
+              ? {
+                  ...t,
+                  status: ok ? "done" : "error",
+                  result: { ...(t.result ?? {}), answer },
+                  error: ok ? null : answer,
+                  finished_at: new Date().toISOString(),
+                }
+              : t,
+          ),
+        );
+        const prompt = approvalPrompts.find((p) => p.task_id === taskId);
+        const convId =
+          prompt?.conversation_id ??
+          bgTasks.find((t) => t.id === taskId)?.conversation_id ??
+          stateRef.current.activeConversationId;
+        const conv =
+          stateRef.current.conversations.find((c) => c.id === convId) ??
+          null;
+        if (conv) {
+          deliveredBgRef.current.add(taskId);
+          const msg: ChatMessage = {
+            id: `bgtask-${taskId}`,
+            role: "assistant",
+            content: answer,
+            status: ok ? "done" : "error",
+            created_at: new Date().toISOString(),
+          };
+          if (stateRef.current.activeConversationId === conv.id) {
+            setMessages((prev) =>
+              prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
+            );
+          }
+          void appendMessageRef.current(conv, msg);
+        }
+      } catch (e) {
+        setApprovalOutcomes((prev) => ({
+          ...prev,
+          [taskId]: {
+            answer:
+              e instanceof Error
+                ? e.message
+                : "That didn't go through — please try again.",
+            ok: false,
+          },
+        }));
+      } finally {
+        setApprovalBusy((prev) => ({ ...prev, [taskId]: false }));
+      }
+    },
+    [approvalBusy, approvalOutcomes, approvalPrompts, bgTasks],
+  );
+
   useEffect(() => {
     if (!user) {
       setBgAvailable(false);
@@ -658,6 +931,23 @@ export default function AgentsConsole({
         if (off) return;
         const rows = (data ?? []) as BgTask[];
         setBgTasks(rows);
+        // Proposals surface in the chat too (Job 6): any task still
+        // waiting on the member's OK joins the prompt list for its
+        // conversation, whichever path created it.
+        registerApprovals(
+          null,
+          null,
+          rows
+            .filter((t) => t.status === "awaiting_approval")
+            .map((t) => ({
+              task_id: t.id,
+              summary:
+                t.result?.approval?.summary ??
+                t.task ??
+                "An action is waiting for your OK",
+              conversation_id: t.conversation_id,
+            })),
+        );
         void deliverBgResults(rows);
       } catch {
         bgServerRef.current = false;
@@ -670,7 +960,7 @@ export default function AgentsConsole({
       off = true;
       clearInterval(iv);
     };
-  }, [user, probeBgTasks, deliverBgResults]);
+  }, [user, probeBgTasks, deliverBgResults, registerApprovals]);
 
   // Remember which background answers a loaded thread already holds,
   // so the poller never delivers them a second time.
@@ -702,6 +992,7 @@ export default function AgentsConsole({
         if (!off) {
           seedDelivered(msgs);
           setMessages(msgs);
+          void loadApprovalsFor(first.id);
         }
       } else {
         setActiveConversationId(null);
@@ -711,7 +1002,14 @@ export default function AgentsConsole({
     return () => {
       off = true;
     };
-  }, [selectedAgentId, user, fetchConversations, fetchMessages, seedDelivered]);
+  }, [
+    selectedAgentId,
+    user,
+    fetchConversations,
+    fetchMessages,
+    seedDelivered,
+    loadApprovalsFor,
+  ]);
 
   const openConversation = useCallback(
     async (conv: Conversation) => {
@@ -719,8 +1017,9 @@ export default function AgentsConsole({
       const msgs = await fetchMessages(conv);
       seedDelivered(msgs);
       setMessages(msgs);
+      void loadApprovalsFor(conv.id);
     },
-    [fetchMessages, seedDelivered],
+    [fetchMessages, seedDelivered, loadApprovalsFor],
   );
 
   const newChat = useCallback(() => {
@@ -774,6 +1073,13 @@ export default function AgentsConsole({
           const agentMsg = agentMessageFrom(queued.syncResult);
           setMessages((prev) => [...prev, agentMsg]);
           await appendMessage(conv, agentMsg);
+          if (Array.isArray(queued.syncResult?.pending_approvals)) {
+            registerApprovals(
+              agentMsg.id,
+              conv.id,
+              queued.syncResult.pending_approvals,
+            );
+          }
           return;
         }
         setBgNote("");
@@ -797,10 +1103,20 @@ export default function AgentsConsole({
         // say so plainly above the composer.
         setBgNote("Background tasks unavailable right now");
         try {
-          const data = await runAgentRuntime(selectedAgent.id, text, history);
+          const data = await runAgentRuntime(
+            selectedAgent.id,
+            text,
+            history,
+            conv?.id ?? null,
+          );
           const agentMsg = agentMessageFrom(data);
           setMessages((prev) => [...prev, agentMsg]);
-          if (conv) await appendMessage(conv, agentMsg);
+          if (conv) {
+            await appendMessage(conv, agentMsg);
+            if (Array.isArray(data?.pending_approvals)) {
+              registerApprovals(agentMsg.id, conv.id, data.pending_approvals);
+            }
+          }
         } catch (e2) {
           setMessages((prev) => [
             ...prev,
@@ -824,6 +1140,7 @@ export default function AgentsConsole({
       activeConversationId,
       createConversation,
       appendMessage,
+      registerApprovals,
     ],
   );
 
@@ -868,7 +1185,12 @@ export default function AgentsConsole({
           setActiveConversationId(conv.id);
         }
         await appendMessage(conv, userMsg);
-        const data = await runAgentRuntime(selectedAgent.id, text, history);
+        const data = await runAgentRuntime(
+          selectedAgent.id,
+          text,
+          history,
+          conv.id,
+        );
         const agentMsg: ChatMessage = {
           id: newId(),
           role: "assistant",
@@ -884,6 +1206,9 @@ export default function AgentsConsole({
         };
         setMessages((prev) => [...prev, agentMsg]);
         await appendMessage(conv, agentMsg);
+        if (Array.isArray(data?.pending_approvals)) {
+          registerApprovals(agentMsg.id, conv.id, data.pending_approvals);
+        }
         setConversations((prev) =>
           [...prev].sort((a, b) =>
             b.updated_at.localeCompare(a.updated_at)
@@ -917,6 +1242,7 @@ export default function AgentsConsole({
       runInBackground,
       probeBgTasks,
       sendBackground,
+      registerApprovals,
     ],
   );
 
@@ -1134,49 +1460,100 @@ export default function AgentsConsole({
                       t.task.length > 42
                         ? `${t.task.slice(0, 42)}…`
                         : t.task;
+                    const awaiting = t.status === "awaiting_approval";
+                    const declined =
+                      t.status === "error" &&
+                      t.error === "Declined by the member";
+                    const outcome = approvalOutcomes[t.id] ?? null;
                     return (
                       <div
                         key={t.id}
-                        className="flex items-start gap-2.5 rounded-xl px-2 py-1.5"
+                        className="rounded-xl px-2 py-1.5"
                         title={t.task}
                       >
-                        <span
-                          className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                            t.status === "running"
-                              ? "animate-pulse bg-emerald-500"
-                              : t.status === "queued"
-                                ? "bg-amber-500"
-                                : t.status === "done"
-                                  ? "bg-emerald-500"
-                                  : t.status === "unverified"
-                                    ? "bg-amber-500"
-                                    : "bg-destructive"
-                          }`}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-medium text-foreground">
-                            {snippet}
+                        <div className="flex items-start gap-2.5">
+                          <span
+                            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                              t.status === "running"
+                                ? "animate-pulse bg-emerald-500"
+                                : t.status === "queued" || awaiting
+                                  ? "bg-amber-500"
+                                  : t.status === "done"
+                                    ? "bg-emerald-500"
+                                    : t.status === "unverified"
+                                      ? "bg-amber-500"
+                                      : declined
+                                        ? "bg-muted-foreground/40"
+                                        : "bg-destructive"
+                            }`}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-medium text-foreground">
+                              {snippet}
+                            </span>
+                            <span className="block text-[10px] text-muted-foreground">
+                              {agentName} ·{" "}
+                              {t.status === "done"
+                                ? "Done"
+                                : t.status === "running"
+                                  ? "Running…"
+                                  : t.status === "queued"
+                                    ? "Queued"
+                                    : awaiting
+                                      ? "Waiting for your OK"
+                                      : t.status === "unverified"
+                                        ? "Unverified"
+                                        : declined
+                                          ? "Declined"
+                                          : "Failed"}
+                            </span>
                           </span>
-                          <span className="block text-[10px] text-muted-foreground">
-                            {agentName} ·{" "}
-                            {t.status === "done"
-                              ? "Done"
-                              : t.status === "running"
-                                ? "Running…"
-                                : t.status === "queued"
-                                  ? "Queued"
-                                  : t.status === "unverified"
-                                    ? "Unverified"
-                                    : "Failed"}
-                          </span>
-                        </span>
-                        {(t.status === "queued" ||
-                          t.status === "running") && (
-                          <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
-                        )}
-                        {t.status === "done" && (
-                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                        )}
+                          {(t.status === "queued" ||
+                            t.status === "running") && (
+                            <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+                          )}
+                          {t.status === "done" && (
+                            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                          )}
+                        </div>
+                        {awaiting &&
+                          (outcome ? (
+                            <p className="mt-1.5 pl-[18px] text-[11px] leading-snug text-muted-foreground">
+                              {outcome.answer}
+                            </p>
+                          ) : (
+                            <div className="mt-1.5 flex items-center gap-1.5 pl-[18px]">
+                              <button
+                                type="button"
+                                disabled={!!approvalBusy[t.id]}
+                                onClick={() =>
+                                  void handleApprovalDecision(
+                                    t.id,
+                                    "approve",
+                                  )
+                                }
+                                className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                              >
+                                Yes, do it
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!!approvalBusy[t.id]}
+                                onClick={() =>
+                                  void handleApprovalDecision(
+                                    t.id,
+                                    "decline",
+                                  )
+                                }
+                                className="rounded-full bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-foreground ring-1 ring-border transition hover:bg-muted disabled:opacity-50"
+                              >
+                                Not now
+                              </button>
+                              {!!approvalBusy[t.id] && (
+                                <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+                              )}
+                            </div>
+                          ))}
                       </div>
                     );
                   })}
@@ -1349,10 +1726,54 @@ export default function AgentsConsole({
                         Run error
                       </span>
                     )}
+                    {approvalPrompts
+                      .filter((p) => p.message_id === m.id)
+                      .map((p) => (
+                        <ApprovalCard
+                          key={p.task_id}
+                          summary={p.summary}
+                          outcome={approvalOutcomes[p.task_id] ?? null}
+                          busy={!!approvalBusy[p.task_id]}
+                          onDecision={(d) =>
+                            void handleApprovalDecision(p.task_id, d)
+                          }
+                        />
+                      ))}
                   </div>
                 </div>
               ),
             )}
+
+            {/* Proposals re-found on thread load (or made by a
+                background run) render at the end of the thread. */}
+            {approvalPrompts
+              .filter(
+                (p) =>
+                  p.message_id === null &&
+                  p.conversation_id === activeConversationId,
+              )
+              .map((p) => (
+                <div
+                  key={p.task_id}
+                  className="ac-fadeup flex items-start gap-2.5"
+                >
+                  <img
+                    src={persona?.img}
+                    alt=""
+                    className="mt-1 h-8 w-8 shrink-0 rounded-lg bg-background/60 object-contain p-0.5"
+                  />
+                  <div className="min-w-0 max-w-[85%] sm:max-w-[75%]">
+                    <ApprovalCard
+                      summary={p.summary}
+                      outcome={approvalOutcomes[p.task_id] ?? null}
+                      busy={!!approvalBusy[p.task_id]}
+                      onDecision={(d) =>
+                        void handleApprovalDecision(p.task_id, d)
+                      }
+                    />
+                  </div>
+                </div>
+              ))}
 
             {sending && selectedAgent && (
               <div className="ac-fadeup flex items-start gap-2.5">

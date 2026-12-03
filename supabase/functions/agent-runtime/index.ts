@@ -36,7 +36,27 @@
 // Response: { status: "done" | "unverified" | "error", answer,
 //             steps: [{ tool, args, result_summary }],
 //             usage: { input_tokens, output_tokens }, credits_charged,
-//             provider: "openai" | "gemini" | "groq" | null }
+//             provider: "openai" | "gemini" | "groq" | null,
+//             pending_approvals: [{ task_id, summary }] }
+//
+// Write actions with member approval (Job 6, 2026-12-02) — the step
+// that makes agents DO tasks instead of only answering. Three write
+// tools (crm_create_contact, crm_move_stage, lightpaper_create)
+// NEVER execute inside the model loop: a call instead stores an
+// agent_tasks row with status "awaiting_approval" (task = the
+// plain-language summary, result = { approval: { tool, args,
+// summary } }, conversation_id when the request carried one) and
+// the model is told to ask the member, in plain words, and end its
+// turn. Two JWT modes settle a proposal, with NO credit movement:
+//   { mode: "approve", task_id } — ownership + status checked, the
+//     stored action executed server-side through the same write
+//     executors (verify by re-read), the row finished "done" with
+//     result { answer }; a repeat approve returns the stored
+//     outcome without re-executing (idempotent).
+//   { mode: "decline", task_id } — the row finished "error" with
+//     error "Declined by the member" and a plain-language answer.
+// The drain only ever claims "queued" rows, so proposals are never
+// picked up by the background worker.
 //
 // Models: a direct-provider fallback chain — no gateway. The loop
 // keeps ONE canonical transcript (OpenAI message format) and each
@@ -117,10 +137,17 @@ const RUNTIME_PREAMBLE =
   "Keep answers as short as the question allows — a question that needs one sentence gets one sentence. " +
   "Do not use markdown tables, headings, or bullet-point dumps unless the user explicitly asks for a list or a document; weave facts into sentences instead. " +
   "Never narrate the machinery behind your answer: do not mention tools, tool names, steps, searches, lookups, records being checked, providers, models, or credits, and do not say that you searched for, looked up, or fetched anything — just give the answer, the way someone who already knows it would. " +
-  "If the user asks how you know something, you may say in plain words that you checked their records — still without naming any tool or system part.";
+  "If the user asks how you know something, you may say in plain words that you checked their records — still without naming any tool or system part. " +
+  "You can also do things for the user, not just answer questions: you can add a contact to their CRM, move one of their CRM contacts to a different stage, and create a LightPaper document for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
+  "Every such action needs the user's OK before it happens: using an action only PROPOSES it, and nothing is done until the user approves. When you propose one, ask them naturally in plain words — for example, 'Want me to add her?' — and end your turn there. Never say an action is done, added, saved, moved or completed until it actually is; a proposal is not a result. " +
+  "When a later message in the conversation tells you the outcome of an action the user approved, confirm it briefly in plain words.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
-// Read-only. crm_search / crm_list / journey_read /
+// Read tools, plus — since Job 6 — three WRITE tools
+// (crm_create_contact / crm_move_stage / lightpaper_create) that
+// never execute in the loop: they store an approval proposal on
+// agent_tasks and only run, server-side, after the member approves
+// (see the write section below). crm_search / crm_list / journey_read /
 // resources_search are ported from call-agents' executeAgentTool (same
 // tables, same user_id scoping, same field clips); lightpaper_list /
 // lightpaper_read are new (founder addition, 2026-12-01) over
@@ -288,6 +315,82 @@ const TOOL_DEFS = [
           },
         },
         required: ["url", "credential_label"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "crm_create_contact",
+      description:
+        "Propose adding a new contact to the user's CRM. This does NOT add them immediately — it asks the user to approve first, and nothing is created until they say yes. Use the exact name, email and company the user gave you; never invent them.",
+      parameters: {
+        type: "object",
+        properties: {
+          contact_name: {
+            type: "string",
+            description: "The person's full name.",
+          },
+          contact_email: {
+            type: "string",
+            description: "The person's email address, if the user gave one.",
+          },
+          company_name: {
+            type: "string",
+            description: "The person's company or organization, if known.",
+          },
+          notes: {
+            type: "string",
+            description: "Any notes about this contact the user mentioned.",
+          },
+        },
+        required: ["contact_name"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "crm_move_stage",
+      description:
+        "Propose moving one of the user's CRM contacts to a different pipeline stage, identified by name. This does NOT move them immediately — it asks the user to approve first, and nothing changes until they say yes.",
+      parameters: {
+        type: "object",
+        properties: {
+          card_query: {
+            type: "string",
+            description:
+              "Words identifying the contact to move — their name, email or company, as the user referred to them.",
+          },
+          stage_name: {
+            type: "string",
+            description: "The exact name of the destination stage.",
+          },
+        },
+        required: ["card_query", "stage_name"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "lightpaper_create",
+      description:
+        "Propose creating a new LightPaper document for the user with a title and text content. This does NOT create it immediately — it asks the user to approve first, and nothing is saved until they say yes.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: {
+            type: "string",
+            description: "The document's title.",
+          },
+          content_text: {
+            type: "string",
+            description:
+              "The document's text. Blank lines separate paragraphs.",
+          },
+        },
+        required: ["title", "content_text"],
       },
     },
   },
@@ -1465,6 +1568,469 @@ async function toolVaultFetch(
   }
 }
 
+// ─────────────────── Write actions + approval gate (Job 6) ───────────────────
+// The three write tools NEVER run inside the model loop. A call is
+// turned into a proposal: an agent_tasks row with status
+// "awaiting_approval", task = the plain-language summary and
+// result = { approval: { tool, args, summary } }. The member
+// approves or declines from the console (modes "approve" /
+// "decline" in the handler below); only then does the stored action
+// execute, server-side, through executeWriteAction — the single
+// code path every write goes through, each verifying its own work
+// by re-reading the row it changed. The drain never claims these
+// rows (it only takes "queued"), and approve/decline move no
+// credits.
+
+// WRITE_HELPERS_START — pure summary / payload / HTML builders (no
+// DB, no fetch, no Deno APIs; smoke-tested offline. Keep this block
+// dependency-free.)
+
+const WRITE_TOOL_NAMES_LIST = [
+  "crm_create_contact",
+  "crm_move_stage",
+  "lightpaper_create",
+];
+
+const wClip = (v: unknown, n: number) =>
+  String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+
+// The one sentence the member sees on the approval prompt — plain
+// language, no tool names, no machinery.
+function summarizeWriteAction(
+  tool: string,
+  args: Record<string, unknown>,
+): string {
+  switch (tool) {
+    case "crm_create_contact": {
+      const name = wClip(args.contact_name, 80) || "a new contact";
+      const email = wClip(args.contact_email, 120);
+      const company = wClip(args.company_name, 80);
+      return `Add ${name}${email ? ` (${email})` : ""}${
+        company ? ` from ${company}` : ""
+      } to your CRM`;
+    }
+    case "crm_move_stage": {
+      const who = wClip(args.card_query, 80) || "a contact";
+      const stage = wClip(args.stage_name, 60) || "another stage";
+      return `Move ${who} to the ${stage} stage in your CRM`;
+    }
+    case "lightpaper_create": {
+      const title = wClip(args.title, 120) || "Untitled";
+      return `Create a LightPaper document called "${title}"`;
+    }
+    default:
+      return "Make a change for you";
+  }
+}
+
+// What an awaiting_approval row stores in its result jsonb.
+function buildApprovalPayload(
+  tool: string,
+  args: Record<string, unknown>,
+): { approval: { tool: string; args: Record<string, unknown>; summary: string } } {
+  return { approval: { tool, args, summary: summarizeWriteAction(tool, args) } };
+}
+
+// Read a stored proposal back — null when the row's result is not a
+// well-formed write proposal (unknown tool, missing args), in which
+// case approve must refuse rather than guess.
+function parseApprovalPayload(
+  result: unknown,
+): { tool: string; args: Record<string, unknown>; summary: string } | null {
+  const approval = (result as any)?.approval;
+  if (!approval || typeof approval !== "object") return null;
+  const tool = String(approval.tool ?? "");
+  if (!WRITE_TOOL_NAMES_LIST.includes(tool)) return null;
+  const args = approval.args;
+  if (!args || typeof args !== "object" || Array.isArray(args)) return null;
+  const summary = typeof approval.summary === "string" && approval.summary
+    ? approval.summary
+    : summarizeWriteAction(tool, args as Record<string, unknown>);
+  return { tool, args: args as Record<string, unknown>, summary };
+}
+
+function escapeHtmlText(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Plain text → the { html } document shape LightPaper stores:
+// blank lines split paragraphs, single newlines become line breaks,
+// everything escaped first.
+function buildLightpaperHtml(text: string): string {
+  return String(text ?? "")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escapeHtmlText(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+// WRITE_HELPERS_END
+
+const WRITE_TOOL_NAMES = new Set(WRITE_TOOL_NAMES_LIST);
+
+interface WriteResult {
+  ok: boolean;
+  summary: string; // one line for logs / step lists
+  answer: string; // the plain-language outcome the member reads
+}
+
+const writeFail = (answer: string): WriteResult => ({
+  ok: false,
+  summary: answer,
+  answer,
+});
+
+// The caller's CRM cards matching a free-text query — the same
+// ilike matching crm_search uses (title / company / contact name /
+// email / notes), returning rows for the write executors.
+async function findCrmCards(
+  admin: any,
+  userId: string,
+  query: string,
+  limit = 8,
+): Promise<any[]> {
+  const pat = `%${query.replace(/[%_,()]/g, " ").trim()}%`;
+  const { data, error } = await admin
+    .from("crm_cards")
+    .select(
+      "id, stage_id, title, company_name, contact_name, contact_email, notes, created_at",
+    )
+    .eq("user_id", userId)
+    .or(
+      `title.ilike.${pat},company_name.ilike.${pat},contact_name.ilike.${pat},contact_email.ilike.${pat},notes.ilike.${pat}`,
+    )
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data ?? [];
+}
+
+async function execCrmCreateContact(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const name = clip(args.contact_name, 120);
+  if (!name) {
+    return writeFail(
+      "I need the person's name before I can add them — ask the user for it and nothing was added.",
+    );
+  }
+  const email = clip(args.contact_email, 160);
+  const company = clip(args.company_name, 120);
+  const notes = clip(args.notes, 1000);
+  // crm_cards.stage_id is NOT NULL: the card lands in the caller's
+  // FIRST pipeline's FIRST stage (created order). No pipeline — or
+  // a pipeline with no stages — is an honest dead end, not a guess.
+  let { data: pipelines, error: pipeErr } = await admin
+    .from("crm_pipelines")
+    .select("id, name")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  if (pipeErr) {
+    ({ data: pipelines } = await admin
+      .from("crm_pipelines")
+      .select("id, name")
+      .eq("user_id", userId)
+      .limit(1));
+  }
+  const pipeline = (pipelines ?? [])[0];
+  if (!pipeline) {
+    return writeFail(
+      "You don't have a CRM pipeline yet, so there's nowhere to add a new contact. Once a pipeline exists, I can add people to it.",
+    );
+  }
+  let { data: stages, error: stageErr } = await admin
+    .from("crm_stages")
+    .select("id, name")
+    .eq("pipeline_id", pipeline.id)
+    .order("position", { ascending: true })
+    .limit(1);
+  if (stageErr) {
+    ({ data: stages } = await admin
+      .from("crm_stages")
+      .select("id, name")
+      .eq("pipeline_id", pipeline.id)
+      .limit(1));
+  }
+  const stage = (stages ?? [])[0];
+  if (!stage) {
+    return writeFail(
+      `Your ${clip(pipeline.name, 60) || "first"} pipeline doesn't have any stages yet, so I can't place a new contact in it.`,
+    );
+  }
+  const { data: inserted, error: insErr } = await admin
+    .from("crm_cards")
+    .insert({
+      user_id: userId,
+      stage_id: stage.id,
+      title: name,
+      contact_name: name,
+      contact_email: email || null,
+      company_name: company || null,
+      notes: notes || null,
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("agent-runtime crm_create_contact insert failed", insErr);
+    return writeFail(
+      "The contact could not be added just now — nothing was saved. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written.
+  const { data: check } = await admin
+    .from("crm_cards")
+    .select("id, contact_name")
+    .eq("id", inserted.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!check) {
+    return writeFail(
+      "The contact was added but could not be verified in your CRM, so I can't confirm it. Please check your CRM.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Added CRM contact ${name} (stage: ${clip(stage.name, 40)})`,
+    answer: `Done — ${name} is in your CRM.`,
+  };
+}
+
+async function execCrmMoveStage(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const query = clip(args.card_query, 120);
+  const stageName = clip(args.stage_name, 80);
+  if (!query || !stageName) {
+    return writeFail(
+      "I need to know which contact and which stage to make that move — nothing was moved.",
+    );
+  }
+  const cards = await findCrmCards(admin, userId, query, 8);
+  if (!cards.length) {
+    return writeFail(
+      `I couldn't find a contact matching "${query}" in your CRM, so nothing was moved.`,
+    );
+  }
+  if (cards.length > 1) {
+    const names = cards
+      .map((c: any) => clip(c.contact_name || c.title, 60))
+      .filter(Boolean)
+      .join(", ");
+    return writeFail(
+      `I found more than one contact matching "${query}" — ${names}. Tell me which one you mean and I'll move that one.`,
+    );
+  }
+  const card = cards[0];
+  const cardName = clip(card.contact_name || card.title, 80) || "That contact";
+  const { data: pipelines } = await admin
+    .from("crm_pipelines")
+    .select("id")
+    .eq("user_id", userId);
+  const pipelineIds = (pipelines ?? []).map((p: any) => p.id);
+  if (!pipelineIds.length) {
+    return writeFail(
+      "You don't have any CRM pipelines, so there's no stage to move the contact to.",
+    );
+  }
+  // Stage resolved by name (case-insensitive exact) across the
+  // caller's own pipelines only.
+  const { data: stageRows } = await admin
+    .from("crm_stages")
+    .select("id, name, pipeline_id")
+    .in("pipeline_id", pipelineIds)
+    .ilike("name", stageName.replace(/[%_\\]/g, ""));
+  let stage = (stageRows ?? [])[0] ?? null;
+  if (stageRows && stageRows.length > 1) {
+    // Same stage name in several pipelines: prefer the one in the
+    // pipeline the card already lives in; otherwise ask.
+    const { data: current } = await admin
+      .from("crm_stages")
+      .select("pipeline_id")
+      .eq("id", card.stage_id)
+      .maybeSingle();
+    stage = (stageRows as any[]).find(
+      (s) => s.pipeline_id === current?.pipeline_id,
+    ) ?? null;
+    if (!stage) {
+      return writeFail(
+        `More than one of your pipelines has a stage called "${stageName}" — tell me which pipeline you mean and I'll move ${cardName} there.`,
+      );
+    }
+  }
+  if (!stage) {
+    return writeFail(
+      `I couldn't find a stage called "${stageName}" in your pipelines, so nothing was moved.`,
+    );
+  }
+  if (card.stage_id === stage.id) {
+    return {
+      ok: true,
+      summary: `${cardName} already in stage ${clip(stage.name, 40)}`,
+      answer: `${cardName} is already in ${stage.name}.`,
+    };
+  }
+  const { error: updErr } = await admin
+    .from("crm_cards")
+    .update({ stage_id: stage.id })
+    .eq("id", card.id)
+    .eq("user_id", userId);
+  if (updErr) {
+    console.error("agent-runtime crm_move_stage update failed", updErr);
+    return writeFail(
+      "The move could not be saved just now — nothing was changed. Please try again.",
+    );
+  }
+  // Verify by re-reading the card's stage.
+  const { data: check } = await admin
+    .from("crm_cards")
+    .select("stage_id")
+    .eq("id", card.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!check || check.stage_id !== stage.id) {
+    return writeFail(
+      "The move was saved but could not be verified in your CRM, so I can't confirm it. Please check the contact's stage.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Moved ${cardName} to stage ${clip(stage.name, 40)}`,
+    answer: `Done — ${cardName} is now in ${stage.name}.`,
+  };
+}
+
+async function execLightpaperCreate(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const title = clip(args.title, 200);
+  const text = String(args.content_text ?? "").trim().slice(0, 20000);
+  if (!title) {
+    return writeFail(
+      "The document needs a title before I can create it — nothing was saved.",
+    );
+  }
+  if (!text) {
+    return writeFail(
+      "The document needs some text before I can create it — nothing was saved.",
+    );
+  }
+  const { data: inserted, error: insErr } = await admin
+    .from("lightpaper_projects")
+    .insert({
+      user_id: userId,
+      title,
+      project_type: "document",
+      content: { html: buildLightpaperHtml(text) },
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("agent-runtime lightpaper_create insert failed", insErr);
+    return writeFail(
+      "The document could not be created just now — nothing was saved. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written.
+  const { data: check } = await admin
+    .from("lightpaper_projects")
+    .select("id, title")
+    .eq("id", inserted.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!check) {
+    return writeFail(
+      "The document was created but could not be verified in your LightPaper, so I can't confirm it. Please check your files.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Created LightPaper document "${clip(title, 60)}"`,
+    answer: `Done — "${title}" is saved in your LightPaper.`,
+  };
+}
+
+// The single dispatch every approved write goes through — the same
+// executors the tools would have used, factored so the loop (which
+// only proposes) and the approve mode (which executes) share them.
+async function executeWriteAction(
+  admin: any,
+  userId: string,
+  tool: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  try {
+    switch (tool) {
+      case "crm_create_contact":
+        return await execCrmCreateContact(admin, userId, args);
+      case "crm_move_stage":
+        return await execCrmMoveStage(admin, userId, args);
+      case "lightpaper_create":
+        return await execLightpaperCreate(admin, userId, args);
+      default:
+        return writeFail("That action isn't one I can carry out, so nothing was done.");
+    }
+  } catch (e) {
+    console.error("agent-runtime write action failed", tool, e);
+    return writeFail(
+      "That action could not be completed just now — nothing was changed. Please try again.",
+    );
+  }
+}
+
+// Turn a model's write-tool call into a stored proposal. The action
+// does NOT execute; the returned outcome tells the model to ask the
+// member in plain words and end its turn without claiming a result.
+async function proposeWriteAction(
+  admin: any,
+  userId: string,
+  agentId: string,
+  conversationId: string | null,
+  tool: string,
+  args: Record<string, unknown>,
+  pending: { task_id: string; summary: string }[],
+): Promise<ToolOutcome> {
+  const payload = buildApprovalPayload(tool, args);
+  const summary = payload.approval.summary;
+  const { data: row, error } = await admin
+    .from("agent_tasks")
+    .insert({
+      user_id: userId,
+      agent_id: agentId,
+      conversation_id: conversationId,
+      task: summary,
+      status: "awaiting_approval",
+      result: payload,
+    })
+    .select("id")
+    .single();
+  if (error || !row) {
+    console.error("agent-runtime approval proposal insert failed", error);
+    return {
+      summary: "Proposal could not be saved",
+      detail:
+        "The proposed action could not be saved for the user's approval, so nothing was set up. Tell the user plainly that it didn't go through and offer to try again — do not claim the action is pending or done.",
+    };
+  }
+  pending.push({ task_id: row.id, summary });
+  return {
+    summary: `Proposed: ${summary} — waiting for the user's OK`,
+    detail:
+      `PROPOSED ACTION (not done): ${summary}. Nothing has changed — this only happens if the user approves it. Ask the user in plain, natural words whether to go ahead (for example: "Want me to go ahead?"), then end your turn. Do not say it is done, added, saved, moved or completed.`,
+  };
+}
+
 async function executeTool(
   name: string,
   args: Record<string, unknown>,
@@ -1509,6 +2075,18 @@ async function executeTool(
           args.url,
           args.credential_label,
         );
+      case "crm_create_contact":
+      case "crm_move_stage":
+      case "lightpaper_create":
+        // Defense in depth: the run loop intercepts write tools
+        // and turns them into approval proposals before they can
+        // reach this switch. If one ever lands here, it still does
+        // NOT execute — writes only run through the approve mode.
+        return {
+          summary: "Write action requires approval — not executed",
+          detail:
+            "That action changes the user's data, so it can only run after the user approves it. It has not been done. Ask the user in plain words whether to go ahead and end your turn.",
+        };
       default:
         return {
           summary: `Unknown tool ${name}`,
@@ -1841,6 +2419,7 @@ async function runAgentCore(
   agent: any,
   task: string,
   history: ChatHistory,
+  conversationId: string | null = null,
 ): Promise<CoreResult> {
   const { data: roleRow } = await admin
     .from("user_roles")
@@ -1927,6 +2506,10 @@ async function runAgentCore(
     result_summary: string;
   }
   const steps: Step[] = [];
+  // Write proposals made during this run (Job 6) — surfaced on the
+  // response so the console can render the approval prompt under
+  // the agent's message.
+  const pendingApprovals: { task_id: string; summary: string }[] = [];
   const corpusParts: string[] = []; // every tool detail fed to the model — the guard's ground truth
   let inputTokens = 0;
   let outputTokens = 0;
@@ -2013,7 +2596,20 @@ async function runAgentCore(
       for (const call of res.toolCalls) {
         const name = call.name;
         const args = call.args;
-        const outcome = await executeTool(name, args, admin, user.id);
+        // Write tools never execute in the loop (Job 6): the call
+        // becomes a stored approval proposal and the model is told
+        // to ask the member and end its turn.
+        const outcome = WRITE_TOOL_NAMES.has(name)
+          ? await proposeWriteAction(
+            admin,
+            user.id,
+            agent.id,
+            conversationId,
+            name,
+            args,
+            pendingApprovals,
+          )
+          : await executeTool(name, args, admin, user.id);
         console.log(
           "agent-runtime tool:",
           name,
@@ -2096,6 +2692,7 @@ async function runAgentCore(
           usage,
           credits_charged: isAdmin ? 0 : CREDITS_PER_TASK,
           provider: servingProvider,
+          pending_approvals: pendingApprovals,
         },
       };
     }
@@ -2116,6 +2713,7 @@ async function runAgentCore(
         usage,
         credits_charged: isAdmin ? 0 : CREDITS_PER_TASK,
         provider: servingProvider,
+        pending_approvals: pendingApprovals,
       },
     };
   } catch (e) {
@@ -2130,6 +2728,7 @@ async function runAgentCore(
         usage: { input_tokens: inputTokens, output_tokens: outputTokens },
         credits_charged: 0,
         provider: servingProvider,
+        pending_approvals: pendingApprovals,
       },
     };
   }
@@ -2203,6 +2802,9 @@ async function runClaimedTask(
       agent,
       String(taskRow.task ?? ""),
       parseHistory(taskRow.history),
+      typeof taskRow.conversation_id === "string"
+        ? taskRow.conversation_id
+        : null,
     );
     const payload = core.payload;
     const steps = Array.isArray(payload.steps) ? payload.steps : [];
@@ -2230,6 +2832,11 @@ async function runClaimedTask(
         answer: payload.answer ?? payload.error ?? "",
         provider: payload.provider ?? null,
         credits_charged: payload.credits_charged ?? 0,
+        // Writes this run proposed (Job 6): separate awaiting_approval
+        // rows the console surfaces with their own approve buttons.
+        pending_approvals: Array.isArray(payload.pending_approvals)
+          ? payload.pending_approvals
+          : [],
       },
       error: status === "error"
         ? String(payload.answer ?? payload.error ?? "The run failed.")
@@ -2435,10 +3042,158 @@ serve(async (req) => {
       auth: { persistSession: false },
     });
 
+    // ── Approve / decline modes (Job 6) ──
+    // Settle a write proposal the member was shown. Dispatched
+    // before the agent_id/task validation: these bodies carry only
+    // { mode, task_id }. Ownership is checked against the caller's
+    // JWT-resolved user, execution goes through executeWriteAction
+    // (the shared write path), and NO credits move in either mode.
+    if (body?.mode === "approve" || body?.mode === "decline") {
+      const taskId = String(body.task_id ?? "");
+      if (!/^[0-9a-fA-F-]{36}$/.test(taskId)) {
+        return json({ error: "task_id is required." }, 400);
+      }
+      const { data: taskRow } = await admin
+        .from("agent_tasks")
+        .select("*")
+        .eq("id", taskId)
+        .maybeSingle();
+      if (!taskRow || (taskRow as any).user_id !== user.id) {
+        return json({ error: "Task not found." }, 404);
+      }
+      const row = taskRow as any;
+      const storedAnswer = typeof row.result?.answer === "string"
+        ? row.result.answer
+        : null;
+      // Idempotent settle: a finished proposal returns its stored
+      // outcome and never executes (or declines) a second time.
+      if (row.status === "done") {
+        return json({ status: "done", answer: storedAnswer ?? "Done." });
+      }
+      if (row.status === "error") {
+        return json({
+          status: row.error === "Declined by the member"
+            ? "declined"
+            : "error",
+          answer: storedAnswer ?? row.error ??
+            "That action did not go through.",
+        });
+      }
+      if (row.status !== "awaiting_approval") {
+        return json({
+          status: "error",
+          answer: "That action is no longer waiting for your OK.",
+        });
+      }
+      if (body.mode === "decline") {
+        const answer = "No problem — I didn't do it.";
+        const { data: settled } = await admin
+          .from("agent_tasks")
+          .update({
+            status: "error",
+            error: "Declined by the member",
+            result: { answer },
+            finished_at: new Date().toISOString(),
+          })
+          .eq("id", taskId)
+          .eq("status", "awaiting_approval")
+          .select("id");
+        if (!settled?.length) {
+          // Lost a race with an approve claim — report the truth.
+          const { data: fresh } = await admin
+            .from("agent_tasks")
+            .select("status, result")
+            .eq("id", taskId)
+            .maybeSingle();
+          const freshAnswer = typeof (fresh as any)?.result?.answer ===
+              "string"
+            ? (fresh as any).result.answer
+            : null;
+          return json({
+            status: (fresh as any)?.status === "done" ? "done" : "error",
+            answer: freshAnswer ?? "That action was already settled.",
+          });
+        }
+        return json({ status: "declined", answer });
+      }
+      // Approve: claim the row first (guarded update, the same
+      // check-and-set the drain uses) so a double-tap can never
+      // execute the action twice.
+      const { data: claimed } = await admin
+        .from("agent_tasks")
+        .update({
+          status: "running",
+          started_at: new Date().toISOString(),
+        })
+        .eq("id", taskId)
+        .eq("status", "awaiting_approval")
+        .select("*");
+      if (!claimed?.length) {
+        const { data: fresh } = await admin
+          .from("agent_tasks")
+          .select("status, result")
+          .eq("id", taskId)
+          .maybeSingle();
+        const freshAnswer = typeof (fresh as any)?.result?.answer ===
+            "string"
+          ? (fresh as any).result.answer
+          : null;
+        if ((fresh as any)?.status === "done") {
+          return json({ status: "done", answer: freshAnswer ?? "Done." });
+        }
+        return json({
+          status: "error",
+          answer: freshAnswer ?? "That action is already being handled.",
+        });
+      }
+      const approval = parseApprovalPayload(row.result);
+      if (!approval) {
+        await finishTask(admin, taskId, "error", {
+          error: "The stored proposal could not be read.",
+          result: {
+            answer:
+              "That proposal couldn't be read back, so nothing was done.",
+          },
+        });
+        return json({
+          status: "error",
+          answer: "That proposal couldn't be read back, so nothing was done.",
+        });
+      }
+      const outcome = await executeWriteAction(
+        admin,
+        user.id,
+        approval.tool,
+        approval.args,
+      );
+      if (outcome.ok) {
+        await finishTask(admin, taskId, "done", {
+          result: { answer: outcome.answer },
+          error: null,
+        });
+        return json({ status: "done", answer: outcome.answer });
+      }
+      await finishTask(admin, taskId, "error", {
+        error: outcome.answer,
+        result: { answer: outcome.answer },
+      });
+      return json({ status: "error", answer: outcome.answer });
+    }
+
     const agentId = String(body.agent_id ?? "");
     const task = String(body.task ?? "").trim().slice(0, 4000);
     if (!agentId) return json({ error: "agent_id is required." }, 400);
     if (!task) return json({ error: "task is required." }, 400);
+
+    // The conversation this request belongs to, when the console
+    // sends one (uuid-shaped only) — enqueue stores it on the task
+    // row, the sync path passes it to the core so write proposals
+    // land on the same conversation.
+    const conversationId =
+      typeof body.conversation_id === "string" &&
+        /^[0-9a-fA-F-]{36}$/.test(body.conversation_id)
+        ? body.conversation_id
+        : null;
 
     // Optional prior conversation turns (Agents console chat).
     const history = parseHistory(body.history);
@@ -2462,11 +3217,6 @@ serve(async (req) => {
     // charge happens inside runAgentCore when the task actually
     // runs, under the exact sync rules.
     if (body?.mode === "enqueue") {
-      const conversationId =
-        typeof body.conversation_id === "string" &&
-          /^[0-9a-fA-F-]{36}$/.test(body.conversation_id)
-          ? body.conversation_id
-          : null;
       const { data: row, error: insErr } = await admin
         .from("agent_tasks")
         .insert({
@@ -2487,7 +3237,15 @@ serve(async (req) => {
     }
 
     // ── Synchronous run: the original contract, unchanged ──
-    const core = await runAgentCore(admin, providers, user, agent, task, history);
+    const core = await runAgentCore(
+      admin,
+      providers,
+      user,
+      agent,
+      task,
+      history,
+      conversationId,
+    );
     return json(core.payload, core.httpStatus);
   } catch (e) {
     console.error("agent-runtime failed", e);
