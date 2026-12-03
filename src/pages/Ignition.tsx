@@ -131,9 +131,9 @@ const MatrixRain = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const W = 1200;
-    const H = 760;
-    const COL_COUNT = 70;
+    const W = Math.max(320, canvas.clientWidth || 1200);
+    const H = Math.max(320, canvas.clientHeight || 760);
+    const COL_COUNT = Math.max(24, Math.floor(W / 17));
     const COL_W = W / COL_COUNT;
     const pick = () => RAIN_CHARSET[Math.floor(Math.random() * RAIN_CHARSET.length)];
 
@@ -202,7 +202,7 @@ const MatrixRain = () => {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full opacity-60"
+      className="pointer-events-none absolute inset-0 h-full w-full opacity-90 lg:opacity-60"
     />
   );
 };
@@ -364,7 +364,7 @@ const Ignition = () => {
         <div className="relative">
           {/* cosmic background plate */}
           <div
-            className="pointer-events-none absolute inset-0 bg-cover bg-center brightness-125 lg:brightness-100"
+            className="pointer-events-none absolute inset-0 bg-cover bg-center brightness-[1.55] lg:brightness-100"
             style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
           />
           {/* dark gradient overlays — the banner's treatment */}
@@ -387,7 +387,7 @@ const Ignition = () => {
             className="pointer-events-none absolute inset-0 lg:hidden"
             style={{
               background:
-                'linear-gradient(180deg, rgba(0,8,6,0.34) 0%, rgba(0,10,8,0.58) 55%, rgba(0,0,0,0.88) 100%)',
+                'linear-gradient(180deg, rgba(0,8,6,0.22) 0%, rgba(0,10,8,0.40) 55%, rgba(0,0,0,0.78) 100%)',
             }}
           />
           {/* tech grid */}
@@ -412,9 +412,15 @@ const Ignition = () => {
           />
           {/* vignette */}
           <div
-            className="pointer-events-none absolute inset-0"
+            className="pointer-events-none absolute inset-0 hidden lg:block"
             style={{
               background: 'radial-gradient(ellipse at 50% 42%, transparent 38%, rgba(0,0,0,0.72) 100%)',
+            }}
+          />
+          <div
+            className="pointer-events-none absolute inset-0 lg:hidden"
+            style={{
+              background: 'radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(0,0,0,0.45) 100%)',
             }}
           />
           {/* top accent line */}
