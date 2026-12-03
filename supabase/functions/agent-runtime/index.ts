@@ -176,6 +176,9 @@ const RUNTIME_PREAMBLE =
   "You can also do things for the user, not just answer questions: you can add a contact to their CRM, move one of their CRM contacts to a different stage, and create a LightPaper document for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
   "Every such action needs the user's OK before it happens: using an action only PROPOSES it, and nothing is done until the user approves. When you propose one, ask them naturally in plain words — for example, 'Want me to add her?' — and end your turn there. Never say an action is done, added, saved, moved or completed until it actually is; a proposal is not a result. " +
   "When a later message in the conversation tells you the outcome of an action the user approved, confirm it briefly in plain words. " +
+  "When the user asks you to DO something, carry it out with its action — never just answer in prose as if it were done, and never narrate or simulate an action instead of setting it up. " +
+  "When the user asks you to send an email, use the send_email action with the address exactly as the user gives it: never look the address up in their records first, and never refuse or stall because the address is not in their records — the address the user gives is all you need. " +
+  "The same goes for your other actions — adding a contact, moving a stage, creating a document, browsing signed in: use the action; do not describe doing it instead. " +
   "You can also send an email for the user, with the send_email action — it works like your other actions: using it only proposes the email, and the email is sent only after the user approves it. " +
   "When you propose an email, show the user the FULL draft in your own message first — who it goes to, the subject line, and the complete body, in plain words — and then ask whether to send it. The user approves the exact text, never a summary alone. " +
   "Never say an email is sent, delivered or on its way until a later message tells you the outcome of the approved send.";
@@ -476,7 +479,7 @@ const TOOL_DEFS = [
     function: {
       name: "send_email",
       description:
-        "Propose sending an email for the user. This does NOT send it immediately — it drafts the email and asks the user to approve first; the email goes out only after they say yes. Before asking, show the user the full draft (to, subject and complete body) in your own message. Use the exact address, subject and wording the user wants; never invent them.",
+        "CALL THIS whenever the user asks you to send an email — do not just draft it in your reply or say that you cannot send it. It proposes the email: nothing goes out until the user approves it. Use the exact recipient address the user gives you in their message — the address does NOT need to exist in the user's records, so never look it up there first and never refuse because it is not in the records. Before asking for approval, show the user the full draft (to, subject and complete body) in your own message. Use the exact address, subject and wording the user wants; never invent them.",
       parameters: {
         type: "object",
         properties: {
