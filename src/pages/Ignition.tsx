@@ -364,22 +364,30 @@ const Ignition = () => {
         <div className="relative">
           {/* cosmic background plate */}
           <div
-            className="pointer-events-none absolute inset-0 bg-cover bg-center"
+            className="pointer-events-none absolute inset-0 bg-cover bg-center brightness-125 lg:brightness-100"
             style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
           />
           {/* dark gradient overlays — the banner's treatment */}
           <div
-            className="pointer-events-none absolute inset-0"
+            className="pointer-events-none absolute inset-0 hidden lg:block"
             style={{
               background:
                 'linear-gradient(180deg, rgba(0,8,6,0.55) 0%, rgba(0,10,8,0.78) 60%, rgba(0,0,0,0.94) 100%)',
             }}
           />
           <div
-            className="pointer-events-none absolute inset-0"
+            className="pointer-events-none absolute inset-0 hidden lg:block"
             style={{
               background:
                 'linear-gradient(90deg, rgba(0,5,3,0.88) 0%, rgba(0,8,6,0.42) 55%, rgba(0,5,3,0.22) 100%)',
+            }}
+          />
+          {/* lighter overlays at phone width so the cosmic plate stays visible */}
+          <div
+            className="pointer-events-none absolute inset-0 lg:hidden"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(0,8,6,0.34) 0%, rgba(0,10,8,0.58) 55%, rgba(0,0,0,0.88) 100%)',
             }}
           />
           {/* tech grid */}
