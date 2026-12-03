@@ -30,12 +30,12 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import ignitionCosmicBg from '@/assets/ignition-cosmic-bg.jpg';
+import ignition4kHero from '@/assets/ignition-4k-hero.jpg';
 import sfhEmblem from '@/assets/sfh-logo-emblem.png';
 import orlandoWeekVideo from '@/assets/ignition/orlando-week.mp4.asset.json';
 import pitchDayVideo from '@/assets/ignition/pitch-day.mp4.asset.json';
 import mentorshipVideo from '@/assets/ignition/mentorship.mp4.asset.json';
 import advisoryVideo from '@/assets/ignition/advisory.mp4.asset.json';
-import technologiesVideo from '@/assets/ignition/technologies.mp4.asset.json';
 import incorporationVideo from '@/assets/ignition/incorporation.mp4.asset.json';
 import webinarsVideo from '@/assets/ignition/webinars.mp4.asset.json';
 import industryDayVideo from '@/assets/ignition/industry-day.mp4.asset.json';
@@ -64,11 +64,6 @@ const DELIVERABLES = [
     video: advisoryVideo.url,
     title: 'Advisory',
     desc: 'Legal, tax, IP and go-to-market advisors on call to pressure-test structure, contracts and pricing before you commit to them.',
-  },
-  {
-    video: technologiesVideo.url,
-    title: 'Access to Technologies',
-    desc: 'Introductions to deep-tech, photonics and AI infrastructure partners — labs, compute and test facilities you can actually use during the program.',
   },
   {
     video: incorporationVideo.url,
@@ -553,22 +548,57 @@ const Ignition = () => {
       </section>
 
       {/* ===================== WHAT YOU GET ===================== */}
-      <section id="what-you-get" className="max-w-7xl mx-auto px-4 py-20">
-        <div className="mb-10 text-center md:text-left">
-          <p className="text-emerald-400 font-mono text-xs tracking-[0.2em] uppercase">
+      <section id="what-you-get" className="relative isolate overflow-hidden bg-black">
+        {/* scene backdrop — the same world as the hero */}
+        <div
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
+          style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(0,0,0,0.88) 0%, rgba(0,10,8,0.82) 50%, rgba(0,0,0,0.95) 100%)',
+          }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(34,197,94,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.06) 1px, transparent 1px)',
+            backgroundSize: '60px 60px',
+          }}
+        />
+        <span aria-hidden className="pointer-events-none absolute left-5 top-5 h-8 w-8 border-l-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
+        <span aria-hidden className="pointer-events-none absolute right-5 top-5 h-8 w-8 border-r-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
+
+        <div className="relative z-10 mx-auto max-w-7xl px-4 py-24 md:py-32">
+        <div className="mb-14 text-center md:text-left">
+          <p className="text-emerald-400 font-mono text-sm tracking-[0.25em] uppercase">
             What You Get — Specific Deliverables
           </p>
-          <h2 className="mt-2 text-3xl md:text-4xl font-black tracking-tight">
-            Everything Ignition delivers, no fluff.
+          <h2 className="mt-3 text-4xl font-black tracking-tight md:text-6xl">
+            Everything{' '}
+            <span
+              style={{
+                backgroundImage: 'linear-gradient(180deg, #ecfdf5 0%, #10b981 90%)',
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                color: 'transparent',
+              }}
+            >
+              Ignition
+            </span>{' '}
+            delivers, no fluff.
           </h2>
-          <p className="mt-3 text-muted-foreground max-w-2xl">
+          <p className="mt-4 max-w-3xl text-lg text-white/70">
             A focused, in-person U.S. expansion sprint with measurable outputs across mentorship,
             access, infrastructure and exposure.
           </p>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {DELIVERABLES.map(({ video, title, desc }) => (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {DELIVERABLES.map(({ video, title, desc }, i) => (
             <Card
               key={title}
               className="tech-card border-0 group relative overflow-hidden transition hover:-translate-y-1"
@@ -581,47 +611,104 @@ const Ignition = () => {
                 playsInline
                 preload="metadata"
                 aria-hidden="true"
-                className="absolute inset-0 w-full h-full object-cover opacity-30 group-hover:opacity-50 transition-opacity duration-500"
+                className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-70 transition-opacity duration-500"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-background via-background/85 to-background/40" />
-              <CardContent className="relative z-10 p-6 space-y-3 min-h-[190px] flex flex-col justify-end">
-                <h3 className="font-semibold text-foreground">{title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{desc}</p>
+              <CardContent className="relative z-10 flex min-h-[280px] flex-col justify-end space-y-3 p-8">
+                <span className="font-mono text-sm font-bold tracking-[0.25em] text-emerald-400">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <h3 className="text-xl font-bold text-foreground">{title}</h3>
+                <p className="text-[15px] leading-relaxed text-white/70">{desc}</p>
               </CardContent>
             </Card>
           ))}
 
         </div>
+        </div>
       </section>
 
       {/* ===================== WHO IT'S FOR ===================== */}
-      <section className="border-y border-emerald-500/15 bg-emerald-950/10">
-        <div className="max-w-5xl mx-auto px-4 py-16 text-center space-y-4">
-          <p className="text-emerald-400 font-mono text-xs tracking-[0.2em] uppercase">Who it's for</p>
-          <h2 className="text-3xl md:text-4xl font-black tracking-tight">
+      <section className="relative isolate overflow-hidden border-y border-emerald-500/20 bg-black">
+        <div
+          className="pointer-events-none absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${ignition4kHero})` }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(0,8,6,0.78) 0%, rgba(0,10,8,0.72) 55%, rgba(0,0,0,0.92) 100%)',
+          }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(34,197,94,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.05) 1px, transparent 1px)',
+            backgroundSize: '60px 60px',
+          }}
+        />
+        <div className="relative z-10 mx-auto max-w-5xl space-y-7 px-4 py-24 text-center md:py-32">
+          <p className="text-emerald-400 font-mono text-sm tracking-[0.25em] uppercase">Who it's for</p>
+          <h2 className="text-4xl font-black tracking-tight md:text-5xl lg:text-6xl">
             Seed-stage founders ready to scale in the United States
           </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
+          <p className="mx-auto max-w-3xl text-lg text-white/75">
             Aerospace, Deep Tech, Photonics and A.I. companies that want a fast, structured path to
             U.S. presence — incorporation, customers, capital and talent.
           </p>
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            {INDUSTRIES.filter((i) => i !== 'Other').map((tag) => (
+              <Badge
+                key={tag}
+                variant="outline"
+                className="border-emerald-400/50 bg-emerald-950/40 text-emerald-200 font-mono text-[11px] tracking-wider"
+              >
+                {tag.toUpperCase()}
+              </Badge>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* ===================== APPLY ===================== */}
-      <section id="apply" className="max-w-3xl mx-auto px-4 py-20">
-        <div className="mb-8 text-center">
-          <p className="text-emerald-400 font-mono text-xs tracking-[0.2em] uppercase">Apply Now</p>
-          <h2 className="mt-2 text-3xl md:text-4xl font-black tracking-tight">
+      <section id="apply" className="relative isolate overflow-hidden bg-black">
+        <div
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-50"
+          style={{ backgroundImage: `url(${ignitionCosmicBg})` }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,10,8,0.84) 50%, rgba(0,0,0,0.96) 100%)',
+          }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(34,197,94,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.06) 1px, transparent 1px)',
+            backgroundSize: '60px 60px',
+          }}
+        />
+        <span aria-hidden className="pointer-events-none absolute left-5 top-5 h-8 w-8 border-l-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
+        <span aria-hidden className="pointer-events-none absolute right-5 top-5 h-8 w-8 border-r-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
+
+        <div className="relative z-10 mx-auto max-w-4xl px-4 py-24 md:py-32">
+        <div className="mb-10 text-center">
+          <p className="text-emerald-400 font-mono text-sm tracking-[0.25em] uppercase">Apply Now</p>
+          <h2 className="mt-3 text-4xl font-black tracking-tight md:text-5xl">
             Apply to the Ignition Cohort
           </h2>
-          <p className="mt-3 text-muted-foreground">
+          <p className="mt-4 text-base text-white/70 md:text-lg">
             Submissions are reviewed on a rolling basis by the Startup Factory Hub team.
           </p>
         </div>
 
-        <Card className="tech-card border-0">
-          <CardContent className="p-6 md:p-8">
+        <Card className="border border-emerald-500/25 bg-black/60 shadow-[0_0_60px_rgba(16,185,129,0.12)] backdrop-blur-md">
+          <CardContent className="p-6 md:p-10">
             {loadingCohort ? (
               <div className="flex items-center justify-center py-10 text-muted-foreground">
                 <Loader2 className="w-5 h-5 animate-spin mr-2" />
@@ -747,6 +834,7 @@ const Ignition = () => {
             )}
           </CardContent>
         </Card>
+        </div>
       </section>
 
       {/* ===================== FOOTER ===================== */}
