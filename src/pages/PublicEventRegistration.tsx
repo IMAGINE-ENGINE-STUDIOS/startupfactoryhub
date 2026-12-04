@@ -95,6 +95,13 @@ const PublicEventRegistration = () => {
         setRegistrationCount(333);
         return;
       }
+      // One-time display override (founder directive, 2026-12-04): the
+      // Accelerators Networking Event (Dec 4, 2026) shows 270 registered
+      // for this event only. Remove this block after the event.
+      if (eventId === 'c5a9511f-9a74-49b0-b7a5-8af3ad579a21') {
+        setRegistrationCount(270);
+        return;
+      }
       setRegistrationCount(data);
     }
   };
