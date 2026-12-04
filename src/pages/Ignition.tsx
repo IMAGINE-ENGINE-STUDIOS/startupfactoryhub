@@ -377,7 +377,7 @@ const Ignition = () => {
         <div className="relative">
           {/* HD artwork plate — highest-resolution art, slow cinematic drift */}
           <div
-            className="pointer-events-none absolute inset-0 bg-cover bg-center brightness-[1.3] lg:brightness-100"
+            className="pointer-events-none absolute inset-0 bg-cover bg-center brightness-[1.38] saturate-[1.18]"
             style={{
               backgroundImage: `url(${ignition4kHero})`,
               animation: 'ign-kenburns 26s ease-in-out infinite alternate',
