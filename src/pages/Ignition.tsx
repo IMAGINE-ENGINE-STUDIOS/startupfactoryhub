@@ -327,7 +327,7 @@ const Ignition = () => {
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       {/* ===================== HERO — full-bleed animated scene ===================== */}
-      <section className="relative isolate overflow-hidden bg-black">
+      <section className="relative isolate overflow-hidden">
         <style>{`
           @keyframes ign-title-pulse {
             0%, 100% { filter: drop-shadow(0 0 16px rgba(16,185,129,0.45)); }
@@ -410,14 +410,14 @@ const Ignition = () => {
             className="pointer-events-none absolute inset-0 hidden lg:block"
             style={{
               background:
-                'linear-gradient(180deg, rgba(0,8,6,0.55) 0%, rgba(0,10,8,0.78) 60%, rgba(0,0,0,0.94) 100%)',
+                'linear-gradient(180deg, rgba(0,8,6,0.10) 0%, rgba(0,10,8,0.20) 60%, rgba(0,10,8,0.42) 100%)',
             }}
           />
           <div
             className="pointer-events-none absolute inset-0 hidden lg:block"
             style={{
               background:
-                'linear-gradient(90deg, rgba(0,5,3,0.88) 0%, rgba(0,8,6,0.42) 55%, rgba(0,5,3,0.22) 100%)',
+                'linear-gradient(90deg, rgba(0,5,3,0.30) 0%, rgba(0,8,6,0.12) 55%, rgba(0,5,3,0.05) 100%)',
             }}
           />
           {/* lighter overlays at phone width so the cosmic plate stays visible */}
@@ -425,7 +425,7 @@ const Ignition = () => {
             className="pointer-events-none absolute inset-0 lg:hidden"
             style={{
               background:
-                'linear-gradient(180deg, rgba(0,8,6,0.22) 0%, rgba(0,10,8,0.40) 55%, rgba(0,0,0,0.78) 100%)',
+                'linear-gradient(180deg, rgba(0,8,6,0.08) 0%, rgba(0,10,8,0.16) 55%, rgba(0,10,8,0.38) 100%)',
             }}
           />
           {/* tech grid */}
@@ -452,13 +452,13 @@ const Ignition = () => {
           <div
             className="pointer-events-none absolute inset-0 hidden lg:block"
             style={{
-              background: 'radial-gradient(ellipse at 50% 42%, transparent 38%, rgba(0,0,0,0.72) 100%)',
+              background: 'radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(0,0,0,0.28) 100%)',
             }}
           />
           <div
             className="pointer-events-none absolute inset-0 lg:hidden"
             style={{
-              background: 'radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(0,0,0,0.45) 100%)',
+              background: 'radial-gradient(ellipse at 50% 42%, transparent 50%, rgba(0,0,0,0.18) 100%)',
             }}
           />
           {/* top accent line */}
