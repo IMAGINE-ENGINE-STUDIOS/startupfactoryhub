@@ -1,0 +1,196 @@
+// VC Networks — the venture scout networks Startup Factory Hub belongs to.
+//
+// Source of truth for the Admin "VC Networks" tab and, next, for the
+// auto-match that runs when a startup completes its profile: each network
+// carries its mandate and criteria in structured fields (sectors, stages,
+// geography) so matching can compare a startup profile against them.
+//
+// Only networks with evidence are listed as active:
+// - 7BC: Andrew Romans confirmed the scout role by email (Dec 2, 2026) and
+//   added Khalia as co-GP on the Higgsfield AI SPV (Oct 30, 2026).
+// - Advantary: Scout Independent Contractor Agreement v1.13 (DocuSign,
+//   Dec 4, 2026) — an updated agreement replacing a prior scout agreement.
+// - LevelUp: Khalia confirmed she is a LevelUp scout on Oct 17, 2026.
+// A full search of info@ and the SFH Gmail on Dec 8, 2026 found no reply —
+// approval, rejection, or otherwise — from the pending networks below.
+
+export interface VCNetwork {
+  id: string;
+  name: string;
+  legalName?: string;
+  status: "active" | "pending";
+  role: string;
+  mandate: string;
+  sectors: string[];
+  stages: string[];
+  geography: string;
+  checkSize: string;
+  submission: string;
+  scoutTerms: string;
+  evidence: string;
+  since: string;
+}
+
+export const VC_NETWORKS: VCNetwork[] = [
+  {
+    id: "7bc",
+    name: "7BC Venture Capital",
+    status: "active",
+    role: "Venture Scout / Co-GP",
+    mandate:
+      "Founders solving society's biggest challenges — frontier deep tech, sourced and pre-vetted early-stage companies.",
+    sectors: ["AI", "Space", "Robotics", "Deep Tech"],
+    stages: ["Pre-seed", "Seed", "Growth / Pre-IPO SPVs"],
+    geography: "Global (US-based)",
+    checkSize: "Fund IV and SPVs; SPV minimums around $5M",
+    submission:
+      "Direct to Andrew Romans (andrew@7bc.vc). Scout application filed Oct 17, 2026.",
+    scoutTerms: "Carry on sourced deals (terms not public)",
+    evidence:
+      "Andrew Romans, Dec 2, 2026: “you confirmed you were ready to act as a scout and help with our fundraising.” Added as co-GP on the Higgsfield AI SPV on Oct 30, 2026.",
+    since: "2026-10",
+  },
+  {
+    id: "advantary",
+    name: "Advantary Capital",
+    legalName: "Advantary Equity Partners LLC",
+    status: "active",
+    role: "Venture Scout (Independent Contractor)",
+    mandate:
+      "Companies and opportunities for Advantary's sponsor platform — capital commitment and structuring engagements, plus portfolio-company consulting through Advantary Services Group. A referral counts only if Advantary accepts it in writing and it is not already in Advantary's pipeline.",
+    sectors: ["Sector-agnostic (per agreement)"],
+    stages: ["Companies raising capital", "Companies engaging sponsor / consulting support"],
+    geography: "United States (Delaware LLC)",
+    checkSize: "Fee-based platform — no check size",
+    submission:
+      "Written introduction or Advantary's designated CRM (Agreement §1.3). Keep records of introductions in their CRM when requested (§1.4).",
+    scoutTerms:
+      "2% of the signing fee, structuring fee, portfolio-company consulting fee and ASG consulting fees Advantary receives on a referred opportunity (Agreement §2.1). 3% promotional rate if the updated agreement is signed by Dec 31, 2026.",
+    evidence:
+      "Scout Independent Contractor Agreement v1.13, sent by DocuSign on Dec 4, 2026 by Stephen M. Kuhn, Managing Partner. The updated agreement replaces a prior scout agreement (§7.5).",
+    since: "2026",
+  },
+  {
+    id: "levelup",
+    name: "LevelUp",
+    legalName: "LevelUp Equity Assets Partners",
+    status: "active",
+    role: "Venture Scout",
+    mandate:
+      "Venture scout deal sourcing — early-stage startups referred to LevelUp's investment team (CEO Malcolm Smith).",
+    sectors: ["Early-stage startups"],
+    stages: ["Pre-seed", "Seed"],
+    geography: "United States",
+    checkSize: "Not published",
+    submission: "Direct to the LevelUp team (CEO Malcolm Smith).",
+    scoutTerms: "Scout terms per program (not public)",
+    evidence:
+      "Khalia confirmed she is a LevelUp scout on Oct 17, 2026 — the relationship pre-dates the scout application campaign.",
+    since: "2026",
+  },
+  {
+    id: "village-global",
+    name: "Village Global",
+    status: "pending",
+    role: "Network Leader (applied)",
+    mandate: "Network Leaders scout program — sector-agnostic early-stage founders; scouts are professors, angels, executives and active founder/CEOs.",
+    sectors: ["Sector-agnostic"],
+    stages: ["Pre-seed", "Seed"],
+    geography: "Global",
+    checkSize: "Not published",
+    submission: "Application filed Oct 17, 2026 (Typeform).",
+    scoutTerms: "Economic upside shared with scouts; scouts asked to co-invest (\"skin in the game\")",
+    evidence: "No reply found in info@ or SFH Gmail as of Dec 8, 2026.",
+    since: "2026-10",
+  },
+  {
+    id: "flashpoint",
+    name: "Flashpoint VC",
+    status: "pending",
+    role: "Venture Scout (applied)",
+    mandate: "Scout program — applications considered within 15 business days.",
+    sectors: ["Software", "SaaS"],
+    stages: ["Seed", "Series A"],
+    geography: "UK (London HQ) / US / Israel / Europe",
+    checkSize: "Not published",
+    submission: "Application filed Oct 17, 2026.",
+    scoutTerms: "Not public",
+    evidence: "No reply found in info@ or SFH Gmail as of Dec 8, 2026.",
+    since: "2026-10",
+  },
+  {
+    id: "legendary",
+    name: "Legendary Ventures",
+    status: "pending",
+    role: "Venture Scout (applied)",
+    mandate: "Scouts program — consumer and retail innovation.",
+    sectors: ["Consumer", "Retail tech"],
+    stages: ["Pre-seed", "Seed"],
+    geography: "United States",
+    checkSize: "Not published",
+    submission: "Application filed Oct 17, 2026.",
+    scoutTerms: "Not public",
+    evidence: "No reply found in info@ or SFH Gmail as of Dec 8, 2026.",
+    since: "2026-10",
+  },
+  {
+    id: "ada-ventures",
+    name: "Ada Ventures",
+    status: "pending",
+    role: "Scout (expression of interest)",
+    mandate: "Scout expression of interest — the program re-opens each April. Ada backs UK tech founders post-product / pre-revenue, pre-Series A.",
+    sectors: ["UK tech"],
+    stages: ["Pre-seed (post-product, pre-revenue)", "Pre-Series A"],
+    geography: "United Kingdom",
+    checkSize: "£250K–£500K first cheques",
+    submission: "Expression of interest filed Oct 17, 2026 (Notion form).",
+    scoutTerms: "Upfront fee for sourced investments + longer-term carry-linked incentive",
+    evidence: "No reply found in info@ or SFH Gmail as of Dec 8, 2026.",
+    since: "2026-10",
+  },
+  {
+    id: "hesperian",
+    name: "Hesperian Ventures",
+    status: "pending",
+    role: "Venture Scout (applied)",
+    mandate: "Scout program — early-stage technology.",
+    sectors: ["Technology"],
+    stages: ["Pre-seed", "Seed"],
+    geography: "United States",
+    checkSize: "Not published",
+    submission: "Application filed Oct 17, 2026.",
+    scoutTerms: "Not public",
+    evidence: "No reply found in info@ or SFH Gmail as of Dec 8, 2026.",
+    since: "2026-10",
+  },
+  {
+    id: "brinc",
+    name: "Brinc Scout Network",
+    status: "pending",
+    role: "Scout (applied)",
+    mandate: "Scout roles sourcing and evaluating startups for Brinc's accelerator programs (Web3 / gaming scout postings).",
+    sectors: ["Web3", "Gaming", "Accelerator pipeline"],
+    stages: ["Pre-seed", "Seed"],
+    geography: "Global (Asia-focused)",
+    checkSize: "Not published",
+    submission: "Application filed Oct 18, 2026 (Google Form).",
+    scoutTerms: "Not public",
+    evidence: "No reply found in info@ or SFH Gmail as of Dec 8, 2026.",
+    since: "2026-10",
+  },
+  {
+    id: "grishin",
+    name: "Grishin Robotics",
+    status: "pending",
+    role: "Venture Scout (applied)",
+    mandate: "Venture scout — robotics and frontier technology.",
+    sectors: ["Robotics", "AI", "Frontier tech"],
+    stages: ["Seed", "Series A"],
+    geography: "United States / Global",
+    checkSize: "Not published",
+    submission: "Application filed Oct 18, 2026.",
+    scoutTerms: "Not public",
+    evidence: "No reply found in info@ or SFH Gmail as of Dec 8, 2026.",
+    since: "2026-10",
+  },
+];
