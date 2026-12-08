@@ -37,6 +37,7 @@ const PublicJobApplicationPage = lazy(() => import("./pages/PublicJobApplication
 const AcceptInvitation = lazy(() => import("./pages/AcceptInvitation"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./pages/TermsOfService"));
+const CodeOfConduct = lazy(() => import("./pages/CodeOfConduct"));
 const CookiePolicy = lazy(() => import("./pages/CookiePolicy"));
 const About = lazy(() => import("./pages/About"));
 const StartupFactory = lazy(() => import("./pages/StartupFactory"));
@@ -197,6 +198,7 @@ const App = () => (
                     <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                     <Route path="/terms-of-service" element={<TermsOfService />} />
                     <Route path="/cookie-policy" element={<CookiePolicy />} />
+                    <Route path="/code-of-conduct" element={<CodeOfConduct />} />
                     <Route path="/startup-factory" element={<StartupFactory />} />
                     <Route path="/onepager" element={<InvestorOnePager />} />
                     <Route path="/LMSpace" element={<LMSpace />} />

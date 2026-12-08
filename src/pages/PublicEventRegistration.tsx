@@ -476,6 +476,10 @@ const PublicEventRegistration = () => {
           <Link to="/" className="text-primary hover:underline">
             Startup Factory Hub
           </Link>
+          {' · '}
+          <Link to="/code-of-conduct" className="text-primary hover:underline">
+            Event Code of Conduct
+          </Link>
         </p>
       </div>
     </div>
