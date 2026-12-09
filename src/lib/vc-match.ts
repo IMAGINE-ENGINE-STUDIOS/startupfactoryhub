@@ -18,6 +18,9 @@ export interface MatchableCompany {
   pitch_deck_url: string | null;
   looking_for: string[] | null;
   created_at: string;
+  // Annual revenue in USD when known — not a profile field; supplied by the
+  // deck analysis. Required by funds with a minRevenue bar (e.g. 7BC $100M+).
+  revenue?: number | null;
 }
 
 export interface NetworkMatch {
@@ -67,6 +70,12 @@ export function matchCompanyToNetwork(
 ): NetworkMatch | null {
   const text = haystack(company);
 
+  // Revenue bar (e.g. 7BC: only companies generating $100M+). Revenue comes
+  // from the deck analysis — unknown revenue cannot clear the bar.
+  if (network.minRevenue) {
+    if (company.revenue == null || company.revenue < network.minRevenue) return null;
+  }
+
   for (const excluded of network.excludeKeywords ?? []) {
     if (keywordHit(text, excluded)) return null;
   }
@@ -90,6 +99,12 @@ export function matchCompanyToNetwork(
   if (company.stage && stages.includes(company.stage)) {
     stageHit = true;
     reasons.push(`Stage match: ${stageLabel(company.stage)}`);
+  }
+
+  if (network.minRevenue && company.revenue != null) {
+    reasons.unshift(
+      `Revenue $${Math.round(company.revenue / 1_000_000)}M — clears the fund's $${Math.round(network.minRevenue / 1_000_000)}M revenue bar`,
+    );
   }
 
   if (!sectorHit && !stageHit) return null;

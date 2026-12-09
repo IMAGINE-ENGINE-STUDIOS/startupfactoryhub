@@ -40,6 +40,11 @@ export interface VCNetwork {
   matchKeywords?: string[];
   matchStages?: string[];
   excludeKeywords?: string[];
+  // Minimum annual revenue (USD) a company must be generating to qualify —
+  // e.g. 7BC only takes companies generating $100M+. Revenue is not a
+  // profile field; it comes from the deck analysis. When set, a company
+  // with unknown or lower revenue does not match.
+  minRevenue?: number;
 }
 
 export const VC_NETWORKS: VCNetwork[] = [
@@ -49,9 +54,9 @@ export const VC_NETWORKS: VCNetwork[] = [
     status: "active",
     role: "Venture Scout / Co-GP",
     mandate:
-      "Founders solving society's biggest challenges — frontier deep tech, sourced and pre-vetted early-stage companies.",
+      "Founders solving society's biggest challenges — frontier deep tech. 7BC takes only companies generating $100M+ in revenue (late-stage rounds and pre-IPO SPVs); below $100M in revenue a company does not qualify, whatever its stage.",
     sectors: ["AI", "Space", "Robotics", "Deep Tech"],
-    stages: ["Pre-seed", "Seed", "Growth / Pre-IPO SPVs"],
+    stages: ["Growth", "Pre-IPO SPVs"],
     geography: "Global (US-based)",
     checkSize: "Fund IV and SPVs; SPV minimums around $5M",
     submission:
@@ -65,7 +70,8 @@ export const VC_NETWORKS: VCNetwork[] = [
       "robotics", "deep tech", "quantum", "photonics", "defense", "satellite",
       "climate", "energy", "biotech", "health", "neuro",
     ],
-    matchStages: ["idea", "mvp", "seed", "series_a"],
+    matchStages: ["series_b", "series_c", "growth"],
+    minRevenue: 100000000,
   },
   {
     id: "advantary",
