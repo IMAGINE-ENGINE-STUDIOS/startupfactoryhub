@@ -61,8 +61,6 @@ const startupMemberships: {
       "All Venture Network benefits included",
       "In-residence workspace & dedicated hub desks at all SFH locations",
       "Venture studio acceleration: sprints, pitch advisory & roadmap reviews",
-      "Complimentary Delaware C corporation registration",
-      "Interns included — human capital for your startup",
       "Strategic Business Intelligence suite",
       "Priority eligibility for the Accelerated Tier and cohort funding",
     ],
@@ -75,8 +73,6 @@ const startupMemberships: {
     bestFor: "Scaling startups, cross-border founders, and venture partners",
     features: [
       "All Venture Resident features included",
-      "Interns included — human capital for your startup",
-      "Delaware C Corporation included",
       "Private office & global hub access in 130+ countries (5,800+ locations)",
       "Executive mentorship & priority investor access",
       "International soft landing & cross-border expansion support",
@@ -92,7 +88,6 @@ const startupMemberships: {
     features: [
       "Multi-seat team management dashboard",
       "Enterprise soft landing package ($5,000 credit) for global market entry",
-      "Complimentary Delaware C corporation registration",
       "Global executive workspace & facility deployment",
       "Strategic Business Intelligence & live security monitoring on the global map",
     ],
@@ -146,7 +141,6 @@ const acceleratorMemberships: {
     features: [
       "Full accelerator infrastructure",
       "Dedicated partnership manager",
-      "Complimentary Delaware C corporation registration",
       "Strategic Business Intelligence suite access",
       "Global office & coworking network access",
     ],
@@ -221,9 +215,6 @@ const PricingPlansSection = () => {
   const [planTab, setPlanTab] = useState<PlanTabKey>("featured");
   const [planOverlay, setPlanOverlay] = useState<PlanOverlayKind | null>(null);
 
-  // Stripe Checkout opens in this same tab: a window.open() after the await
-  // is treated as a popup by browsers and silently blocked, which made
-  // Subscribe look dead (fixed 2026-11-19).
   const handleSubscribe = async (key: string, priceId: string) => {
     if (!user) {
       navigate("/auth");
@@ -238,8 +229,7 @@ const PricingPlansSection = () => {
         body: { priceId },
       });
       if (error) throw error;
-      if (data?.url) window.location.href = data.url;
-      else throw new Error("Could not start checkout");
+      if (data?.url) window.open(data.url, "_blank");
     } catch (err: any) {
       toast.error(err.message || "Could not start checkout");
     } finally {
@@ -478,6 +468,30 @@ const PricingPlansSection = () => {
       </div>
 
       <div className="container relative z-10 mx-auto px-4">
+        {/* Network capital band */}
+        <div className="mb-12 text-center sm:mb-16">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+            Investor Network Access
+          </div>
+          <h2 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+            Founders pitch into{" "}
+            <span className="bg-gradient-to-r from-primary via-cyan-400 to-purple-400 bg-clip-text text-transparent">
+              $1.5B+ in network capital
+            </span>
+          </h2>
+          <p className="mx-auto max-w-2xl text-sm text-muted-foreground sm:text-lg">
+            Our founder is an active venture scout for 13 investor networks — including Proof VC,
+            Flashpoint, 7BC and Laconia — whose publicly reported fund capital totals over
+            $1.5 billion. Complete your startup profile and our matching engine routes you to the
+            funds that fit.
+          </p>
+          <p className="mx-auto mt-3 max-w-2xl text-[11px] leading-relaxed text-muted-foreground/70">
+            Capital figures are each fund's own publicly reported AUM or fund size (SEC filings and
+            firm announcements, December 2026). Capital belongs to the funds; every investment
+            decision is made by the funds.
+          </p>
+        </div>
+
         {/* Header */}
         <div className="mb-10 text-center sm:mb-16">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">

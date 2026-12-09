@@ -89,6 +89,15 @@ const CRITERIA: NetworkCriteria[] = [
   { id: "levelup", matchKeywords: [], matchStages: ["idea", "mvp", "seed"], matchLocations: US_LOCATIONS },
   { id: "lvlup", matchKeywords: [], matchStages: ["idea", "mvp", "seed"] }, // LvlUp Ventures: sector-agnostic, any country
   {
+    id: "deep-checks", // Deep Checks: physical-product deeptech only, no pure software
+    matchKeywords: [
+      "robotics", "hardware", "space", "energy", "materials", "semiconductor",
+      "chips", "defense", "batteries", "quantum", "medtech", "aerospace",
+      "sensors", "drones", "manufacturing", "climate", "biotech",
+    ],
+    matchStages: ["idea", "mvp", "seed"],
+  },
+  {
     id: "flashpoint",
     matchKeywords: [
       "fintech", "financial", "payments", "banking", "healthtech", "health tech",

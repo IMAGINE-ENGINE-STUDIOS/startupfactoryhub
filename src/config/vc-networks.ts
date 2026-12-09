@@ -189,6 +189,27 @@ export const VC_NETWORKS: VCNetwork[] = [
     matchStages: ["idea", "mvp", "seed"],
   },
   {
+    id: "deep-checks",
+    name: "Deep Checks",
+    status: "active",
+    role: "Venture Scout",
+    mandate:
+      "Deep Checks (deepchecks.vc) is a founder-to-investor matching platform built by Julian Capital, a deeptech seed fund. A team of 40+ deeptech VCs reviews every submitted deck on a ~2.5-week cycle and forwards the strongest to thesis-fit investors writing $250K–$10M checks; Deep Checks itself can co-invest $200K into select startups. HARD RULE: the startup must make something physical — machines, parts, materials, chemicals — no pure software and no pure pharmaceuticals, no exceptions. Valuations below ~$30M, any country. Sectors: hardware, robotics, space, energy, materials, semiconductors/chips, defense, medtech (hardware), climate (hardware), batteries, quantum (hardware), transportation (hardware), food & agriculture (hardware), biotech.",
+    sectors: ["Deeptech", "Hardware", "Robotics", "Space", "Energy", "Materials", "Semiconductors", "Defense", "Medtech", "Climate", "Batteries", "Quantum", "Biotech"],
+    stages: ["Idea", "Pre-seed", "Seed"],
+    geography: "Global — physical-product deeptech only",
+    checkSize: "Network VCs write $250K–$10M per check; Deep Checks can co-invest $200K",
+    submission:
+      "Founders submit their deck at deepchecks.vc/submit (1-minute form). Scouts source and help diligence deeptech deals inside the scout community.",
+    scoutTerms:
+      "Curated, invite-only scout group of fewer than 25 people. Scouts get carry participation in deals they source and help diligence, plus monthly LP calls and the scout community.",
+    evidence:
+      "Khalia named Deep Checks among the scout networks she already belongs to on Dec 8, 2026 and directed on Dec 9, 2026 that Deep Checks be counted with her networks. No acceptance email exists in info@ or the SFH Gmail — the same pattern as Flashpoint and LvlUp. Deep Checks publishes no AUM, so it is not part of the $1.5B documented-capital total.",
+    since: "2026",
+    matchKeywords: ["robotics", "hardware", "space", "energy", "materials", "semiconductor", "chips", "defense", "batteries", "quantum", "medtech", "aerospace", "sensors", "drones", "manufacturing", "climate", "biotech"],
+    matchStages: ["idea", "mvp", "seed"],
+  },
+  {
     id: "village-global",
     name: "Village Global",
     status: "pending",
