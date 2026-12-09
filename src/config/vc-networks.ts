@@ -19,9 +19,11 @@
 // - Ventioneers: application submitted Dec 9, 2026; the welcome email from
 //   scouts@ventioneers.com the same night confirms Khalia is officially in
 //   the scout network, with Scout Portal access.
-// LvlUp Ventures (lvlup.vc) is a different firm from LevelUp Equity Assets
-// Partners — the founder confirmed on Dec 9, 2026 that her "already a scout"
-// note meant LevelUp (Malcolm Smith), not LvlUp Ventures.
+// - LvlUp Ventures: Khalia confirmed on Dec 9, 2026 that LvlUp Ventures
+//   accepted her as a scout. No acceptance email exists in info@ or the SFH
+//   Gmail (both searched Dec 9, 2026) — it reached her outside those
+//   mailboxes, the same pattern as Flashpoint. LvlUp Ventures (lvlup.vc) is
+//   a different firm from LevelUp Equity Assets Partners above.
 
 export interface VCNetwork {
   id: string;
@@ -164,6 +166,27 @@ export const VC_NETWORKS: VCNetwork[] = [
     matchKeywords: [],
     matchStages: ["idea", "mvp", "seed"],
     matchLocations: US_LOCATIONS,
+  },
+  {
+    id: "lvlup",
+    name: "LvlUp Ventures",
+    status: "active",
+    role: "Venture Scout (VC-in-Residence network)",
+    mandate:
+      "LvlUp's venture scouts source early-stage startups and brief founders on the LvlUp fund that fits them. Funds: First Check Fund (idea stage through pre-seed, $1K–$10K checks, every industry and region), Seed Fund (up to $250K for startups with traction and early product-market fit, sector-agnostic), and the B2B SaaS Non-Dilutive Fund ($25K–$3.5M for US-incorporated B2B SaaS companies with $10K+ MRR and 6+ months operating). A deal is credited to the scout when the founder applies through the LvlUp Funding Application, selects “Venture Scout” and enters the scout's name and email. LvlUp Ventures is a different firm from LevelUp Equity Assets Partners.",
+    sectors: ["Sector-agnostic", "B2B SaaS"],
+    stages: ["Idea", "Pre-seed", "Seed"],
+    geography: "Global — startups and scouts from any country",
+    checkSize: "First Check $1K–$10K; Seed up to $250K (average $150K–$250K); B2B SaaS non-dilutive $25K–$3.5M",
+    submission:
+      "Founders apply through the LvlUp Funding Application (lvlup.vc/apply/funding-application) and select “Venture Scout” with Khalia's name and email so the deal is credited to her. Deal status is tracked in the LvlUp deal tracker after login.",
+    scoutTerms:
+      "Scouts earn on the deals they source that get funded, through equity and carry participation or cash payouts; compensation varies by fund and no percentage is published. Program expectation: at least 1 deal per month and monthly published content.",
+    evidence:
+      "Khalia confirmed on Dec 9, 2026 that LvlUp Ventures accepted her as a scout. No acceptance email exists in info@ or the SFH Gmail (both fully searched Dec 9, 2026) — the acceptance reached her outside those mailboxes. Note: LvlUp's own application form is currently a non-transmitting preview (“nothing was sent”), so no duplicate application exists from Dec 9, 2026.",
+    since: "2026",
+    matchKeywords: [],
+    matchStages: ["idea", "mvp", "seed"],
   },
   {
     id: "village-global",

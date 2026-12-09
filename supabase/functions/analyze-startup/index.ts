@@ -87,6 +87,7 @@ const CRITERIA: NetworkCriteria[] = [
   },
   { id: "advantary", matchKeywords: [], matchStages: ["mvp", "seed", "series_a", "series_b", "series_c", "growth"] },
   { id: "levelup", matchKeywords: [], matchStages: ["idea", "mvp", "seed"], matchLocations: US_LOCATIONS },
+  { id: "lvlup", matchKeywords: [], matchStages: ["idea", "mvp", "seed"] }, // LvlUp Ventures: sector-agnostic, any country
   {
     id: "flashpoint",
     matchKeywords: [
