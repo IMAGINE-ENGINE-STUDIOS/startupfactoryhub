@@ -480,10 +480,10 @@ const PricingPlansSection = () => {
             </span>
           </h2>
           <p className="mx-auto max-w-2xl text-sm text-muted-foreground sm:text-lg">
-            Our founder is an active venture scout for 13 investor networks — including Proof VC,
-            Flashpoint, 7BC and Laconia — whose publicly reported fund capital totals over
-            $1.5 billion. Complete your startup profile and our matching engine routes you to the
-            funds that fit.
+            From the team behind Decahedron Ventures — connected to a global investor network that
+            includes Proof VC, Flashpoint, 7BC, Laconia and the 50+ deeptech funds behind Deep
+            Checks, whose publicly reported capital totals over $1.5 billion. Complete your startup
+            profile and our matching engine routes you to the funds that fit.
           </p>
           <p className="mx-auto mt-3 max-w-2xl text-[11px] leading-relaxed text-muted-foreground/70">
             Capital figures are each fund's own publicly reported AUM or fund size (SEC filings and
