@@ -468,30 +468,6 @@ const PricingPlansSection = () => {
       </div>
 
       <div className="container relative z-10 mx-auto px-4">
-        {/* Network capital band */}
-        <div className="mb-12 text-center sm:mb-16">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            Investor Network Access
-          </div>
-          <h2 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-            Founders pitch into{" "}
-            <span className="bg-gradient-to-r from-primary via-cyan-400 to-purple-400 bg-clip-text text-transparent">
-              $1.5B+ in network capital
-            </span>
-          </h2>
-          <p className="mx-auto max-w-2xl text-sm text-muted-foreground sm:text-lg">
-            From the team behind Decahedron Ventures — connected to a global investor network that
-            includes Proof VC, Flashpoint, 7BC, Laconia and the 50+ deeptech funds behind Deep
-            Checks, whose publicly reported capital totals over $1.5 billion. Complete your startup
-            profile and our matching engine routes you to the funds that fit.
-          </p>
-          <p className="mx-auto mt-3 max-w-2xl text-[11px] leading-relaxed text-muted-foreground/70">
-            Capital figures are each fund's own publicly reported AUM or fund size (SEC filings and
-            firm announcements, December 2026). Capital belongs to the funds; every investment
-            decision is made by the funds.
-          </p>
-        </div>
-
         {/* Header */}
         <div className="mb-10 text-center sm:mb-16">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
