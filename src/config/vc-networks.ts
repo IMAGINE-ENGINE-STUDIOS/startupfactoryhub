@@ -204,7 +204,7 @@ export const VC_NETWORKS: VCNetwork[] = [
     scoutTerms:
       "Curated, invite-only scout group of fewer than 25 people. Scouts get carry participation in deals they source and help diligence, plus monthly LP calls and the scout community.",
     evidence:
-      "Khalia named Deep Checks among the scout networks she already belongs to on Dec 8, 2026 and directed on Dec 9, 2026 that Deep Checks be counted with her networks. No acceptance email exists in info@ or the SFH Gmail — the same pattern as Flashpoint and LvlUp. Deep Checks publishes no AUM, so it is not part of the $1.5B documented-capital total.",
+      "Khalia named Deep Checks among the scout networks she already belongs to on Dec 8, 2026, directed on Dec 9, 2026 that Deep Checks be counted with her networks, and confirmed the same day, when asked directly, that she IS a Deep Checks scout (\"Déjalo como Scout — sí lo soy\"). Separately, Deep Checks also appears on the SFH website as a Technology partner (src/config/partners.ts). No acceptance email exists in info@ or the SFH Gmail — the same pattern as Flashpoint and LvlUp. Deep Checks publishes no AUM, so it is not part of the $1.5B documented-capital total.",
     since: "2026",
     matchKeywords: ["robotics", "hardware", "space", "energy", "materials", "semiconductor", "chips", "defense", "batteries", "quantum", "medtech", "aerospace", "sensors", "drones", "manufacturing", "climate", "biotech"],
     matchStages: ["idea", "mvp", "seed"],
