@@ -177,6 +177,18 @@ export default function CompanyProfileManager() {
       return;
     }
 
+    // Fire-and-forget: re-run the VC-network deck/profile analysis so the
+    // Admin VC Networks matches stay current. Never blocks the save.
+    void (async () => {
+      try {
+        const cid = company?.id
+          ?? (await supabase.from('companies').select('id').eq('user_id', user.id).limit(1).maybeSingle()).data?.id;
+        if (cid) {
+          await supabase.functions.invoke('analyze-startup', { body: { company_id: cid } }).catch(() => {});
+        }
+      } catch { /* analysis is best-effort */ }
+    })();
+
     setIsEditing(false);
     await fetchUserProfile();
     await fetchCompany();

@@ -296,3 +296,6 @@ verify_jwt = false
 
 [functions.imagine-pack]
 verify_jwt = false
+
+[functions.analyze-startup]
+verify_jwt = true

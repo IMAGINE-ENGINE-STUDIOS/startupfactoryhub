@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Network, CheckCircle, Clock, Target, Layers, MapPin, DollarSign, Send, HandCoins, FileCheck, ScanSearch, RefreshCw, FileText } from 'lucide-react';
 import { VC_NETWORKS, type VCNetwork } from '@/config/vc-networks';
 import { supabase } from '@/integrations/supabase/client';
-import { matchCompanies, stageLabel, type MatchableCompany } from '@/lib/vc-match';
+import { matchCompanies, stageLabel, type MatchableCompany, type NetworkMatch } from '@/lib/vc-match';
 import { openDeckUrl } from '@/lib/deckUrl';
 
 // VC Networks — the venture scout networks Startup Factory Hub belongs to,
@@ -85,8 +85,26 @@ function NetworkCard({ network }: { network: VCNetwork }) {
   );
 }
 
+interface StoredMatchRow {
+  company_id: string;
+  network_id: string;
+  fit: string;
+  reasons: string[];
+}
+
+interface AnalysisRow {
+  status: string;
+  signals: { revenue_usd?: number | null; arr_usd?: number | null };
+}
+
+interface DisplayMatch extends NetworkMatch {
+  deckAnalyzed?: boolean;
+}
+
 function StartupMatches() {
   const [companies, setCompanies] = useState<MatchableCompany[]>([]);
+  const [storedMatches, setStoredMatches] = useState<StoredMatchRow[]>([]);
+  const [analysisByCompany, setAnalysisByCompany] = useState<Map<string, AnalysisRow>>(new Map());
   const [loading, setLoading] = useState(true);
   const [scannedAt, setScannedAt] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +122,33 @@ function StartupMatches() {
       return;
     }
     setCompanies((data ?? []) as MatchableCompany[]);
+
+    // Stored deck-analysis results (analyze-startup edge function). Optional:
+    // if the tables aren't deployed yet, the live profile scan works alone.
+    try {
+      const db = supabase as any;
+      const [{ data: matchRows }, { data: analysisRows }] = await Promise.all([
+        db.from('vc_network_matches').select('company_id, network_id, fit, reasons'),
+        db.from('company_deck_analysis').select('company_id, status, signals'),
+      ]);
+      setStoredMatches(
+        (matchRows ?? []).map((r: any) => ({
+          company_id: r.company_id,
+          network_id: r.network_id,
+          fit: r.fit,
+          reasons: Array.isArray(r.reasons) ? r.reasons.filter((x: unknown) => typeof x === 'string') : [],
+        })),
+      );
+      setAnalysisByCompany(
+        new Map<string, AnalysisRow>(
+          (analysisRows ?? []).map((r: any) => [r.company_id, { status: r.status, signals: r.signals ?? {} }]),
+        ),
+      );
+    } catch {
+      setStoredMatches([]);
+      setAnalysisByCompany(new Map());
+    }
+
     setScannedAt(new Date());
     setLoading(false);
   };
@@ -112,7 +157,35 @@ function StartupMatches() {
     scan();
   }, []);
 
-  const results = useMemo(() => matchCompanies(companies), [companies]);
+  const results = useMemo(() => {
+    // Feed deck revenue into the live scan so revenue-bar funds (7BC $100M+)
+    // can match here too.
+    const enriched = companies.map((c) => {
+      const a = analysisByCompany.get(c.id);
+      const revenue = a?.signals ? (a.signals.revenue_usd ?? a.signals.arr_usd ?? null) : null;
+      return revenue != null ? { ...c, revenue } : c;
+    });
+    const companyById = new Map(enriched.map((c) => [c.id, c]));
+    return matchCompanies(enriched).map(({ network, matches }) => {
+      const byCompany = new Map<string, DisplayMatch>();
+      for (const m of matches) byCompany.set(m.company.id, { ...m });
+      // A stored deck-based match replaces the profile-scan match for the
+      // same company + network (and adds pairs the profile scan can't see).
+      for (const sm of storedMatches) {
+        if (sm.network_id !== network.id) continue;
+        const company = companyById.get(sm.company_id);
+        if (!company) continue;
+        byCompany.set(sm.company_id, {
+          company,
+          fit: sm.fit === 'strong' ? 'strong' : 'possible',
+          reasons: sm.reasons,
+          deckAnalyzed: true,
+        });
+      }
+      const merged = [...byCompany.values()].sort((a, b) => (a.fit === b.fit ? 0 : a.fit === 'strong' ? -1 : 1));
+      return { network, matches: merged };
+    });
+  }, [companies, storedMatches, analysisByCompany]);
   const totalMatches = results.reduce((sum, r) => sum + r.matches.length, 0);
 
   return (
@@ -128,6 +201,9 @@ function StartupMatches() {
               Every registered startup profile is scanned against each fund's criteria and listed under
               every fund it fits. The scan runs each time this tab opens, so a startup that registers is
               categorized automatically. Each match links to the startup's deck for review.
+              Matches marked “Deck analyzed” come from the deck analysis — revenue, ARR and growth read
+              from the deck itself when the startup completed its profile or uploaded a deck — and
+              replace the profile-only match for that fund.
               {scannedAt && <> Last scan: {scannedAt.toLocaleString()} · {companies.length} startups scanned · {totalMatches} matches.</>}
             </CardDescription>
           </div>
@@ -151,7 +227,7 @@ function StartupMatches() {
               <p className="text-xs text-muted-foreground mt-1.5">No registered startup fits this fund's criteria yet.</p>
             ) : (
               <div className="divide-y divide-border/50 mt-1">
-                {matches.map(({ company, fit, reasons }) => (
+                {matches.map(({ company, fit, reasons, deckAnalyzed }) => (
                   <div key={company.id} className="py-2.5 flex items-start justify-between gap-3 flex-wrap">
                     <div className="min-w-0">
                       <p className="text-sm font-medium flex items-center gap-2 flex-wrap">
@@ -164,6 +240,11 @@ function StartupMatches() {
                         >
                           {fit === 'strong' ? 'Strong fit' : 'Possible fit'}
                         </Badge>
+                        {deckAnalyzed && (
+                          <Badge variant="outline" className="bg-violet-500/15 text-violet-300 border-violet-500/30">
+                            Deck analyzed
+                          </Badge>
+                        )}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {stageLabel(company.stage)}{company.industry ? ` · ${company.industry}` : ''}{company.location ? ` · ${company.location}` : ''}

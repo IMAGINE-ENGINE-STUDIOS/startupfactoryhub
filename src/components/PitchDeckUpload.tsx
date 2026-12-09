@@ -34,6 +34,8 @@ export default function PitchDeckUpload({ companyId, currentDeckUrl, onUploadCom
       const { error } = await supabase.from('companies').update({ pitch_deck_url: url }).eq('id', companyId);
       if (error) throw error;
       onUploadComplete(url);
+      // Fire-and-forget: re-run the VC-network deck analysis for the new deck.
+      supabase.functions.invoke('analyze-startup', { body: { company_id: companyId } }).catch(() => {});
       setLink('');
       toast({ title: 'Link saved', description: 'Your pitch deck now opens this link.' });
     } catch (error: any) {
@@ -98,6 +100,9 @@ export default function PitchDeckUpload({ companyId, currentDeckUrl, onUploadCom
       if (updateError) throw updateError;
 
       onUploadComplete(urlData.publicUrl);
+
+      // Fire-and-forget: run the VC-network deck analysis on the new deck.
+      supabase.functions.invoke('analyze-startup', { body: { company_id: companyId } }).catch(() => {});
 
       toast({
         title: 'Success!',
