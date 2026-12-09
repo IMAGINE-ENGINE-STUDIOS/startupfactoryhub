@@ -112,16 +112,18 @@ export const VC_NETWORKS: VCNetwork[] = [
     status: "active",
     role: "Venture Scout",
     mandate:
-      "Scout program — Flashpoint backs European and Israeli B2B software and vertical-AI companies scaling in the US.",
-    sectors: ["B2B software", "Vertical AI", "SaaS"],
-    stages: ["Seed", "Series A", "Growth"],
-    geography: "Europe / Israel / US (London HQ, Tel Aviv office)",
-    checkSize: "Not published",
+      "Scouts send warm introductions to live deals through Multitool, Flashpoint's Chrome plugin. If Flashpoint invests, the scout earns a commission with a 9-month tail, paid after closing and invoiced to Flashpoint. Deals must be companies whose founder the scout knows, that fit the criteria, and that are not in Flashpoint's CRM — or untouched there for 9+ months (existing-CRM deals pay half).",
+    sectors: ["Fintech", "Built world", "Healthtech", "B2B SaaS"],
+    stages: ["Series A–B (Venture Growth)", "Series A+ (Growth Debt)", "Series C+ (Direct Secondary)"],
+    geography: "Founders from anywhere — European roots a plus; US revenue for Venture Growth",
+    checkSize:
+      "Tickets: $1–5M Venture Growth, $5–15M Growth Debt, $5–10M Direct Secondary. Company criteria: ARR $3M+ with 100%+ growth (Venture Growth); ARR $3M+, 50%+ growth, raising debt now (Growth Debt); ARR $20M+, 50%+ growth, not distressed, no pre-IPO (Direct Secondary). No hardware, biotech or gaming.",
     submission:
-      "Application filed Oct 17, 2026 via flashpoint.capital. Flashpoint replied with a scout link (per founder, Dec 8, 2026) — the link will be added here when shared.",
-    scoutTerms: "Not public",
+      "Warm intros through Multitool, Flashpoint's Chrome plugin. Program lead: Marton Medveczky (marton@flashpoint.capital). Program page: flashpointvc.com/tools/venture-scout-program. Scout Program Overview deck: https://docs.google.com/presentation/d/1kj5HA6BmrNc_dDjEvPh14fH1aILLoTFRkckNr00ebCo/edit?usp=drivesdk",
+    scoutTerms:
+      "Deal fee with 9-month tail, paid after closing against an invoice to Flashpoint: Venture Growth 2% (cap $30K; $15K if already in their CRM), Growth Debt 1% (cap $30K / $15K), Direct Secondary 1.5% (cap $50K / $25K).",
     evidence:
-      "Founder confirmed Dec 8, 2026: Flashpoint replied to her scout application and sent a link. The reply is not in info@ or the SFH Gmail (both fully searched Dec 8, 2026) — it reached her on another channel.",
+      "Founder confirmed Dec 8, 2026: Flashpoint replied to her scout application and shared the Scout Program Overview deck (Drive link she provided; deck read and verified Dec 8, 2026 — Flashpoint-branded, program lead Marton Medveczky). The reply is not in info@ or the SFH Gmail (both fully searched Dec 8, 2026).",
     since: "2026-10",
   },
   {
