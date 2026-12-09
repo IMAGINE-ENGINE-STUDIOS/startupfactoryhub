@@ -637,6 +637,35 @@ export default function CompanyProfileManager() {
       </div>
 
       {/* Details */}
+      {(() => {
+        const checks = [
+          { label: 'description', done: !!company.description },
+          { label: 'industry', done: !!company.industry },
+          { label: 'stage', done: !!company.stage },
+          { label: 'location', done: !!company.location },
+          { label: 'website', done: !!company.website },
+          { label: 'logo', done: !!company.logo_url },
+          { label: 'pitch deck', done: !!company.pitch_deck_url },
+        ];
+        const missing = checks.filter((c) => !c.done).map((c) => c.label);
+        const complete = missing.length === 0;
+        return (
+          <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.07] px-5 py-4 flex items-start gap-3">
+            <Sparkles className="h-5 w-5 text-cyan-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-sm">
+                {complete ? "You're in the investor matching pool" : 'Complete your profile to start matching with investors'}
+              </p>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {complete
+                  ? 'Your profile is complete. We scan your profile and pitch deck against the VC funds in our network and match you where you fit.'
+                  : `We scan your profile and pitch deck and match you with the VC funds in our network where you fit. Still missing: ${missing.join(', ')}.`}
+              </p>
+            </div>
+          </div>
+        );
+      })()}
+
       <Tabs defaultValue="about" className="space-y-5">
         <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-hide">
           <TabsList className="bg-transparent p-0 h-auto gap-2 flex">
