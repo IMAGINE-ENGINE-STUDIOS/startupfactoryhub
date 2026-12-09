@@ -16,6 +16,9 @@
 // confirmed on Dec 8, 2026 that Flashpoint replied and sent a link — it
 // reached her outside the two business mailboxes, so the link itself is
 // still to be added here.
+// - Ventioneers: application submitted Dec 9, 2026; the welcome email from
+//   scouts@ventioneers.com the same night confirms Khalia is officially in
+//   the scout network, with Scout Portal access.
 
 export interface VCNetwork {
   id: string;
@@ -82,6 +85,12 @@ export const EUROPE_ISRAEL_LOCATIONS: string[] = [
   "greece", "athens", "croatia", "zagreb", "slovakia", "bratislava",
   "slovenia", "serbia", "belgrade", "ukraine", "kyiv", "montenegro", "albania",
   "israel", "tel aviv", "jerusalem", "haifa", "herzliya",
+];
+
+export const US_CANADA_LOCATIONS: string[] = [
+  ...US_LOCATIONS,
+  "canada", "canadian", "toronto", "vancouver", "montreal", "ottawa",
+  "calgary", "waterloo", "ontario", "british columbia", "alberta", "quebec",
 ];
 
 export const VC_NETWORKS: VCNetwork[] = [
@@ -195,6 +204,32 @@ export const VC_NETWORKS: VCNetwork[] = [
     matchStages: ["series_a", "series_b", "series_c", "growth"],
     excludeKeywords: ["hardware", "biotech", "gaming"],
     matchLocations: EUROPE_ISRAEL_LOCATIONS,
+  },
+  {
+    id: "ventioneers",
+    name: "Ventioneers",
+    status: "active",
+    role: "Venture Scout",
+    mandate:
+      "Scout network for an early-stage fund in AI, robotics and deep tech. Scouts refer high-quality startups through the Scout Portal; if Ventioneers invests, the scout earns a share of the deal's total carry and receives a carry share agreement once the deal closes. They look for companies already VC-backed or with strong traction (revenue, signed LOIs/MOUs, or strategic partnerships); 2+ founders preferred.",
+    sectors: ["Deep tech", "AI-enabled B2B SaaS", "Robotics", "AI"],
+    stages: ["Seed", "Series A", "Series B", "Series C", "Pre-IPO"],
+    geography: "United States / Canada",
+    checkSize:
+      "Not published — the scout's carry is framed as equivalent to writing a $5K–$100K angel check into the round, with no capital from the scout.",
+    submission:
+      "Scout Portal at ventioneers.com (Submit a Deal form: company name, website, founder LinkedIn, round details, lead & notable investors, deck link).",
+    scoutTerms:
+      "20%–50% of the total carry on each referred deal Ventioneers invests in, based on the quality and fit of the opportunity. Carry share agreement issued when the deal closes.",
+    evidence:
+      "Application submitted Dec 9, 2026; welcome email from scouts@ventioneers.com (Dec 9, 2026, 12:36 AM ET): “Welcome to the Scout Network, Khalia! You're officially part of the Ventioneers scout network.”",
+    since: "2026-12",
+    matchKeywords: [
+      "saas", "b2b", "deep tech", "robotics", "artificial intelligence",
+      "enterprise software",
+    ],
+    matchStages: ["seed", "series_a", "series_b", "series_c", "growth"],
+    matchLocations: US_CANADA_LOCATIONS,
   },
   {
     id: "legendary",

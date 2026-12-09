@@ -68,6 +68,12 @@ const EUROPE_ISRAEL_LOCATIONS: string[] = [
   "israel", "tel aviv", "jerusalem", "haifa", "herzliya",
 ];
 
+const US_CANADA_LOCATIONS: string[] = [
+  ...US_LOCATIONS,
+  "canada", "canadian", "toronto", "vancouver", "montreal", "ottawa",
+  "calgary", "waterloo", "ontario", "british columbia", "alberta", "quebec",
+];
+
 const CRITERIA: NetworkCriteria[] = [
   {
     id: "7bc",
@@ -91,6 +97,15 @@ const CRITERIA: NetworkCriteria[] = [
     matchStages: ["series_a", "series_b", "series_c", "growth"],
     excludeKeywords: ["hardware", "biotech", "gaming"],
     matchLocations: EUROPE_ISRAEL_LOCATIONS, // Flashpoint: Europe / Israel only
+  },
+  {
+    id: "ventioneers", // 20–50% of total carry per funded referral; US/Canada only
+    matchKeywords: [
+      "saas", "b2b", "deep tech", "robotics", "artificial intelligence",
+      "enterprise software",
+    ],
+    matchStages: ["seed", "series_a", "series_b", "series_c", "growth"],
+    matchLocations: US_CANADA_LOCATIONS,
   },
   { id: "mana", matchKeywords: [], matchStages: ["seed", "series_a"] },
   { id: "the-syndicate", matchKeywords: [], matchStages: ["mvp", "seed", "series_a"] },
