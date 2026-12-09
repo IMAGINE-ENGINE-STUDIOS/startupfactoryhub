@@ -11,8 +11,11 @@
 // - Advantary: Scout Independent Contractor Agreement v1.13 (DocuSign,
 //   Dec 4, 2026) — an updated agreement replacing a prior scout agreement.
 // - LevelUp: Khalia confirmed she is a LevelUp scout on Oct 17, 2026.
-// A full search of info@ and the SFH Gmail on Dec 8, 2026 found no reply —
-// approval, rejection, or otherwise — from the pending networks below.
+// A full search of info@ and the SFH Gmail on Dec 8, 2026 found no reply
+// from the pending networks below. Flashpoint is the exception: the founder
+// confirmed on Dec 8, 2026 that Flashpoint replied and sent a link — it
+// reached her outside the two business mailboxes, so the link itself is
+// still to be added here.
 
 export interface VCNetwork {
   id: string;
@@ -106,16 +109,19 @@ export const VC_NETWORKS: VCNetwork[] = [
   {
     id: "flashpoint",
     name: "Flashpoint VC",
-    status: "pending",
-    role: "Venture Scout (applied)",
-    mandate: "Scout program — applications considered within 15 business days.",
-    sectors: ["Software", "SaaS"],
-    stages: ["Seed", "Series A"],
-    geography: "UK (London HQ) / US / Israel / Europe",
+    status: "active",
+    role: "Venture Scout",
+    mandate:
+      "Scout program — Flashpoint backs European and Israeli B2B software and vertical-AI companies scaling in the US.",
+    sectors: ["B2B software", "Vertical AI", "SaaS"],
+    stages: ["Seed", "Series A", "Growth"],
+    geography: "Europe / Israel / US (London HQ, Tel Aviv office)",
     checkSize: "Not published",
-    submission: "Application filed Oct 17, 2026.",
+    submission:
+      "Application filed Oct 17, 2026 via flashpoint.capital. Flashpoint replied with a scout link (per founder, Dec 8, 2026) — the link will be added here when shared.",
     scoutTerms: "Not public",
-    evidence: "No reply found in info@ or SFH Gmail as of Dec 8, 2026.",
+    evidence:
+      "Founder confirmed Dec 8, 2026: Flashpoint replied to her scout application and sent a link. The reply is not in info@ or the SFH Gmail (both fully searched Dec 8, 2026) — it reached her on another channel.",
     since: "2026-10",
   },
   {
