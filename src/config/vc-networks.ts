@@ -210,6 +210,27 @@ export const VC_NETWORKS: VCNetwork[] = [
     matchStages: ["idea", "mvp", "seed"],
   },
   {
+    id: "ganas",
+    name: "Ganas Ventures",
+    status: "active",
+    role: "Deal Partner",
+    mandate:
+      "Ganas Ventures (ganas.vc) is a Latina-led fund investing $100K checks in pre-seed and seed, community-driven startups headquartered in the US or Latin America. Post-money valuation caps: $5M at pre-seed, $10M at seed. Delaware C Corps (or a Cayman holdco over a DE LLC). Sector-agnostic EXCEPT no physical products. Deal Partners refer through their unique link; a partner must stay active with at least one referral every 183 days, and conflicts of interest (own company, or being paid by the referred company) void the carry.",
+    sectors: ["Sector-agnostic (no physical products)", "Community-driven"],
+    stages: ["Pre-seed", "Seed"],
+    geography: "US & Latin America HQ",
+    checkSize: "$100K",
+    submission:
+      "Founders apply through Khalia's unique Ganas Deal Partner referral link (issued by Ganas after selection). First-referral credit only.",
+    scoutTerms:
+      "Deal Partners earn 20% of the fund's 20% carry — 4% of carry per funded deal they refer. Accredited and unaccredited partners accepted (Canada residents not supported).",
+    evidence:
+      "Application submitted Dec 9, 2026 via Ganas' public Airtable form (confirmation: \"We're excited to see you join the Ganas Deal Partner family!\"). Khalia confirmed on Dec 9, 2026 that Ganas accepted her as a Deal Partner and directed that Ganas be added to the partners logos and the active networks.",
+    since: "2026",
+    matchKeywords: [],
+    matchStages: ["idea", "mvp", "seed"],
+  },
+  {
     id: "village-global",
     name: "Village Global",
     status: "pending",

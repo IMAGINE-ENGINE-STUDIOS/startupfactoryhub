@@ -88,6 +88,7 @@ const CRITERIA: NetworkCriteria[] = [
   { id: "advantary", matchKeywords: [], matchStages: ["mvp", "seed", "series_a", "series_b", "series_c", "growth"] },
   { id: "levelup", matchKeywords: [], matchStages: ["idea", "mvp", "seed"], matchLocations: US_LOCATIONS },
   { id: "lvlup", matchKeywords: [], matchStages: ["idea", "mvp", "seed"] }, // LvlUp Ventures: sector-agnostic, any country
+  { id: "ganas", matchKeywords: [], matchStages: ["idea", "mvp", "seed"] }, // Ganas: sector-agnostic, no physical products, US/LatAm
   {
     id: "deep-checks", // Deep Checks: physical-product deeptech only, no pure software
     matchKeywords: [
