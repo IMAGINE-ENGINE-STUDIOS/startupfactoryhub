@@ -32,6 +32,14 @@ export interface VCNetwork {
   scoutTerms: string;
   evidence: string;
   since: string;
+  // Auto-match fields (used by src/lib/vc-match.ts to categorize startups):
+  // keywords matched against a company's industry + description + name;
+  // an empty list means the network is sector-agnostic. matchStages uses the
+  // companies.stage values (idea, mvp, seed, series_a, series_b, series_c,
+  // growth). excludeKeywords disqualifies a company outright.
+  matchKeywords?: string[];
+  matchStages?: string[];
+  excludeKeywords?: string[];
 }
 
 export const VC_NETWORKS: VCNetwork[] = [
@@ -52,6 +60,12 @@ export const VC_NETWORKS: VCNetwork[] = [
     evidence:
       "Andrew Romans, Dec 2, 2026: “you confirmed you were ready to act as a scout and help with our fundraising.” Added as co-GP on the Higgsfield AI SPV on Oct 30, 2026.",
     since: "2026-10",
+    matchKeywords: [
+      "ai", "artificial intelligence", "machine learning", "space", "aerospace",
+      "robotics", "deep tech", "quantum", "photonics", "defense", "satellite",
+      "climate", "energy", "biotech", "health", "neuro",
+    ],
+    matchStages: ["idea", "mvp", "seed", "series_a"],
   },
   {
     id: "advantary",
@@ -72,6 +86,8 @@ export const VC_NETWORKS: VCNetwork[] = [
     evidence:
       "Scout Independent Contractor Agreement v1.13, sent by DocuSign on Dec 4, 2026 by Stephen M. Kuhn, Managing Partner. The updated agreement replaces a prior scout agreement (§7.5).",
     since: "2026",
+    matchKeywords: [],
+    matchStages: ["mvp", "seed", "series_a", "series_b", "series_c", "growth"],
   },
   {
     id: "levelup",
@@ -90,6 +106,8 @@ export const VC_NETWORKS: VCNetwork[] = [
     evidence:
       "Khalia confirmed she is a LevelUp scout on Oct 17, 2026 — the relationship pre-dates the scout application campaign.",
     since: "2026",
+    matchKeywords: [],
+    matchStages: ["idea", "mvp", "seed"],
   },
   {
     id: "village-global",
@@ -125,6 +143,13 @@ export const VC_NETWORKS: VCNetwork[] = [
     evidence:
       "Founder confirmed Dec 8, 2026: Flashpoint replied to her scout application and shared the Scout Program Overview deck (Drive link she provided; deck read and verified Dec 8, 2026 — Flashpoint-branded, program lead Marton Medveczky). The reply is not in info@ or the SFH Gmail (both fully searched Dec 8, 2026).",
     since: "2026-10",
+    matchKeywords: [
+      "fintech", "financial", "payments", "banking", "healthtech", "health tech",
+      "saas", "b2b", "built world", "construction", "proptech", "insurtech",
+      "enterprise software",
+    ],
+    matchStages: ["series_a", "series_b", "series_c", "growth"],
+    excludeKeywords: ["hardware", "biotech", "gaming"],
   },
   {
     id: "legendary",
@@ -200,5 +225,118 @@ export const VC_NETWORKS: VCNetwork[] = [
     scoutTerms: "Not public",
     evidence: "No reply found in info@ or SFH Gmail as of Dec 8, 2026.",
     since: "2026-10",
+  },
+  {
+    id: "mana",
+    name: "Mana Ventures",
+    status: "active",
+    role: "Deal referral channel (no scout application)",
+    mandate:
+      "No scout application exists — Mana takes specific deal submissions through its Submit Scout Deal form, and the scout earns carry on deals Mana funds.",
+    sectors: ["Early-stage startups"],
+    stages: ["Seed", "Series A"],
+    geography: "United States / Global",
+    checkSize: "Not published",
+    submission: "Submit Scout Deal form at manaventures.vc.",
+    scoutTerms: "20–50% carry on submitted deals that Mana funds (per program page, Oct 2026)",
+    evidence:
+      "Deal channel used in Oct 2026: LuftCar submitted Oct 19, 2026 and Copernic Space submitted Oct 21, 2026 — both confirmed.",
+    since: "2026-10",
+    matchKeywords: [],
+    matchStages: ["seed", "series_a"],
+  },
+  {
+    id: "the-syndicate",
+    name: "The Syndicate",
+    status: "active",
+    role: "Deal referral channel (no scout application)",
+    mandate:
+      "Angel syndicate deal submissions — startups raising early rounds are presented to the syndicate's investors.",
+    sectors: ["Early-stage startups"],
+    stages: ["MVP", "Seed", "Series A"],
+    geography: "United States / Global",
+    checkSize: "Syndicate allocations vary by deal",
+    submission: "Deal submission through The Syndicate platform.",
+    scoutTerms: "Per platform terms",
+    evidence:
+      "Deal channel used in Oct 2026: LuftCar submitted Oct 19, 2026 and Copernic Space submitted Oct 21, 2026 — both confirmed.",
+    since: "2026-10",
+    matchKeywords: [],
+    matchStages: ["mvp", "seed", "series_a"],
+  },
+  {
+    id: "allied",
+    name: "Allied Venture Partners",
+    status: "active",
+    role: "Deal referral channel (no scout application)",
+    mandate:
+      "Deal submissions with a chosen allocation — Startup Factory Hub's allocation on file is $80,000.",
+    sectors: ["Early-stage startups"],
+    stages: ["Seed", "Series A"],
+    geography: "United States / Global",
+    checkSize: "SFH allocation: $80,000",
+    submission: "Deal submission through Allied Venture Partners.",
+    scoutTerms: "Per platform terms",
+    evidence:
+      "Deal channel used in Oct 2026: LuftCar submitted Oct 19, 2026 and Copernic Space submitted Oct 21, 2026 — both confirmed, at the $80,000 allocation Khalia chose.",
+    since: "2026-10",
+    matchKeywords: [],
+    matchStages: ["seed", "series_a"],
+  },
+  {
+    id: "proof-vc",
+    name: "Proof VC",
+    status: "active",
+    role: "Deal referral channel (no scout application)",
+    mandate: "Deal referrals through Proof VC's web contact form.",
+    sectors: ["Early-stage startups"],
+    stages: ["Seed", "Series A"],
+    geography: "United States",
+    checkSize: "Not published",
+    submission: "Web contact form at Proof VC.",
+    scoutTerms: "Per firm terms",
+    evidence:
+      "Deal channel used in Oct 2026: Copernic Space referred through the contact form on Oct 21, 2026 — confirmed.",
+    since: "2026-10",
+    matchKeywords: [],
+    matchStages: ["seed", "series_a"],
+  },
+  {
+    id: "shl-capital",
+    name: "SHL Capital",
+    status: "active",
+    role: "Deal referral channel (no scout application)",
+    mandate:
+      "Email deal referrals to Sahil Lavingia's SHL Capital — early-stage software and SaaS companies.",
+    sectors: ["SaaS", "Software"],
+    stages: ["MVP", "Seed", "Series A"],
+    geography: "United States / Global",
+    checkSize: "Not published",
+    submission: "Email referral to sahil@gumroad.com.",
+    scoutTerms: "Per firm terms",
+    evidence:
+      "Deal channel used in Oct 2026: Copernic Space referral email sent from info@ on Oct 21, 2026 and verified in Sent.",
+    since: "2026-10",
+    matchKeywords: ["saas", "software"],
+    matchStages: ["mvp", "seed", "series_a"],
+  },
+  {
+    id: "laconia",
+    name: "Laconia",
+    status: "active",
+    role: "Deal referral channel (no scout application)",
+    mandate:
+      "Deal referrals to Laconia Capital — seed-stage B2B software companies; referrals by email to the cooperative address.",
+    sectors: ["B2B software", "SaaS"],
+    stages: ["Seed", "Series A"],
+    geography: "United States",
+    checkSize: "Not published",
+    submission: "Email referral to cooperative@laconia.vc, or Laconia's startup submission form.",
+    scoutTerms: "Per firm terms",
+    evidence:
+      "Deal channel used in Oct 2026: Copernic Space referral email sent from info@ on Oct 21, 2026 and verified in Sent.",
+    since: "2026-10",
+    matchKeywords: ["b2b", "saas", "software"],
+    matchStages: ["seed", "series_a"],
   },
 ];

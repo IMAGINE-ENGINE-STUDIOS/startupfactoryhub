@@ -1,0 +1,115 @@
+import { VC_NETWORKS, type VCNetwork } from "@/config/vc-networks";
+
+// Auto-match: scans every registered startup profile (the companies table)
+// and categorizes it under each VC network / fund whose criteria it fits.
+// A startup that fits several funds appears in EACH fund's list — matches
+// are computed per network, independently. The scan runs client-side in the
+// admin VC Networks tab every time the tab opens (and on Rescan), so a
+// newly registered startup is categorized automatically on the next scan.
+
+export interface MatchableCompany {
+  id: string;
+  name: string;
+  description: string | null;
+  industry: string | null;
+  stage: string | null;
+  location: string | null;
+  funding_amount: number | null;
+  pitch_deck_url: string | null;
+  looking_for: string[] | null;
+  created_at: string;
+}
+
+export interface NetworkMatch {
+  company: MatchableCompany;
+  fit: "strong" | "possible";
+  reasons: string[];
+}
+
+export interface NetworkMatches {
+  network: VCNetwork;
+  matches: NetworkMatch[];
+}
+
+const STAGE_LABELS: Record<string, string> = {
+  idea: "Idea",
+  mvp: "MVP",
+  seed: "Seed",
+  series_a: "Series A",
+  series_b: "Series B",
+  series_c: "Series C",
+  growth: "Growth",
+};
+
+export function stageLabel(stage: string | null): string {
+  if (!stage) return "Stage not set";
+  return STAGE_LABELS[stage] ?? stage;
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function keywordHit(text: string, keyword: string): boolean {
+  return new RegExp(`\\b${escapeRegExp(keyword)}\\b`, "i").test(text);
+}
+
+function haystack(company: MatchableCompany): string {
+  return [company.name, company.industry ?? "", company.description ?? "", ...(company.looking_for ?? [])]
+    .join(" ")
+    .toLowerCase()
+    .replace(/[_-]+/g, " ");
+}
+
+export function matchCompanyToNetwork(
+  company: MatchableCompany,
+  network: VCNetwork,
+): NetworkMatch | null {
+  const text = haystack(company);
+
+  for (const excluded of network.excludeKeywords ?? []) {
+    if (keywordHit(text, excluded)) return null;
+  }
+
+  const keywords = network.matchKeywords ?? [];
+  const reasons: string[] = [];
+  let sectorHit = false;
+  if (keywords.length === 0) {
+    sectorHit = true;
+    reasons.push("Sector-agnostic — any sector qualifies");
+  } else {
+    const hit = keywords.find((k) => keywordHit(text, k));
+    if (hit) {
+      sectorHit = true;
+      reasons.push(`Sector match: “${hit}”`);
+    }
+  }
+
+  const stages = network.matchStages ?? [];
+  let stageHit = false;
+  if (company.stage && stages.includes(company.stage)) {
+    stageHit = true;
+    reasons.push(`Stage match: ${stageLabel(company.stage)}`);
+  }
+
+  if (!sectorHit && !stageHit) return null;
+  if (sectorHit && stageHit) return { company, fit: "strong", reasons };
+  return {
+    company,
+    fit: "possible",
+    reasons: [
+      ...reasons,
+      sectorHit ? "Stage is outside the fund's core range" : "Sector is not clearly in the fund's mandate",
+    ],
+  };
+}
+
+export function matchCompanies(companies: MatchableCompany[]): NetworkMatches[] {
+  return VC_NETWORKS.filter((n) => n.status === "active").map((network) => ({
+    network,
+    matches: companies
+      .map((c) => matchCompanyToNetwork(c, network))
+      .filter((m): m is NetworkMatch => m !== null)
+      .sort((a, b) => (a.fit === b.fit ? 0 : a.fit === "strong" ? -1 : 1)),
+  }));
+}
