@@ -45,7 +45,44 @@ export interface VCNetwork {
   // profile field; it comes from the deck analysis. When set, a company
   // with unknown or lower revenue does not match.
   minRevenue?: number;
+  // Location filter: the company's location (profile location, or the HQ
+  // found in its deck) must contain one of these keywords. Empty/omitted
+  // means the fund takes companies from anywhere. E.g. Flashpoint only
+  // invests in startups based in Europe or Israel.
+  matchLocations?: string[];
 }
+
+// Location keyword sets used by the funds' matchLocations filters.
+export const US_LOCATIONS: string[] = [
+  "united states", "usa", "u.s.a", "america",
+  "alabama", "alaska", "arizona", "arkansas", "california", "colorado",
+  "connecticut", "delaware", "florida", "georgia", "hawaii", "idaho",
+  "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine",
+  "maryland", "massachusetts", "michigan", "minnesota", "mississippi",
+  "missouri", "montana", "nebraska", "nevada", "new hampshire", "new jersey",
+  "new mexico", "new york", "north carolina", "north dakota", "ohio",
+  "oklahoma", "oregon", "pennsylvania", "rhode island", "south carolina",
+  "south dakota", "tennessee", "texas", "utah", "vermont", "virginia",
+  "washington", "west virginia", "wisconsin", "wyoming",
+  "orlando", "miami", "austin", "houston", "dallas", "chicago", "boston",
+  "seattle", "denver", "atlanta", "los angeles", "san francisco", "san diego",
+  "las vegas", "phoenix", "portland", "nashville", "charlotte", "tampa",
+];
+
+export const EUROPE_ISRAEL_LOCATIONS: string[] = [
+  "europe", "european union",
+  "united kingdom", "uk", "london", "england", "scotland", "wales", "ireland", "dublin",
+  "france", "paris", "germany", "berlin", "munich", "spain", "madrid", "barcelona",
+  "portugal", "lisbon", "italy", "milan", "rome", "netherlands", "amsterdam",
+  "belgium", "brussels", "luxembourg", "sweden", "stockholm", "norway", "oslo",
+  "denmark", "copenhagen", "finland", "helsinki", "iceland",
+  "poland", "warsaw", "czech", "prague", "austria", "vienna", "switzerland", "zurich",
+  "estonia", "tallinn", "latvia", "riga", "lithuania", "vilnius",
+  "romania", "bucharest", "bulgaria", "sofia", "hungary", "budapest",
+  "greece", "athens", "croatia", "zagreb", "slovakia", "bratislava",
+  "slovenia", "serbia", "belgrade", "ukraine", "kyiv", "montenegro", "albania",
+  "israel", "tel aviv", "jerusalem", "haifa", "herzliya",
+];
 
 export const VC_NETWORKS: VCNetwork[] = [
   {
@@ -114,6 +151,7 @@ export const VC_NETWORKS: VCNetwork[] = [
     since: "2026",
     matchKeywords: [],
     matchStages: ["idea", "mvp", "seed"],
+    matchLocations: US_LOCATIONS,
   },
   {
     id: "village-global",
@@ -139,7 +177,7 @@ export const VC_NETWORKS: VCNetwork[] = [
       "Scouts send warm introductions to live deals through Multitool, Flashpoint's Chrome plugin. If Flashpoint invests, the scout earns a commission with a 9-month tail, paid after closing and invoiced to Flashpoint. Deals must be companies whose founder the scout knows, that fit the criteria, and that are not in Flashpoint's CRM — or untouched there for 9+ months (existing-CRM deals pay half).",
     sectors: ["Fintech", "Built world", "Healthtech", "B2B SaaS"],
     stages: ["Series A–B (Venture Growth)", "Series A+ (Growth Debt)", "Series C+ (Direct Secondary)"],
-    geography: "Founders from anywhere — European roots a plus; US revenue for Venture Growth",
+    geography: "Europe / Israel only — the startup must be based in Europe or Israel (founder rule, Dec 9, 2026)",
     checkSize:
       "Tickets: $1–5M Venture Growth, $5–15M Growth Debt, $5–10M Direct Secondary. Company criteria: ARR $3M+ with 100%+ growth (Venture Growth); ARR $3M+, 50%+ growth, raising debt now (Growth Debt); ARR $20M+, 50%+ growth, not distressed, no pre-IPO (Direct Secondary). No hardware, biotech or gaming.",
     submission:
@@ -156,6 +194,7 @@ export const VC_NETWORKS: VCNetwork[] = [
     ],
     matchStages: ["series_a", "series_b", "series_c", "growth"],
     excludeKeywords: ["hardware", "biotech", "gaming"],
+    matchLocations: EUROPE_ISRAEL_LOCATIONS,
   },
   {
     id: "legendary",
@@ -306,6 +345,7 @@ export const VC_NETWORKS: VCNetwork[] = [
     since: "2026-10",
     matchKeywords: [],
     matchStages: ["seed", "series_a"],
+    matchLocations: US_LOCATIONS,
   },
   {
     id: "shl-capital",
@@ -344,5 +384,6 @@ export const VC_NETWORKS: VCNetwork[] = [
     since: "2026-10",
     matchKeywords: ["b2b", "saas", "software"],
     matchStages: ["seed", "series_a"],
+    matchLocations: US_LOCATIONS,
   },
 ];

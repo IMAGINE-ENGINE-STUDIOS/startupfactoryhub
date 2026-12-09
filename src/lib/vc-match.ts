@@ -21,6 +21,14 @@ export interface MatchableCompany {
   // Annual revenue in USD when known — not a profile field; supplied by the
   // deck analysis. Required by funds with a minRevenue bar (e.g. 7BC $100M+).
   revenue?: number | null;
+  // Valuation in USD from the deck analysis, when the deck states one.
+  valuation?: number | null;
+  // HQ location found in the deck by the analysis — used for the location
+  // filter when present, ahead of the profile location.
+  hqLocation?: string | null;
+  // Extra matchable text from the deck analysis (sector keywords, business
+  // model) folded into the keyword haystack.
+  extraText?: string | null;
 }
 
 export interface NetworkMatch {
@@ -58,7 +66,7 @@ function keywordHit(text: string, keyword: string): boolean {
 }
 
 function haystack(company: MatchableCompany): string {
-  return [company.name, company.industry ?? "", company.description ?? "", ...(company.looking_for ?? [])]
+  return [company.name, company.industry ?? "", company.description ?? "", ...(company.looking_for ?? []), company.extraText ?? ""]
     .join(" ")
     .toLowerCase()
     .replace(/[_-]+/g, " ");
@@ -74,6 +82,19 @@ export function matchCompanyToNetwork(
   // from the deck analysis — unknown revenue cannot clear the bar.
   if (network.minRevenue) {
     if (company.revenue == null || company.revenue < network.minRevenue) return null;
+  }
+
+  // Location filter (e.g. Flashpoint: Europe / Israel only; LevelUp, Proof
+  // VC and Laconia: United States). The deck's HQ wins over the profile
+  // location when the analysis found one. Unknown location cannot pass.
+  const locationText = (company.hqLocation ?? company.location ?? "")
+    .toLowerCase()
+    .replace(/[_-]+/g, " ");
+  let locationReason: string | null = null;
+  if (network.matchLocations && network.matchLocations.length > 0) {
+    const hit = network.matchLocations.find((k) => keywordHit(locationText, k));
+    if (!hit) return null;
+    locationReason = `Location match: ${company.hqLocation ?? company.location}`;
   }
 
   for (const excluded of network.excludeKeywords ?? []) {
@@ -106,6 +127,7 @@ export function matchCompanyToNetwork(
       `Revenue $${Math.round(company.revenue / 1_000_000)}M — clears the fund's $${Math.round(network.minRevenue / 1_000_000)}M revenue bar`,
     );
   }
+  if (locationReason) reasons.push(locationReason);
 
   if (!sectorHit && !stageHit) return null;
   if (sectorHit && stageHit) return { company, fit: "strong", reasons };
@@ -125,6 +147,7 @@ export function matchCompanies(companies: MatchableCompany[]): NetworkMatches[] 
     matches: companies
       .map((c) => matchCompanyToNetwork(c, network))
       .filter((m): m is NetworkMatch => m !== null)
-      .sort((a, b) => (a.fit === b.fit ? 0 : a.fit === "strong" ? -1 : 1)),
+      // Newest registrations first.
+      .sort((a, b) => (a.company.created_at < b.company.created_at ? 1 : a.company.created_at > b.company.created_at ? -1 : 0)),
   }));
 }

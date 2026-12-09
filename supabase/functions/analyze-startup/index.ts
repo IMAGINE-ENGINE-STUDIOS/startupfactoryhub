@@ -34,7 +34,39 @@ interface NetworkCriteria {
   matchStages: string[];
   excludeKeywords?: string[];
   minRevenue?: number;
+  matchLocations?: string[];
 }
+
+const US_LOCATIONS: string[] = [
+  "united states", "usa", "u.s.a", "america",
+  "alabama", "alaska", "arizona", "arkansas", "california", "colorado",
+  "connecticut", "delaware", "florida", "georgia", "hawaii", "idaho",
+  "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine",
+  "maryland", "massachusetts", "michigan", "minnesota", "mississippi",
+  "missouri", "montana", "nebraska", "nevada", "new hampshire", "new jersey",
+  "new mexico", "new york", "north carolina", "north dakota", "ohio",
+  "oklahoma", "oregon", "pennsylvania", "rhode island", "south carolina",
+  "south dakota", "tennessee", "texas", "utah", "vermont", "virginia",
+  "washington", "west virginia", "wisconsin", "wyoming",
+  "orlando", "miami", "austin", "houston", "dallas", "chicago", "boston",
+  "seattle", "denver", "atlanta", "los angeles", "san francisco", "san diego",
+  "las vegas", "phoenix", "portland", "nashville", "charlotte", "tampa",
+];
+
+const EUROPE_ISRAEL_LOCATIONS: string[] = [
+  "europe", "european union",
+  "united kingdom", "uk", "london", "england", "scotland", "wales", "ireland", "dublin",
+  "france", "paris", "germany", "berlin", "munich", "spain", "madrid", "barcelona",
+  "portugal", "lisbon", "italy", "milan", "rome", "netherlands", "amsterdam",
+  "belgium", "brussels", "luxembourg", "sweden", "stockholm", "norway", "oslo",
+  "denmark", "copenhagen", "finland", "helsinki", "iceland",
+  "poland", "warsaw", "czech", "prague", "austria", "vienna", "switzerland", "zurich",
+  "estonia", "tallinn", "latvia", "riga", "lithuania", "vilnius",
+  "romania", "bucharest", "bulgaria", "sofia", "hungary", "budapest",
+  "greece", "athens", "croatia", "zagreb", "slovakia", "bratislava",
+  "slovenia", "serbia", "belgrade", "ukraine", "kyiv", "montenegro", "albania",
+  "israel", "tel aviv", "jerusalem", "haifa", "herzliya",
+];
 
 const CRITERIA: NetworkCriteria[] = [
   {
@@ -48,7 +80,7 @@ const CRITERIA: NetworkCriteria[] = [
     minRevenue: 100_000_000, // 7BC only takes companies generating $100M+
   },
   { id: "advantary", matchKeywords: [], matchStages: ["mvp", "seed", "series_a", "series_b", "series_c", "growth"] },
-  { id: "levelup", matchKeywords: [], matchStages: ["idea", "mvp", "seed"] },
+  { id: "levelup", matchKeywords: [], matchStages: ["idea", "mvp", "seed"], matchLocations: US_LOCATIONS },
   {
     id: "flashpoint",
     matchKeywords: [
@@ -58,13 +90,14 @@ const CRITERIA: NetworkCriteria[] = [
     ],
     matchStages: ["series_a", "series_b", "series_c", "growth"],
     excludeKeywords: ["hardware", "biotech", "gaming"],
+    matchLocations: EUROPE_ISRAEL_LOCATIONS, // Flashpoint: Europe / Israel only
   },
   { id: "mana", matchKeywords: [], matchStages: ["seed", "series_a"] },
   { id: "the-syndicate", matchKeywords: [], matchStages: ["mvp", "seed", "series_a"] },
   { id: "allied", matchKeywords: [], matchStages: ["seed", "series_a"] },
-  { id: "proof-vc", matchKeywords: [], matchStages: ["seed", "series_a"] },
+  { id: "proof-vc", matchKeywords: [], matchStages: ["seed", "series_a"], matchLocations: US_LOCATIONS },
   { id: "shl-capital", matchKeywords: ["saas", "software"], matchStages: ["mvp", "seed", "series_a"] },
-  { id: "laconia", matchKeywords: ["b2b", "saas", "software"], matchStages: ["seed", "series_a"] },
+  { id: "laconia", matchKeywords: ["b2b", "saas", "software"], matchStages: ["seed", "series_a"], matchLocations: US_LOCATIONS },
 ];
 
 // Flashpoint bars (from their scout deck, in vc-networks.ts): every strategy
@@ -84,6 +117,8 @@ interface Signals {
   geography: string | null;
   business_model: string | null;
   raising_usd: number | null;
+  valuation_usd: number | null;
+  hq_location: string | null;
 }
 
 const emptySignals = (): Signals => ({
@@ -95,6 +130,8 @@ const emptySignals = (): Signals => ({
   geography: null,
   business_model: null,
   raising_usd: null,
+  valuation_usd: null,
+  hq_location: null,
 });
 
 function amountToUsd(numStr: string, suffix?: string): number | null {
@@ -187,6 +224,19 @@ function ruleSignals(company: any, deckText: string): Signals {
   if (raising.length) s.raising_usd = Math.max(...raising);
   else if (typeof company.funding_amount === "number" && company.funding_amount > 0) s.raising_usd = company.funding_amount;
 
+  const valuation = amountsNear(text, ["valuation", "valued at", "pre-money", "post-money", "pre money", "post money"]);
+  if (valuation.length) s.valuation_usd = Math.max(...valuation);
+
+  // HQ as stated in the deck: "headquartered in X", "based in X", "HQ: X".
+  const hqPatterns = [
+    /(?:headquartered|based|located|hq)\s*(?:in|:)\s*([A-Z][A-Za-z]+(?:[ ,]+[A-Z][A-Za-z]+){0,3})/,
+    /\bHQ\s*[-–—]\s*([A-Z][A-Za-z]+(?:[ ,]+[A-Z][A-Za-z]+){0,3})/,
+  ];
+  for (const re of hqPatterns) {
+    const m = deckText.match(re);
+    if (m) { s.hq_location = m[1].trim().replace(/\s+/g, " "); break; }
+  }
+
   const lower = text.toLowerCase().replace(/[_-]+/g, " ");
   s.sector_keywords = SECTOR_VOCAB.filter((k) => keywordHit(lower, k));
 
@@ -227,7 +277,7 @@ async function aiSignals(company: any, deckText: string, base: Signals): Promise
         {
           role: "system",
           content:
-            "You extract facts from startup pitch decks. Reply with ONLY a JSON object with keys: revenue_usd, arr_usd, growth_pct, raising_usd (numbers or null), sector_keywords (array of short lowercase strings), stage_signal (one of idea|mvp|seed|series_a|series_b|series_c|growth or null), geography (string or null), business_model (string or null). Use ONLY values stated in the text. If a value is not stated, use null. Never guess, round up, or estimate.",
+            "You extract facts from startup pitch decks. Reply with ONLY a JSON object with keys: revenue_usd, arr_usd, growth_pct, raising_usd, valuation_usd (numbers or null), sector_keywords (array of short lowercase strings), stage_signal (one of idea|mvp|seed|series_a|series_b|series_c|growth or null), geography (string or null), hq_location (the city and country where the company is headquartered, exactly as stated, or null), business_model (string or null). Use ONLY values stated in the text. If a value is not stated, use null. Never guess, round up, or estimate.",
         },
         { role: "user", content: `PROFILE:\n${profileText}\n\nDECK TEXT:\n${deckText.slice(0, 24_000)}` },
       ],
@@ -247,6 +297,8 @@ async function aiSignals(company: any, deckText: string, base: Signals): Promise
     if (out.arr_usd == null) out.arr_usd = numOrNull(parsed.arr_usd);
     if (out.growth_pct == null) out.growth_pct = numOrNull(parsed.growth_pct);
     if (out.raising_usd == null) out.raising_usd = numOrNull(parsed.raising_usd);
+    if (out.valuation_usd == null) out.valuation_usd = numOrNull(parsed.valuation_usd);
+    if (!out.hq_location && typeof parsed.hq_location === "string") out.hq_location = parsed.hq_location;
     if (!out.stage_signal && typeof parsed.stage_signal === "string") out.stage_signal = parsed.stage_signal;
     if (!out.geography && typeof parsed.geography === "string") out.geography = parsed.geography;
     if (!out.business_model && typeof parsed.business_model === "string") out.business_model = parsed.business_model;
@@ -290,6 +342,17 @@ function scoreCompany(company: any, signals: Signals, deckText: string): ScoredM
     if (network.minRevenue) {
       if (revenue == null || revenue < network.minRevenue) continue;
     }
+    // Location filter (Flashpoint: Europe / Israel only; LevelUp / Proof VC
+    // / Laconia: United States). Deck HQ wins over the profile location;
+    // unknown location cannot pass.
+    let locationReason: string | null = null;
+    if (network.matchLocations && network.matchLocations.length > 0) {
+      const locRaw = signals.hq_location || company.location || signals.geography || "";
+      const locText = String(locRaw).toLowerCase().replace(/[_-]+/g, " ");
+      const hit = network.matchLocations.find((k) => keywordHit(locText, k));
+      if (!hit) continue;
+      locationReason = `Location match: ${locRaw}`;
+    }
     // Flashpoint: every strategy requires ARR $3M+ when ARR is known.
     if (network.id === "flashpoint" && signals.arr_usd != null && signals.arr_usd < FLASHPOINT_MIN_ARR) continue;
 
@@ -326,6 +389,7 @@ function scoreCompany(company: any, signals: Signals, deckText: string): ScoredM
     if (network.id === "flashpoint" && signals.arr_usd != null) {
       reasons.push(`ARR $${(signals.arr_usd / 1_000_000).toFixed(1)}M (from deck) — clears Flashpoint's $3M ARR bar`);
     }
+    if (locationReason) reasons.push(locationReason);
 
     if (!sectorHit && !stageHit) continue;
     let fit: "strong" | "possible" = sectorHit && stageHit ? "strong" : "possible";

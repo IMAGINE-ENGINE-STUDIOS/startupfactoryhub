@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Network, CheckCircle, Clock, Target, Layers, MapPin, DollarSign, Send, HandCoins, FileCheck, ScanSearch, RefreshCw, FileText } from 'lucide-react';
+import { Network, CheckCircle, Clock, Target, Layers, MapPin, DollarSign, Send, HandCoins, FileCheck, ScanSearch, RefreshCw, FileText, Check } from 'lucide-react';
 import { VC_NETWORKS, type VCNetwork } from '@/config/vc-networks';
 import { supabase } from '@/integrations/supabase/client';
 import { matchCompanies, stageLabel, type MatchableCompany, type NetworkMatch } from '@/lib/vc-match';
@@ -94,8 +94,20 @@ interface StoredMatchRow {
 
 interface AnalysisRow {
   status: string;
-  signals: { revenue_usd?: number | null; arr_usd?: number | null };
+  signals: {
+    revenue_usd?: number | null;
+    arr_usd?: number | null;
+    growth_pct?: number | null;
+    valuation_usd?: number | null;
+    hq_location?: string | null;
+    geography?: string | null;
+    sector_keywords?: string[] | null;
+    business_model?: string | null;
+  };
 }
+
+const fmtMoney = (v: number) =>
+  v >= 1_000_000_000 ? `$${(v / 1_000_000_000).toFixed(1)}B` : v >= 1_000_000 ? `$${Math.round(v / 1_000_000)}M` : `$${Math.round(v / 1_000)}K`;
 
 interface DisplayMatch extends NetworkMatch {
   deckAnalyzed?: boolean;
@@ -105,9 +117,30 @@ function StartupMatches() {
   const [companies, setCompanies] = useState<MatchableCompany[]>([]);
   const [storedMatches, setStoredMatches] = useState<StoredMatchRow[]>([]);
   const [analysisByCompany, setAnalysisByCompany] = useState<Map<string, AnalysisRow>>(new Map());
+  const [marks, setMarks] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [scannedAt, setScannedAt] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const markKey = (companyId: string, networkId: string) => `${companyId}:${networkId}`;
+
+  const toggleMark = async (companyId: string, networkId: string) => {
+    const key = markKey(companyId, networkId);
+    const has = marks.has(key);
+    const next = new Set(marks);
+    if (has) next.delete(key); else next.add(key);
+    setMarks(next);
+    try {
+      const db = supabase as any;
+      const { error: markError } = has
+        ? await db.from('vc_match_marks').delete().eq('company_id', companyId).eq('network_id', networkId)
+        : await db.from('vc_match_marks').insert({ company_id: companyId, network_id: networkId });
+      if (markError) throw markError;
+    } catch {
+      setMarks(marks);
+      setError('Could not save the “Introduced” mark — please try again in a moment.');
+    }
+  };
 
   const scan = async () => {
     setLoading(true);
@@ -127,10 +160,12 @@ function StartupMatches() {
     // if the tables aren't deployed yet, the live profile scan works alone.
     try {
       const db = supabase as any;
-      const [{ data: matchRows }, { data: analysisRows }] = await Promise.all([
+      const [{ data: matchRows }, { data: analysisRows }, { data: markRows }] = await Promise.all([
         db.from('vc_network_matches').select('company_id, network_id, fit, reasons'),
         db.from('company_deck_analysis').select('company_id, status, signals'),
+        db.from('vc_match_marks').select('company_id, network_id'),
       ]);
+      setMarks(new Set<string>((markRows ?? []).map((r: any) => markKey(r.company_id, r.network_id))));
       setStoredMatches(
         (matchRows ?? []).map((r: any) => ({
           company_id: r.company_id,
@@ -147,6 +182,7 @@ function StartupMatches() {
     } catch {
       setStoredMatches([]);
       setAnalysisByCompany(new Map());
+      setMarks(new Set());
     }
 
     setScannedAt(new Date());
@@ -158,12 +194,20 @@ function StartupMatches() {
   }, []);
 
   const results = useMemo(() => {
-    // Feed deck revenue into the live scan so revenue-bar funds (7BC $100M+)
-    // can match here too.
+    // Feed the deck-analysis signals into the live scan: revenue clears
+    // revenue-bar funds (7BC $100M+), the deck HQ drives the location
+    // filter, and deck sector keywords join the keyword haystack.
     const enriched = companies.map((c) => {
       const a = analysisByCompany.get(c.id);
-      const revenue = a?.signals ? (a.signals.revenue_usd ?? a.signals.arr_usd ?? null) : null;
-      return revenue != null ? { ...c, revenue } : c;
+      const s = a?.signals;
+      if (!s) return c;
+      return {
+        ...c,
+        revenue: s.revenue_usd ?? s.arr_usd ?? null,
+        valuation: s.valuation_usd ?? null,
+        hqLocation: s.hq_location ?? s.geography ?? null,
+        extraText: [...(s.sector_keywords ?? []), s.business_model ?? ""].join(" "),
+      };
     });
     const companyById = new Map(enriched.map((c) => [c.id, c]));
     return matchCompanies(enriched).map(({ network, matches }) => {
@@ -182,7 +226,10 @@ function StartupMatches() {
           deckAnalyzed: true,
         });
       }
-      const merged = [...byCompany.values()].sort((a, b) => (a.fit === b.fit ? 0 : a.fit === 'strong' ? -1 : 1));
+      // Newest registrations first.
+      const merged = [...byCompany.values()].sort((a, b) =>
+        a.company.created_at < b.company.created_at ? 1 : a.company.created_at > b.company.created_at ? -1 : 0,
+      );
       return { network, matches: merged };
     });
   }, [companies, storedMatches, analysisByCompany]);
@@ -198,12 +245,12 @@ function StartupMatches() {
               Startup matches — automatic scan
             </CardTitle>
             <CardDescription>
-              Every registered startup profile is scanned against each fund's criteria and listed under
-              every fund it fits. The scan runs each time this tab opens, so a startup that registers is
-              categorized automatically. Each match links to the startup's deck for review.
-              Matches marked “Deck analyzed” come from the deck analysis — revenue, ARR and growth read
-              from the deck itself when the startup completed its profile or uploaded a deck — and
-              replace the profile-only match for that fund.
+              Every registered startup is scanned against each fund's criteria — industry, stage,
+              location, and the numbers read from its deck (revenue, ARR, growth, valuation) — and
+              listed under every fund it fits, newest first. Funds filter by location: Flashpoint
+              only takes startups based in Europe or Israel; LevelUp, Proof VC and Laconia take
+              United States startups. Swipe each fund's row sideways to browse its startups, and
+              mark a startup “Introduced” once you have sent the intro to that fund.
               {scannedAt && <> Last scan: {scannedAt.toLocaleString()} · {companies.length} startups scanned · {totalMatches} matches.</>}
             </CardDescription>
           </div>
@@ -226,12 +273,19 @@ function StartupMatches() {
             {matches.length === 0 ? (
               <p className="text-xs text-muted-foreground mt-1.5">No registered startup fits this fund's criteria yet.</p>
             ) : (
-              <div className="divide-y divide-border/50 mt-1">
-                {matches.map(({ company, fit, reasons, deckAnalyzed }) => (
-                  <div key={company.id} className="py-2.5 flex items-start justify-between gap-3 flex-wrap">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium flex items-center gap-2 flex-wrap">
-                        {company.name}
+              <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 pt-2 -mx-1 px-1">
+                {matches.map(({ company, fit, reasons, deckAnalyzed }) => {
+                  const introduced = marks.has(markKey(company.id, network.id));
+                  const money: string[] = [];
+                  if (company.revenue != null) money.push(`Revenue ${fmtMoney(company.revenue)}`);
+                  if (company.valuation != null) money.push(`Valuation ${fmtMoney(company.valuation)}`);
+                  return (
+                    <div
+                      key={company.id}
+                      className="snap-start shrink-0 w-[272px] max-w-[84vw] rounded-xl border border-border/60 bg-card p-3.5 flex flex-col gap-2"
+                    >
+                      <p className="text-sm font-semibold leading-snug break-words">{company.name}</p>
+                      <div className="flex gap-1.5 flex-wrap">
                         <Badge
                           variant="outline"
                           className={fit === 'strong'
@@ -245,19 +299,37 @@ function StartupMatches() {
                             Deck analyzed
                           </Badge>
                         )}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {introduced && (
+                          <Badge variant="outline" className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30">
+                            <Check className="h-3 w-3 mr-1" /> Introduced
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
                         {stageLabel(company.stage)}{company.industry ? ` · ${company.industry}` : ''}{company.location ? ` · ${company.location}` : ''}
                       </p>
-                      <p className="text-xs text-muted-foreground">{reasons.join(' · ')}</p>
+                      {money.length > 0 && (
+                        <p className="text-xs font-medium text-foreground/80">{money.join(' · ')}</p>
+                      )}
+                      <p className="text-xs text-muted-foreground leading-relaxed">{reasons.join(' · ')}</p>
+                      <div className="mt-auto pt-1 flex gap-2 flex-wrap">
+                        {company.pitch_deck_url && (
+                          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => openDeckUrl(company.pitch_deck_url!)}>
+                            <FileText className="h-3.5 w-3.5" /> Deck
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant={introduced ? 'default' : 'outline'}
+                          className="gap-1.5"
+                          onClick={() => toggleMark(company.id, network.id)}
+                        >
+                          {introduced ? <><Check className="h-3.5 w-3.5" /> Introduced</> : <><Send className="h-3.5 w-3.5" /> Mark introduced</>}
+                        </Button>
+                      </div>
                     </div>
-                    {company.pitch_deck_url && (
-                      <Button size="sm" variant="outline" className="gap-1.5 shrink-0" onClick={() => openDeckUrl(company.pitch_deck_url!)}>
-                        <FileText className="h-3.5 w-3.5" /> Deck
-                      </Button>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
