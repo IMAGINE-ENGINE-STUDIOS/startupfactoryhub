@@ -208,6 +208,7 @@ const App = () => (
                     <Route path="/data-room/shared/:token" element={<SharedDataRoom />} />
                     <Route path="/about" element={<About />} />
                     <Route path="/blog" element={<NewsletterBlog />} />
+                    <Route path="/newsletter" element={<NewsletterBlog />} />
                     <Route path="/news" element={<News />} />
                     <Route path="/news/:slug" element={<NewsArticle />} />
                     <Route path="/blog/:slug" element={<NewsletterEdition />} />
