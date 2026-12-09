@@ -4,11 +4,22 @@
  * Editions are published on LinkedIn first (Socialite distributes them) and
  * archived here in full, week by week. Add a new entry to EDITIONS when an
  * edition goes live; the /blog index and /blog/:slug pages render from this
- * single source. Do not add an edition that has not actually published.
+ * single source.
+ *
+ * Founder ruling 2026-12-09: the website archive also carries three archive
+ * essays dated in the weeks before the LinkedIn launch (2026-11-10/17/24),
+ * website-only — they were never published on LinkedIn and their
+ * linkedinUrl points at the newsletter home. The archive numbers editions
+ * by date, so on this website "The Journey Is the Curriculum" is Edition 4
+ * and "Fall in Love With the Problem" is Edition 5; on LinkedIn they remain
+ * Editions 1 and 2, exactly as published, with their texts untouched.
  */
 
 import seriesLogo from "@/assets/newsletter-series-logo.png";
+import edition01Cover from "@/assets/newsletter-edition-01-cover.png";
 import edition02Cover from "@/assets/newsletter-edition-02-cover.png";
+import edition03Cover from "@/assets/newsletter-edition-03-cover.png";
+import edition05Cover from "@/assets/newsletter-edition-05-cover.png";
 
 export interface NewsletterSource {
   label: string;
@@ -84,8 +95,105 @@ export const WEEKLY_TOPICS: WeeklyTopic[] = [
 /** Published editions, newest last. */
 export const EDITIONS: NewsletterEdition[] = [
   {
-    slug: "the-journey-is-the-curriculum",
+    slug: "the-founder-before-the-company",
     edition: 1,
+    topic: "The Founder Journey",
+    date: "2026-11-10",
+    title: "The Founder Before the Company",
+    standfirst:
+      "Before the product, the team, or the round, there is a person. A venture is built first out of its founder — the one material that cannot be replaced once building starts.",
+    cover: edition01Cover,
+    body: [
+      "Every company is usually described by what it makes. The description always starts too late. Before there was a product to describe, there was a person who decided — against easier alternatives, against available evidence, and usually against advice — to build the thing. That person is the first material every venture is made of, and the only one that cannot be swapped out when it proves weak.",
+      "The decision before the decision",
+      "Founders talk about the decision to start as if it were the beginning. Underneath it sits an earlier decision, rarely examined: the decision about what kind of founder to be. Whether to build in the open or in secret. Whether to chase evidence or applause. Whether the company is a vehicle for a problem that matters, or for the appearance of having a company. These choices are made quietly, often by default — and then they are enforced for years by everything built on top of them.",
+      "The road ahead reads the founder, not the plan. Investors know this, even when the deck is what they are shown. A plan can be rewritten in a week. The person executing it changes much more slowly, which is why so much of early diligence is really an examination of the founder conducted politely, through the company.",
+      "What the founder brings",
+      "Three assets arrive with the founder before any funding does. The first is proximity: a lived closeness to the problem, earned by having worked beside it, suffered it, or served the people who have it. Proximity cannot be hired at market rates, because the judgment it produces — knowing which complaint is noise and which is the business — is exactly what a salary cannot buy.",
+      "The second is endurance, which is less romantic than it sounds. Endurance is not stubbornness; it is the ability to keep making good decisions in month eighteen, when the novelty has worn off and the results are still small. The third is honesty — specifically, the willingness to hear the answer the market is actually giving, rather than the answer the pitch requires.",
+      "None of the three can be faked for long. All three can be developed, which is the hopeful part of the inventory.",
+      "What the founder must repair",
+      "Every founder also arrives with gaps: a skill not learned, a network not built, a subject not understood. The gaps are not the problem. The problem is the unexamined gap — the one the founder protects by avoiding the rooms, the questions, and the hires that would expose it.",
+      "Structure is how gaps get repaired without heroics. A founder building inside a community of 300+ members, with 56 partners and collaborators around the work, is surrounded by people whose strengths cover the missing ground — if the founder lets them. Asking early is a skill. The founders who ask in week two get answers; the founders who ask in month nine get sympathy.",
+      "The honest inventory",
+      "So the first exercise on the founder's path is not a business plan. It is an inventory, taken privately and without decoration. What do I know about this problem that others do not? What can I already do, and what do I only believe I can do? Who is around me, and what do they actually provide? And the hardest line in the ledger: what am I avoiding?",
+      "The company that follows will inherit the answers — the true ones, not the written ones. A founder who begins clear-eyed does not guarantee a funded company. But a founder who begins by lying to themselves guarantees that every later stage will be spent defending the lie at increasing cost.",
+      "Next week: the idea itself — and why it is not yet a company.",
+      "1. What do you bring to this venture that could not be hired — and how do you know?",
+      "2. Which of your gaps is currently unexamined, and what would examining it this week look like?",
+      "3. If an investor could see only your calendar from the last month, what would it tell them about the founder you are?",
+      "Startup Factory Hub — BUILD • VALIDATE • LAUNCH • SCALE",
+    ],
+    sources: [],
+    linkedinUrl: "https://www.linkedin.com/newsletters/7532212333679427587/",
+  },
+  {
+    slug: "the-idea-is-not-the-company",
+    edition: 2,
+    topic: "Building the Company",
+    date: "2026-11-17",
+    title: "The Idea Is Not the Company",
+    standfirst:
+      "An idea costs nothing, risks nothing, and promises everything. A company is what the idea becomes when it takes on customers, costs, and promises it has to keep.",
+    cover: edition02Cover,
+    body: [
+      "Ideas are the most overvalued currency in the startup world, because they are the only asset in it that is free. An idea has no customers to disappoint, no payroll to meet, no competitor it has actually met. It can be perfect indefinitely, because nothing has tested it. Founders fall for this perfection. The market never does.",
+      "What an idea has — and what it lacks",
+      "An idea has a shape: a problem it names, a solution it imagines, a customer it pictures. What it lacks is everything that makes a business real. It lacks a customer who has chosen it over the alternatives, including the alternative of doing nothing. It lacks a price anyone has paid. It lacks a cost structure, a way of being found, and a reason to exist next year. Most of all, it lacks obligations — and obligations, it turns out, are the substance companies are made of.",
+      "This is why experienced builders are unimpressed by ideas in isolation, and why the theft founders fear almost never happens. An idea shared is an idea tested; an idea executed is a company. Between the two lies all the work.",
+      "The four acquisitions",
+      "Watch an idea become a company and you will see it acquire four things, in roughly this order. First, a customer — not an audience, not applause, but a specific person or business with the problem, aware of the solution, and willing to act. Second, a way to reach the next customer like the first one: a channel, a relationship, a repeatable motion rather than a lucky introduction.",
+      "Third, a way to be paid that survives arithmetic — a price, a cost to deliver, and a margin that does not require miracles. Fourth, a structure that can keep promises: the team, the agreements, the operations that let the company say yes and mean it. A founder who can point to all four no longer has an idea. They have the beginning of a company, and the conversation with investors changes completely.",
+      "Why founders protect the idea instead",
+      "If the path from idea to company is this clear, why do so many founders stay at the idea stage, polishing? Because the idea stage is the last stage where nothing can be lost. Every step toward companyhood exposes the idea to verdicts — a customer who says no, a price nobody pays, a channel that does not repeat. Staying early feels like keeping options open. It is actually the most expensive option on the table: the cost is time, and time is the one budget no round can refill.",
+      "Inside Startup Factory Hub, the distance between the two is deliberately shortened. With 50 startups accelerated, the pattern is familiar enough to be a method: put the idea in front of real customers early, let the verdicts arrive while they are still cheap, and build the company out of what survives.",
+      "The moment it turns",
+      "There is a specific moment when an idea becomes a company, and founders who have lived it recognise it instantly. It is the first time someone pays — not promises, not praises, pays — and the money feels less like revenue than like a change of state. From that moment, the work is no longer about whether the thing should exist. It is about whether the company can deserve, deliver, and repeat what the first customer believed.",
+      "Everything on the founder's path — build, validate, launch, scale — is a way of walking an idea toward that moment and beyond it. The idea is the beginning of the journey. It was never the destination.",
+      "Next week: the cheapest research in the world, and why founders skip it.",
+      "1. Which of the four acquisitions does your venture already have — and which one is still a hope?",
+      "2. What verdict are you currently avoiding by staying at the idea stage?",
+      "3. Who, exactly, is your first customer — a name, not a segment?",
+      "Startup Factory Hub — BUILD • VALIDATE • LAUNCH • SCALE",
+    ],
+    sources: [],
+    linkedinUrl: "https://www.linkedin.com/newsletters/7532212333679427587/",
+  },
+  {
+    slug: "talk-before-you-build",
+    edition: 3,
+    topic: "The Founder Journey",
+    date: "2026-11-24",
+    title: "Talk Before You Build",
+    standfirst:
+      "The cheapest research a founder will ever do happens before anything exists: a handful of honest conversations with the people who live with the problem.",
+    cover: edition03Cover,
+    body: [
+      "Building is expensive in every currency a founder has: money, months, morale. Talking is nearly free. Yet the standard founder sequence runs the other way — build first, in private, for months, and hold the first real conversation with a customer at the launch, when the answers arrive at maximum price. This week is about reversing the order.",
+      "What a conversation can tell you",
+      "A good customer conversation is not a survey and it is not a pitch. It is an excavation. Buried in it are the facts no desk research can supply: what people actually do today about the problem, what the workaround costs them, and — most valuable of all — the exact words they use for their own situation. Those words are gold. They become the language of the product, the pitch, and eventually the company, because customers recognise themselves in them.",
+      "The workaround deserves special attention. Every tolerated bad arrangement — the spreadsheet, the phone call, the favour owed to a cousin — is a price tag the problem already carries. A founder who knows the workaround knows what the problem is worth before building anything at all.",
+      "Who to talk to",
+      "Not friends. Not family. Not other founders being polite at an event. The conversations that count are with people who have the problem now, in the present tense, and are paying for it somehow — in money, time, or frustration. Ten of those conversations, honestly heard, will teach more than a hundred compliments.",
+      "Finding them is easier than founders expect, because problems live in communities. Inside a network like Startup Factory Hub's — 300+ members building across 4 global hubs — the people living with a problem are often one introduction away. The founder's task is not to network. It is to ask, specifically, to be introduced to people who suffer the thing they intend to fix.",
+      "How to listen",
+      "The method is restraint. Ask about the past, not the future: not \"would you use this?\" — a question that manufactures yeses — but \"tell me about the last time this happened. What did you do? What did it cost?\" Then stop talking. The silence after a good question is where the truth usually enters.",
+      "And take the answers that hurt as the valuable ones. A conversation that confirms the founder's existing beliefs has added nothing but comfort. A conversation that breaks a cherished assumption in week one has saved the founder a season. Evidence that arrives before the build is a gift; the same evidence after the build is an invoice.",
+      "What ten conversations buy",
+      "Done well, the conversations return three assets. A problem stated in the customer's own language, sharper than any founder's paraphrase. A first design target — the smallest relief that would matter, defined by the people who need it. And, not rarely, the first customers themselves: people who, having been genuinely heard, ask to be told when the thing exists.",
+      "None of this delays the company. It aims it. The founders who talk first do not move slower; they simply spend their building months on a target that was confirmed before it was expensive.",
+      "Next week, we walk the whole road at once — the journey, end to end, and why its order cannot be changed.",
+      "1. How many conversations with people who have your problem have you had this month — real ones, not pitches?",
+      "2. What is the workaround your future customers rely on today, and what does it cost them?",
+      "3. What is the last answer a customer gave you that you did not want to hear — and what did you do with it?",
+      "Startup Factory Hub — BUILD • VALIDATE • LAUNCH • SCALE",
+    ],
+    sources: [],
+    linkedinUrl: "https://www.linkedin.com/newsletters/7532212333679427587/",
+  },
+  {
+    slug: "the-journey-is-the-curriculum",
+    edition: 4,
     topic: "The Founder Journey",
     date: "2026-12-02",
     title: "The Journey Is the Curriculum",
@@ -119,13 +227,13 @@ export const EDITIONS: NewsletterEdition[] = [
   },
   {
     slug: "fall-in-love-with-the-problem",
-    edition: 2,
+    edition: 5,
     topic: "The Founder Journey",
     date: "2026-12-08",
     title: "Fall in Love With the Problem",
     standfirst:
       "Before the product, before the company — the first decision on the founder journey, and why everything downstream inherits its quality.",
-    cover: edition02Cover,
+    cover: edition05Cover,
     body: [
       "Edition 1 walked the whole road. This week we return to its first stretch and take it slowly — the moment before the company, when a founder chooses the problem that will organise the next several years of their life.",
       "The wrong first love",

@@ -9,6 +9,19 @@ import {
   WEEKLY_TOPICS,
   formatEditionDate,
 } from "@/data/newsletter";
+import { PERKS } from "@/config/perks";
+
+/** A few of the partner perks members claim inside the platform. */
+const FEATURED_PERK_NAMES = [
+  "GitHub for Startups",
+  "HubSpot for Startups",
+  "Notion for Startups",
+  "MongoDB for Startups",
+  "Carta",
+];
+const featuredPerks = FEATURED_PERK_NAMES.map((name) =>
+  PERKS.find((perk) => perk.name === name),
+).filter((perk) => perk !== undefined);
 
 /**
  * /blog — The Founder's Path newsletter archive.
@@ -176,6 +189,47 @@ const NewsletterBlog = () => {
           <p className="mt-14 text-center font-mono text-xs tracking-[0.3em] text-[#D0EEEC]/50">
             BUILD&nbsp;&nbsp;&bull;&nbsp;&nbsp;VALIDATE&nbsp;&nbsp;&bull;&nbsp;&nbsp;LAUNCH&nbsp;&nbsp;&bull;&nbsp;&nbsp;SCALE
           </p>
+        </div>
+      </section>
+
+      {/* Founder perks from our partners */}
+      <section className="border-t border-white/10">
+        <div className="container mx-auto px-4 py-14 sm:px-6 sm:py-16">
+          <p className="font-mono text-xs font-bold tracking-[0.24em] text-[#40C8D7]">
+            FOUNDER PERKS&nbsp;&nbsp;//&nbsp;&nbsp;FROM OUR PARTNERS
+          </p>
+          <p className="mt-4 max-w-2xl leading-relaxed text-[#D0EEEC]/80">
+            A few of the partner perks founders claim inside Startup Factory Hub — the full
+            perks hub lives in the platform, alongside the resources for the startups in our
+            accelerator.
+          </p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredPerks.map((perk) => (
+              <article
+                key={perk.name}
+                className="flex flex-col rounded-lg border border-white/10 bg-white/[0.03] p-5 transition hover:border-[#2BE08A]/50"
+              >
+                <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#2BE08A]">
+                  {perk.badge.toUpperCase()}
+                </p>
+                <h3 className="mt-3 font-display text-lg font-extrabold leading-snug text-white">
+                  {perk.name}
+                </h3>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-[#D0EEEC]/70">
+                  {perk.benefit}
+                </p>
+                <a
+                  href={perk.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-bold tracking-[0.16em] text-[#2BE08A] hover:text-[#33F3A6]"
+                >
+                  CLAIM PERK
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
