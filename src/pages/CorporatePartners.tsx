@@ -206,6 +206,15 @@ export default function CorporatePartners() {
                         <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent top-0 group-hover:animate-pulse" />
                       </div>
                       
+                      {partner.url && (
+                        <a
+                          href={partner.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="absolute inset-0 z-10"
+                          aria-label={`${partner.name} — official partner offer`}
+                        />
+                      )}
                       {/* Logo container with hex pattern */}
                       <div className="h-16 flex items-center justify-center mb-4 relative">
                         <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,_hsl(var(--primary))_1px,_transparent_1px)] bg-[length:8px_8px]" />

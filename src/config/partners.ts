@@ -2,6 +2,8 @@ export interface Partner {
   name: string;
   logo: string;
   tier: string;
+  /** Optional official partner link; when set, the partners wall card links out to it. */
+  url?: string;
 }
 
 export const PARTNERS: Partner[] = [
@@ -31,11 +33,6 @@ export const PARTNERS: Partner[] = [
   { name: "Flusso Capital", logo: "/partners/flusso-capital-logo.png", tier: "Investment" },
   { name: "LivePlan", logo: "/partners/liveplan-logo.png", tier: "Accelerator" },
   { name: "UK Venture Partners", logo: "/partners/uk-venture-logo.jpg", tier: "Investment" },
-  { name: "7BC Venture Capital", logo: "https://www.google.com/s2/favicons?domain=7bc.vc&sz=128", tier: "Investment" },
-  { name: "Flashpoint VC", logo: "https://www.google.com/s2/favicons?domain=flashpointvc.com&sz=128", tier: "Investment" },
-  { name: "Ventioneers", logo: "https://www.google.com/s2/favicons?domain=ventioneers.com&sz=128", tier: "Investment" },
-  { name: "LvlUp Ventures", logo: "https://www.google.com/s2/favicons?domain=lvlup.vc&sz=128", tier: "Investment" },
-  { name: "Ganas Ventures", logo: "https://www.google.com/s2/favicons?domain=ganas.vc&sz=128", tier: "Investment" },
   { name: "Flippa", logo: "/partners/flippa-logo.png", tier: "Marketplace" },
   { name: "Ducere University", logo: "/partners/ducere-logo.png", tier: "Academic" },
   { name: "HackerEarth", logo: "/partners/hackerearth-logo.png", tier: "Technology" },
@@ -63,6 +60,7 @@ export const PARTNERS: Partner[] = [
   { name: "O&O Software", logo: "https://www.google.com/s2/favicons?domain=oo-software.com&sz=128", tier: "Software" },
   { name: "Carta", logo: "https://www.google.com/s2/favicons?domain=carta.com&sz=128", tier: "Cap Table" },
   { name: "Multiplier", logo: "https://www.google.com/s2/favicons?domain=usemultiplier.com&sz=128", tier: "Global Hiring" },
+  { name: "Every.io", logo: "https://www.google.com/s2/favicons?domain=every.io&sz=128", tier: "Banking", url: "https://www.every.io/partners/every-x-startup-factory?utm_campaign=partner-page&utm_medium=partner&utm_source=every-x-startup-factory" },
   { name: "Lockheed Martin", logo: "https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/resource-assets/lockheed-martin-logo.png", tier: "Defense" },
   { name: "SpaceWERX", logo: "https://www.google.com/s2/favicons?domain=spacewerx.us&sz=128", tier: "Defense" },
   { name: "University of Central Florida", logo: "https://www.google.com/s2/favicons?domain=ucf.edu&sz=128", tier: "Academic" },
