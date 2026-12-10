@@ -172,7 +172,7 @@ function fmtCredits(n: number): string {
 function CommunityLine({ stat }: { stat?: VoteStat }) {
   if (!stat || stat.forecasters === 0) return null;
   return (
-    <p className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/90">
+    <p className="inline-flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/90">
       <Users className="h-3 w-3 text-cyan-300/80" />
       Community {Math.round(stat.weighted)}% · {stat.forecasters}{' '}
       {stat.forecasters === 1 ? 'forecaster' : 'forecasters'}
@@ -339,26 +339,32 @@ function VoteControl({
             className="[&_[data-radix-slider-range]]:bg-cyan-400 [&_[data-radix-slider-thumb]]:border-cyan-300"
             aria-label="Your probability estimate"
           />
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground/85">
-            <span className="inline-flex items-center gap-1.5">
-              <Coins className="h-3.5 w-3.5 text-cyan-300/80" />
-              Add stake
-            </span>
-            <Input
-              type="number"
-              min={0}
-              step={1}
-              value={stakeDraft}
-              onChange={(e) => setStakeDraft(e.target.value)}
-              className="h-7 w-20 border-white/10 bg-white/5 px-2 text-right text-xs focus-visible:ring-cyan-500/40"
-              aria-label="Additional credits to stake"
-            />
-            <span>credits</span>
-            {balance !== null && <span>· Balance {fmtCredits(balance)}</span>}
-            {myStake > 0 && (
-              <span className="text-cyan-200/90">
-                · You have {fmtCredits(myStake)} staked here
+          <div className="space-y-1.5 text-[11px] text-muted-foreground/85">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex shrink-0 items-center gap-1.5">
+                <Coins className="h-3.5 w-3.5 text-cyan-300/80" />
+                Add stake
               </span>
+              <Input
+                type="number"
+                min={0}
+                step={1}
+                value={stakeDraft}
+                onChange={(e) => setStakeDraft(e.target.value)}
+                className="h-8 w-full min-w-0 flex-1 border-white/10 bg-white/5 px-2 text-right text-xs focus-visible:ring-cyan-500/40 sm:h-7 sm:w-20 sm:flex-none"
+                aria-label="Additional credits to stake"
+              />
+              <span className="shrink-0">credits</span>
+            </div>
+            {(balance !== null || myStake > 0) && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {balance !== null && <span>Balance {fmtCredits(balance)}</span>}
+                {myStake > 0 && (
+                  <span className="text-cyan-200/90">
+                    You have {fmtCredits(myStake)} staked here
+                  </span>
+                )}
+              </div>
             )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -367,7 +373,7 @@ function VoteControl({
               size="sm"
               onClick={save}
               disabled={saving || nothingToSubmit}
-              className="h-7 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 px-3 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              className="h-7 shrink-0 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 px-3 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -583,11 +589,11 @@ export default function PredictiveBoard() {
     );
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 max-w-full space-y-6">
       {/* ---------- Header ---------- */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="bg-gradient-to-r from-indigo-300 via-violet-300 to-cyan-300 bg-clip-text text-2xl font-bold tracking-tight text-transparent sm:text-3xl">
+          <h2 className="min-w-0 bg-gradient-to-r from-indigo-300 via-violet-300 to-cyan-300 bg-clip-text text-2xl font-bold tracking-tight text-transparent sm:text-3xl">
             Predictive Intelligence
           </h2>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-mono uppercase tracking-wider text-emerald-300">
@@ -635,7 +641,7 @@ export default function PredictiveBoard() {
       {loading && !board && (
         <div className="space-y-4">
           <Shimmer className="h-44" />
-          <div className="flex gap-2 overflow-hidden">
+          <div className="flex max-w-full gap-2 overflow-hidden">
             {Array.from({ length: 6 }).map((_, i) => (
               <Shimmer key={i} className="h-9 w-32 shrink-0 rounded-full" />
             ))}
@@ -685,30 +691,30 @@ export default function PredictiveBoard() {
                       <CategoryChip category={featured.category} />
                       <RegionChip region={featured.region} />
                     </div>
-                    <h3 className="text-lg font-semibold leading-snug sm:text-xl">
+                    <h3 className="break-words text-lg font-semibold leading-snug sm:text-xl">
                       {featured.question}
                     </h3>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
-                        <CalendarClock className="h-3.5 w-3.5" /> Resolves by {fmtDate(featured.resolves_by)}
+                        <CalendarClock className="h-3.5 w-3.5 shrink-0" /> Resolves by {fmtDate(featured.resolves_by)}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Landmark className="h-3.5 w-3.5" /> Checked against {featured.resolution_source}
+                      <span className="inline-flex min-w-0 items-center gap-1 [overflow-wrap:anywhere]">
+                        <Landmark className="h-3.5 w-3.5 shrink-0" /> Checked against {featured.resolution_source}
                       </span>
                     </div>
                     {featured.genius && (
-                      <p className="max-w-xl text-sm italic leading-relaxed text-muted-foreground">
+                      <p className="max-w-xl break-words text-sm italic leading-relaxed text-muted-foreground">
                         “{featured.genius.reason}”
                       </p>
                     )}
                   </div>
-                  <div className="shrink-0 text-left sm:text-right">
+                  <div className="max-w-full shrink-0 text-left sm:text-right">
                     <div className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-300 sm:justify-end">
                       <Sparkles className="h-3.5 w-3.5" /> Genius · our AI
                     </div>
                     {featured.genius ? (
                       <>
-                        <div className="mt-1 text-6xl font-black leading-none tracking-tight text-cyan-300">
+                        <div className="mt-1 text-5xl font-black leading-none tracking-tight text-cyan-300 sm:text-6xl">
                           {pct(featured.genius.probability)}
                         </div>
                         <div className="mt-2 text-[10px] font-mono uppercase tracking-wider text-muted-foreground/60">
@@ -745,7 +751,7 @@ export default function PredictiveBoard() {
           {/* ---------- Filters + search ---------- */}
           <section className="space-y-3">
             {/* Region row */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
               <span className="mr-1 inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground/70">
                 <MapPin className="h-3 w-3" /> Region
               </span>
@@ -762,7 +768,7 @@ export default function PredictiveBoard() {
             </div>
             {/* Category row + search */}
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex min-w-0 max-w-full flex-wrap gap-1.5">
                 {['all', ...categories].map((c) => (
                   <button
                     key={c}
@@ -799,7 +805,7 @@ export default function PredictiveBoard() {
                     key={item.id}
                     interactive
                     onClick={() => setSelected(item)}
-                    className="group p-4"
+                    className="group min-w-0 max-w-full p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -807,7 +813,7 @@ export default function PredictiveBoard() {
                           <CategoryChip category={item.category} />
                           <RegionChip region={item.region} />
                         </div>
-                        <p className="mt-2 text-[15px] font-semibold leading-snug">
+                        <p className="mt-2 break-words text-[15px] font-semibold leading-snug">
                           {item.question}
                         </p>
                       </div>
@@ -823,7 +829,7 @@ export default function PredictiveBoard() {
                     </div>
                     {item.genius && (
                       <>
-                        <p className="mt-2 text-[13px] italic leading-relaxed text-muted-foreground">
+                        <p className="mt-2 break-words text-[13px] italic leading-relaxed text-muted-foreground">
                           “{item.genius.reason}”
                         </p>
                         <div className="mt-3">
@@ -833,10 +839,10 @@ export default function PredictiveBoard() {
                     )}
                     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/80">
                       <span className="inline-flex items-center gap-1">
-                        <CalendarClock className="h-3 w-3" /> Resolves by {fmtDate(item.resolves_by)}
+                        <CalendarClock className="h-3 w-3 shrink-0" /> Resolves by {fmtDate(item.resolves_by)}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Landmark className="h-3 w-3" /> {item.resolution_source}
+                      <span className="inline-flex min-w-0 items-center gap-1 [overflow-wrap:anywhere]">
+                        <Landmark className="h-3 w-3 shrink-0" /> {item.resolution_source}
                       </span>
                     </div>
                     <VoteControl
@@ -874,7 +880,7 @@ export default function PredictiveBoard() {
                   <CategoryChip category={selected.category} />
                   <RegionChip region={selected.region} />
                 </div>
-                <SheetTitle className="text-lg leading-snug">
+                <SheetTitle className="break-words text-lg leading-snug">
                   {selected.question}
                 </SheetTitle>
               </SheetHeader>
@@ -893,7 +899,7 @@ export default function PredictiveBoard() {
                             <Sparkles className="h-3.5 w-3.5" /> Genius · our AI
                           </span>
                         </div>
-                        <p className="mt-2 text-sm italic leading-relaxed text-muted-foreground">
+                        <p className="mt-2 break-words text-sm italic leading-relaxed text-muted-foreground">
                           “{selected.genius.reason}”
                         </p>
                         <p className="mt-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground/60">
@@ -921,11 +927,15 @@ export default function PredictiveBoard() {
                   <div className="space-y-1.5 text-sm leading-relaxed text-muted-foreground">
                     <p className="flex items-center gap-2">
                       <CalendarClock className="h-4 w-4 shrink-0 text-cyan-300/80" />
-                      Resolves by {fmtDate(selected.resolves_by)}
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                        Resolves by {fmtDate(selected.resolves_by)}
+                      </span>
                     </p>
                     <p className="flex items-center gap-2">
                       <Landmark className="h-4 w-4 shrink-0 text-cyan-300/80" />
-                      Checked against {selected.resolution_source}
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                        Checked against {selected.resolution_source}
+                      </span>
                     </p>
                   </div>
                 </section>
