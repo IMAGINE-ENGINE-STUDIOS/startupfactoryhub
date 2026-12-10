@@ -18,6 +18,7 @@ const FEATURED_PERK_NAMES = [
   "Notion for Startups",
   "MongoDB for Startups",
   "Carta",
+  "Every.io",
 ];
 const featuredPerks = FEATURED_PERK_NAMES.map((name) =>
   PERKS.find((perk) => perk.name === name),

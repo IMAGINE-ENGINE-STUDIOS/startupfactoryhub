@@ -294,4 +294,14 @@ export const PERKS: Perk[] = [
       { label: "Total Comp one-pager (PDF)", href: "/partners/carta-total-comp-one-pager.pdf" },
     ],
   },
+  {
+    name: "Every.io",
+    description: "You get banking and finance built for startups — business banking, bookkeeping, and payroll in one place, with free Delaware C-Corp formation.",
+    benefit: "Free Delaware C-Corp formation · $1,500 deposit bonus (after 3 months of $200K held in a checking account) · 3 months of bookkeeping and payroll on Every · Free Founder Story on Every's website and socials — mention Startup Factory Hub when you sign up",
+    badge: "Banking",
+    href: "https://www.every.io/partners/every-x-startup-factory?utm_campaign=partner-page&utm_medium=partner&utm_source=every-x-startup-factory",
+    accent: "from-zinc-700 to-zinc-900",
+    glow: "hsl(0 0% 25%)",
+    domain: "every.io",
+  },
 ];

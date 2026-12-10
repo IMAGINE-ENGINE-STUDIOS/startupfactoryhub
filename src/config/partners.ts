@@ -62,7 +62,7 @@ export const PARTNERS: Partner[] = [
   { name: "O&O Software", logo: "https://www.google.com/s2/favicons?domain=oo-software.com&sz=128", tier: "Software" },
   { name: "Carta", logo: "https://www.google.com/s2/favicons?domain=carta.com&sz=128", tier: "Cap Table" },
   { name: "Multiplier", logo: "https://www.google.com/s2/favicons?domain=usemultiplier.com&sz=128", tier: "Global Hiring" },
-  { name: "Every.io", logo: "https://www.google.com/s2/favicons?domain=every.io&sz=128", tier: "Banking", url: "https://www.every.io/partners/every-x-startup-factory?utm_campaign=partner-page&utm_medium=partner&utm_source=every-x-startup-factory" },
+  { name: "Every.io", logo: "https://cdn.prod.website-files.com/67bd8516c05e6b61bc3f959f/67e19528a335b3cc27964ae1_dark.png", tier: "Banking", url: "https://www.every.io/partners/every-x-startup-factory?utm_campaign=partner-page&utm_medium=partner&utm_source=every-x-startup-factory" },
   { name: "Lockheed Martin", logo: "https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/resource-assets/lockheed-martin-logo.png", tier: "Defense" },
   { name: "SpaceWERX", logo: "https://www.google.com/s2/favicons?domain=spacewerx.us&sz=128", tier: "Defense" },
   { name: "University of Central Florida", logo: "https://www.google.com/s2/favicons?domain=ucf.edu&sz=128", tier: "Academic" },

@@ -1610,7 +1610,7 @@ export default function AcceleratorBrochure() {
                         <div className="absolute inset-y-0 right-0 w-20 z-10 pointer-events-none" style={{ background: 'linear-gradient(270deg, #ffffff, transparent)' }} />
                         <div className="flex items-center" style={{ width: 'max-content', animation: 'partners-scroll 60s linear infinite' }}>
                           {(() => {
-                            const partners = [
+                            const partners: { n: string; l: string; u?: string }[] = [
                               { n: 'NASA', l: '/partners/nasa-logo.png' },
                               { n: 'NASA T2', l: '/partners/nasa-t2-logo.webp' },
                               { n: 'NVIDIA Inception', l: '/partners/nvidia-inception-logo.png' },
@@ -1626,10 +1626,13 @@ export default function AcceleratorBrochure() {
                               { n: 'Lovable', l: '/partners/lovable-logo.png' },
                               { n: 'Decahedron', l: '/partners/decahedron-ventures-logo.jpg' },
                               { n: 'Flusso Capital', l: '/partners/flusso-capital-logo.png' },
+                              { n: 'Every.io', l: 'https://cdn.prod.website-files.com/67bd8516c05e6b61bc3f959f/67e19528a335b3cc27964ae1_dark.png', u: 'https://www.every.io/partners/every-x-startup-factory?utm_campaign=partner-page&utm_medium=partner&utm_source=every-x-startup-factory' },
                             ];
                             return [...partners, ...partners].map((p, i) => (
                               <div key={i} className="partner-logo-card flex-shrink-0 px-10 h-18 flex items-center justify-center">
-                                <img
+                                {p.u ? (
+                                  <a href={p.u} target="_blank" rel="noopener noreferrer">
+<img
                                   src={p.l}
                                   alt={p.n}
                                   className="max-h-16 max-w-[200px] object-contain opacity-80 grayscale hover:opacity-100 hover:grayscale-0 transition-all"
@@ -1638,6 +1641,18 @@ export default function AcceleratorBrochure() {
                                     if (card) card.style.display = 'none';
                                   }}
                                 />
+                                  </a>
+                                ) : (
+<img
+                                  src={p.l}
+                                  alt={p.n}
+                                  className="max-h-16 max-w-[200px] object-contain opacity-80 grayscale hover:opacity-100 hover:grayscale-0 transition-all"
+                                  onError={(e) => {
+                                    const card = e.currentTarget.closest('.partner-logo-card') as HTMLElement | null;
+                                    if (card) card.style.display = 'none';
+                                  }}
+                                />
+                                )}
                               </div>
                             ));
                           })()}
