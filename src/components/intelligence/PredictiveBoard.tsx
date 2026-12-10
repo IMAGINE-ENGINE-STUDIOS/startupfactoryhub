@@ -34,7 +34,7 @@ import { FlowCard, FlowSectionTitle } from './FlowPanel';
 import { cn } from '@/lib/utils';
 
 // ---------------------------------------------------------------------------
-// Types — mirror the genius-predictions edge function response and the
+// Types — mirror the genius-predictions edge function responses and the
 // prediction_votes / prediction_vote_stats tables (migration
 // 20261210000000_genius_predictions.sql)
 // ---------------------------------------------------------------------------
@@ -62,8 +62,15 @@ interface BoardData {
 }
 
 interface VoteStat {
-  count: number;
-  avg: number; // 0..100
+  votes: number; // vote rows on the question
+  forecasters: number; // distinct members who voted
+  totalStaked: number; // Global Credits staked across all votes
+  weighted: number; // stake-weighted community probability, 0..100
+}
+
+interface MyVote {
+  probability: number;
+  stake: number; // Global Credits this member has staked on the question
 }
 
 // ---------------------------------------------------------------------------
@@ -158,13 +165,23 @@ function RegionChip({ region }: { region: string }) {
   );
 }
 
+function fmtCredits(n: number): string {
+  return String(Number(n.toFixed(2)));
+}
+
 function CommunityLine({ stat }: { stat?: VoteStat }) {
-  if (!stat || stat.count === 0) return null;
+  if (!stat || stat.forecasters === 0) return null;
   return (
     <p className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/90">
       <Users className="h-3 w-3 text-cyan-300/80" />
-      Community {Math.round(stat.avg)}% · {stat.count}{' '}
-      {stat.count === 1 ? 'forecaster' : 'forecasters'}
+      Community {Math.round(stat.weighted)}% · {stat.forecasters}{' '}
+      {stat.forecasters === 1 ? 'forecaster' : 'forecasters'}
+      {stat.totalStaked > 0 && (
+        <>
+          {' '}· <Coins className="h-3 w-3 text-cyan-300/80" />{' '}
+          {fmtCredits(stat.totalStaked)} staked
+        </>
+      )}
     </p>
   );
 }
@@ -181,50 +198,120 @@ function Shimmer({ className }: { className?: string }) {
 }
 
 // ---------------------------------------------------------------------------
-// Voting — "Your call": a 0–100 slider + Vote/Update. Talks to
-// prediction_votes directly under RLS via the supabase client.
+// Voting — "Your call": a 0–100 slider, an optional Global Credit stake,
+// and one submit. EVERY vote write goes through the genius-predictions
+// function's stake view (the auditable path): the function verifies the
+// caller, charges any added stake via ai_credits_consume, records the vote
+// and refunds the charge if the vote cannot be recorded. Stakes only ever
+// increase — there is no withdrawal — and credits live and are spent only
+// inside the platform.
 // ---------------------------------------------------------------------------
 
 interface VoteControlProps {
   questionId: string;
   userId: string | null;
   myVote: number | null;
+  myStake: number;
+  balance: number | null;
   stat?: VoteStat;
-  onSaved: (questionId: string, probability: number) => void;
+  onSaved: (
+    questionId: string,
+    probability: number,
+    stakeTotal: number,
+    newBalance: number | null,
+    stat: VoteStat | null,
+  ) => void;
 }
 
-function VoteControl({ questionId, userId, myVote, stat, onSaved }: VoteControlProps) {
+function VoteControl({
+  questionId,
+  userId,
+  myVote,
+  myStake,
+  balance,
+  stat,
+  onSaved,
+}: VoteControlProps) {
   const [draft, setDraft] = useState<number>(myVote ?? 50);
+  const [stakeDraft, setStakeDraft] = useState<string>('0');
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Preload / resync the slider when the member's stored vote arrives.
   useEffect(() => {
     if (myVote !== null) setDraft(myVote);
   }, [myVote]);
 
+  const additional = (() => {
+    const n = parseInt(stakeDraft, 10);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  })();
+
+  const nothingToSubmit =
+    myVote !== null && myVote === draft && additional === 0;
+
   const save = async () => {
-    if (!userId || saving) return;
+    if (!userId || saving || nothingToSubmit) return;
     setSaving(true);
-    setFailed(false);
+    setErrorMsg(null);
     try {
-      const db = supabase as any;
-      const { error: upsertError } = await db.from('prediction_votes').upsert(
+      const { data, error: fnError } = await supabase.functions.invoke(
+        'genius-predictions',
         {
-          question_id: questionId,
-          user_id: userId,
-          probability: draft,
-          updated_at: new Date().toISOString(),
+          body: {
+            view: 'stake',
+            question_id: questionId,
+            probability: draft,
+            stake: additional,
+          },
         },
-        { onConflict: 'question_id,user_id' },
       );
-      if (upsertError) throw upsertError;
-      onSaved(questionId, draft);
+      if (fnError) {
+        // Surface the function's own honest message when it sent one
+        // (e.g. not enough credits, stake cap reached).
+        let msg = 'Your vote could not be saved — please try again.';
+        try {
+          const ctx = (fnError as any)?.context;
+          if (ctx && typeof ctx.json === 'function') {
+            const parsed = await ctx.json();
+            if (parsed && typeof parsed.error === 'string') msg = parsed.error;
+          }
+        } catch {
+          // Keep the generic message.
+        }
+        setErrorMsg(msg);
+        return;
+      }
+      if (!data || data.error || !data.vote) {
+        setErrorMsg(
+          typeof data?.error === 'string'
+            ? data.error
+            : 'Your vote could not be saved — please try again.',
+        );
+        return;
+      }
+      const statRow = data.stats;
+      const nextStat: VoteStat | null = statRow
+        ? {
+            votes: Number(statRow.vote_count) || 0,
+            forecasters: Number(statRow.forecaster_count) || 0,
+            totalStaked: Number(statRow.total_staked) || 0,
+            weighted: parseFloat(statRow.weighted_probability) || 0,
+          }
+        : null;
+      onSaved(
+        questionId,
+        Number(data.vote.probability),
+        Number(data.vote.stake_credits) || 0,
+        typeof data.balance === 'number' ? data.balance : null,
+        nextStat,
+      );
+      setStakeDraft('0');
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 2000);
     } catch {
-      setFailed(true);
+      setErrorMsg('Your vote could not be saved — please try again.');
     } finally {
       setSaving(false);
     }
@@ -252,12 +339,34 @@ function VoteControl({ questionId, userId, myVote, stat, onSaved }: VoteControlP
             className="[&_[data-radix-slider-range]]:bg-cyan-400 [&_[data-radix-slider-thumb]]:border-cyan-300"
             aria-label="Your probability estimate"
           />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground/85">
+            <span className="inline-flex items-center gap-1.5">
+              <Coins className="h-3.5 w-3.5 text-cyan-300/80" />
+              Add stake
+            </span>
+            <Input
+              type="number"
+              min={0}
+              step={1}
+              value={stakeDraft}
+              onChange={(e) => setStakeDraft(e.target.value)}
+              className="h-7 w-20 border-white/10 bg-white/5 px-2 text-right text-xs focus-visible:ring-cyan-500/40"
+              aria-label="Additional credits to stake"
+            />
+            <span>credits</span>
+            {balance !== null && <span>· Balance {fmtCredits(balance)}</span>}
+            {myStake > 0 && (
+              <span className="text-cyan-200/90">
+                · You have {fmtCredits(myStake)} staked here
+              </span>
+            )}
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CommunityLine stat={stat} />
             <Button
               size="sm"
               onClick={save}
-              disabled={saving || (myVote === draft && !failed)}
+              disabled={saving || nothingToSubmit}
               className="h-7 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 px-3 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
             >
               {saving ? (
@@ -265,14 +374,21 @@ function VoteControl({ questionId, userId, myVote, stat, onSaved }: VoteControlP
               ) : savedFlash ? (
                 <Check className="mr-1.5 h-3.5 w-3.5" />
               ) : null}
-              {savedFlash ? 'Saved' : myVote !== null ? 'Update vote' : 'Vote'}
+              {savedFlash
+                ? 'Saved'
+                : additional > 0
+                  ? `Stake ${additional} & ${myVote !== null ? 'update' : 'vote'}`
+                  : myVote !== null
+                    ? 'Update vote'
+                    : 'Vote'}
             </Button>
           </div>
-          {failed && (
-            <p className="text-[11px] text-rose-300">
-              Your vote could not be saved — please try again.
-            </p>
-          )}
+          <p className="text-[10px] leading-relaxed text-muted-foreground/60">
+            Stakes only increase — they stay on your call until the question
+            resolves. Credits are spent only inside Startup Factory Hub. They
+            are never exchanged for money.
+          </p>
+          {errorMsg && <p className="text-[11px] text-rose-300">{errorMsg}</p>}
         </>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -300,7 +416,8 @@ export default function PredictiveBoard() {
   const [now, setNow] = useState(() => Date.now());
   const [selected, setSelected] = useState<QuestionItem | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const [myVotes, setMyVotes] = useState<Record<string, number>>({});
+  const [myVotes, setMyVotes] = useState<Record<string, MyVote>>({});
+  const [balance, setBalance] = useState<number | null>(null);
   const [stats, setStats] = useState<Record<string, VoteStat>>({});
   const inFlight = useRef(false);
 
@@ -341,13 +458,15 @@ export default function PredictiveBoard() {
       const db = supabase as any;
       const { data, error: statsError } = await db
         .from('prediction_vote_stats')
-        .select('question_id, vote_count, avg_probability');
+        .select('question_id, vote_count, forecaster_count, total_staked, weighted_probability');
       if (statsError || !data) return;
       const map: Record<string, VoteStat> = {};
       for (const row of data as any[]) {
         map[row.question_id] = {
-          count: Number(row.vote_count) || 0,
-          avg: parseFloat(row.avg_probability) || 0,
+          votes: Number(row.vote_count) || 0,
+          forecasters: Number(row.forecaster_count) || 0,
+          totalStaked: Number(row.total_staked) || 0,
+          weighted: parseFloat(row.weighted_probability) || 0,
         };
       }
       setStats(map);
@@ -367,13 +486,24 @@ export default function PredictiveBoard() {
           const db = supabase as any;
           const { data, error: votesError } = await db
             .from('prediction_votes')
-            .select('question_id, probability')
+            .select('question_id, probability, stake_credits')
             .eq('user_id', uid);
           if (!votesError && data) {
-            const map: Record<string, number> = {};
-            for (const row of data as any[]) map[row.question_id] = Number(row.probability);
+            const map: Record<string, MyVote> = {};
+            for (const row of data as any[]) {
+              map[row.question_id] = {
+                probability: Number(row.probability),
+                stake: Number(row.stake_credits) || 0,
+              };
+            }
             setMyVotes(map);
           }
+          const { data: creditRow } = await db
+            .from('user_ai_credits')
+            .select('balance')
+            .eq('user_id', uid)
+            .maybeSingle();
+          if (creditRow) setBalance(Number(creditRow.balance));
         }
       } catch {
         // Voting stays read-only until sign-in/votes are available.
@@ -383,9 +513,23 @@ export default function PredictiveBoard() {
   }, [loadStats]);
 
   const handleSaved = useCallback(
-    (questionId: string, probability: number) => {
-      setMyVotes((prev) => ({ ...prev, [questionId]: probability }));
-      loadStats();
+    (
+      questionId: string,
+      probability: number,
+      stakeTotal: number,
+      newBalance: number | null,
+      stat: VoteStat | null,
+    ) => {
+      setMyVotes((prev) => ({
+        ...prev,
+        [questionId]: { probability, stake: stakeTotal },
+      }));
+      if (newBalance !== null) setBalance(newBalance);
+      if (stat) {
+        setStats((prev) => ({ ...prev, [questionId]: stat }));
+      } else {
+        loadStats();
+      }
     },
     [loadStats],
   );
@@ -587,7 +731,9 @@ export default function PredictiveBoard() {
                   <VoteControl
                     questionId={featured.id}
                     userId={userId}
-                    myVote={myVotes[featured.id] ?? null}
+                    myVote={myVotes[featured.id]?.probability ?? null}
+                    myStake={myVotes[featured.id]?.stake ?? 0}
+                    balance={balance}
                     stat={stats[featured.id]}
                     onSaved={handleSaved}
                   />
@@ -696,7 +842,9 @@ export default function PredictiveBoard() {
                     <VoteControl
                       questionId={item.id}
                       userId={userId}
-                      myVote={myVotes[item.id] ?? null}
+                      myVote={myVotes[item.id]?.probability ?? null}
+                      myStake={myVotes[item.id]?.stake ?? 0}
+                      balance={balance}
                       stat={stats[item.id]}
                       onSaved={handleSaved}
                     />
@@ -708,9 +856,10 @@ export default function PredictiveBoard() {
 
           <p className="pt-1 text-center text-[11px] leading-relaxed text-muted-foreground/60">
             Genius % = Startup Factory Hub's own AI estimate, published so its
-            accuracy can be measured over time. Community % = the average of
-            member votes. This is analysis, not investment advice. No trading
-            is offered here.
+            accuracy can be measured over time. Community % = the
+            stake-weighted average of member votes — every vote weighs 1 plus
+            the Global Credits staked on it. This is analysis, not investment
+            advice. No trading is offered here.
           </p>
         </>
       )}
@@ -759,7 +908,7 @@ export default function PredictiveBoard() {
                         <Loader2 className="h-4 w-4 animate-spin" /> Estimate pending
                       </p>
                     )}
-                    {selectedStat && selectedStat.count > 0 && (
+                    {selectedStat && selectedStat.forecasters > 0 && (
                       <div className="mt-3 border-t border-white/10 pt-3">
                         <CommunityLine stat={selectedStat} />
                       </div>

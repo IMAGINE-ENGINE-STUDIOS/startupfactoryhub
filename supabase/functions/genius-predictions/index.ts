@@ -3,13 +3,15 @@
 // startup ecosystem — worldwide and by region (USA, LATAM, Europe, UK, Asia,
 // Emirates) — covering funding climate, IPO windows, AI share, mega-funds,
 // exits and unicorns. Genius, SFH's own AI, estimates and publishes every
-// question, and members vote with their own probabilities, so both can be
-// scored against real outcomes when each question resolves. Every question
+// question, and members vote with their own probabilities — optionally
+// staking Global Credits on their call through this function's stake view —
+// so both can be scored against real outcomes when each question resolves. Every question
 // names the regulator or official registry of its region first, paired with
 // the industry source the outcome is checked against. This is analysis, not
 // an exchange: no orders, no trading, no market prices — our own estimates.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,6 +25,14 @@ const GEMINI_MODEL = "gemini-2.5-flash";
 const GEMINI_TIMEOUT_MS = 20_000;
 const ESTIMATE_CACHE_MS = 24 * 60 * 60_000; // 24 hours
 const FAILURE_RETRY_MS = 5 * 60_000; // backoff after a failed Gemini batch
+
+// Credit staking: a member may back their call with Global Credits (the
+// same credits used across the platform, balances in user_ai_credits).
+// Per-user, per-question lifetime stake cap. Stakes only ever increase —
+// there is no withdrawal path — and credits are spent only inside Startup
+// Factory Hub: they are never exchanged for money and never transferable
+// between users.
+const MAX_STAKE_PER_QUESTION = 500;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -364,8 +374,9 @@ let estimateCache: EstimateCache | null = null;
  * successful batches are cached 24h, a failed batch yields genius: null on
  * every item ("Estimate pending" in the UI) and is retried after a short
  * backoff — numbers are never invented, and the board never fails here.
- * Member votes are NOT handled here: the client reads/writes the
- * prediction_votes table directly under RLS.
+ * Member votes are written ONLY through this function's stake view (one
+ * auditable path): the client reads its own votes and the community stats
+ * directly under RLS, but every vote write goes through handleStake below.
  */
 async function getQuestions(): Promise<{ updatedAt: string; items: QuestionItem[] }> {
   const now = Date.now();
@@ -420,6 +431,180 @@ function pickFeatured(items: QuestionItem[]): QuestionItem | null {
 }
 
 // ---------------------------------------------------------------------------
+// Staking — POST { view: "stake", question_id, probability, stake }
+// ---------------------------------------------------------------------------
+
+type JsonFn = (body: unknown, status?: number) => Response;
+
+interface StakeResult {
+  status: number;
+  body: Record<string, unknown>;
+}
+
+/**
+ * Records a member's vote, optionally backed by additional Global Credits.
+ *
+ * - The caller is verified from their JWT (agent-runtime pattern: an anon
+ *   client carrying the caller's Authorization header + auth.getUser()).
+ * - `stake` is the ADDITIONAL amount to add to the member's stake on this
+ *   question (0 = probability-only change, always free). Stakes only ever
+ *   increase; the per-question lifetime total is capped at
+ *   MAX_STAKE_PER_QUESTION credits.
+ * - Additional stake is charged through the service-role ai_credits_consume
+ *   RPC (the only way credits move, per platform rules). The RPC returns
+ *   the new balance, or -1 without deducting when the balance is
+ *   insufficient — in that case nothing is written and the member gets an
+ *   honest "not enough credits" answer.
+ * - The vote row is upserted only after a successful charge. If the upsert
+ *   fails, the charge is refunded in full via ai_credits_grant (idempotent
+ *   by ledger ref) — credits are never kept for a vote that was not
+ *   recorded.
+ */
+async function handleStake(req: Request, body: any, json: JsonFn): Promise<Response> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anonKey || !serviceKey) {
+    return json({ error: "Service configuration is unavailable" }, 503);
+  }
+
+  const authed = createClient(url, anonKey, {
+    global: {
+      headers: { Authorization: req.headers.get("Authorization") ?? "" },
+    },
+  });
+  const {
+    data: { user },
+  } = await authed.auth.getUser();
+  if (!user) return json({ error: "Sign in to cast your call." }, 401);
+
+  const questionId = typeof body?.question_id === "string" ? body.question_id : "";
+  const question = GENIUS_QUESTIONS.find((q) => q.id === questionId);
+  if (!question) return json({ error: "Unknown question." }, 400);
+
+  const probability = body?.probability;
+  if (
+    typeof probability !== "number" ||
+    !Number.isInteger(probability) ||
+    probability < 0 ||
+    probability > 100
+  ) {
+    return json({ error: "Your call must be a whole number between 0 and 100." }, 400);
+  }
+  const additional = body?.stake;
+  if (
+    typeof additional !== "number" ||
+    !Number.isInteger(additional) ||
+    additional < 0
+  ) {
+    return json({ error: "Stake must be a whole number of credits, 0 or more." }, 400);
+  }
+
+  const admin = createClient(url, serviceKey, {
+    auth: { persistSession: false },
+  });
+
+  // Current vote (if any) — stakes accumulate and only ever increase.
+  const { data: existing, error: readError } = await admin
+    .from("prediction_votes")
+    .select("probability, stake_credits")
+    .eq("question_id", questionId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (readError) {
+    console.error("genius-predictions stake read failed", readError);
+    return json({ error: "Your vote could not be saved — please try again." }, 500);
+  }
+  const currentStake = Number(existing?.stake_credits ?? 0) || 0;
+  const newStake = currentStake + additional;
+  if (newStake > MAX_STAKE_PER_QUESTION) {
+    return json(
+      {
+        error: `The most you can stake on one question is ${MAX_STAKE_PER_QUESTION} credits — you already have ${currentStake} on this one.`,
+      },
+      400,
+    );
+  }
+
+  // Charge first (only when adding stake). ai_credits_consume returns the
+  // new balance, or -1 without deducting when insufficient.
+  let newBalance: number | null = null;
+  if (additional > 0) {
+    const { data: nb, error: consumeError } = await admin.rpc("ai_credits_consume", {
+      _user_id: user.id,
+      _amount: additional,
+      _reason: "genius-predictions:stake:" + questionId,
+    });
+    if (consumeError) {
+      console.error("genius-predictions credit consume failed", consumeError);
+      return json({ error: "Could not check your credits. Please try again." }, 500);
+    }
+    if (nb === null || nb === undefined || Number(nb) < 0) {
+      return json(
+        {
+          error:
+            "Not enough credits for that stake. You earn 5 free credits every day, or your plan adds more each month.",
+          code: "no_credits",
+        },
+        402,
+      );
+    }
+    newBalance = Number(nb);
+  }
+
+  const { data: voteRow, error: upsertError } = await admin
+    .from("prediction_votes")
+    .upsert(
+      {
+        question_id: questionId,
+        user_id: user.id,
+        probability,
+        stake_credits: newStake,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "question_id,user_id" },
+    )
+    .select("question_id, probability, stake_credits")
+    .single();
+
+  if (upsertError || !voteRow) {
+    console.error("genius-predictions vote upsert failed", upsertError);
+    // Refund the charge in full — never keep credits for an unrecorded vote.
+    if (additional > 0) {
+      const { error: refundError } = await admin.rpc("ai_credits_grant", {
+        _user_id: user.id,
+        _amount: additional,
+        _reason: "genius-predictions:stake-refund",
+        _ref: "prediction-stake-refund:" + crypto.randomUUID(),
+      });
+      if (refundError) {
+        console.error("genius-predictions stake refund failed", refundError);
+      }
+    }
+    return json({ error: "Your vote could not be saved — please try again." }, 500);
+  }
+
+  // Fresh community stats for this question (best effort — the vote itself
+  // is already recorded either way).
+  const { data: statRow } = await admin
+    .from("prediction_vote_stats")
+    .select("question_id, vote_count, forecaster_count, total_staked, weighted_probability")
+    .eq("question_id", questionId)
+    .maybeSingle();
+
+  const result: StakeResult = {
+    status: 200,
+    body: {
+      ok: true,
+      vote: voteRow,
+      balance: newBalance,
+      stats: statRow ?? null,
+    },
+  };
+  return json(result.body, result.status);
+}
+
+// ---------------------------------------------------------------------------
 // Handler
 // ---------------------------------------------------------------------------
 
@@ -445,6 +630,9 @@ serve(async (req) => {
         featured: pickFeatured(items),
         questions: items,
       });
+    }
+    if (view === "stake") {
+      return await handleStake(req, body, json);
     }
     return json({ error: "Unknown view" }, 400);
   } catch (error) {
