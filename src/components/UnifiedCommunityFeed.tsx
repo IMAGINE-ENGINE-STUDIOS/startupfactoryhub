@@ -1139,11 +1139,11 @@ export default function UnifiedCommunityFeed({
           opacity: 1
         }} transition={{
           duration: 0.5
-        }} className="relative">
+        }} className="relative w-full min-w-0 max-w-full">
               {/* Gradient border effect */}
               <div className="absolute -inset-0.5 bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-500 rounded-lg opacity-75 blur" />
-              
-              <Card className="relative tech-card border-2 border-yellow-400">
+
+              <Card className="relative tech-card border-2 border-yellow-400 min-w-0 max-w-full">
                 {/* Trophy badge header */}
                 <div className="bg-gradient-to-r from-yellow-50 to-pink-50 dark:from-yellow-950/50 dark:to-pink-950/50 px-3 sm:px-4 py-2 border-b grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
                   <Trophy className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
@@ -1168,9 +1168,9 @@ export default function UnifiedCommunityFeed({
                   </div>
                 </div>
                 
-                <CardContent className="p-4 sm:p-6">
+                <CardContent className="p-4 sm:p-6 min-w-0">
                   <div className="flex space-x-3 sm:space-x-4">
-                    <div className="relative">
+                    <div className="relative shrink-0">
                       <Avatar className="h-10 w-10 sm:h-12 sm:w-12 cursor-pointer hover:ring-2 ring-primary transition-all" onClick={() => handleUserClick(post.user_id)}>
                         {post.profiles?.avatar_url ? <AvatarImage src={post.profiles.avatar_url} /> : null}
                         <AvatarFallback className="bg-gradient-primary text-primary-foreground">
@@ -1182,8 +1182,8 @@ export default function UnifiedCommunityFeed({
                     
                     <div className="flex-1 space-y-3 min-w-0">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-                          <h3 className="font-semibold text-sm sm:text-base text-foreground truncate cursor-pointer hover:text-primary transition-colors" onClick={() => handleUserClick(post.user_id)}>
+                        <div className="flex flex-wrap items-center gap-1 sm:gap-2 min-w-0 max-w-full">
+                          <h3 className="font-semibold text-sm sm:text-base text-foreground truncate min-w-0 cursor-pointer hover:text-primary transition-colors" onClick={() => handleUserClick(post.user_id)}>
                             {post.profiles?.full_name || 'Anonymous User'}
                           </h3>
                           {post.profiles?.is_official_mentor && <OfficialBadge size="sm" role={post.user_role || undefined} />}
@@ -1195,7 +1195,7 @@ export default function UnifiedCommunityFeed({
                         </div>
                       </div>
                     
-                      <p className="text-sm sm:text-base text-foreground leading-relaxed whitespace-pre-wrap break-words">{post.content}</p>
+                      <p className="text-sm sm:text-base text-foreground leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{post.content}</p>
                       
                       {/* Media Display */}
                       {post.media_urls && post.media_urls.length > 0 && (() => {
@@ -1206,11 +1206,11 @@ export default function UnifiedCommunityFeed({
                         return (
                           <div className={`grid gap-2 mt-3 ${urls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
                             {videoUrls.map((url, idx) => (
-                              <video key={`v-${idx}`} src={url} controls className="w-full rounded-lg max-h-64 sm:max-h-96 object-cover" />
+                              <video key={`v-${idx}`} src={url} controls className="w-full max-w-full min-w-0 rounded-lg max-h-64 sm:max-h-96 object-cover" />
                             ))}
                             {imageUrls.map((url, idx) => (
-                              <div key={`i-${idx}`} className="relative cursor-pointer group" onClick={() => openLightbox(imageUrls, idx)}>
-                                <img src={url} alt={`Media ${idx + 1}`} loading="lazy" decoding="async" className="w-full rounded-lg max-h-64 sm:max-h-96 object-cover transition-transform group-hover:brightness-90" />
+                              <div key={`i-${idx}`} className="relative cursor-pointer group min-w-0" onClick={() => openLightbox(imageUrls, idx)}>
+                                <img src={url} alt={`Media ${idx + 1}`} loading="lazy" decoding="async" className="w-full max-w-full h-auto rounded-lg max-h-64 sm:max-h-96 object-cover transition-transform group-hover:brightness-90" />
                                 <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                                   <div className="bg-black/50 rounded-full p-2">
                                     <ZoomIn className="h-5 w-5 text-white" />
@@ -1224,7 +1224,7 @@ export default function UnifiedCommunityFeed({
                               </div>
                             ))}
                             {otherUrls.map((url, idx) => (
-                              <FileAttachmentPreview key={`f-${idx}`} url={url} />
+                              <FileAttachmentPreview key={`f-${idx}`} url={url} className="min-w-0" />
                             ))}
                           </div>
                         );
@@ -1288,16 +1288,16 @@ export default function UnifiedCommunityFeed({
                                     {comment.profiles?.full_name?.charAt(0) || 'U'}
                                   </AvatarFallback>
                                 </Avatar>
-                                <div className="flex-1 bg-muted/30 rounded-lg px-3 py-2">
+                                <div className="flex-1 min-w-0 bg-muted/30 rounded-lg px-3 py-2">
                                   <div className="flex items-center justify-between gap-2 mb-1">
-                                    <p className="text-xs sm:text-sm font-medium text-foreground">
+                                    <p className="text-xs sm:text-sm font-medium text-foreground min-w-0 truncate">
                                       {comment.profiles?.full_name || 'Anonymous'}
                                     </p>
-                                    <span className="text-xs text-muted-foreground">
+                                    <span className="text-xs text-muted-foreground shrink-0">
                                       {formatDate(comment.created_at)}
                                     </span>
                                   </div>
-                                  <p className="text-xs sm:text-sm text-foreground break-words">{comment.content}</p>
+                                  <p className="text-xs sm:text-sm text-foreground break-words [overflow-wrap:anywhere]">{comment.content}</p>
                                 </div>
                               </div>) : <p className="text-sm text-muted-foreground pl-0 sm:pl-4">No comments yet. Be the first!</p>}
                           {comments[post.id] && comments[post.id].length > 3 && <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-primary" onClick={() => toggleComments(post.id)}>
@@ -1314,7 +1314,7 @@ export default function UnifiedCommunityFeed({
                       if (e.key === 'Enter') {
                         addComment(post.id);
                       }
-                    }} className="flex-1 text-sm" />
+                    }} className="flex-1 min-w-0 text-sm" />
                         <Button onClick={() => addComment(post.id)} size="sm">
                           <Send className="h-4 w-4" />
                         </Button>
@@ -1771,7 +1771,7 @@ export default function UnifiedCommunityFeed({
 
       {/* Full post — opened from a category-row card */}
       <Dialog open={!!openPost} onOpenChange={o => { if (!o) setOpenPostId(null); }}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto p-3 sm:p-4">
+        <DialogContent className="max-w-[calc(100vw-1.5rem)] sm:max-w-2xl max-h-[85vh] overflow-y-auto overflow-x-hidden p-3 sm:p-4 [&>*]:min-w-0">
           {openPost && renderFullPost(openPost)}
         </DialogContent>
       </Dialog>

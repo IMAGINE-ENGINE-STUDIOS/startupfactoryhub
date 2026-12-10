@@ -142,7 +142,7 @@ export function FeedPostCard({
             </p>
             <span className="text-[10px] text-muted-foreground">{formatDate(comment.created_at)}</span>
           </div>
-          <p className="text-xs text-foreground/80 break-words whitespace-pre-wrap">{comment.content}</p>
+          <p className="text-xs text-foreground/80 break-words [overflow-wrap:anywhere] whitespace-pre-wrap">{comment.content}</p>
           <button
             onClick={() => setReplyTo(replyTo === comment.id ? null : comment.id)}
             className="text-[11px] text-muted-foreground hover:text-primary transition-colors mt-1 flex items-center gap-1"
@@ -167,7 +167,7 @@ export function FeedPostCard({
                     setReplyTo(null);
                   }
                 }}
-                className="flex-1 text-xs bg-white/5 border-white/10 placeholder:text-muted-foreground/50 focus-visible:ring-primary h-8"
+                className="flex-1 min-w-0 text-xs bg-white/5 border-white/10 placeholder:text-muted-foreground/50 focus-visible:ring-primary h-8"
                 autoFocus
               />
               <Button
@@ -198,15 +198,15 @@ export function FeedPostCard({
   );
 
   return (
-    <div className="group/post relative">
+    <div className="group/post relative w-full min-w-0 max-w-full">
       {/* Decorative prism glow */}
       <div className="absolute -inset-0.5 bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 rounded-[24px] blur-xl opacity-40 group-hover/post:opacity-80 transition duration-1000 group-hover/post:duration-200 pointer-events-none" />
 
-      <Card className="relative bg-card/60 backdrop-blur-2xl border border-white/10 rounded-[22px] overflow-hidden shadow-2xl transition-all duration-300 hover:bg-card/70">
+      <Card className="relative bg-card/60 backdrop-blur-2xl border border-white/10 rounded-[22px] overflow-hidden shadow-2xl transition-all duration-300 hover:bg-card/70 min-w-0 max-w-full">
         {/* Top accent line */}
         <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-white/20 to-transparent" />
 
-        <CardContent className="p-5 sm:p-6">
+        <CardContent className="p-5 sm:p-6 min-w-0">
           {/* Header */}
           <div className="flex items-start justify-between gap-3 mb-5">
             <div className="flex items-center gap-3 min-w-0">
@@ -228,9 +228,9 @@ export function FeedPostCard({
               </div>
 
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                   <h4
-                    className="text-foreground font-semibold text-sm tracking-tight truncate cursor-pointer hover:text-primary transition-colors"
+                    className="text-foreground font-semibold text-sm tracking-tight truncate min-w-0 cursor-pointer hover:text-primary transition-colors"
                     onClick={() => onUserClick(post.user_id)}
                   >
                     {post.profiles?.full_name || 'Anonymous User'}
@@ -283,12 +283,12 @@ export function FeedPostCard({
 
           {/* Content */}
           <div className="space-y-4">
-            <p className="text-foreground/90 leading-relaxed whitespace-pre-wrap break-words text-[15px]">
+            <p className="text-foreground/90 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px]">
               {post.content}
             </p>
 
             {post.media_urls && post.media_urls.length > 0 && (
-              <div className={`grid gap-2 ${post.media_urls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              <div className={`grid gap-2 min-w-0 ${post.media_urls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {post.media_urls.filter(Boolean).map((url: string, idx: number) => {
                   const isVideo =
                     url?.includes('.mp4') || url?.includes('.webm') || url?.includes('.mov') || url?.includes('video');
@@ -303,12 +303,12 @@ export function FeedPostCard({
                       key={idx}
                       src={url}
                       controls
-                      className="w-full rounded-xl max-h-64 sm:max-h-96 object-contain bg-black border border-white/5"
+                      className="w-full max-w-full min-w-0 rounded-xl max-h-64 sm:max-h-96 object-contain bg-black border border-white/5"
                     />
                   ) : isLogo ? (
                     <div
                       key={idx}
-                      className="relative cursor-pointer group/media overflow-hidden rounded-xl border border-white/10 bg-white flex items-center justify-center px-6 py-6 sm:py-8"
+                      className="relative cursor-pointer group/media overflow-hidden rounded-xl border border-white/10 bg-white flex items-center justify-center px-6 py-6 sm:py-8 min-w-0"
                       onClick={() => onImageClick(post.media_urls!, idx)}
                     >
                       <img
@@ -328,7 +328,7 @@ export function FeedPostCard({
                   ) : (
                     <div
                       key={idx}
-                      className="relative cursor-pointer group/media overflow-hidden rounded-xl border border-white/5 bg-muted/20"
+                      className="relative cursor-pointer group/media overflow-hidden rounded-xl border border-white/5 bg-muted/20 min-w-0"
                       onClick={() => onImageClick(post.media_urls!, idx)}
                     >
                       <img
@@ -337,7 +337,7 @@ export function FeedPostCard({
                         loading="lazy"
                         decoding="async"
                         onLoad={e => { if (isSmallLoadedImage(e.currentTarget)) markTiny(url); }}
-                        className="w-full max-h-64 sm:max-h-96 object-contain"
+                        className="w-full max-w-full h-auto max-h-64 sm:max-h-96 object-contain"
                       />
                       {post.media_urls!.length > 1 && idx === 0 && (
                         <Badge className="absolute top-2 right-2 bg-black/60 text-white border-none text-xs">
@@ -352,8 +352,8 @@ export function FeedPostCard({
           </div>
 
           {/* Footer */}
-          <div className="mt-6 pt-5 border-t border-white/5 flex items-center justify-between">
-            <div className="flex items-center gap-4 sm:gap-6">
+          <div className="mt-6 pt-5 border-t border-white/5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-4 sm:gap-6 min-w-0">
               <button onClick={onLike} className="flex items-center gap-2 group/btn">
                 <div
                   className={`p-2 rounded-lg transition-colors ${
@@ -385,7 +385,7 @@ export function FeedPostCard({
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               <button
                 onClick={onShare}
                 className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all active:scale-95 group/share"
@@ -471,7 +471,7 @@ export function FeedPostCard({
                   onKeyPress={e => {
                     if (e.key === 'Enter') onCommentSubmit();
                   }}
-                  className="flex-1 text-sm bg-white/5 border-white/10 placeholder:text-muted-foreground/50 focus-visible:ring-primary"
+                  className="flex-1 min-w-0 text-sm bg-white/5 border-white/10 placeholder:text-muted-foreground/50 focus-visible:ring-primary"
                 />
                 <Button onClick={onCommentSubmit} size="sm" className="bg-white/10 hover:bg-white/20 text-foreground">
                   <Send className="h-4 w-4" />

@@ -205,12 +205,12 @@ export const EventPostCard = ({
       initial={{ scale: 0.95, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="relative"
+      className="relative w-full min-w-0 max-w-full"
     >
       {/* Gradient glow border effect - Blue/Indigo theme */}
       <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-400 via-indigo-500 to-purple-500 rounded-lg opacity-75 blur" />
-      
-      <Card className="relative tech-card border-2 border-blue-400 overflow-hidden">
+
+      <Card className="relative tech-card border-2 border-blue-400 overflow-hidden min-w-0 max-w-full">
         {/* Event header badge */}
         <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/50 dark:to-indigo-950/50 px-3 sm:px-4 py-2 border-b grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <Calendar className="w-5 h-5 text-blue-600 dark:text-blue-400" />
@@ -273,11 +273,11 @@ export const EventPostCard = ({
           </div>
         )}
 
-        <CardContent className="p-5 -mt-8 relative">
+        <CardContent className="p-5 -mt-8 relative min-w-0">
           {/* Organizer Info */}
           <div className="flex items-center gap-3 mb-4">
-            <Avatar 
-              className="w-14 h-14 border-4 border-background cursor-pointer ring-2 ring-blue-400"
+            <Avatar
+              className="w-14 h-14 shrink-0 border-4 border-background cursor-pointer ring-2 ring-blue-400"
               onClick={() => onUserClick?.(post.user_id)}
             >
               <AvatarImage src={post.profiles?.avatar_url} />
@@ -285,16 +285,16 @@ export const EventPostCard = ({
                 {post.profiles?.full_name?.charAt(0) || 'E'}
               </AvatarFallback>
             </Avatar>
-            <div className="flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 
-                  className="font-bold text-lg hover:text-primary cursor-pointer"
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap min-w-0">
+                <h3
+                  className="font-bold text-lg hover:text-primary cursor-pointer min-w-0 break-words"
                   onClick={() => onUserClick?.(post.user_id)}
                 >
                   {post.profiles?.full_name || 'Event Organizer'}
                 </h3>
                 {post.company_name && (
-                  <span className="text-sm text-muted-foreground">@ {post.company_name}</span>
+                  <span className="text-sm text-muted-foreground min-w-0 truncate">@ {post.company_name}</span>
                 )}
               </div>
               <p className="text-sm text-muted-foreground">
@@ -306,12 +306,12 @@ export const EventPostCard = ({
           {/* Event Info */}
           <div className="space-y-3">
             <h2 className="text-xl font-bold text-foreground flex items-center gap-1.5">
-              <PartyPopper className="h-5 w-5 text-blue-500" />
-              {eventData.title}
+              <PartyPopper className="h-5 w-5 shrink-0 text-blue-500" />
+              <span className="min-w-0 break-words [overflow-wrap:anywhere]">{eventData.title}</span>
             </h2>
-            
+
             {eventData.description && (
-              <p className="text-muted-foreground line-clamp-3">{eventData.description}</p>
+              <p className="text-muted-foreground line-clamp-3 break-words [overflow-wrap:anywhere]">{eventData.description}</p>
             )}
 
             {/* Key Details Badges */}

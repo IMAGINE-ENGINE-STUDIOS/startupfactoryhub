@@ -152,7 +152,7 @@ export const CohortPostCard = ({
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.5 }}
-        className="relative"
+        className="relative w-full min-w-0 max-w-full"
       >
         {/* Animated gradient glow border — stronger for MVP */}
         <div
@@ -165,7 +165,7 @@ export const CohortPostCard = ({
           <div className="absolute -inset-1 rounded-xl bg-gradient-to-r from-violet-500/30 via-fuchsia-500/30 to-cyan-500/30 blur-lg animate-pulse pointer-events-none" />
         )}
 
-        <Card className={isMvp ? 'relative overflow-hidden border-2 border-fuchsia-400 tech-card' : 'relative overflow-hidden border-2 border-emerald-400 tech-card'}>
+        <Card className={isMvp ? 'relative overflow-hidden border-2 border-fuchsia-400 tech-card min-w-0 max-w-full' : 'relative overflow-hidden border-2 border-emerald-400 tech-card min-w-0 max-w-full'}>
           {/* Celebration header badge */}
           <div
             className={isMvp
@@ -220,7 +220,7 @@ export const CohortPostCard = ({
             </div>
           </div>
 
-          <CardContent className="p-5 relative">
+          <CardContent className="p-5 relative min-w-0">
             {/* MVP floating spotlight */}
             {isMvp && (
               <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -266,7 +266,7 @@ export const CohortPostCard = ({
               <div className="space-y-2">
                 <div className="flex items-start gap-2 flex-wrap">
                   <h2
-                    className={`text-xl font-bold text-foreground ${hasApplicationTarget ? 'cursor-pointer hover:text-emerald-500 transition-colors' : ''} ${isMvp ? 'text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-300 via-violet-300 to-cyan-300' : ''}`}
+                    className={`text-xl font-bold text-foreground min-w-0 break-words [overflow-wrap:anywhere] ${hasApplicationTarget ? 'cursor-pointer hover:text-emerald-500 transition-colors' : ''} ${isMvp ? 'text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-300 via-violet-300 to-cyan-300' : ''}`}
                     onClick={hasApplicationTarget ? openApplicationPage : undefined}
                   >
                     {cohortData.name}
@@ -280,7 +280,7 @@ export const CohortPostCard = ({
                 </div>
 
                 {cohortData.description && (
-                  <p className="text-muted-foreground line-clamp-3">{cohortData.description}</p>
+                  <p className="text-muted-foreground line-clamp-3 break-words [overflow-wrap:anywhere]">{cohortData.description}</p>
                 )}
               </div>
 

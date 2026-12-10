@@ -162,12 +162,12 @@ export default function LiveRoomPostCard({
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.5 }}
-        className="relative"
+        className="relative w-full min-w-0 max-w-full"
       >
         {/* Gradient glow border effect */}
         <div className="absolute -inset-0.5 bg-gradient-to-r from-red-400 via-orange-500 to-pink-500 rounded-lg opacity-75 blur" />
-        
-        <Card className="relative tech-card border-2 border-red-400 overflow-hidden">
+
+        <Card className="relative tech-card border-2 border-red-400 overflow-hidden min-w-0 max-w-full">
           {/* Celebration header badge */}
           <div className="bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-950/50 dark:to-orange-950/50 px-3 sm:px-4 py-2 border-b grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
             <Video className="w-5 h-5 text-red-600 dark:text-red-400" />
@@ -209,11 +209,11 @@ export default function LiveRoomPostCard({
             <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
           </div>
 
-          <CardContent className="p-5 -mt-8 relative">
+          <CardContent className="p-5 -mt-8 relative min-w-0">
             {/* Creator Info */}
             <div className="flex items-center gap-3 mb-4">
-              <Avatar 
-                className="w-14 h-14 border-4 border-background cursor-pointer ring-2 ring-red-400"
+              <Avatar
+                className="w-14 h-14 shrink-0 border-4 border-background cursor-pointer ring-2 ring-red-400"
                 onClick={() => onUserClick?.(post.user_id)}
               >
                 <AvatarImage src={post.profiles?.avatar_url} />
@@ -221,9 +221,9 @@ export default function LiveRoomPostCard({
                   {post.profiles?.full_name?.charAt(0) || 'U'}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex-1">
-                <h3 
-                  className="font-bold text-lg hover:text-primary cursor-pointer"
+              <div className="flex-1 min-w-0">
+                <h3
+                  className="font-bold text-lg hover:text-primary cursor-pointer min-w-0 break-words"
                   onClick={() => onUserClick?.(post.user_id)}
                 >
                   {post.profiles?.full_name || 'Anonymous'}
@@ -236,10 +236,10 @@ export default function LiveRoomPostCard({
 
             {/* Room Info */}
             <div className="space-y-3">
-              <h2 className="text-xl font-bold text-foreground">{roomName}</h2>
-              
+              <h2 className="text-xl font-bold text-foreground break-words [overflow-wrap:anywhere]">{roomName}</h2>
+
               {description && (
-                <p className="text-muted-foreground">{description}</p>
+                <p className="text-muted-foreground break-words [overflow-wrap:anywhere]">{description}</p>
               )}
 
               {/* Key Details */}

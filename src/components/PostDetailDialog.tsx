@@ -268,14 +268,14 @@ export const PostDetailDialog = ({ post, open, onOpenChange, onLikeToggle, onDel
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] p-0 gap-0" aria-describedby={undefined}>
+      <DialogContent className="max-w-[calc(100vw-1.5rem)] sm:max-w-4xl max-h-[90vh] p-0 gap-0 overflow-x-hidden [&>*]:min-w-0" aria-describedby={undefined}>
         <VisuallyHidden>
           <DialogTitle>Post Details</DialogTitle>
         </VisuallyHidden>
-        <div className={`grid ${hasMedia ? 'md:grid-cols-2' : 'grid-cols-1'} gap-0 h-full`}>
+        <div className={`grid ${hasMedia ? 'md:grid-cols-2' : 'grid-cols-1'} gap-0 h-full min-w-0 max-w-full`}>
           {/* Media Section - Only show if post has media */}
           {hasMedia && (
-            <div className="relative bg-black flex items-center justify-center min-h-[300px] md:min-h-[500px]">
+            <div className="relative bg-black flex items-center justify-center min-h-[300px] md:min-h-[500px] min-w-0">
               {isVideo ? (
                 <div className="relative w-full h-full">
                   <video
@@ -313,15 +313,15 @@ export const PostDetailDialog = ({ post, open, onOpenChange, onLikeToggle, onDel
           )}
 
           {/* Content Section */}
-          <div className="flex flex-col h-full">
+          <div className="flex flex-col h-full min-w-0">
             <DialogHeader className="p-4 border-b">
               <div className="flex items-center gap-3">
-                <Avatar>
+                <Avatar className="shrink-0">
                   <AvatarImage src={authorProfile?.avatar_url} />
                   <AvatarFallback>{authorProfile?.full_name?.[0] || 'U'}</AvatarFallback>
                 </Avatar>
-                <div className="flex-1">
-                  <p className="font-semibold">{authorProfile?.full_name || 'User'}</p>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold truncate">{authorProfile?.full_name || 'User'}</p>
                   <p className="text-xs text-muted-foreground">
                     {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
                   </p>
@@ -353,8 +353,8 @@ export const PostDetailDialog = ({ post, open, onOpenChange, onLikeToggle, onDel
               </div>
             </DialogHeader>
 
-            <div className="flex-1 p-4 overflow-y-auto">
-              <p className="text-sm mb-4">{post.content}</p>
+            <div className="flex-1 p-4 overflow-y-auto min-w-0">
+              <p className="text-sm mb-4 break-words [overflow-wrap:anywhere]">{post.content}</p>
 
               <div className="flex items-center gap-4 pb-4 border-b">
                 <Button
@@ -387,13 +387,13 @@ export const PostDetailDialog = ({ post, open, onOpenChange, onLikeToggle, onDel
                 <div className="space-y-4">
                   {comments.map((comment) => (
                     <div key={comment.id} className="flex gap-2">
-                      <Avatar className="h-8 w-8">
+                      <Avatar className="h-8 w-8 shrink-0">
                         <AvatarImage src={comment.profiles.avatar_url} />
                         <AvatarFallback>{comment.profiles.full_name[0]}</AvatarFallback>
                       </Avatar>
-                      <div className="flex-1">
-                        <p className="text-sm font-semibold">{comment.profiles.full_name}</p>
-                        <p className="text-sm text-muted-foreground">{comment.content}</p>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold truncate">{comment.profiles.full_name}</p>
+                        <p className="text-sm text-muted-foreground break-words [overflow-wrap:anywhere]">{comment.content}</p>
                         <p className="text-xs text-muted-foreground mt-1">
                           {formatDistanceToNow(new Date(comment.created_at), { addSuffix: true })}
                         </p>
@@ -411,6 +411,7 @@ export const PostDetailDialog = ({ post, open, onOpenChange, onLikeToggle, onDel
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleAddComment()}
+                  className="flex-1 min-w-0"
                 />
                 <Button onClick={handleAddComment} size="icon">
                   <Send className="h-4 w-4" />
