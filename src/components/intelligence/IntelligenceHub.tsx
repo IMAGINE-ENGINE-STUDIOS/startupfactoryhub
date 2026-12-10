@@ -7,9 +7,9 @@ import PredictiveBoard from './PredictiveBoard';
 
 /**
  * Intelligence tab — the Predictive Intelligence board is the face of this
- * tab now (live Kalshi prediction-market signals on IPOs, fundraising, exits
- * and tech companies). Flow (BayesForge) stays available from a small corner
- * button in the board's HUD.
+ * tab now (Startup Factory Hub's own Genius predictions on the global
+ * startup ecosystem, with member voting). Flow (BayesForge) stays available
+ * from a small corner button in the board's HUD.
  */
 export const IntelligenceHub = () => {
   const [view, setView] = useState<'predictions' | 'flow'>('predictions');

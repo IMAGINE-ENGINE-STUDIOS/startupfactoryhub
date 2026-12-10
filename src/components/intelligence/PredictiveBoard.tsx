@@ -1,27 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
-  ArrowDownRight,
-  ArrowUpRight,
-  Building2,
   CalendarClock,
-  ExternalLink,
+  Check,
+  Coins,
+  Cpu,
+  HandCoins,
+  HeartPulse,
   Landmark,
   LineChart as LineChartIcon,
   Loader2,
+  MapPin,
+  Merge,
   RefreshCw,
   Rocket,
   Search,
   Sparkles,
-  TrendingUp,
+  Sprout,
+  Tags,
   Users,
-  Cpu,
-  HandCoins,
-  Merge,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
 import {
   Sheet,
   SheetContent,
@@ -32,19 +34,10 @@ import { FlowCard, FlowSectionTitle } from './FlowPanel';
 import { cn } from '@/lib/utils';
 
 // ---------------------------------------------------------------------------
-// Types — mirror the kalshi-intelligence edge function response
+// Types — mirror the genius-predictions edge function response and the
+// prediction_votes / prediction_vote_stats tables (migration
+// 20261210000000_genius_predictions.sql)
 // ---------------------------------------------------------------------------
-
-type PredictionKind =
-  | 'fundraising'
-  | 'ipo'
-  | 'mna'
-  | 'leadership'
-  | 'product'
-  | 'ai'
-  | 'company';
-
-type PredictionEntity = 'investment' | 'startup' | 'tech';
 
 interface GeniusForecast {
   probability: number;
@@ -52,27 +45,11 @@ interface GeniusForecast {
   generated_at: string;
 }
 
-interface PredictionRow {
-  market_ticker: string;
-  event_ticker: string;
-  series_ticker: string;
-  company: string;
-  question: string;
-  probability: number;
-  change24: number | null;
-  volume: number;
-  volume24h: number;
-  openInterest: number;
-  closeTime: string | null;
-  kind: PredictionKind;
-  entity: PredictionEntity;
-  genius: GeniusForecast | null;
-}
-
-interface CoverageItem {
+interface QuestionItem {
   id: string;
   question: string;
   category: string;
+  region: string;
   resolves_by: string;
   resolution_source: string;
   genius: GeniusForecast | null;
@@ -80,21 +57,13 @@ interface CoverageItem {
 
 interface BoardData {
   updated_at: string;
-  featured: PredictionRow | null;
-  movers: PredictionRow[];
-  predictions: PredictionRow[];
-  genius_coverage: CoverageItem[];
+  featured: QuestionItem | null;
+  questions: QuestionItem[];
 }
 
-interface DetailData {
-  event: {
-    title: string;
-    sub_title: string;
-    settlement_sources: { name: string; url: string }[];
-  };
-  markets: PredictionRow[];
-  rules_primary: string;
-  history: { ts: number; close: number }[];
+interface VoteStat {
+  count: number;
+  avg: number; // 0..100
 }
 
 // ---------------------------------------------------------------------------
@@ -103,13 +72,7 @@ interface DetailData {
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
-function fmtVolume(v: number): string {
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-  if (v >= 1_000) return `${(v / 1_000).toFixed(1)}K`;
-  return `${Math.round(v)}`;
-}
-
-function fmtClose(iso: string | null): string {
+function fmtDate(iso: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
@@ -136,54 +99,34 @@ function timeAgo(iso: string, now: number): string {
   if (secs < 5) return 'just now';
   if (secs < 60) return `${secs}s ago`;
   const mins = Math.floor(secs / 60);
-  return `${mins}m ago`;
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
 }
 
-const KIND_META: Record<PredictionKind, { label: string; icon: typeof Rocket }> = {
-  ipo: { label: 'IPO', icon: Rocket },
-  fundraising: { label: 'Fundraising', icon: HandCoins },
-  mna: { label: 'M&A', icon: Merge },
-  ai: { label: 'AI', icon: Cpu },
-  leadership: { label: 'Leadership', icon: Users },
-  product: { label: 'Product launch', icon: Sparkles },
-  company: { label: 'Company', icon: Building2 },
+const REGION_ORDER = ['Global', 'USA', 'LATAM', 'Europe', 'UK', 'Asia', 'Emirates'];
+
+const CATEGORY_ICONS: Record<string, typeof Rocket> = {
+  'Fundraising climate': HandCoins,
+  'IPO window': Rocket,
+  'AI startups': Cpu,
+  'Venture firms': Landmark,
+  Exits: Merge,
+  Unicorns: Sparkles,
+  Ecosystem: Sprout,
+  'Seed stage': Sprout,
+  Fintech: Coins,
+  Healthtech: HeartPulse,
 };
+
+function categoryIcon(category: string): typeof Rocket {
+  return CATEGORY_ICONS[category] ?? Sparkles;
+}
 
 // ---------------------------------------------------------------------------
 // Small pieces
 // ---------------------------------------------------------------------------
-
-function ChangeChip({ change, className }: { change: number | null; className?: string }) {
-  if (change === null) {
-    return (
-      <span
-        className={cn(
-          'inline-flex items-center gap-0.5 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-mono text-muted-foreground',
-          className,
-        )}
-      >
-        —
-      </span>
-    );
-  }
-  const up = change >= 0;
-  const Icon = up ? ArrowUpRight : ArrowDownRight;
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[11px] font-mono font-semibold',
-        up
-          ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300'
-          : 'border-rose-400/40 bg-rose-500/10 text-rose-300',
-        className,
-      )}
-    >
-      <Icon className="h-3 w-3" />
-      {up ? '+' : ''}
-      {change.toFixed(1)} pts
-    </span>
-  );
-}
 
 function ProbabilityBar({ value }: { value: number }) {
   return (
@@ -196,67 +139,33 @@ function ProbabilityBar({ value }: { value: number }) {
   );
 }
 
-/** Genius vs Kalshi delta, in percentage points. Neutral when under 1 pt. */
-function GeniusDelta({ genius, kalshi }: { genius: number; kalshi: number }) {
-  const pts = Math.round((genius - kalshi) * 100);
-  if (Math.abs(pts) < 1) {
-    return <span className="text-muted-foreground">in line with market</span>;
-  }
+function CategoryChip({ category }: { category: string }) {
+  const Icon = categoryIcon(category);
   return (
-    <span className={pts > 0 ? 'text-cyan-300' : 'text-cyan-300/70'}>
-      {pts > 0 ? `+${pts}` : `−${Math.abs(pts)}`} pts vs market
+    <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-cyan-200">
+      <Icon className="h-3 w-3" />
+      {category}
     </span>
   );
 }
 
-/** Compact "Genius NN%" line for list rows — renders only when a forecast exists. */
-function GeniusLine({ row }: { row: PredictionRow }) {
-  if (!row.genius) return null;
+function RegionChip({ region }: { region: string }) {
   return (
-    <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono">
-      <span className="inline-flex items-center gap-1 uppercase tracking-wider text-cyan-300">
-        <Sparkles className="h-3 w-3" /> Genius
-      </span>
-      <span className="text-sm font-bold text-cyan-300">{pct(row.genius.probability)}</span>
-      <GeniusDelta genius={row.genius.probability} kalshi={row.probability} />
-    </div>
+    <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+      <MapPin className="h-3 w-3" />
+      {region}
+    </span>
   );
 }
 
-function Sparkline({ history }: { history: { ts: number; close: number }[] }) {
-  const points = useMemo(() => {
-    const closes = history.map((h) => h.close).filter((c) => c > 0);
-    if (closes.length < 2) return null;
-    const min = Math.min(...closes);
-    const max = Math.max(...closes);
-    const range = max - min || 1;
-    const w = 560;
-    const h = 120;
-    const step = w / (closes.length - 1);
-    return closes
-      .map((c, i) => `${(i * step).toFixed(1)},${(h - 8 - ((c - min) / range) * (h - 16)).toFixed(1)}`)
-      .join(' ');
-  }, [history]);
-
-  if (!points) return null;
+function CommunityLine({ stat }: { stat?: VoteStat }) {
+  if (!stat || stat.count === 0) return null;
   return (
-    <svg viewBox="0 0 560 120" className="w-full" role="img" aria-label="Probability history">
-      <defs>
-        <linearGradient id="sparkStroke" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#6366f1" />
-          <stop offset="55%" stopColor="#a855f7" />
-          <stop offset="100%" stopColor="#22d3ee" />
-        </linearGradient>
-      </defs>
-      <polyline
-        points={points}
-        fill="none"
-        stroke="url(#sparkStroke)"
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
+    <p className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/90">
+      <Users className="h-3 w-3 text-cyan-300/80" />
+      Community {Math.round(stat.avg)}% · {stat.count}{' '}
+      {stat.count === 1 ? 'forecaster' : 'forecasters'}
+    </p>
   );
 }
 
@@ -272,66 +181,134 @@ function Shimmer({ className }: { className?: string }) {
 }
 
 // ---------------------------------------------------------------------------
-// Board
+// Voting — "Your call": a 0–100 slider + Vote/Update. Talks to
+// prediction_votes directly under RLS via the supabase client.
 // ---------------------------------------------------------------------------
 
-type FilterKey =
-  | 'all'
-  | 'startup'
-  | 'ai'
-  | 'tech'
-  | 'investment'
-  | 'ipo'
-  | 'fundraising'
-  | 'mna'
-  | 'leadership'
-  | 'product';
-
-const FILTERS: { key: FilterKey; label: string }[] = [
-  { key: 'all', label: 'All signals' },
-  { key: 'startup', label: 'Startups' },
-  { key: 'ai', label: 'AI' },
-  { key: 'tech', label: 'Tech companies' },
-  { key: 'investment', label: 'Investment firms' },
-  { key: 'ipo', label: 'IPOs' },
-  { key: 'fundraising', label: 'Fundraising' },
-  { key: 'mna', label: 'M&A' },
-  { key: 'leadership', label: 'Leadership' },
-  { key: 'product', label: 'Product launches' },
-];
-
-function matchesFilter(row: PredictionRow, filter: FilterKey): boolean {
-  switch (filter) {
-    case 'all':
-      return true;
-    case 'startup':
-      return row.entity === 'startup';
-    case 'tech':
-      return row.entity === 'tech';
-    case 'investment':
-      return row.entity === 'investment';
-    default:
-      return row.kind === filter;
-  }
+interface VoteControlProps {
+  questionId: string;
+  userId: string | null;
+  myVote: number | null;
+  stat?: VoteStat;
+  onSaved: (questionId: string, probability: number) => void;
 }
+
+function VoteControl({ questionId, userId, myVote, stat, onSaved }: VoteControlProps) {
+  const [draft, setDraft] = useState<number>(myVote ?? 50);
+  const [saving, setSaving] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  // Preload / resync the slider when the member's stored vote arrives.
+  useEffect(() => {
+    if (myVote !== null) setDraft(myVote);
+  }, [myVote]);
+
+  const save = async () => {
+    if (!userId || saving) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      const db = supabase as any;
+      const { error: upsertError } = await db.from('prediction_votes').upsert(
+        {
+          question_id: questionId,
+          user_id: userId,
+          probability: draft,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'question_id,user_id' },
+      );
+      if (upsertError) throw upsertError;
+      onSaved(questionId, draft);
+      setSavedFlash(true);
+      setTimeout(() => setSavedFlash(false), 2000);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="mt-3 space-y-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
+          Your call
+        </span>
+        <span className="text-sm font-bold text-cyan-200">{draft}%</span>
+      </div>
+      {userId ? (
+        <>
+          <Slider
+            value={[draft]}
+            min={0}
+            max={100}
+            step={1}
+            onValueChange={(v) => setDraft(v[0] ?? 50)}
+            className="[&_[data-radix-slider-range]]:bg-cyan-400 [&_[data-radix-slider-thumb]]:border-cyan-300"
+            aria-label="Your probability estimate"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CommunityLine stat={stat} />
+            <Button
+              size="sm"
+              onClick={save}
+              disabled={saving || (myVote === draft && !failed)}
+              className="h-7 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 px-3 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            >
+              {saving ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : savedFlash ? (
+                <Check className="mr-1.5 h-3.5 w-3.5" />
+              ) : null}
+              {savedFlash ? 'Saved' : myVote !== null ? 'Update vote' : 'Vote'}
+            </Button>
+          </div>
+          {failed && (
+            <p className="text-[11px] text-rose-300">
+              Your vote could not be saved — please try again.
+            </p>
+          )}
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CommunityLine stat={stat} />
+          <span className="text-[11px] text-muted-foreground/70">
+            Sign in to cast your call
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Board
+// ---------------------------------------------------------------------------
 
 export default function PredictiveBoard() {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [filter, setFilter] = useState<FilterKey>('all');
+  const [regionFilter, setRegionFilter] = useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [now, setNow] = useState(() => Date.now());
-  const [selected, setSelected] = useState<PredictionRow | null>(null);
-  const [detail, setDetail] = useState<DetailData | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [selected, setSelected] = useState<QuestionItem | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [myVotes, setMyVotes] = useState<Record<string, number>>({});
+  const [stats, setStats] = useState<Record<string, VoteStat>>({});
   const inFlight = useRef(false);
 
   const loadBoard = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('kalshi-intelligence', {
+      const { data, error: fnError } = await supabase.functions.invoke('genius-predictions', {
         body: { view: 'board' },
       });
       if (fnError || !data || data.error) throw new Error('board failed');
@@ -357,51 +334,109 @@ export default function PredictiveBoard() {
     return () => clearInterval(id);
   }, []);
 
-  const openDetail = useCallback(async (row: PredictionRow) => {
-    setSelected(row);
-    setDetail(null);
-    setDetailLoading(true);
+  // Community stats — best effort: if the votes migration has not been
+  // applied yet the query errors and the board simply shows no crowd line.
+  const loadStats = useCallback(async () => {
     try {
-      const { data, error: fnError } = await supabase.functions.invoke('kalshi-intelligence', {
-        body: { view: 'detail', event_ticker: row.event_ticker },
-      });
-      if (fnError || !data || data.error) throw new Error('detail failed');
-      setDetail(data as DetailData);
+      const db = supabase as any;
+      const { data, error: statsError } = await db
+        .from('prediction_vote_stats')
+        .select('question_id, vote_count, avg_probability');
+      if (statsError || !data) return;
+      const map: Record<string, VoteStat> = {};
+      for (const row of data as any[]) {
+        map[row.question_id] = {
+          count: Number(row.vote_count) || 0,
+          avg: parseFloat(row.avg_probability) || 0,
+        };
+      }
+      setStats(map);
     } catch {
-      setDetail(null);
-    } finally {
-      setDetailLoading(false);
+      // No stats yet — community lines stay hidden.
     }
   }, []);
 
-  const companiesTracked = useMemo(() => {
-    if (!board) return 0;
-    return new Set(board.predictions.map((p) => p.company)).size;
+  // Signed-in member + their own votes (RLS returns only their rows).
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data: userData } = await supabase.auth.getUser();
+        const uid = userData.user?.id ?? null;
+        setUserId(uid);
+        if (uid) {
+          const db = supabase as any;
+          const { data, error: votesError } = await db
+            .from('prediction_votes')
+            .select('question_id, probability')
+            .eq('user_id', uid);
+          if (!votesError && data) {
+            const map: Record<string, number> = {};
+            for (const row of data as any[]) map[row.question_id] = Number(row.probability);
+            setMyVotes(map);
+          }
+        }
+      } catch {
+        // Voting stays read-only until sign-in/votes are available.
+      }
+      loadStats();
+    })();
+  }, [loadStats]);
+
+  const handleSaved = useCallback(
+    (questionId: string, probability: number) => {
+      setMyVotes((prev) => ({ ...prev, [questionId]: probability }));
+      loadStats();
+    },
+    [loadStats],
+  );
+
+  const categories = useMemo(() => {
+    if (!board) return [];
+    const seen: string[] = [];
+    for (const q of board.questions) {
+      if (!seen.includes(q.category)) seen.push(q.category);
+    }
+    return seen;
+  }, [board]);
+
+  const regions = useMemo(() => {
+    if (!board) return [];
+    const present = new Set(board.questions.map((q) => q.region));
+    return REGION_ORDER.filter((r) => present.has(r));
+  }, [board]);
+
+  const nextResolution = useMemo(() => {
+    if (!board || board.questions.length === 0) return null;
+    return [...board.questions]
+      .map((q) => q.resolves_by)
+      .sort((a, b) => a.localeCompare(b))[0];
   }, [board]);
 
   const visible = useMemo(() => {
     if (!board) return [];
     const q = query.trim().toLowerCase();
-    return board.predictions.filter((row) => {
-      if (!matchesFilter(row, filter)) return false;
+    return board.questions.filter((item) => {
+      if (regionFilter !== 'all' && item.region !== regionFilter) return false;
+      if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
       if (!q) return true;
       return (
-        row.company.toLowerCase().includes(q) ||
-        row.question.toLowerCase().includes(q)
+        item.question.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.region.toLowerCase().includes(q)
       );
     });
-  }, [board, filter, query]);
+  }, [board, regionFilter, categoryFilter, query]);
 
   const featured = board?.featured ?? null;
-  const FeaturedIcon = featured ? KIND_META[featured.kind].icon : Sparkles;
+  const selectedStat = selected ? stats[selected.id] : undefined;
 
-  // Genius forecast for the open detail sheet: prefer the detail payload's
-  // own market row, fall back to the board row the user clicked.
-  const detailMarket = detail?.markets.find(
-    (m) => m.market_ticker === selected?.market_ticker,
-  );
-  const detailGenius = detailMarket?.genius ?? selected?.genius ?? null;
-  const detailKalshi = detailMarket?.probability ?? selected?.probability ?? 0;
+  const chipClass = (active: boolean) =>
+    cn(
+      'rounded-full border px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider transition-all',
+      active
+        ? 'border-cyan-400/50 bg-gradient-to-r from-indigo-500/25 via-violet-500/25 to-cyan-500/25 text-foreground shadow-[0_0_16px_-4px_hsl(var(--primary)/0.7)]'
+        : 'border-white/10 bg-white/5 text-muted-foreground hover:border-white/25 hover:text-foreground',
+    );
 
   return (
     <div className="space-y-6">
@@ -425,29 +460,29 @@ export default function PredictiveBoard() {
           </span>
         </div>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Live prediction-market signals on IPOs, fundraising, exits and the tech
-          companies shaping what gets built next.
+          Startup Factory Hub's own predictions on the global startup ecosystem —
+          the coverage the big markets don't make.
         </p>
         {board && (
           <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px] font-mono uppercase tracking-[0.18em] text-muted-foreground/80">
             <span className="inline-flex items-center gap-1.5">
-              <Activity className="h-3.5 w-3.5 text-violet-300" />
-              {board.predictions.length} predictions
+              <Activity className="h-3.5 w-3.5 text-cyan-300" />
+              {board.questions.length} questions tracked
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Building2 className="h-3.5 w-3.5 text-cyan-300" />
-              {companiesTracked} companies tracked
+              <MapPin className="h-3.5 w-3.5 text-violet-300" />
+              {regions.length} regions
             </span>
-            <span className="inline-flex items-center gap-3 normal-case tracking-normal">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-violet-400" />
-                Kalshi · market
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-cyan-400" />
-                Genius · our AI
-              </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Tags className="h-3.5 w-3.5 text-cyan-300" />
+              {categories.length} categories
             </span>
+            {nextResolution && (
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarClock className="h-3.5 w-3.5 text-violet-300" />
+                Next resolution {fmtDate(nextResolution)}
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -490,127 +525,106 @@ export default function PredictiveBoard() {
 
       {board && (
         <>
-          {/* ---------- Top signal (featured) ---------- */}
+          {/* ---------- Featured question ---------- */}
           {featured && (
             <section className="space-y-2">
-              <FlowSectionTitle>// Top signal</FlowSectionTitle>
+              <FlowSectionTitle>// Resolving soonest</FlowSectionTitle>
               <FlowCard
                 interactive
-                onClick={() => openDetail(featured)}
+                onClick={() => setSelected(featured)}
                 className="relative overflow-hidden p-5 sm:p-6"
               >
-                <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-violet-600/25 blur-3xl" />
+                <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-cyan-500/20 blur-3xl" />
                 <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-violet-200">
-                        <FeaturedIcon className="h-3 w-3" />
-                        {KIND_META[featured.kind].label}
-                      </span>
-                      <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-                        {featured.company}
-                      </span>
+                      <CategoryChip category={featured.category} />
+                      <RegionChip region={featured.region} />
                     </div>
                     <h3 className="text-lg font-semibold leading-snug sm:text-xl">
                       {featured.question}
                     </h3>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
-                        <TrendingUp className="h-3.5 w-3.5" /> Volume {fmtVolume(featured.volume)}
+                        <CalendarClock className="h-3.5 w-3.5" /> Resolves by {fmtDate(featured.resolves_by)}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <CalendarClock className="h-3.5 w-3.5" /> Closes {fmtClose(featured.closeTime)}
+                        <Landmark className="h-3.5 w-3.5" /> Checked against {featured.resolution_source}
                       </span>
                     </div>
+                    {featured.genius && (
+                      <p className="max-w-xl text-sm italic leading-relaxed text-muted-foreground">
+                        “{featured.genius.reason}”
+                      </p>
+                    )}
                   </div>
                   <div className="shrink-0 text-left sm:text-right">
-                    <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-violet-300">
-                      Kalshi · market
+                    <div className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-300 sm:justify-end">
+                      <Sparkles className="h-3.5 w-3.5" /> Genius · our AI
                     </div>
-                    <div className="mt-1 text-6xl font-black leading-none tracking-tight text-violet-300">
-                      {pct(featured.probability)}
-                    </div>
-                    <div className="mt-2 flex items-center gap-2 sm:justify-end">
-                      <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
-                        Implied probability
-                      </span>
-                      <ChangeChip change={featured.change24} />
-                    </div>
+                    {featured.genius ? (
+                      <>
+                        <div className="mt-1 text-6xl font-black leading-none tracking-tight text-cyan-300">
+                          {pct(featured.genius.probability)}
+                        </div>
+                        <div className="mt-2 text-[10px] font-mono uppercase tracking-wider text-muted-foreground/60">
+                          Genius forecast · {fmtTime(featured.genius.generated_at)}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="mt-2 text-lg font-semibold text-muted-foreground">
+                        Estimate pending
+                      </div>
+                    )}
                   </div>
-                </div>
-                <div className="relative mt-4">
-                  <ProbabilityBar value={featured.probability} />
                 </div>
                 {featured.genius && (
-                  <div className="relative mt-4 rounded-xl border border-cyan-400/25 bg-cyan-500/[0.06] px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-300">
-                        <Sparkles className="h-3.5 w-3.5" /> Genius · our AI
-                      </span>
-                      <span className="text-3xl font-black leading-none text-cyan-300">
-                        {pct(featured.genius.probability)}
-                      </span>
-                      <span className="text-[11px] font-mono">
-                        <GeniusDelta
-                          genius={featured.genius.probability}
-                          kalshi={featured.probability}
-                        />
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm italic leading-relaxed text-muted-foreground">
-                      “{featured.genius.reason}”
-                    </p>
-                    <p className="mt-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground/60">
-                      Genius forecast · {fmtTime(featured.genius.generated_at)}
-                    </p>
+                  <div className="relative mt-4">
+                    <ProbabilityBar value={featured.genius.probability} />
                   </div>
                 )}
+                <div className="relative">
+                  <VoteControl
+                    questionId={featured.id}
+                    userId={userId}
+                    myVote={myVotes[featured.id] ?? null}
+                    stat={stats[featured.id]}
+                    onSaved={handleSaved}
+                  />
+                </div>
               </FlowCard>
-            </section>
-          )}
-
-          {/* ---------- Biggest moves ---------- */}
-          {board.movers.length > 0 && (
-            <section className="space-y-2">
-              <FlowSectionTitle>// Biggest moves</FlowSectionTitle>
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                {board.movers.map((m) => (
-                  <button
-                    key={m.market_ticker}
-                    type="button"
-                    onClick={() => openDetail(m)}
-                    className="group shrink-0 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-left backdrop-blur-xl transition-all hover:border-violet-400/40 hover:bg-white/[0.08] hover:shadow-[0_0_20px_-6px_hsl(var(--primary)/0.6)]"
-                  >
-                    <div className="max-w-[180px] truncate text-xs font-semibold">
-                      {m.company}
-                    </div>
-                    <div className="mt-1 flex items-center gap-2">
-                      <span className="text-base font-bold text-violet-200">{pct(m.probability)}</span>
-                      <ChangeChip change={m.change24} />
-                    </div>
-                  </button>
-                ))}
-              </div>
             </section>
           )}
 
           {/* ---------- Filters + search ---------- */}
           <section className="space-y-3">
+            {/* Region row */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground/70">
+                <MapPin className="h-3 w-3" /> Region
+              </span>
+              {['all', ...regions].map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRegionFilter(r)}
+                  className={chipClass(regionFilter === r)}
+                >
+                  {r === 'all' ? 'All regions' : r}
+                </button>
+              ))}
+            </div>
+            {/* Category row + search */}
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex flex-wrap gap-1.5">
-                {FILTERS.map((f) => (
+                {['all', ...categories].map((c) => (
                   <button
-                    key={f.key}
+                    key={c}
                     type="button"
-                    onClick={() => setFilter(f.key)}
-                    className={cn(
-                      'rounded-full border px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider transition-all',
-                      filter === f.key
-                        ? 'border-violet-400/50 bg-gradient-to-r from-indigo-500/25 via-violet-500/25 to-cyan-500/25 text-foreground shadow-[0_0_16px_-4px_hsl(var(--primary)/0.7)]'
-                        : 'border-white/10 bg-white/5 text-muted-foreground hover:border-white/25 hover:text-foreground',
-                    )}
+                    onClick={() => setCategoryFilter(c)}
+                    className={chipClass(categoryFilter === c)}
                   >
-                    {f.label}
+                    {c === 'all' ? 'All questions' : c}
                   </button>
                 ))}
               </div>
@@ -619,129 +633,84 @@ export default function PredictiveBoard() {
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search a company or question…"
-                  className="h-9 border-white/10 bg-white/5 pl-9 backdrop-blur-xl focus-visible:ring-violet-500/40"
+                  placeholder="Search a question…"
+                  className="h-9 border-white/10 bg-white/5 pl-9 backdrop-blur-xl focus-visible:ring-cyan-500/40"
                 />
               </div>
             </div>
 
-            {/* ---------- Main list ---------- */}
+            {/* ---------- Question grid ---------- */}
             {visible.length === 0 ? (
               <FlowCard className="py-10 text-center">
                 <p className="text-sm text-muted-foreground">
-                  No live predictions match this view right now.
+                  No questions match this view right now.
                 </p>
               </FlowCard>
             ) : (
               <div className="grid gap-3 md:grid-cols-2">
-                {visible.map((row) => {
-                  const KindIcon = KIND_META[row.kind].icon;
-                  return (
-                    <FlowCard
-                      key={row.market_ticker}
-                      interactive
-                      onClick={() => openDetail(row)}
-                      className="group p-4"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-bold tracking-tight">
-                              {row.company}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider text-muted-foreground">
-                              <KindIcon className="h-2.5 w-2.5" />
-                              {KIND_META[row.kind].label}
-                            </span>
-                          </div>
-                          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted-foreground">
-                            {row.question}
-                          </p>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <div className="text-3xl font-black leading-none text-violet-300">
-                            {pct(row.probability)}
-                          </div>
-                          <div className="mt-1.5">
-                            <ChangeChip change={row.change24} />
-                          </div>
-                        </div>
-                      </div>
-                      <div className="mt-3">
-                        <ProbabilityBar value={row.probability} />
-                      </div>
-                      <GeniusLine row={row} />
-                      <div className="mt-3 flex items-center gap-4 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/80">
-                        <span className="inline-flex items-center gap-1">
-                          <TrendingUp className="h-3 w-3" /> {fmtVolume(row.volume)} vol
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <CalendarClock className="h-3 w-3" /> {fmtClose(row.closeTime)}
-                        </span>
-                      </div>
-                    </FlowCard>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          {/* ---------- Only on Genius: our own coverage ---------- */}
-          {(board.genius_coverage?.length ?? 0) > 0 && (
-            <section className="space-y-3">
-              <div className="space-y-1">
-                <FlowSectionTitle>// Only on Genius</FlowSectionTitle>
-                <p className="text-sm text-muted-foreground">
-                  Coverage Kalshi doesn't have — our questions on the global
-                  startup ecosystem, scored against outcomes.
-                </p>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                {board.genius_coverage.map((item) => (
-                  <FlowCard key={item.id} className="p-4">
+                {visible.map((item) => (
+                  <FlowCard
+                    key={item.id}
+                    interactive
+                    onClick={() => setSelected(item)}
+                    className="group p-4"
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider text-cyan-200">
-                          <Sparkles className="h-2.5 w-2.5" />
-                          {item.category}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <CategoryChip category={item.category} />
+                          <RegionChip region={item.region} />
+                        </div>
                         <p className="mt-2 text-[15px] font-semibold leading-snug">
                           {item.question}
                         </p>
                       </div>
-                      {item.genius && (
+                      {item.genius ? (
                         <div className="shrink-0 text-4xl font-black leading-none text-cyan-300">
                           {pct(item.genius.probability)}
                         </div>
+                      ) : (
+                        <div className="shrink-0 pt-1 text-xs font-medium text-muted-foreground/70">
+                          Estimate pending
+                        </div>
                       )}
                     </div>
-                    {item.genius ? (
-                      <p className="mt-2 text-[13px] italic leading-relaxed text-muted-foreground">
-                        “{item.genius.reason}”
-                      </p>
-                    ) : (
-                      <p className="mt-2 text-[13px] text-muted-foreground/70">
-                        Estimate pending
-                      </p>
+                    {item.genius && (
+                      <>
+                        <p className="mt-2 text-[13px] italic leading-relaxed text-muted-foreground">
+                          “{item.genius.reason}”
+                        </p>
+                        <div className="mt-3">
+                          <ProbabilityBar value={item.genius.probability} />
+                        </div>
+                      </>
                     )}
                     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/80">
                       <span className="inline-flex items-center gap-1">
-                        <CalendarClock className="h-3 w-3" /> Resolves by {fmtClose(item.resolves_by)}
+                        <CalendarClock className="h-3 w-3" /> Resolves by {fmtDate(item.resolves_by)}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Landmark className="h-3 w-3" /> Checked against {item.resolution_source}
+                        <Landmark className="h-3 w-3" /> {item.resolution_source}
                       </span>
                     </div>
+                    <VoteControl
+                      questionId={item.id}
+                      userId={userId}
+                      myVote={myVotes[item.id] ?? null}
+                      stat={stats[item.id]}
+                      onSaved={handleSaved}
+                    />
                   </FlowCard>
                 ))}
               </div>
-            </section>
-          )}
+            )}
+          </section>
 
           <p className="pt-1 text-center text-[11px] leading-relaxed text-muted-foreground/60">
-            Kalshi % = market-implied probability from Kalshi public data. Genius % =
-            Startup Factory Hub's own AI estimate, published so its accuracy can be
-            measured over time. Neither is investment advice. No trading is offered here.
+            Genius % = Startup Factory Hub's own AI estimate, published so its
+            accuracy can be measured over time. Community % = the average of
+            member votes. This is analysis, not investment advice. No trading
+            is offered here.
           </p>
         </>
       )}
@@ -752,130 +721,76 @@ export default function PredictiveBoard() {
           {selected && (
             <>
               <SheetHeader className="text-left">
-                <div className="flex flex-wrap items-center gap-2 pr-6">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-violet-200">
-                    {KIND_META[selected.kind].label}
-                  </span>
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-                    {selected.company}
-                  </span>
+                <div className="flex flex-wrap items-center gap-1.5 pr-6">
+                  <CategoryChip category={selected.category} />
+                  <RegionChip region={selected.region} />
                 </div>
                 <SheetTitle className="text-lg leading-snug">
-                  {detail?.event.title || selected.question}
+                  {selected.question}
                 </SheetTitle>
-                {detail?.event.sub_title && (
-                  <p className="text-sm text-muted-foreground">{detail.event.sub_title}</p>
-                )}
               </SheetHeader>
 
-              {detailLoading && (
-                <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading live detail…
-                </div>
-              )}
-
-              {!detailLoading && detail && (
-                <div className="space-y-6 pt-4">
-                  {detail.history.length >= 2 && (
-                    <section className="space-y-2">
-                      <FlowSectionTitle>Probability · last 90 days</FlowSectionTitle>
-                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                        <Sparkline history={detail.history} />
-                      </div>
-                    </section>
-                  )}
-
-                  <section className="space-y-2">
-                    <FlowSectionTitle>Outcomes</FlowSectionTitle>
-                    <div className="space-y-2">
-                      {detail.markets.map((m) => (
-                        <div
-                          key={m.market_ticker}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3"
-                        >
-                          <div className="min-w-0">
-                            <div className="truncate text-sm font-semibold">{m.company}</div>
-                            <div className="mt-0.5 flex items-center gap-3 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/80">
-                              <span>{fmtVolume(m.volume)} vol</span>
-                              <span>Closes {fmtClose(m.closeTime)}</span>
-                            </div>
-                          </div>
-                          <div className="flex shrink-0 items-center gap-2">
-                            <ChangeChip change={m.change24} />
-                            <span className="text-xl font-black text-violet-200">{pct(m.probability)}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-
-                  {detailGenius && (
-                    <section className="space-y-2">
-                      <FlowSectionTitle>Genius forecast</FlowSectionTitle>
-                      <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/[0.06] px-4 py-3">
+              <div className="space-y-6 pt-4">
+                <section className="space-y-2">
+                  <FlowSectionTitle>Genius forecast</FlowSectionTitle>
+                  <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/[0.06] px-4 py-3">
+                    {selected.genius ? (
+                      <>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <span className="text-4xl font-black leading-none text-cyan-300">
-                            {pct(detailGenius.probability)}
+                          <span className="text-5xl font-black leading-none text-cyan-300">
+                            {pct(selected.genius.probability)}
                           </span>
-                          <span className="text-[11px] font-mono">
-                            <GeniusDelta genius={detailGenius.probability} kalshi={detailKalshi} />
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-300">
+                            <Sparkles className="h-3.5 w-3.5" /> Genius · our AI
                           </span>
                         </div>
                         <p className="mt-2 text-sm italic leading-relaxed text-muted-foreground">
-                          “{detailGenius.reason}”
+                          “{selected.genius.reason}”
                         </p>
                         <p className="mt-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground/60">
-                          Genius forecast · {fmtTime(detailGenius.generated_at)}
+                          Genius forecast · {fmtTime(selected.genius.generated_at)}
                         </p>
-                      </div>
-                    </section>
-                  )}
-
-                  {detail.rules_primary && (
-                    <section className="space-y-2">
-                      <FlowSectionTitle>How this resolves</FlowSectionTitle>
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {detail.rules_primary}
+                        <div className="mt-3">
+                          <ProbabilityBar value={selected.genius.probability} />
+                        </div>
+                      </>
+                    ) : (
+                      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" /> Estimate pending
                       </p>
-                    </section>
-                  )}
-
-                  {detail.event.settlement_sources.length > 0 && (
-                    <section className="space-y-2">
-                      <FlowSectionTitle>Settlement sources</FlowSectionTitle>
-                      <div className="flex flex-wrap gap-1.5">
-                        {detail.event.settlement_sources.map((s) => (
-                          <a
-                            key={`${s.name}-${s.url}`}
-                            href={s.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-muted-foreground transition-all hover:border-cyan-400/40 hover:text-foreground"
-                          >
-                            <Landmark className="h-3 w-3" />
-                            {s.name}
-                          </a>
-                        ))}
+                    )}
+                    {selectedStat && selectedStat.count > 0 && (
+                      <div className="mt-3 border-t border-white/10 pt-3">
+                        <CommunityLine stat={selectedStat} />
                       </div>
-                    </section>
-                  )}
+                    )}
+                  </div>
+                </section>
 
-                  <a
-                    href={`https://kalshi.com/markets/${selected.series_ticker.toLowerCase()}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-300 transition-colors hover:text-cyan-200"
-                  >
-                    View on Kalshi <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </div>
-              )}
+                <section className="space-y-2">
+                  <FlowSectionTitle>How this resolves</FlowSectionTitle>
+                  <div className="space-y-1.5 text-sm leading-relaxed text-muted-foreground">
+                    <p className="flex items-center gap-2">
+                      <CalendarClock className="h-4 w-4 shrink-0 text-cyan-300/80" />
+                      Resolves by {fmtDate(selected.resolves_by)}
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <Landmark className="h-4 w-4 shrink-0 text-cyan-300/80" />
+                      Checked against {selected.resolution_source}
+                    </p>
+                  </div>
+                </section>
 
-              {!detailLoading && !detail && (
-                <p className="py-10 text-sm text-muted-foreground">
-                  Live detail is unavailable for this prediction right now.
-                </p>
-              )}
+                <section className="space-y-2">
+                  <FlowSectionTitle>Methodology</FlowSectionTitle>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Genius estimates each question from base rates and current
+                    evidence. When the resolution date passes, the outcome is
+                    checked against the named public source and the forecast is
+                    scored — right or wrong, it stays on the record.
+                  </p>
+                </section>
+              </div>
             </>
           )}
         </SheetContent>
