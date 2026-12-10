@@ -159,7 +159,7 @@ const NewsletterBlog = () => {
                   <img
                     src={edition.cover}
                     alt={edition.title}
-                    className="aspect-[3/2] w-full object-cover"
+                    className="aspect-[3/2] w-full bg-[#050d0f] object-contain"
                     loading="lazy"
                   />
                   <div className="p-6">

@@ -216,7 +216,7 @@ export default function CorporatePartners() {
                         />
                       )}
                       {/* Logo container with hex pattern */}
-                      <div className="h-16 flex items-center justify-center mb-4 relative">
+                      <div className={`h-16 flex items-center justify-center mb-4 relative ${partner.logoPlate ? "rounded-lg bg-neutral-100 px-4 py-2" : ""}`}>
                         <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,_hsl(var(--primary))_1px,_transparent_1px)] bg-[length:8px_8px]" />
                         <img
                           src={partner.logo}

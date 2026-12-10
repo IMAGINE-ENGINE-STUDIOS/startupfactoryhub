@@ -4,6 +4,8 @@ export interface Partner {
   tier: string;
   /** Optional official partner link; when set, the partners wall card links out to it. */
   url?: string;
+  /** Render the logo on a light plate (for dark wordmarks that vanish on the dark card). */
+  logoPlate?: boolean;
 }
 
 export const PARTNERS: Partner[] = [
@@ -12,7 +14,7 @@ export const PARTNERS: Partner[] = [
   { name: "UK Space Agency", logo: "/partners/uksa-logo.png", tier: "Space Agency" },
   { name: "APEX Accelerators", logo: "/partners/apex-accelerators-logo.png", tier: "Accelerator" },
   { name: "Google", logo: "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png", tier: "Cloud" },
-  { name: "Nasdaq", logo: "/nasdaq-logo.png", tier: "Entrepreneurship" },
+  { name: "Nasdaq", logo: "/nasdaq-logo.png", tier: "Entrepreneurship", logoPlate: true },
   { name: "F6S", logo: "/partners/f6s-logo.png", tier: "Startup" },
   { name: "TradingView", logo: "/partners/tradingview-logo.png", tier: "Finance" },
   { name: "IWG", logo: "/partners/iwg-logo.png", tier: "Workspace" },
@@ -25,13 +27,13 @@ export const PARTNERS: Partner[] = [
   { name: "Advantary Capital Partners", logo: "/partners/advantary-logo.jpg", tier: "Investment" },
   { name: "Lehigh University", logo: "/lehigh-university-logo.png", tier: "Academic" },
   { name: "HubSpot", logo: "https://www.hubspot.com/hubfs/HubSpot_Logos/HubSpot-Inversed-Favicon.png", tier: "Marketing" },
-  { name: "GitHub", logo: "/github-logo.png", tier: "Developer" },
+  { name: "GitHub", logo: "/github-logo.png", tier: "Developer", logoPlate: true },
   { name: "MongoDB", logo: "/mongodb-logo.webp", tier: "Infrastructure" },
   { name: "Datadog", logo: "https://imgix.datadoghq.com/img/dd_logo_n_70x75.png", tier: "Technology" },
   { name: "Lovable", logo: "/partners/lovable-logo.png", tier: "Technology" },
   { name: "Decahedron Ventures", logo: "/partners/decahedron-ventures-logo.jpg", tier: "Investment" },
   { name: "Flusso Capital", logo: "/partners/flusso-capital-logo.png", tier: "Investment" },
-  { name: "LivePlan", logo: "/partners/liveplan-logo.png", tier: "Accelerator" },
+  { name: "LivePlan", logo: "/partners/liveplan-logo.png", tier: "Accelerator", logoPlate: true },
   { name: "UK Venture Partners", logo: "/partners/uk-venture-logo.jpg", tier: "Investment" },
   { name: "Flippa", logo: "/partners/flippa-logo.png", tier: "Marketplace" },
   { name: "Ducere University", logo: "/partners/ducere-logo.png", tier: "Academic" },
@@ -40,12 +42,12 @@ export const PARTNERS: Partner[] = [
   { name: "Grupo Incostas", logo: "/partners/incostas-logo.png", tier: "Business" },
   { name: "Nouel Consult", logo: "/partners/nouel-logo.png", tier: "Legal" },
   { name: "PitchPerfecter.AI", logo: "/partners/pitchperfecter-logo.png", tier: "Startup" },
-  { name: "LOT Network", logo: "/partners/lotnetwork-logo.png", tier: "Legal" },
-  { name: "NVIDIA Inception", logo: "/partners/nvidia-inception-logo.png", tier: "Technology" },
-  { name: "WorkingAdvantage", logo: "/working-advantage-logo.png", tier: "Perks" },
+  { name: "LOT Network", logo: "/partners/lotnetwork-logo.png", tier: "Legal", logoPlate: true },
+  { name: "NVIDIA Inception", logo: "/partners/nvidia-inception-logo.png", tier: "Technology", logoPlate: true },
+  { name: "WorkingAdvantage", logo: "/working-advantage-logo.png", tier: "Perks", logoPlate: true },
   { name: "Notion", logo: "/partners/notion-logo.png", tier: "Productivity" },
-  { name: "Moonshot.nx", logo: "/partners/moonshot-nx-logo.png", tier: "Innovation" },
-  { name: "National Archives", logo: "/partners/national-archives-logo.webp", tier: "Government" },
+  { name: "Moonshot.nx", logo: "/partners/moonshot-nx-logo.png", tier: "Innovation", logoPlate: true },
+  { name: "National Archives", logo: "/partners/national-archives-logo.webp", tier: "Government", logoPlate: true },
   { name: "Deep Checks", logo: "/partners/deepchecks-logo.png", tier: "Technology" },
   { name: "Chase", logo: "/partners/chase-logo.png", tier: "Banking" },
   { name: "Papermark", logo: "/partners/papermark-logo.png", tier: "Documents" },
@@ -55,7 +57,7 @@ export const PARTNERS: Partner[] = [
   { name: "NordPass", logo: "https://www.google.com/s2/favicons?domain=nordpass.com&sz=128", tier: "Security" },
   { name: "Surfshark", logo: "https://www.google.com/s2/favicons?domain=surfshark.com&sz=128", tier: "VPN" },
   { name: "24-7PressRelease", logo: "https://www.google.com/s2/favicons?domain=24-7pressrelease.com&sz=128", tier: "PR & Media" },
-  { name: "Corel", logo: "https://www.google.com/s2/favicons?domain=corel.com&sz=128", tier: "Software" },
+  { name: "Corel", logo: "/partners/corel-logo.png", tier: "Software", logoPlate: true },
   { name: "Abelssoft", logo: "https://www.google.com/s2/favicons?domain=abelssoft.com&sz=128", tier: "Software" },
   { name: "O&O Software", logo: "https://www.google.com/s2/favicons?domain=oo-software.com&sz=128", tier: "Software" },
   { name: "Carta", logo: "https://www.google.com/s2/favicons?domain=carta.com&sz=128", tier: "Cap Table" },
