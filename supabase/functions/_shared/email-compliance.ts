@@ -123,9 +123,120 @@ export async function isUnsubscribed(email: string): Promise<boolean> {
   return remaining.length === 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* PROVIDER FAILOVER (founder directive 2026-10-26): Resend is the
+ * primary sender. The moment Resend reports its sending LIMIT
+ * (HTTP 429, a quota-shaped 403) or an outage (5xx), the same email
+ * goes out through Twilio SendGrid instead — a full Resend quota can
+ * never again silently stop verification or event email. Both
+ * providers send as the same identity (info@startupfactoryhub.com).
+ * Needs the SENDGRID_API_KEY secret; without it the behavior is
+ * exactly the old Resend-only path. Non-limit Resend errors (bad
+ * address, invalid payload) do NOT fail over — SendGrid would reject
+ * them too, and the caller must see the real error. */
+
+function isLimitOrOutage(status: number, bodyText: string): boolean {
+  if (status === 429 || status >= 500) return true;
+  if (status !== 403) return false;
+  const t = bodyText.toLowerCase();
+  return t.includes("quota") || t.includes("limit") || t.includes("exceeded") || t.includes("rate");
+}
+
+export interface EmailPayload {
+  from: string;
+  to: string[];
+  subject: string;
+  html: string;
+  text?: string;
+  headers?: Record<string, string>;
+}
+
+/** Plain-text rendering of an HTML email body. Spam filters score
+ * HTML-only mail as bulk, so every send carries a text part too —
+ * derived here when the caller does not supply one. */
+export function htmlToText(html: string): string {
+  let s = String(html ?? "");
+  s = s.replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ");
+  s = s.replace(/<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, href, inner) => {
+    const label = inner.replace(/<[^>]+>/g, "").trim();
+    return label && label !== href ? ` ${label} (${href}) ` : ` ${href} `;
+  });
+  s = s.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|table|h[1-6]|li)>/gi, "\n");
+  s = s.replace(/<[^>]+>/g, " ");
+  s = s
+    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;|&rsquo;/gi, "'").replace(/&middot;/gi, "·")
+    .replace(/&rarr;/gi, "->").replace(/&copy;/gi, "(c)")
+    .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)));
+  return s.replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim().slice(0, 20000);
+}
+
+async function sendViaSendGrid(payload: EmailPayload): Promise<{ id: string }> {
+  const key = Deno.env.get("SENDGRID_API_KEY");
+  if (!key) throw new Error("SENDGRID_API_KEY is not configured");
+  const fromEmail = payload.from.match(/<([^>]+)>/)?.[1] ?? payload.from.trim();
+  const fromName = payload.from.replace(/<[^>]+>/, "").trim();
+  const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      personalizations: [{ to: payload.to.map((email) => ({ email })) }],
+      from: { email: fromEmail, ...(fromName ? { name: fromName } : {}) },
+      subject: payload.subject,
+      content: [
+        { type: "text/plain", value: payload.text ?? htmlToText(payload.html) },
+        { type: "text/html", value: payload.html },
+      ],
+      ...(payload.headers && Object.keys(payload.headers).length ? { headers: payload.headers } : {}),
+    }),
+  });
+  if (res.status !== 202) {
+    throw new Error(`SendGrid ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  }
+  return { id: res.headers.get("x-message-id") ?? "sendgrid-accepted" };
+}
+
+/** Sends one email: Resend first, SendGrid automatically when Resend
+ * is at its limit or down. Throws only when delivery truly failed
+ * (a non-limit Resend rejection, or both providers failing). */
+export async function sendEmailWithFailover(
+  payload: EmailPayload,
+): Promise<{ provider: "resend" | "sendgrid"; id: string }> {
+  const resendKey = Deno.env.get("RESEND_API_KEY");
+  if (resendKey) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: payload.from,
+        to: payload.to,
+        subject: payload.subject,
+        html: payload.html,
+        text: payload.text ?? htmlToText(payload.html),
+        ...(payload.headers ? { headers: payload.headers } : {}),
+      }),
+    });
+    const text = await res.text();
+    if (res.ok) {
+      let id = "";
+      try { id = JSON.parse(text)?.id ?? ""; } catch { /* id is informational */ }
+      return { provider: "resend", id };
+    }
+    if (!isLimitOrOutage(res.status, text)) {
+      throw new Error(`Resend ${res.status}: ${text.slice(0, 300)}`);
+    }
+    console.warn(`[email] Resend unavailable (HTTP ${res.status}, limit/outage) — failing over to SendGrid for: ${payload.subject}`);
+  }
+  const sg = await sendViaSendGrid(payload);
+  console.log(`[email] delivered via SendGrid (failover): ${payload.subject}`);
+  return { provider: "sendgrid", id: sg.id };
+}
+
 /**
  * Convenience wrapper: sends through Resend with the compliance footer,
  * unsubscribe headers, and opt-out suppression already applied.
+ * (Delivery itself goes through sendEmailWithFailover, so a Resend
+ * limit fails over to SendGrid automatically.)
  */
 export async function sendCompliantEmail(opts: {
   to: string;
@@ -137,7 +248,8 @@ export async function sendCompliantEmail(opts: {
   skipSuppression?: boolean;
 }): Promise<{ skipped?: true } | void> {
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-  if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY is not configured");
+  /* No hard throw on a missing Resend key: sendEmailWithFailover
+     goes straight to SendGrid in that case. */
 
   const to = opts.to.trim().toLowerCase();
   if (!opts.skipSuppression && (await isUnsubscribed(to))) return { skipped: true };
@@ -145,19 +257,13 @@ export async function sendCompliantEmail(opts: {
   const footer = await complianceFooter(to, opts.source, opts.light);
   const headers = await unsubscribeHeaders(to, opts.source);
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: opts.from ?? SENDER,
-      to: [to],
-      subject: opts.subject,
-      html: injectFooter(opts.html, footer),
-      headers,
-    }),
+  await sendEmailWithFailover({
+    from: opts.from ?? SENDER,
+    to: [to],
+    subject: opts.subject,
+    html: injectFooter(opts.html, footer),
+    headers,
   });
-
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
 }
 
 /** Puts the footer just before </body> when possible, otherwise appends it. */
@@ -199,6 +305,33 @@ export async function complianceFetch(input: string, init: RequestInit): Promise
     }
   } catch (err) {
     console.error("[compliance] could not decorate email payload:", err);
+  }
+  /* Provider failover for plain HTML sends (no attachments/cc/bcc —
+   * those keep the exact Resend-only path so nothing is ever dropped
+   * in translation). A failover success returns a Resend-shaped 200 so
+   * existing callers see the same contract. */
+  try {
+    const payload = typeof init.body === "string" ? JSON.parse(init.body) : null;
+    if (
+      payload && payload.to && payload.subject && payload.html &&
+      !payload.attachments && !payload.cc && !payload.bcc
+    ) {
+      const out = await sendEmailWithFailover({
+        from: payload.from ?? SENDER,
+        to: Array.isArray(payload.to) ? payload.to : [payload.to],
+        subject: payload.subject,
+        html: payload.html,
+        headers: payload.headers,
+      });
+      return new Response(JSON.stringify({ id: out.id, provider: out.provider }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+  } catch (err) {
+    /* Both providers failed (or a non-limit rejection): surface the
+     * real error instead of retrying the same send through fetch. */
+    throw err;
   }
   return fetch(input, init);
 }
