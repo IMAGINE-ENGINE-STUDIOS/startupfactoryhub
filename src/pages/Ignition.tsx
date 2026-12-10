@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,8 +30,8 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import PartnersCarousel from '@/components/PartnersCarousel';
 import { toast } from 'sonner';
-import ignitionCosmicBg from '@/assets/ignition-cosmic-bg.jpg';
-import ignition4kHero from '@/assets/ignition-4k-hero.jpg';
+import accelBg from '@/assets/accelerated-fundraising-bg.jpg';
+import { HardwareRig } from '@/pages/AcceleratedFundraising';
 import sfhEmblem from '@/assets/sfh-logo-emblem.png';
 import orlandoWeekVideo from '@/assets/ignition/orlando-week.mp4.asset.json';
 import pitchDayVideo from '@/assets/ignition/pitch-day.mp4.asset.json';
@@ -53,8 +53,8 @@ const DELIVERABLES = [
   },
   {
     video: pitchDayVideo.url,
-    title: 'Presentation Day at KSC',
-    desc: 'Pitch live at Kennedy Space Center in front of investors, aerospace primes and ecosystem leaders — with rehearsal and messaging prep before you step on stage.',
+    title: 'Demo Day',
+    desc: 'Pitch live in front of investors, aerospace primes and ecosystem leaders at the program’s closing Demo Day — with rehearsal and messaging prep before you step on stage.',
   },
   {
     video: mentorshipVideo.url,
@@ -106,102 +106,6 @@ interface CohortRow {
   status: string | null;
 }
 
-/* Matrix rain lifted from IgnitionProgramAnimatedBanner — atmosphere layer only. */
-const RAIN_CHARSET = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモ<>{}[]/\\=+';
-
-type RainColumn = {
-  x: number;
-  y: number;
-  speed: number;
-  trailLen: number;
-  chars: string[];
-  charSwapTimer: number;
-};
-
-const MatrixRain = () => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const W = Math.max(320, canvas.clientWidth || 1200);
-    const H = Math.max(320, canvas.clientHeight || 760);
-    const COL_COUNT = Math.max(24, Math.floor(W / 17));
-    const COL_W = W / COL_COUNT;
-    const pick = () => RAIN_CHARSET[Math.floor(Math.random() * RAIN_CHARSET.length)];
-
-    const cols: RainColumn[] = [];
-    for (let i = 0; i < COL_COUNT; i++) {
-      const trailLen = 8 + Math.floor(Math.random() * 16);
-      const chars: string[] = [];
-      for (let j = 0; j < trailLen; j++) chars.push(pick());
-      cols.push({
-        x: i * COL_W + (Math.random() * 4 - 2),
-        y: Math.random() * H,
-        speed: 1.2 + Math.random() * 2.4,
-        trailLen,
-        chars,
-        charSwapTimer: Math.random() * 6,
-      });
-    }
-
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    let raf = 0;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      ctx.clearRect(0, 0, W, H);
-      ctx.font = '14px "Courier New", monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      for (const c of cols) {
-        c.y += c.speed * dt * 16;
-        if (c.y - c.trailLen * 16 > H) {
-          c.y = -Math.random() * 80;
-          c.speed = 1.2 + Math.random() * 2.4;
-        }
-        c.charSwapTimer -= dt;
-        if (c.charSwapTimer <= 0) {
-          c.chars[Math.floor(Math.random() * c.chars.length)] = pick();
-          c.charSwapTimer = 0.05 + Math.random() * 0.15;
-        }
-        for (let i = 0; i < c.trailLen; i++) {
-          const y = c.y - i * 16;
-          if (y < -16 || y > H + 16) continue;
-          if (i === 0) {
-            ctx.fillStyle = 'rgba(200, 255, 230, 0.8)';
-            ctx.shadowColor = 'rgba(34, 197, 94, 0.9)';
-            ctx.shadowBlur = 6;
-          } else {
-            ctx.fillStyle = `rgba(34, 197, 94, ${(1 - i / c.trailLen) * 0.5})`;
-            ctx.shadowBlur = 0;
-          }
-          ctx.fillText(c.chars[i], c.x, y);
-        }
-      }
-      ctx.shadowBlur = 0;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full opacity-90 lg:opacity-60"
-    />
-  );
-};
 
 const HERO_PILLARS = [
   { n: '01', t: 'LAND' },
@@ -338,24 +242,12 @@ const Ignition = () => {
             10% { color: #ecfdf5; text-shadow: 0 0 24px rgba(16,185,129,0.95); }
             22% { color: rgba(110,231,183,0.65); text-shadow: none; }
           }
-          @keyframes ign-kenburns {
-            0% { transform: scale(1.12) translate3d(0, 0, 0); }
-            100% { transform: scale(1.22) translate3d(-1.6%, -2.2%, 0); }
-          }
-          @keyframes ign-aurora-a {
-            0% { transform: translate3d(0, -4%, 0) scale(1); opacity: 0.75; }
-            100% { transform: translate3d(16%, 10%, 0) scale(1.18); opacity: 1; }
-          }
-          @keyframes ign-aurora-b {
-            0% { transform: translate3d(0, 4%, 0) scale(1.1); opacity: 0.9; }
-            100% { transform: translate3d(-14%, -8%, 0) scale(0.96); opacity: 0.65; }
-          }
-          @keyframes ign-scan {
-            0% { top: -14%; opacity: 0; }
-            10% { opacity: 1; }
-            90% { opacity: 1; }
-            100% { top: 104%; opacity: 0; }
-          }
+          @keyframes af-gear-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+          @keyframes af-gear-spin-rev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+          @keyframes af-drone-hover { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+          @keyframes af-rotor { from { transform: scaleX(1); } 50% { transform: scaleX(0.3); } to { transform: scaleX(1); } }
+          @keyframes mvp-trace { 0% { stroke-dashoffset: 400; } 100% { stroke-dashoffset: 0; } }
+          @keyframes mvp-node { 0%,100% { opacity:.25; transform: scale(.85);} 50% { opacity:1; transform: scale(1.15);} }
           @keyframes ign-badge-pulse {
             0%, 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0.55); }
             50% { box-shadow: 0 0 22px 3px rgba(52,211,153,0.45); }
@@ -375,102 +267,63 @@ const Ignition = () => {
 
         {/* Scene */}
         <div className="relative">
-          {/* HD artwork plate — highest-resolution art, slow cinematic drift */}
+          {/* Background treatment synced with the Accelerated Fundraising hero */}
+          {/* deep-navy base — the Accelerated Fundraising page gradient */}
           <div
-            className="pointer-events-none absolute inset-0 bg-cover bg-center brightness-[1.38] saturate-[1.18]"
-            style={{
-              backgroundImage: `url(${ignition4kHero})`,
-              animation: 'ign-kenburns 26s ease-in-out infinite alternate',
-            }}
+            className="pointer-events-none absolute inset-0"
+            style={{ background: 'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)' }}
           />
-          {/* cosmic layer blended over the plate for depth */}
+          <HardwareRig />
+          {/* banner background plate */}
           <div
-            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
-            style={{ backgroundImage: `url(${ignitionCosmicBg})`, mixBlendMode: 'screen' }}
-          />
-          {/* drifting aurora glows — the artwork itself is alive */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-40 top-0 h-[34rem] w-[34rem] rounded-full blur-3xl"
-            style={{
-              background: 'radial-gradient(circle, rgba(16,185,129,0.32) 0%, transparent 65%)',
-              animation: 'ign-aurora-a 16s ease-in-out infinite alternate',
-            }}
+            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-40"
+            style={{ backgroundImage: `url(${accelBg})` }}
           />
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-40 bottom-0 h-[38rem] w-[38rem] rounded-full blur-3xl"
-            style={{
-              background: 'radial-gradient(circle, rgba(45,212,191,0.26) 0%, transparent 65%)',
-              animation: 'ign-aurora-b 22s ease-in-out infinite alternate',
-            }}
-          />
-          {/* dark gradient overlays — the banner's treatment */}
-          <div
-            className="pointer-events-none absolute inset-0 hidden lg:block"
+            className="pointer-events-none absolute inset-0"
             style={{
               background:
-                'linear-gradient(180deg, rgba(0,8,6,0.10) 0%, rgba(0,10,8,0.20) 60%, rgba(0,10,8,0.42) 100%)',
+                'linear-gradient(90deg, rgba(0,8,20,0.97) 0%, rgba(0,10,25,0.92) 45%, rgba(0,10,25,0.72) 70%, rgba(0,5,15,0.5) 100%)',
             }}
           />
-          <div
-            className="pointer-events-none absolute inset-0 hidden lg:block"
-            style={{
-              background:
-                'linear-gradient(90deg, rgba(0,5,3,0.30) 0%, rgba(0,8,6,0.12) 55%, rgba(0,5,3,0.05) 100%)',
-            }}
-          />
-          {/* lighter overlays at phone width so the cosmic plate stays visible */}
-          <div
-            className="pointer-events-none absolute inset-0 lg:hidden"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(0,8,6,0.08) 0%, rgba(0,10,8,0.16) 55%, rgba(0,10,8,0.38) 100%)',
-            }}
-          />
-          {/* tech grid */}
+          {/* tech grid + intersection dots */}
           <div
             className="pointer-events-none absolute inset-0"
             style={{
               backgroundImage:
-                'linear-gradient(rgba(34,197,94,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.07) 1px, transparent 1px)',
-              backgroundSize: '60px 60px',
+                'linear-gradient(rgba(20,184,166,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(20,184,166,0.07) 1px, transparent 1px), radial-gradient(rgba(20,184,166,0.28) 1.4px, transparent 1.5px)',
+              backgroundSize: '50px 50px, 50px 50px, 50px 50px',
             }}
           />
-          {/* live matrix rain */}
-          <MatrixRain />
-          {/* travelling scanline */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-0 right-0 h-20"
-            style={{
-              background: 'linear-gradient(180deg, transparent, rgba(110,231,183,0.14), transparent)',
-              animation: 'ign-scan 7s linear infinite',
-            }}
-          />
-          {/* vignette */}
-          <div
-            className="pointer-events-none absolute inset-0 hidden lg:block"
-            style={{
-              background: 'radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(0,0,0,0.28) 100%)',
-            }}
-          />
-          <div
-            className="pointer-events-none absolute inset-0 lg:hidden"
-            style={{
-              background: 'radial-gradient(ellipse at 50% 42%, transparent 50%, rgba(0,0,0,0.18) 100%)',
-            }}
-          />
-          {/* top accent line */}
-          <div
-            className="pointer-events-none absolute left-0 right-0 top-0 h-px"
-            style={{ background: 'linear-gradient(90deg, #22c55e, #34d399, transparent)' }}
-          />
+          {/* circuit traces */}
+          <svg className="pointer-events-none absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 1200 630" aria-hidden>
+            {[
+              'M0,180 L440,620', 'M60,0 L560,500', 'M660,0 L1200,540', 'M456,630 L1200,126', 'M0,346 L360,0',
+            ].map((d, i) => (
+              <path
+                key={d}
+                d={d}
+                stroke="rgba(34,211,238,0.18)"
+                strokeWidth="1.2"
+                fill="none"
+                strokeDasharray="6 14"
+                style={{ animation: `mvp-trace ${14 + i * 3}s linear infinite` }}
+              />
+            ))}
+            {[[245, 165], [460, 390], [130, 420], [880, 180], [1040, 470]].map(([cx, cy], i) => (
+              <circle key={`${cx}`} cx={cx} cy={cy} r="4" fill={i % 2 ? '#22d3ee' : '#14b8a6'}
+                style={{ animation: `mvp-node ${3 + i * 0.6}s ease-in-out infinite` }} />
+            ))}
+          </svg>
+          <div className="pointer-events-none absolute left-0 right-0 top-0 h-px" style={{ background: 'linear-gradient(90deg,#14b8a6,#22d3ee,#818cf8)' }} />
+          <div className="pointer-events-none absolute -left-32 top-10 h-72 w-72 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle,rgba(20,184,166,0.28),transparent 70%)' }} />
+          <div className="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle,rgba(129,140,248,0.25),transparent 70%)' }} />
+
           {/* corner brackets */}
-          <span aria-hidden className="pointer-events-none absolute left-5 top-5 h-8 w-8 border-l-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
-          <span aria-hidden className="pointer-events-none absolute right-5 top-5 h-8 w-8 border-r-2 border-t-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
-          <span aria-hidden className="pointer-events-none absolute bottom-5 left-5 h-8 w-8 border-b-2 border-l-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
-          <span aria-hidden className="pointer-events-none absolute bottom-5 right-5 h-8 w-8 border-b-2 border-r-2" style={{ borderColor: 'rgba(34,197,94,0.75)' }} />
+          <span aria-hidden className="pointer-events-none absolute left-5 top-5 h-8 w-8 border-l-2 border-t-2" style={{ borderColor: 'rgba(20,184,166,0.6)' }} />
+          <span aria-hidden className="pointer-events-none absolute right-5 top-5 h-8 w-8 border-r-2 border-t-2" style={{ borderColor: 'rgba(20,184,166,0.6)' }} />
+          <span aria-hidden className="pointer-events-none absolute bottom-5 left-5 h-8 w-8 border-b-2 border-l-2" style={{ borderColor: 'rgba(20,184,166,0.6)' }} />
+          <span aria-hidden className="pointer-events-none absolute bottom-5 right-5 h-8 w-8 border-b-2 border-r-2" style={{ borderColor: 'rgba(20,184,166,0.6)' }} />
 
           {/* content composed into the scene */}
           <div className="relative z-10 mx-auto grid min-h-[100svh] w-full max-w-7xl items-center gap-10 px-4 py-20 md:py-28 lg:grid-cols-[auto,1fr] lg:gap-16">

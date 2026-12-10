@@ -12,7 +12,7 @@ import NeonBillboardCarousel from '@/components/mvp/NeonBillboardCarousel';
 import { Building2, Rocket, TrendingUp, Cog, Globe2 } from 'lucide-react';
 
 /** Animated hardware decoration: rotating gears + hovering drone silhouette. */
-const HardwareRig = () => (
+export const HardwareRig = () => (
   <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
     {/* large gear — bottom right */}
     <svg
