@@ -170,7 +170,7 @@ const Ignition = () => {
     };
     setMeta(
       'description',
-      'Ignition by Startup Factory Hub: 1-week U.S. expansion program in Orlando with Demo Day at Kennedy Space Center. Mentorship, advisory, U.S. incorporation, networking and more.'
+      'Ignition by Startup Factory Hub: 1-week U.S. expansion program in Orlando with a closing Demo Day. Mentorship, advisory, U.S. incorporation, networking and more.'
     );
     let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
     if (!canonical) {
@@ -757,7 +757,7 @@ const Ignition = () => {
       {/* ===================== FOOTER ===================== */}
       <footer className="border-t border-border/50 py-8 text-center text-xs text-muted-foreground">
         <p>
-          Ignition Program — operated by Startup Factory Hub · Orlando, FL · Demo Day at Kennedy Space Center
+          Ignition Program — operated by Startup Factory Hub · Orlando, FL · Demo Day
         </p>
       </footer>
     </div>
