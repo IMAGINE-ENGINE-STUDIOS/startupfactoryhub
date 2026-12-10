@@ -32,10 +32,10 @@ import geniusAiLogo from "@/assets/imaginaly-logo.png";
 import { UniversalFileUploader, type UploadedFile } from '@/components/upload/UniversalFileUploader';
 import { FileAttachmentPreview } from '@/components/upload/FileAttachmentPreview';
 import { getFileKind } from '@/lib/upload/fileKinds';
-import { mixFeed, isEligible, buildWallLayout, SPAN_CLASS, postVideoUrl, postImageUrl, loadSeenIds, rememberSeenIds, type WallEntry, type WallPartner, type WallSpan } from '@/lib/feedMix';
+import { isEligible, postVideoUrl, postImageUrl, loadSeenIds, rememberSeenIds } from '@/lib/feedMix';
+import { brandProfile, groupPostsByCategory } from '@/lib/feedCategories';
 import { FIRMS } from '@/components/InvestorCommunity';
 import { Paperclip } from 'lucide-react';
-import { useMembershipPrompt } from '@/features/basic-plan/components/MembershipGate';
 
 interface FeedPost {
   id: string;
@@ -145,7 +145,10 @@ export default function UnifiedCommunityFeed({
     return () => { cancelled = true; };
   }, []);
   const [newPost, setNewPost] = useState('');
-  const { requireMembership, dialog: membershipDialog } = useMembershipPrompt('Social feed posting');
+  // Posting is free for every signed-in member (founder order,
+  // 2026-12-09): no membership/plan gate on creating posts. The only
+  // checks left are sign-in (below) and the feed_posts RLS policy,
+  // which already lets any authenticated user post as themselves.
   const [loading, setLoading] = useState(false);
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [bookmarkedPosts, setBookmarkedPosts] = useState<Set<string>>(new Set());
@@ -298,8 +301,13 @@ export default function UnifiedCommunityFeed({
       }, {} as Record<string, any>);
     }
 
+    // Brand authorship: posts by the platform's official account
+    // display as "Startup Factory Hub" (logo avatar), never the
+    // founder's personal name. Resolved here, at the one choke point
+    // every feed surface reads profiles from — her profile itself is
+    // not renamed. See src/lib/feedCategories.ts.
     const profilesMap = (profilesData || []).reduce((acc, profile) => {
-      acc[profile.user_id] = profile;
+      acc[profile.user_id] = brandProfile(profile.user_id, profile);
       return acc;
     }, {} as Record<string, any>);
     const rolesMap = (rolesData || []).reduce((acc, roleEntry) => {
@@ -441,6 +449,22 @@ export default function UnifiedCommunityFeed({
     }
     setLoadingMore(false);
   };
+  // Own profile for the composer prompt (the member's avatar + name),
+  // brand-resolved like every other feed surface.
+  const [ownProfile, setOwnProfile] = useState<{ full_name: string; avatar_url?: string } | null>(null);
+  useEffect(() => {
+    if (!user) {
+      setOwnProfile(null);
+      return;
+    }
+    let cancelled = false;
+    supabase.from('profiles').select('full_name, avatar_url').eq('user_id', user.id).maybeSingle().then(({ data }) => {
+      if (!cancelled) setOwnProfile(brandProfile(user.id, data as any));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
   const fetchUserLikes = async () => {
     if (!user) return;
     const {
@@ -469,7 +493,10 @@ export default function UnifiedCommunityFeed({
     if (!error && data) {
       setComments(prev => ({
         ...prev,
-        [postId]: data
+        [postId]: data.map((comment: any) => ({
+          ...comment,
+          profiles: brandProfile(comment.user_id, comment.profiles)
+        }))
       }));
     }
   };
@@ -573,7 +600,6 @@ export default function UnifiedCommunityFeed({
     }
   };
   const createPost = async () => {
-    if (!requireMembership()) return;
     if (!newPost.trim() || !user) {
       if (!user) {
         toast({
@@ -856,7 +882,7 @@ export default function UnifiedCommunityFeed({
           video_url: videoUrl,
           content: newPost.content,
           user_id: newPost.user_id,
-          profiles: profileData,
+          profiles: brandProfile(user.id, profileData),
           likes_count: newPost.likes_count || 0,
           comments_count: newPost.comments_count || 0,
           created_at: newPost.created_at
@@ -1345,34 +1371,15 @@ export default function UnifiedCommunityFeed({
     { id: 'yc', name: 'Y Combinator', logo: 'https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/feed-media/fund-logos/y-combinator.png', focus: 'Accelerator · $500K deal', description: 'The original startup accelerator. Standard deal: $500,000 for each batch company.', cta: 'Apply', url: 'https://www.ycombinator.com' },
     { id: 'founders-fund', name: 'Founders Fund', logo: 'https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/feed-media/fund-logos/founders-fund.png', focus: 'Frontier Tech', description: "Backing category-defining technology companies, from SpaceX and Palantir to today's frontier startups.", cta: 'Visit fund', url: 'https://foundersfund.com' },
   ];
-  const wallEntries = useMemo(() => {
-    const firmPartners: WallPartner[] = FIRMS.map(f => ({ kind: 'firm', id: `firm-${f.id}`, data: f }));
-    const fundPartners: WallPartner[] = FEATURED_FUNDS.map(f => ({ kind: 'fund', id: `fund-${f.id}`, data: f }));
-    const cohortPartners: WallPartner[] = wallCohorts.map(c => ({ kind: 'cohort', id: `cohort-${c.id}`, data: c }));
-    const partners: WallPartner[] = [];
-    const max = Math.max(firmPartners.length, fundPartners.length, cohortPartners.length);
-    for (let i = 0; i < max; i++) {
-      if (firmPartners[i]) partners.push(firmPartners[i]);
-      if (fundPartners[i]) partners.push(fundPartners[i]);
-      if (cohortPartners[i]) partners.push(cohortPartners[i]);
-    }
-    return buildWallLayout(posts, partners);
-  }, [posts, wallCohorts]);
+  // Category sections (founder order, 2026-12-09): the page scrolls
+  // DOWN through category sections; each section's posts scroll
+  // LEFT/RIGHT inside their own row. Grouping is by post_type — the
+  // taxonomy lives in src/lib/feedCategories.ts.
+  const categorySections = useMemo(() => groupPostsByCategory(posts), [posts]);
 
   const bannerSrc = (url?: string | null) => url && url.includes('/storage/v1/object/public/') && !url.includes('?')
     ? url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + '?width=900&quality=75&resize=cover'
     : url || undefined;
-
-  const tileAuthor = (post: FeedPost, trailing?: ReactNode) => (
-    <div className="flex items-center gap-1.5 text-[11px] font-semibold min-w-0">
-      <span className="h-5 w-5 shrink-0 rounded-full bg-gradient-primary text-primary-foreground flex items-center justify-center text-[9px] font-bold overflow-hidden">
-        {post.profiles?.avatar_url ? <img src={post.profiles.avatar_url} alt="" className="h-full w-full object-cover" /> : (post.profiles?.full_name?.charAt(0) || 'U')}
-      </span>
-      <span className="truncate">{post.profiles?.full_name || 'Anonymous User'}</span>
-      <span className="ml-auto shrink-0 font-normal opacity-60">{formatDate(post.created_at)}</span>
-      {trailing}
-    </div>
-  );
 
   const tileActions = (post: FeedPost, tone: string) => (
     <div className={`flex items-center gap-3 pt-2 mt-auto text-[11px] ${tone}`}>
@@ -1462,185 +1469,101 @@ export default function UnifiedCommunityFeed({
     );
   };
 
-  const renderTile = (post: FeedPost, span: WallSpan, mobileHalf = false) => {
+  // Category-row card: one post, fixed phone-friendly size, inside a
+  // horizontally scrolling category row. Same visual language as the
+  // old mosaic tiles (full-bleed media, themed text cards) and the same
+  // destinations: a click opens the full post dialog, a reel opens the
+  // ShortsViewer, and like/comment/share/bookmark act in place.
+  const renderRowCard = (post: FeedPost) => {
     const videoUrl = postVideoUrl(post);
     const imageUrl = postImageUrl(post);
-    const spanCls = SPAN_CLASS[span] + (mobileHalf ? ' max-sm:col-span-1' : '');
-    const onTileClick = (e: ReactMouseEvent) => {
+    const isReel = post.post_type === 'short' && !!videoUrl;
+    const ev = post.post_type === 'event' ? post.event_data : null;
+    const onCardClick = (e: ReactMouseEvent) => {
       if ((e.target as HTMLElement).closest('button, a, video, input, textarea, select')) return;
-      setOpenPostId(post.id);
-    };
-    const shell = 'group relative flex overflow-hidden rounded-xl border cursor-pointer min-h-0 transition duration-300 hover:scale-[1.015] hover:shadow-[0_16px_40px_-14px_hsl(var(--primary)/0.45)]';
-    const countsPills = (
-      <span className="flex items-center gap-1.5">
-        <button type="button" aria-label="Like" onClick={(e) => { e.stopPropagation(); toggleLike(post.id); }} className={`flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold backdrop-blur transition active:scale-90 ${likedPosts.has(post.id) ? 'bg-[#ff3b5c] text-white' : 'bg-black/45 text-white/90 hover:bg-black/65'}`}>
-          <Heart className="h-[11px] w-[11px]" fill={likedPosts.has(post.id) ? 'currentColor' : 'none'} /> {post._count?.post_likes || 0}
-        </button>
-        <button type="button" aria-label="Comment" onClick={(e) => { e.stopPropagation(); if (!expandedComments.has(post.id)) toggleComments(post.id); setOpenPostId(post.id); }} className="flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 text-[10px] font-bold text-white/90 backdrop-blur transition hover:bg-black/65 active:scale-90">
-          <MessageCircle className="h-[11px] w-[11px]" /> {post._count?.post_comments || 0}
-        </button>
-      </span>
-    );
-    const authorChip = (
-      <div className="pointer-events-none absolute left-2 top-2 z-[2] flex items-center gap-1.5 rounded-full bg-black/55 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-sm">
-        <span className="flex h-4 w-4 items-center justify-center overflow-hidden rounded-full bg-gradient-primary text-[8px] font-bold text-primary-foreground">
-          {post.profiles?.avatar_url ? <img src={post.profiles.avatar_url} alt="" className="h-full w-full object-cover" /> : (post.profiles?.full_name?.charAt(0) || 'U')}
-        </span>
-        <span className="max-w-[110px] truncate">{post.profiles?.full_name || 'Anonymous User'}</span>
-      </div>
-    );
-
-    // Reel — full-bleed portrait video, always the same 1x2 size.
-    // Clicking opens the ShortsViewer, exactly as it did from the carousel.
-    if (videoUrl && post.post_type === 'short') {
-      const openReel = () => {
+      if (isReel) {
         const idx = reelShorts.findIndex(sh => sh.id === post.id);
         setReelViewer({ open: true, index: idx >= 0 ? idx : 0 });
-      };
-      return <article key={post.id} onClick={openReel} className={`${shell} flex-col border-border bg-black text-white ${spanCls}`}>
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="aspect-[9/16] max-h-full w-full overflow-hidden rounded-md ring-1 ring-white/15">
-            <video src={videoUrl} preload="metadata" playsInline muted className="h-full w-full object-contain" />
-          </div>
-        </div>
-        <span className="absolute left-1/2 top-1/2 z-[2] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition group-hover:scale-110">
-          <Play className="ml-0.5 h-5 w-5" fill="currentColor" />
-        </span>
-        {authorChip}
-        <span className="absolute right-2 top-2 z-[2] rounded bg-red-500/85 px-1.5 py-0.5 text-[8px] font-extrabold tracking-[0.14em] text-white">REEL</span>
-        <div className="absolute inset-x-0 bottom-0 z-[2] bg-gradient-to-t from-black/75 to-transparent px-2.5 pb-2 pt-6 text-[11px] leading-snug">
-          <p className="line-clamp-2">{post.content}</p>
-          <div className="mt-1.5">{countsPills}</div>
-        </div>
-      </article>;
-    }
-
-    // Event — the banner IS the tile, full-bleed, details overlaid.
-    if (post.post_type === 'event' && post.event_data) {
-      const ev = post.event_data;
-      const startLabel = new Date(ev.start_date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + new Date(ev.start_date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-      return <article key={post.id} onClick={onTileClick} className={`${shell} flex-col border-border bg-black text-white ${spanCls}`}>
-        {ev.banner_url
-          ? <>
-              <img src={bannerSrc(ev.banner_url)} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-xl" />
-              <img src={bannerSrc(ev.banner_url)} onError={e => { const img = e.currentTarget; if (ev.banner_url && img.src !== ev.banner_url) img.src = ev.banner_url; }} alt="" loading="lazy" decoding="async" className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
-            </>
-          : <div className="absolute inset-0 bg-gradient-primary" />}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/30" />
-        {authorChip}
-        <span className="absolute right-2 top-2 z-[2] rounded bg-blue-500/85 px-1.5 py-0.5 text-[8px] font-extrabold tracking-[0.14em] text-white">EVENT</span>
-        <div className="absolute inset-x-0 bottom-0 z-[2] p-3">
-          <h4 className="text-[15px] font-bold leading-snug line-clamp-2">{ev.title}</h4>
-          <p className="mt-0.5 text-[11px] font-medium text-cyan-300">{startLabel}{ev.is_virtual ? ' · Virtual' : ev.location ? ` · ${ev.location}` : ''}</p>
-          <div className="mt-2 flex items-center justify-between">
-            <span className="rounded-full bg-blue-500 px-2.5 py-1 text-[10px] font-bold text-white">Register</span>
-            {countsPills}
-          </div>
-        </div>
-      </article>;
-    }
-
-    // Video post — full-bleed, caption rides the top so controls stay free.
-    if (videoUrl) {
-      return <article key={post.id} onClick={onTileClick} className={`${shell} flex-col border-border bg-black text-white ${spanCls}`}>
-        <video src={videoUrl} preload="metadata" playsInline muted className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
-        <span className="absolute left-1/2 top-1/2 z-[2] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition group-hover:scale-110">
-          <Play className="ml-0.5 h-5 w-5" fill="currentColor" />
-        </span>
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-[2] bg-gradient-to-b from-black/70 to-transparent px-2.5 pb-6 pt-2">
-          <p className="truncate text-[10px] font-semibold text-white/90">{post.profiles?.full_name || 'Anonymous User'}</p>
-          <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-white/85">{post.content}</p>
-        </div>
-        <div className="absolute bottom-2 right-2 z-[2]">{countsPills}</div>
-      </article>;
-    }
-
-    // Photo post — full-bleed wide tile, caption on a bottom scrim.
-    if (imageUrl) {
-      return <article key={post.id} onClick={onTileClick} className={`${shell} flex-col border-border bg-black text-white ${spanCls}`}>
-        <img src={imageUrl} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-xl" />
-        <img src={imageUrl} alt="" loading="lazy" decoding="async" className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
-        <div className="absolute inset-x-0 bottom-0 z-[2] flex items-end justify-between gap-2 bg-gradient-to-t from-black/75 to-transparent px-2.5 pb-2 pt-6">
-          <p className="min-w-0 text-[11px] leading-snug">
-            <span className="font-semibold">{post.profiles?.full_name || 'Anonymous User'}</span>
-            {post.content ? <span className="block truncate text-white/80">{post.content}</span> : null}
-          </p>
-          {countsPills}
-        </div>
-      </article>;
-    }
-
-    // Live room — no picture, so it stays a small tile.
-    if (post.post_type === 'live_room') {
-      return <article key={post.id} onClick={onTileClick} className={`${shell} flex-col border-red-500/50 bg-[linear-gradient(150deg,#4a1220,hsl(222_40%_11%))] p-2.5 text-rose-50 ${spanCls}`}>
-        <div className="flex items-center gap-1.5">
-          <span className="rounded bg-red-500 px-1.5 py-0.5 text-[8px] font-extrabold tracking-[0.14em] text-white">● LIVE</span>
-          <span className="ml-auto text-[9px] opacity-70">{formatDate(post.created_at)}</span>
-        </div>
-        <p className="mt-1.5 line-clamp-2 text-[12.5px] font-semibold leading-snug">{(post as any).room_data?.room_name || post.content}</p>
-        <p className="mt-auto flex items-center justify-between gap-2 text-[10px] text-rose-200/80">
-          <span className="truncate">{post.profiles?.full_name || 'Anonymous User'}</span>
-          <span className="shrink-0 font-bold text-rose-100">Join →</span>
-        </p>
-      </article>;
-    }
-
+      } else {
+        setOpenPostId(post.id);
+      }
+    };
     const theme =
       post.post_type === 'cohort' ? 'border-fuchsia-500/40 text-white bg-[linear-gradient(135deg,hsl(280_65%_21%/0.94),hsl(190_70%_15%/0.92))]' :
       post.post_type === 'journey_completion' ? 'border-yellow-400/70 text-amber-50 bg-[linear-gradient(135deg,hsl(45_85%_18%/0.95),hsl(330_70%_16%/0.93))]' :
       post.post_type === 'announcement' ? 'border-primary/40 bg-[linear-gradient(135deg,hsl(160_84%_42%/0.28),hsl(180_95%_50%/0.12))]' :
+      post.post_type === 'live_room' ? 'border-red-500/50 text-rose-50 bg-[linear-gradient(150deg,#4a1220,hsl(222_40%_11%))]' :
       'tech-card border-0';
-    const tone = ['cohort', 'journey_completion'].includes(post.post_type) ? 'text-white/70' : 'text-muted-foreground';
-    const label = TYPE_LABEL[post.post_type] || 'UPDATE';
-    const textCls = span === '22' ? 'text-[15px] line-clamp-5' : span === '12' ? 'text-[13px] line-clamp-5' : span === '21' ? 'text-[12.5px] line-clamp-2' : 'text-[12px] line-clamp-3';
+    const tone = ['cohort', 'journey_completion', 'live_room'].includes(post.post_type) ? 'text-white/70' : 'text-muted-foreground';
+    const label = TYPE_LABEL[post.post_type];
+    const mediaUrl = ev?.banner_url ? bannerSrc(ev.banner_url) : imageUrl;
+    const showMedia = !!(mediaUrl || videoUrl);
+    const eventStart = ev ? new Date(ev.start_date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + new Date(ev.start_date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : null;
 
-    return <article key={post.id} onClick={onTileClick} className={`${shell} flex-col ${theme} ${spanCls}`}>
-      <div className="flex flex-1 flex-col p-2.5 min-h-0">
-        {span === '11'
-          ? <p className="truncate text-[10px] font-semibold opacity-80">{post.profiles?.full_name || 'Anonymous User'}</p>
-          : tileAuthor(post, <span className="shrink-0 rounded bg-primary/15 border border-primary/30 px-1.5 py-0.5 text-[8px] font-extrabold tracking-[0.14em] text-primary">{label}</span>)}
-        <p className={`mt-1 font-medium leading-snug ${textCls}`}>{post.content}</p>
-        {span === '11'
-          ? <p className="mt-auto flex items-center gap-2.5 text-[10px]">
-              <button type="button" aria-label="Like" onClick={() => toggleLike(post.id)} className={likedPosts.has(post.id) ? 'font-bold text-red-500' : 'opacity-75'}>♥ {post._count?.post_likes || 0}</button>
-              <button type="button" aria-label="Comments" onClick={() => { if (!expandedComments.has(post.id)) toggleComments(post.id); setOpenPostId(post.id); }} className="opacity-75">💬 {post._count?.post_comments || 0}</button>
-            </p>
-          : tileActions(post, tone)}
-      </div>
-    </article>;
+    return (
+      <article key={post.id} onClick={onCardClick} className={`group relative flex h-[300px] w-[85vw] max-w-[340px] shrink-0 cursor-pointer snap-start flex-col overflow-hidden rounded-xl border transition duration-300 hover:border-primary/40 ${showMedia ? 'border-border bg-card' : theme}`}>
+        {showMedia && (
+          <div className="relative h-32 w-full shrink-0 overflow-hidden bg-black">
+            {videoUrl && !mediaUrl
+              ? <video src={videoUrl} preload="metadata" playsInline muted className="h-full w-full object-cover" />
+              : <img src={mediaUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+            {(videoUrl || isReel) && (
+              <span className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition group-hover:scale-110">
+                <Play className="ml-0.5 h-5 w-5" fill="currentColor" />
+              </span>
+            )}
+            {isReel && <span className="absolute right-2 top-2 rounded bg-red-500/85 px-1.5 py-0.5 text-[8px] font-extrabold tracking-[0.14em] text-white">REEL</span>}
+            {ev && <span className="absolute right-2 top-2 rounded bg-blue-500/85 px-1.5 py-0.5 text-[8px] font-extrabold tracking-[0.14em] text-white">EVENT</span>}
+          </div>
+        )}
+        <div className="flex min-h-0 flex-1 flex-col p-3">
+          <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-primary text-[9px] font-bold text-primary-foreground">
+              {post.profiles?.avatar_url ? <img src={post.profiles.avatar_url} alt="" className="h-full w-full object-cover" /> : (post.profiles?.full_name?.charAt(0) || 'U')}
+            </span>
+            <span className="truncate">{post.profiles?.full_name || 'Anonymous User'}</span>
+            {post.post_type === 'live_room'
+              ? <span className="ml-auto shrink-0 rounded bg-red-500 px-1.5 py-0.5 text-[8px] font-extrabold tracking-[0.14em] text-white">● LIVE</span>
+              : <span className="ml-auto shrink-0 font-normal opacity-60">{formatDate(post.created_at)}</span>}
+          </div>
+          {ev ? (
+            <>
+              <h4 className="mt-1.5 line-clamp-2 text-[14px] font-bold leading-snug">{ev.title}</h4>
+              <p className="mt-0.5 text-[11px] font-medium text-cyan-500">{eventStart}{ev.is_virtual ? ' · Virtual' : ev.location ? ` · ${ev.location}` : ''}</p>
+              {post.content ? <p className="mt-1 line-clamp-2 text-[12px] leading-snug opacity-80">{post.content}</p> : null}
+            </>
+          ) : post.post_type === 'live_room' ? (
+            <>
+              <p className="mt-1.5 line-clamp-3 text-[13px] font-semibold leading-snug">{(post as any).room_data?.room_name || post.content}</p>
+              <p className="mt-auto text-[11px] font-bold text-rose-200">Join →</p>
+            </>
+          ) : (
+            <>
+              {!showMedia && label ? <span className="mt-1.5 w-fit shrink-0 rounded border border-primary/30 bg-primary/15 px-1.5 py-0.5 text-[8px] font-extrabold tracking-[0.14em] text-primary">{label}</span> : null}
+              <p className={`mt-1.5 font-medium leading-snug ${showMedia ? 'line-clamp-3 text-[12.5px]' : 'line-clamp-5 text-[13px]'}`}>{post.content}</p>
+            </>
+          )}
+          {post.post_type !== 'live_room' && tileActions(post, tone)}
+        </div>
+      </article>
+    );
   };
-
-  // Mobile scramble: every second image tile renders as a half-width
-  // square on phones, so the wall mixes squares and banners instead of
-  // stacking full-width rows.
-  const mobileHalfIds = new Set<string>();
-  {
-    let flip = false;
-    for (const e of wallEntries) {
-      if (e.post && e.span === '21' && postImageUrl(e.post)) {
-        if (flip) mobileHalfIds.add(e.post.id);
-        flip = !flip;
-      }
-    }
-  }
-
-  const renderWallTile = (entry: WallEntry<FeedPost>) => {
-    if (entry.partner?.kind === 'firm') return renderFirmTile(entry.partner.data);
-    if (entry.partner?.kind === 'fund') return renderFundTile(entry.partner.data);
-    if (entry.partner?.kind === 'cohort') return renderCohortTile(entry.partner.data);
-    return entry.post ? renderTile(entry.post, entry.span, mobileHalfIds.has(entry.post.id)) : null;
-  };
-
   return <div className="space-y-4 sm:space-y-6">
-      {membershipDialog}
 
-      {/* Create Post */}
+      {/* Create Post — standing reminder to post, pinned to the top of
+          the feed for every signed-in member (this whole tree only
+          renders when signed in): their avatar + a share prompt that
+          opens the composer. Posting is free — no membership gate. */}
       {showCreatePost && !composerOpen && (
-        <button type="button" data-tour="composer" onClick={() => setComposerOpen(true)} className="flex w-full items-center gap-2.5 rounded-full border border-border/70 bg-card/60 py-2 pl-2.5 pr-2 text-left backdrop-blur transition hover:border-primary/50">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-primary text-primary-foreground">
-            <Plus className="h-4 w-4" />
+        <button type="button" data-tour="composer" onClick={() => setComposerOpen(true)} className="flex w-full min-w-0 items-center gap-2.5 rounded-full border border-border/70 bg-card/60 py-2 pl-2.5 pr-2 text-left backdrop-blur transition hover:border-primary/50">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-primary text-primary-foreground">
+            {ownProfile?.avatar_url
+              ? <img src={ownProfile.avatar_url} alt="" className="h-full w-full object-cover" />
+              : ownProfile?.full_name
+                ? <span className="text-[11px] font-bold">{ownProfile.full_name.charAt(0)}</span>
+                : <Plus className="h-4 w-4" />}
           </span>
-          <span className="flex-1 truncate text-[13px] text-muted-foreground">Broadcast to the district — share an update, insight, or ask…</span>
+          <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">Share something with the community — an update, insight, or ask…</span>
           <span className="shrink-0 rounded-full bg-gradient-primary px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary-foreground">Post</span>
         </button>
       )}
@@ -1760,17 +1683,16 @@ export default function UnifiedCommunityFeed({
         </div></>}
 
 
-      {/* Posts Grid — .feed-window lets the browser skip rendering and
-          release image memory for off-screen cards (see index.css);
-          without it a long feed of full-size banners crashes mobile. */}
-      {/* Mosaic wall — dense-flow grid on a 104px row unit; spans
-          follow each post's format (see src/lib/feedMix.ts) and media
-          fills its tile edge to edge. The full post opens in a dialog.
-          feed-window keeps off-screen rendering cheap on long feeds. */}
-      <div className="feed-window space-y-1.5">
+      {/* Category sections — .feed-window lets the browser skip
+          rendering and release image memory for off-screen cards (see
+          index.css). The page scrolls DOWN through the categories;
+          inside a category the posts scroll LEFT/RIGHT in their own
+          row (overflow-x-auto + snap), so nothing ever pushes the page
+          sideways on a phone. The full post opens in a dialog. */}
+      <div className="feed-window space-y-6">
         <div className="flex items-center justify-between pb-1">
           <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-muted-foreground">
-            Latest · posts & reels · events this month
+            Browse by category · swipe a row sideways for more
           </span>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="sm" onClick={handleCreateShort} className="text-muted-foreground hover:text-primary">
@@ -1779,9 +1701,56 @@ export default function UnifiedCommunityFeed({
             </Button>
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 auto-rows-[47vw] sm:auto-rows-[min(23vw,250px)] gap-2 [grid-auto-flow:dense]">
-          {wallEntries.map(entry => renderWallTile(entry))}
-        </div>
+        {categorySections.map(section => (
+          <section key={section.key} className="min-w-0 max-w-full space-y-2">
+            <div className="flex items-baseline gap-2 px-0.5">
+              <h3 className="text-sm font-bold tracking-wide">{section.label}</h3>
+              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
+                {section.posts.length} {section.posts.length === 1 ? 'post' : 'posts'}
+              </span>
+            </div>
+            <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+              {section.posts.map(post => renderRowCard(post))}
+            </div>
+          </section>
+        ))}
+        {wallCohorts.length > 0 && (
+          <section className="min-w-0 max-w-full space-y-2">
+            <div className="flex items-baseline gap-2 px-0.5">
+              <h3 className="text-sm font-bold tracking-wide">Accelerator Cohorts</h3>
+              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
+                {wallCohorts.length} open
+              </span>
+            </div>
+            <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+              {wallCohorts.map(c => (
+                <div key={c.id} className="flex w-[85vw] max-w-[340px] shrink-0 snap-start [&>article]:w-full [&>article]:flex-1">
+                  {renderCohortTile(c)}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        <section className="min-w-0 max-w-full space-y-2">
+          <div className="flex items-baseline gap-2 px-0.5">
+            <h3 className="text-sm font-bold tracking-wide">Investor Network</h3>
+            <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
+              partners & funds
+            </span>
+          </div>
+          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+            {FIRMS.map(f => (
+              <div key={`firm-${f.id}`} className="flex w-[85vw] max-w-[340px] shrink-0 snap-start [&>article]:w-full [&>article]:flex-1">
+                {renderFirmTile(f)}
+              </div>
+            ))}
+            {FEATURED_FUNDS.map(f => (
+              <div key={`fund-${f.id}`} className="flex w-[85vw] max-w-[340px] shrink-0 snap-start [&>article]:w-full [&>article]:flex-1">
+                {renderFundTile(f)}
+              </div>
+            ))}
+          </div>
+        </section>
         {/* Infinite Scroll Trigger */}
         {hasMore && posts.length > 0 && <div ref={loadMoreRef} className="py-8 flex justify-center">
             {loadingMore && <div className="flex items-center gap-2 text-muted-foreground">
@@ -1800,7 +1769,7 @@ export default function UnifiedCommunityFeed({
           <p className="text-sm sm:text-base text-muted-foreground">Be the first to share your startup journey!</p>
         </Card>}
 
-      {/* Full post — opened from a mosaic tile */}
+      {/* Full post — opened from a category-row card */}
       <Dialog open={!!openPost} onOpenChange={o => { if (!o) setOpenPostId(null); }}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto p-3 sm:p-4">
           {openPost && renderFullPost(openPost)}
