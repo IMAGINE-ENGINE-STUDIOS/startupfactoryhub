@@ -46,6 +46,12 @@ type PredictionKind =
 
 type PredictionEntity = 'investment' | 'startup' | 'tech';
 
+interface GeniusForecast {
+  probability: number;
+  reason: string;
+  generated_at: string;
+}
+
 interface PredictionRow {
   market_ticker: string;
   event_ticker: string;
@@ -60,6 +66,16 @@ interface PredictionRow {
   closeTime: string | null;
   kind: PredictionKind;
   entity: PredictionEntity;
+  genius: GeniusForecast | null;
+}
+
+interface CoverageItem {
+  id: string;
+  question: string;
+  category: string;
+  resolves_by: string;
+  resolution_source: string;
+  genius: GeniusForecast | null;
 }
 
 interface BoardData {
@@ -67,6 +83,7 @@ interface BoardData {
   featured: PredictionRow | null;
   movers: PredictionRow[];
   predictions: PredictionRow[];
+  genius_coverage: CoverageItem[];
 }
 
 interface DetailData {
@@ -100,6 +117,17 @@ function fmtClose(iso: string | null): string {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
+  });
+}
+
+function fmtTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
   });
 }
 
@@ -164,6 +192,33 @@ function ProbabilityBar({ value }: { value: number }) {
         className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 transition-all duration-700"
         style={{ width: `${Math.max(2, Math.min(100, value * 100))}%` }}
       />
+    </div>
+  );
+}
+
+/** Genius vs Kalshi delta, in percentage points. Neutral when under 1 pt. */
+function GeniusDelta({ genius, kalshi }: { genius: number; kalshi: number }) {
+  const pts = Math.round((genius - kalshi) * 100);
+  if (Math.abs(pts) < 1) {
+    return <span className="text-muted-foreground">in line with market</span>;
+  }
+  return (
+    <span className={pts > 0 ? 'text-cyan-300' : 'text-cyan-300/70'}>
+      {pts > 0 ? `+${pts}` : `−${Math.abs(pts)}`} pts vs market
+    </span>
+  );
+}
+
+/** Compact "Genius NN%" line for list rows — renders only when a forecast exists. */
+function GeniusLine({ row }: { row: PredictionRow }) {
+  if (!row.genius) return null;
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono">
+      <span className="inline-flex items-center gap-1 uppercase tracking-wider text-cyan-300">
+        <Sparkles className="h-3 w-3" /> Genius
+      </span>
+      <span className="text-sm font-bold text-cyan-300">{pct(row.genius.probability)}</span>
+      <GeniusDelta genius={row.genius.probability} kalshi={row.probability} />
     </div>
   );
 }
@@ -340,6 +395,14 @@ export default function PredictiveBoard() {
   const featured = board?.featured ?? null;
   const FeaturedIcon = featured ? KIND_META[featured.kind].icon : Sparkles;
 
+  // Genius forecast for the open detail sheet: prefer the detail payload's
+  // own market row, fall back to the board row the user clicked.
+  const detailMarket = detail?.markets.find(
+    (m) => m.market_ticker === selected?.market_ticker,
+  );
+  const detailGenius = detailMarket?.genius ?? selected?.genius ?? null;
+  const detailKalshi = detailMarket?.probability ?? selected?.probability ?? 0;
+
   return (
     <div className="space-y-6">
       {/* ---------- Header ---------- */}
@@ -366,7 +429,7 @@ export default function PredictiveBoard() {
           companies shaping what gets built next.
         </p>
         {board && (
-          <div className="flex flex-wrap gap-4 pt-1 text-[11px] font-mono uppercase tracking-[0.18em] text-muted-foreground/80">
+          <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px] font-mono uppercase tracking-[0.18em] text-muted-foreground/80">
             <span className="inline-flex items-center gap-1.5">
               <Activity className="h-3.5 w-3.5 text-violet-300" />
               {board.predictions.length} predictions
@@ -374,6 +437,16 @@ export default function PredictiveBoard() {
             <span className="inline-flex items-center gap-1.5">
               <Building2 className="h-3.5 w-3.5 text-cyan-300" />
               {companiesTracked} companies tracked
+            </span>
+            <span className="inline-flex items-center gap-3 normal-case tracking-normal">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-violet-400" />
+                Kalshi · market
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-cyan-400" />
+                Genius · our AI
+              </span>
             </span>
           </div>
         )}
@@ -451,7 +524,10 @@ export default function PredictiveBoard() {
                     </div>
                   </div>
                   <div className="shrink-0 text-left sm:text-right">
-                    <div className="bg-gradient-to-r from-indigo-300 via-violet-300 to-cyan-300 bg-clip-text text-6xl font-black leading-none tracking-tight text-transparent">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-violet-300">
+                      Kalshi · market
+                    </div>
+                    <div className="mt-1 text-6xl font-black leading-none tracking-tight text-violet-300">
                       {pct(featured.probability)}
                     </div>
                     <div className="mt-2 flex items-center gap-2 sm:justify-end">
@@ -465,6 +541,30 @@ export default function PredictiveBoard() {
                 <div className="relative mt-4">
                   <ProbabilityBar value={featured.probability} />
                 </div>
+                {featured.genius && (
+                  <div className="relative mt-4 rounded-xl border border-cyan-400/25 bg-cyan-500/[0.06] px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-300">
+                        <Sparkles className="h-3.5 w-3.5" /> Genius · our AI
+                      </span>
+                      <span className="text-3xl font-black leading-none text-cyan-300">
+                        {pct(featured.genius.probability)}
+                      </span>
+                      <span className="text-[11px] font-mono">
+                        <GeniusDelta
+                          genius={featured.genius.probability}
+                          kalshi={featured.probability}
+                        />
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm italic leading-relaxed text-muted-foreground">
+                      “{featured.genius.reason}”
+                    </p>
+                    <p className="mt-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground/60">
+                      Genius forecast · {fmtTime(featured.genius.generated_at)}
+                    </p>
+                  </div>
+                )}
               </FlowCard>
             </section>
           )}
@@ -485,7 +585,7 @@ export default function PredictiveBoard() {
                       {m.company}
                     </div>
                     <div className="mt-1 flex items-center gap-2">
-                      <span className="text-base font-bold">{pct(m.probability)}</span>
+                      <span className="text-base font-bold text-violet-200">{pct(m.probability)}</span>
                       <ChangeChip change={m.change24} />
                     </div>
                   </button>
@@ -559,7 +659,7 @@ export default function PredictiveBoard() {
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <div className="bg-gradient-to-r from-indigo-300 to-cyan-300 bg-clip-text text-3xl font-black leading-none text-transparent">
+                          <div className="text-3xl font-black leading-none text-violet-300">
                             {pct(row.probability)}
                           </div>
                           <div className="mt-1.5">
@@ -570,6 +670,7 @@ export default function PredictiveBoard() {
                       <div className="mt-3">
                         <ProbabilityBar value={row.probability} />
                       </div>
+                      <GeniusLine row={row} />
                       <div className="mt-3 flex items-center gap-4 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/80">
                         <span className="inline-flex items-center gap-1">
                           <TrendingUp className="h-3 w-3" /> {fmtVolume(row.volume)} vol
@@ -585,9 +686,62 @@ export default function PredictiveBoard() {
             )}
           </section>
 
+          {/* ---------- Only on Genius: our own coverage ---------- */}
+          {(board.genius_coverage?.length ?? 0) > 0 && (
+            <section className="space-y-3">
+              <div className="space-y-1">
+                <FlowSectionTitle>// Only on Genius</FlowSectionTitle>
+                <p className="text-sm text-muted-foreground">
+                  Coverage Kalshi doesn't have — our questions on the global
+                  startup ecosystem, scored against outcomes.
+                </p>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                {board.genius_coverage.map((item) => (
+                  <FlowCard key={item.id} className="p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider text-cyan-200">
+                          <Sparkles className="h-2.5 w-2.5" />
+                          {item.category}
+                        </span>
+                        <p className="mt-2 text-[15px] font-semibold leading-snug">
+                          {item.question}
+                        </p>
+                      </div>
+                      {item.genius && (
+                        <div className="shrink-0 text-4xl font-black leading-none text-cyan-300">
+                          {pct(item.genius.probability)}
+                        </div>
+                      )}
+                    </div>
+                    {item.genius ? (
+                      <p className="mt-2 text-[13px] italic leading-relaxed text-muted-foreground">
+                        “{item.genius.reason}”
+                      </p>
+                    ) : (
+                      <p className="mt-2 text-[13px] text-muted-foreground/70">
+                        Estimate pending
+                      </p>
+                    )}
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono uppercase tracking-wider text-muted-foreground/80">
+                      <span className="inline-flex items-center gap-1">
+                        <CalendarClock className="h-3 w-3" /> Resolves by {fmtClose(item.resolves_by)}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Landmark className="h-3 w-3" /> Checked against {item.resolution_source}
+                      </span>
+                    </div>
+                  </FlowCard>
+                ))}
+              </div>
+            </section>
+          )}
+
           <p className="pt-1 text-center text-[11px] leading-relaxed text-muted-foreground/60">
-            Market-implied probabilities from Kalshi public data. Not a forecast by
-            Startup Factory Hub. No trading is offered here.
+            Kalshi % = market-implied probability from Kalshi public data. Genius % =
+            Startup Factory Hub's own AI estimate, published so its accuracy can be
+            measured over time. Neither is investment advice. No trading is offered here.
           </p>
         </>
       )}
@@ -648,12 +802,34 @@ export default function PredictiveBoard() {
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
                             <ChangeChip change={m.change24} />
-                            <span className="text-xl font-black">{pct(m.probability)}</span>
+                            <span className="text-xl font-black text-violet-200">{pct(m.probability)}</span>
                           </div>
                         </div>
                       ))}
                     </div>
                   </section>
+
+                  {detailGenius && (
+                    <section className="space-y-2">
+                      <FlowSectionTitle>Genius forecast</FlowSectionTitle>
+                      <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/[0.06] px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="text-4xl font-black leading-none text-cyan-300">
+                            {pct(detailGenius.probability)}
+                          </span>
+                          <span className="text-[11px] font-mono">
+                            <GeniusDelta genius={detailGenius.probability} kalshi={detailKalshi} />
+                          </span>
+                        </div>
+                        <p className="mt-2 text-sm italic leading-relaxed text-muted-foreground">
+                          “{detailGenius.reason}”
+                        </p>
+                        <p className="mt-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground/60">
+                          Genius forecast · {fmtTime(detailGenius.generated_at)}
+                        </p>
+                      </div>
+                    </section>
+                  )}
 
                   {detail.rules_primary && (
                     <section className="space-y-2">
