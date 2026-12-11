@@ -30,7 +30,7 @@ export const PERKS: Perk[] = [
     description: "You get access to buy & sell digital businesses, apps and online assets.",
   benefit: "Access — through SFH's partner link",
     badge: "Marketplace",
-    href: "https://flippa.com/",
+    href: "https://referral.flippa.com/pyboh39vpvyi",
     accent: "from-emerald-500 to-lime-600",
     glow: "hsl(140 80% 45%)",
     domain: "flippa.com",
