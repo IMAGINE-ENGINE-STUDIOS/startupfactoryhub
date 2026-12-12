@@ -429,7 +429,7 @@ export default function AIFeaturesHub() {
             Founder Perks
           </h3>
           <span className="text-xs text-muted-foreground/70">
-            · {PERKS.length} partners · drag to reorder · click to expand
+            · {PERKS.length} perks · drag to reorder · click to expand
           </span>
           <Button
             size="sm"
@@ -555,9 +555,11 @@ function PerkCard({
               }}
             />
           </div>
-          <span className="text-[10px] uppercase tracking-wider font-medium px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center gap-1 mr-16">
-            Partner
-          </span>
+          {perk.partner && (
+            <span className="text-[10px] uppercase tracking-wider font-medium px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center gap-1 mr-16">
+              Partner
+            </span>
+          )}
         </div>
         <div className="min-w-0">
           <h4 className="text-base font-semibold leading-tight">{perk.name}</h4>

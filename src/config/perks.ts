@@ -19,6 +19,10 @@ export interface Perk {
   accent: string;
   glow: string;
   domain: string;
+  /** True only for a confirmed SFH partner. The Tools card shows the
+   *  "Partner" tag only when this is set (founder, 2026-12-12: only
+   *  partners carry the tag; direct public benefits do not). */
+  partner?: boolean;
   secondaryHref?: string;
   secondaryLabel?: string;
   links?: { label: string; href: string }[];
@@ -27,6 +31,7 @@ export interface Perk {
 export const PERKS: Perk[] = [
   {
     name: "Flippa",
+    partner: true,
     description: "You get access to buy & sell digital businesses, apps and online assets.",
   benefit: "Access — through SFH's partner link",
     badge: "Marketplace",
@@ -37,6 +42,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Regus Office Spaces",
+    partner: true,
     description: "You get discounted private offices and coworking in 3,000+ locations.",
   benefit: "Discount — offices & coworking in 3,000+ locations",
     badge: "Workspace",
@@ -47,6 +53,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "TradingView",
+    partner: true,
     description: "You get market tracking and pro chart analysis through SFH's official partner link.",
   benefit: "Discount — $15 coupon via SFH's referral link",
     badge: "Finance",
@@ -57,6 +64,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Pump",
+    partner: true,
     description: "You get up to 60% off your AWS costs with automated optimization.",
   benefit: "Credits — $500 in AWS credits + save up to 60% on AWS",
     badge: "Cloud Savings",
@@ -67,6 +75,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "HeyBoss",
+    partner: true,
     description: "You get an AI agent that builds your website, app or store in minutes.",
   benefit: "Free plan — plus save 20% with annual billing",
     badge: "Builder",
@@ -77,6 +86,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "LivePlan",
+    partner: true,
     description: "You get business planning, forecasting and pitch tools for your startup.",
   benefit: "Access — SFH accelerator partner program",
     badge: "Planning",
@@ -87,6 +97,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Folk CRM",
+    partner: true,
     description: "You get a clean, fast CRM that feels like a personal network.",
   benefit: "Free trial — folk for Startups",
     badge: "CRM",
@@ -97,6 +108,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Hostinger",
+    partner: true,
     description: "You get affordable hosting, domains and VPS for your early-stage builds.",
   benefit: "Discount — 20% off your first period via SFH's link",
     badge: "Hosting",
@@ -107,6 +119,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Notion for Startups",
+    partner: true,
     description: "You get 6 months free on the Business plan with Notion AI included.",
   benefit: "Free — 6 months of Business plan + Notion AI",
     badge: "Productivity",
@@ -117,6 +130,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Lovable",
+    partner: true,
     description: "You get an AI builder that creates apps and websites from a chat.",
   benefit: "Access — through SFH's partner link",
     badge: "Builder",
@@ -127,6 +141,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Papermark",
+    partner: true,
     description: "You get page-by-page analytics on the pitch decks and data rooms you share.",
   benefit: "Access — through SFH's partner link",
     badge: "Documents",
@@ -137,6 +152,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Airtable",
+    partner: true,
     description: "You get flexible databases, workflows and apps to organize your startup's operations.",
   benefit: "Credits — $2,000 via the HubSpot partnership",
     badge: "Productivity",
@@ -147,6 +163,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Working Advantage",
+    partner: true,
     description: "You get exclusive lifestyle benefits with code STARTUPPERKS.",
   benefit: "Discounts — exclusive lifestyle benefits, code STARTUPPERKS",
     badge: "Lifestyle",
@@ -157,6 +174,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "GitHub for Startups",
+    partner: true,
     description: "You get free GitHub Enterprise + Advanced Security for eligible startups. Includes co-marketing support and visibility through GitHub channels.",
   benefit: "Credits — up to $10,000 for 12 months (Enterprise, Copilot, Advanced Security)",
     badge: "Developer",
@@ -167,6 +185,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "HubSpot for Startups",
+    partner: true,
     description: "You get up to 75% off HubSpot's CRM, Marketing, Sales and Service hubs for eligible startups. Sign up with our partner code or book a 1:1 demo.",
   benefit: "Discount — up to 75% off for eligible startups",
     badge: "CRM",
@@ -179,6 +198,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "MongoDB for Startups",
+    partner: true,
     description: "You get up to $5,000 in Atlas credits + expert technical advice.",
   benefit: "Credits — up to $5,000 in Atlas credits",
     badge: "Database",
@@ -189,6 +209,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "10 Credits on Lovable",
+    partner: true,
     description: "You get bonus credits to ship your next idea on Lovable.",
   benefit: "Credits — 10 bonus credits",
     badge: "AI Credits",
@@ -199,6 +220,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Sucuri",
+    partner: true,
     description: "You get website security, malware cleanup and a firewall to keep your site safe.",
   benefit: "Discount — up to 30% off multi-year plans",
     badge: "Security",
@@ -209,6 +231,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "NordVPN",
+    partner: true,
     description: "You get fast, secure VPN protection for your team on any network, anywhere.",
   benefit: "Discount — 78% off + 3 extra months via this link",
     badge: "VPN",
@@ -219,6 +242,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "NordPass",
+    partner: true,
     description: "You get a password manager that keeps your whole team's logins safe and shared securely.",
   benefit: "Discount — up to 53% off + 3 extra months via this link",
     badge: "Security",
@@ -229,6 +253,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Surfshark",
+    partner: true,
     description: "You get unlimited-device VPN and a privacy suite for you and your team.",
   benefit: "Discount — 2-year plan $1.99/mo + 3 extra months via this link",
     badge: "VPN",
@@ -239,6 +264,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "24-7PressRelease",
+    partner: true,
     description: "You get press release distribution to announce your launch, raise or milestone.",
   benefit: "Discount — partner discount via SFH's link",
     badge: "PR & Media",
@@ -249,6 +275,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Corel",
+    partner: true,
     description: "You get creative and office software — CorelDRAW, WordPerfect and more.",
   benefit: "Discount — deal pricing via SFH's partner link",
     badge: "Software",
@@ -259,6 +286,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Abelssoft",
+    partner: true,
     description: "You get Windows utilities for PC performance, backup and everyday security.",
   benefit: "Access — through SFH's partner link",
     badge: "Software",
@@ -269,6 +297,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "O&O Software",
+    partner: true,
     description: "You get disk imaging, backup and data recovery tools for Windows.",
   benefit: "Access — through SFH's partner link",
     badge: "Software",
@@ -279,6 +308,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Carta",
+    partner: true,
     description: "You get Carta Launch free up to $1M raised or 25 stakeholders, plus 20% off your first year and waived implementation fees on premium plans, Total Comp and Equity Advisory — for new customers referred by Startup Factory Hub.",
   benefit: "Free + Discount — Carta Launch free, plus 20% off your first year",
     badge: "Cap Table",
@@ -296,6 +326,7 @@ export const PERKS: Perk[] = [
   },
   {
     name: "Every.io",
+    partner: true,
     description: "You get banking and finance built for startups — business banking, bookkeeping, and payroll in one place, with free Delaware C-Corp formation.",
     benefit: "Free Delaware C-Corp formation · $1,500 deposit bonus (after 3 months of $200K held in a checking account) · 3 months of bookkeeping and payroll on Every · Free Founder Story on Every's website and socials — mention Startup Factory Hub when you sign up",
     badge: "Banking",
@@ -303,45 +334,5 @@ export const PERKS: Perk[] = [
     accent: "from-zinc-700 to-zinc-900",
     glow: "hsl(0 0% 25%)",
     domain: "every.io",
-  },
-  {
-    name: "PostHog",
-    description: "You get $50,000 in credits for 12 months for product analytics, plus about $12K in partner perks. For startups under 2 years old that have raised under $5M.",
-  benefit: "Credits — $50,000 for 12 months",
-    badge: "Analytics",
-    href: "https://posthog.com/startups",
-    accent: "from-amber-600 to-orange-700",
-    glow: "hsl(30 90% 50%)",
-    domain: "posthog.com",
-  },
-  {
-    name: "Sentry",
-    description: "You get up to $5,000 in credits for 12 months and priority support for error monitoring. For startups founded under 2 years ago that have raised under $5M and are new to paid Sentry.",
-  benefit: "Credits — up to $5,000 for 12 months",
-    badge: "Monitoring",
-    href: "https://sentry.io/for/startups/apply",
-    accent: "from-violet-600 to-purple-800",
-    glow: "hsl(270 70% 60%)",
-    domain: "sentry.io",
-  },
-  {
-    name: "Drata",
-    description: "You get 25% off your first Drata contract for SOC 2 and ISO compliance automation. New customers only.",
-  benefit: "Discount — 25% off your first contract",
-    badge: "Compliance",
-    href: "https://try.drata.com/dfs",
-    accent: "from-sky-600 to-blue-800",
-    glow: "hsl(210 85% 55%)",
-    domain: "drata.com",
-  },
-  {
-    name: "Vanta",
-    description: "You get $1,000 off Vanta Essentials or Plus for SOC 2 compliance. New customers only, and not if you are already in a Vanta sales cycle.",
-  benefit: "Discount — $1,000 off Essentials or Plus",
-    badge: "Compliance",
-    href: "https://www.vanta.com/lp/startups",
-    accent: "from-indigo-600 to-slate-800",
-    glow: "hsl(240 60% 55%)",
-    domain: "vanta.com",
   },
 ];
