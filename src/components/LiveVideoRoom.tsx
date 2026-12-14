@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LiveKitRoom, RoomAudioRenderer, VideoTrack, useParticipants, useConnectionState, useDataChannel, useLocalParticipant } from '@livekit/components-react';
+import { LiveKitRoom, RoomAudioRenderer, VideoTrack, useParticipants, useConnectionState, useDataChannel, useLocalParticipant, useRoomContext } from '@livekit/components-react';
 import '@livekit/components-styles';
-import { Track } from 'livekit-client';
+import { Track, type LocalParticipant, type LocalVideoTrack } from 'livekit-client';
 import {
   Users, Timer, Crown, Mic, MicOff, Video, VideoOff, Hand, X, Plus, MonitorUp, Presentation,
   Heart, Flame, ThumbsUp, PhoneOff, Upload, Sliders, DollarSign, ShoppingBag, Copy, Check,
@@ -93,6 +93,15 @@ function ScreenPublisher({ on, onStream, onEnd, onFail }: { on: boolean; onStrea
   return null;
 }
 
+// Restart the published camera track so capture re-negotiates in the
+// current orientation. In livekit-client v2, restartTrack lives on the
+// LocalVideoTrack itself — LocalParticipant has no restartTrack method
+// (calling it threw a TypeError before any .catch could run).
+function restartCameraTrack(localParticipant: LocalParticipant): void {
+  const track = localParticipant.getTrackPublication(Track.Source.Camera)?.track as LocalVideoTrack | undefined;
+  track?.restartTrack().catch(() => {});
+}
+
 // Publishes this person's real camera and microphone to everyone in the room, kept in sync with the buttons.
 function LocalPublisher({ cam, mic }: { cam: boolean; mic: boolean }) {
   const { localParticipant } = useLocalParticipant();
@@ -107,12 +116,12 @@ function LocalPublisher({ cam, mic }: { cam: boolean; mic: boolean }) {
     const was = camOnRef.current;
     camOnRef.current = cam;
     if (state !== 'connected' || !cam || was) return;
-    const tm = setTimeout(() => { localParticipant.restartTrack(Track.Source.Camera).catch(() => {}); }, 400);
+    const tm = setTimeout(() => { restartCameraTrack(localParticipant); }, 400);
     return () => clearTimeout(tm);
   }, [cam, state, localParticipant]);
   useEffect(() => {
     if (state !== 'connected') return;
-    const repair = () => { if (camOnRef.current) localParticipant.restartTrack(Track.Source.Camera).catch(() => {}); };
+    const repair = () => { if (camOnRef.current) restartCameraTrack(localParticipant); };
     window.addEventListener('orientationchange', repair);
     return () => window.removeEventListener('orientationchange', repair);
   }, [state, localParticipant]);
@@ -124,6 +133,7 @@ function LocalPublisher({ cam, mic }: { cam: boolean; mic: boolean }) {
 // that the control bar calls. Lives inside the LiveKit room context.
 function CamFlipBridge({ register }: { register: (fn: () => void) => void }) {
   const { localParticipant } = useLocalParticipant();
+  const room = useRoomContext();
   useEffect(() => {
     register(async () => {
       try {
@@ -134,11 +144,13 @@ function CamFlipBridge({ register }: { register: (fn: () => void) => void }) {
         const cur = (pub?.track as unknown as { mediaStreamTrack?: MediaStreamTrack })?.mediaStreamTrack?.getSettings?.().deviceId;
         const idx = cams.findIndex((d) => d.deviceId === cur);
         const next = cams[(idx + 1) % cams.length];
-        await localParticipant.switchActiveDevice('videoinput', next.deviceId);
-        localParticipant.restartTrack(Track.Source.Camera).catch(() => {});
+        // SDK v2: device switching lives on the Room, which restarts the
+        // affected tracks — LocalParticipant has no switchActiveDevice.
+        await room.switchActiveDevice('videoinput', next.deviceId);
+        restartCameraTrack(localParticipant);
       } catch { /* single-camera devices ignore flips */ }
     });
-  }, [localParticipant, register]);
+  }, [localParticipant, room, register]);
   return null;
 }
 
@@ -275,6 +287,7 @@ function LiveVideoRoomInner({ roomName, room, identity, guest, chosenName }: Liv
   useEffect(() => { if (!rec) return; const t = setInterval(() => setRecSecs((s) => s + 1), 1000); return () => clearInterval(t); }, [rec]);
   const [roomAudience, setRoomAudience] = useState(false);
   const [notice, setNotice] = useState('');
+  const [armKickId, setArmKickId] = useState<string | null>(null);
   const idRef = useRef(id);
   idRef.current = id;
   const [floats, setFloats] = useState<{ key: number; icon: any; c: string; x: number }[]>([]);
@@ -494,7 +507,15 @@ function LiveVideoRoomInner({ roomName, room, identity, guest, chosenName }: Liv
     if (a === 'allow') setAllowed((l) => l.includes(to) ? l : [...l, to]);
     if (a === 'revoke') setAllowed((l) => l.filter((x) => x !== to));
     if (a === 'kick') {
-      if (!window.confirm('Remove this person from the call? They can ask to rejoin and you decide.')) return;
+      // In-app two-step confirm: window.confirm() never surfaces in the app
+      // webview, so the first Remove tap arms it and shows the notice; the
+      // second tap actually removes them.
+      if (armKickId !== to) {
+        setArmKickId(to);
+        setNotice('Tap Remove again to confirm — they can ask to rejoin and you decide.');
+        return;
+      }
+      setArmKickId(null);
       setBanned((l) => l.includes(to) ? l : [...l, to]);
       if (spotlight === to) setSpotlight(null);
       setNotice('Participant removed');
