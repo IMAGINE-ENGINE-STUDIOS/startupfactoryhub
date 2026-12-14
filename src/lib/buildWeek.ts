@@ -335,6 +335,54 @@ export interface HackathonScore {
   created_at: string;
 }
 
+// ---------------------------------------------------------------------------
+// Step 9 — AUTONOMY + LIVE (migration 20261214080000). Founder order
+// 2026-12-14: "make the hackathon more autonomous — and dynamic at the
+// same time."
+//
+// Dynamic: hackathon_live_counts / hackathon_live_activity are
+// security-definer RPCs serving board-safe live data (totals + a pulse
+// of public facts — never a roster, never a user id, and for votes a
+// bare pulse with no project attached, so Step 8's secrecy holds). The
+// portal's useHackathonLive hook refreshes them on realtime pokes
+// (participants/teams/projects/scores joined the realtime publication)
+// and on a 30-second poll, so no viewer ever needs a manual refresh.
+//
+// Autonomous: hackathon_maybe_announce(p_event_id) is called by the
+// portal on load; a pg_cron tick calls the same exactly-once core every
+// minute. When the event record's clock crosses submissions close,
+// Demo Day or the voting close, the platform feed gets an official
+// post — and at the reveal, prize claims are recorded for the winning
+// teams' members. Nobody clicks anything.
+// ---------------------------------------------------------------------------
+
+/** Live totals for one event (hackathon_live_counts RPC). */
+export interface HackathonLiveCounts {
+  builders: number;
+  teams: number;
+  projects: number;
+}
+
+export type HackathonLiveKind = 'join' | 'team' | 'project' | 'score' | 'vote';
+
+/**
+ * One Live pulse item (hackathon_live_activity RPC). Fields are null
+ * where they do not apply — most importantly a 'vote' item carries
+ * NOTHING but its timestamp: a ballot landed, never where it landed.
+ */
+export interface HackathonLiveActivity {
+  id: string;
+  event_id: string;
+  kind: HackathonLiveKind;
+  actor_name: string | null;
+  team_name: string | null;
+  project_title: string | null;
+  game: ArcadeGameId | string | null;
+  score: number | null;
+  city: string | null;
+  created_at: string;
+}
+
 /**
  * Team/project editing (and team creation/joining) locks exactly at the
  * event's submissions_close_at — the same instant the database triggers
