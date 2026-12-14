@@ -21,6 +21,7 @@ import PortalBackdrop from '@/components/build-week/PortalBackdrop';
 import CityLightBanner from '@/components/build-week/CityLightBanner';
 import { BW_MODEL_LIBRARY } from '@/lib/modelLibrary';
 import ParticipantGlobe from '@/components/build-week/ParticipantGlobe';
+import PrizeSection from '@/components/build-week/PrizeSection';
 import {
   BW_GLASS_CARD,
   BW_GLASS_FRAME,
@@ -407,6 +408,13 @@ const BuildWeek = () => {
                 </p>
               </CardContent>
             </Card>
+
+            {/* Winner's Prize — the same block every city lobby carries:
+                a Members Club year + all partner perks, $19,495 total,
+                itemized inside. */}
+            <div className="mt-2">
+              <PrizeSection />
+            </div>
           </>
         )}
       </div>

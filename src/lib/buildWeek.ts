@@ -255,6 +255,60 @@ export interface HackathonBoardTeam {
   project_pitch: string | null;
 }
 
+// ---------------------------------------------------------------------------
+// Step 8 core, pulled forward (migration 20261214060000) — VOTING. Founder
+// order 2026-12-14: "people can start voting from now" — the migration
+// moved voting_opens_at to its apply moment for the five Holiday Build
+// events, so voting is open during the build week itself; Demo Day stays
+// Sat Dec 19 and voting_closes_at stays Sun Dec 20 12:00 local per city.
+// The secrecy rule lives in the database (own-votes-only RLS + a results
+// RPC that returns nothing before the close); this helper only mirrors
+// the same window for display.
+// ---------------------------------------------------------------------------
+
+export interface HackathonVote {
+  id: string;
+  event_id: string;
+  project_id: string;
+  participant_id: string;
+  created_at: string;
+}
+
+/**
+ * One row of the PUBLIC projects ballot (hackathon_public_projects RPC,
+ * migration 20261214060000): the project's id plus board-safe facts —
+ * team name and the project's public title/pitch. No rosters, no ids of
+ * people, no vote data.
+ */
+export interface HackathonPublicProject {
+  project_id: string;
+  team_id: string;
+  team_name: string;
+  project_title: string | null;
+  project_pitch: string | null;
+}
+
+/** One row of hackathon_vote_results — served ONLY after voting closes. */
+export interface HackathonVoteResult {
+  project_id: string;
+  votes: number;
+}
+
+export type VotingState = 'before' | 'open' | 'closed';
+
+/**
+ * The voting window, derived from the event record against the clock —
+ * the same window the database enforces (voting_opens_at <= now <
+ * voting_closes_at). 'closed' begins exactly at voting_closes_at, which
+ * is also the instant the results RPC starts answering.
+ */
+export function getVotingState(ev: HackathonEvent, now: Date = new Date()): VotingState {
+  const t = now.getTime();
+  if (t < new Date(ev.voting_opens_at).getTime()) return 'before';
+  if (t < new Date(ev.voting_closes_at).getTime()) return 'open';
+  return 'closed';
+}
+
 /**
  * Team/project editing (and team creation/joining) locks exactly at the
  * event's submissions_close_at — the same instant the database triggers

@@ -13,7 +13,6 @@ import {
   Lock,
   LogOut,
   Sparkles,
-  Trophy,
   Unlink,
   Users,
   Video,
@@ -33,6 +32,8 @@ import {
 } from '@/components/build-week/glass';
 import RoomsSection from '@/components/build-week/RoomsSection';
 import ModelsSection from '@/components/build-week/ModelsSection';
+import VotingSection from '@/components/build-week/VotingSection';
+import PrizeSection from '@/components/build-week/PrizeSection';
 import { GitHubHandleLink } from '@/components/build-week/RepoActivity';
 import { checkGitHubUser, isValidGitHubUsername } from '@/lib/github';
 import { useCountUp } from '@/lib/useCountUp';
@@ -1097,22 +1098,23 @@ const BuildWeekEvent = () => {
               only — open to every visitor. */}
           <ModelsSection />
 
-          {/* Leaderboard — Step 7 placeholder, honest empty state */}
-          <Card className={TRON_CARD}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 min-w-0">
-                <Trophy className="h-5 w-5 shrink-0 text-primary" />
-                <span className="min-w-0 break-words">Leaderboard</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground break-words">
-                No scores yet — the board lights up when voting opens.
-                Results stay dark until the winners are revealed on{' '}
-                {formatEventDate(event.voting_closes_at, event.timezone)}.
-              </p>
-            </CardContent>
-          </Card>
+          {/* Voting — Step 8 core, pulled forward (founder order
+              2026-12-14: voting opens NOW). Replaces the old Leaderboard
+              placeholder: while voting is open it is the ballot (counts
+              stay dark — the database serves none); at the close it
+              becomes the reveal, final standings with the winner
+              marked. */}
+          <VotingSection
+            event={event}
+            user={user}
+            joined={joined}
+            ensureParticipant={ensureParticipant}
+            now={now}
+          />
+
+          {/* Winner's Prize — Members Club year + every partner perk,
+              $19,495 total, itemized in the block itself. */}
+          <PrizeSection />
         </div>
 
         {/* Step 2 — Teams & Projects: create/join teams, invite links,
