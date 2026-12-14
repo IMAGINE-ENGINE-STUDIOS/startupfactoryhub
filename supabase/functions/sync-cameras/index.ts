@@ -6,6 +6,18 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
+// Hard per-source deadline: no single external feed (or chain of feed
+// fetches) may stall the whole sync. Rejects after `ms` even if the
+// underlying fetch never settles.
+const SOURCE_TIMEOUT_MS = 60_000;
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 interface CameraResult {
   id: string;
   name: string;
@@ -2797,6 +2809,104 @@ const allSources: SourceDef[] = [
   { name: 'Windy-EU-Balkans', fn: () => fetchWindyRegion(43.0, 20.0, 400, 'Balkans', 'EU') },
 ];
 
+async function runSync(
+  supabase: any,
+  sourcesToSync: { name: string; fn: () => Promise<CameraResult[]> }[],
+): Promise<{ totalCameras: number; sources: { name: string; count: number; error?: string; durationMs: number }[] }> {
+  const BATCH_SIZE = 8;
+  const results: { name: string; count: number; error?: string; durationMs: number }[] = [];
+
+  for (let i = 0; i < sourcesToSync.length; i += BATCH_SIZE) {
+    const batch = sourcesToSync.slice(i, i + BATCH_SIZE);
+    const batchResults = await Promise.allSettled(
+      batch.map(async (src) => {
+        const start = Date.now();
+        try {
+          let cameras = await withTimeout(src.fn(), SOURCE_TIMEOUT_MS, src.name);
+          // Deduplicate by id to prevent "cannot affect row a second time" errors
+          const seenIds = new Set<string>();
+          cameras = cameras.filter(c => {
+            if (seenIds.has(c.id)) return false;
+            seenIds.add(c.id);
+            return true;
+          });
+          const durationMs = Date.now() - start;
+          console.log(`[${src.name}] ${cameras.length} cameras in ${durationMs}ms`);
+
+          if (cameras.length > 0) {
+            // For FL-ArcGIS: delete old fl- rows first (replace mode) to clear stale collapsed IDs
+            if (src.name === 'FL-ArcGIS') {
+              const { error: delErr } = await supabase
+                .from('camera_catalog')
+                .delete()
+                .eq('source', 'FL511');
+              if (delErr) console.warn(`[${src.name}] Cleanup warning: ${delErr.message}`);
+              else console.log(`[${src.name}] Cleared old FL511 rows for clean re-insert`);
+            }
+
+            let upsertErrors = 0;
+            for (let j = 0; j < cameras.length; j += 500) {
+              const chunk = cameras.slice(j, j + 500).map(c => ({
+                id: c.id,
+                name: c.name,
+                lat: c.lat,
+                lng: c.lng,
+                image_url: c.imageUrl,
+                source: c.source,
+                stream_url: c.streamUrl || null,
+                refresh_rate: c.refreshRate || 10,
+                region: c.region || null,
+                country: c.country || 'US',
+                last_seen_at: new Date().toISOString(),
+                feed_status: 'unknown',
+              }));
+              const { error: upsertErr } = await supabase.from('camera_catalog').upsert(chunk, { onConflict: 'id' });
+              if (upsertErr) {
+                console.error(`[${src.name}] Upsert error (batch ${j}): ${upsertErr.message}`);
+                upsertErrors++;
+              }
+            }
+            if (upsertErrors > 0) {
+              throw new Error(`${upsertErrors} upsert batch(es) failed`);
+            }
+          }
+
+          await supabase.from('camera_sync_status').upsert({
+            source_name: src.name,
+            last_sync_at: new Date().toISOString(),
+            last_success_at: cameras.length > 0 ? new Date().toISOString() : undefined,
+            last_error: cameras.length === 0 ? 'No cameras returned' : null,
+            camera_count: cameras.length,
+            sync_duration_ms: durationMs,
+          }, { onConflict: 'source_name' });
+
+          return { name: src.name, count: cameras.length, durationMs };
+        } catch (err: any) {
+          const durationMs = Date.now() - start;
+          console.error(`[${src.name}] ERROR: ${err.message}`);
+          await supabase.from('camera_sync_status').upsert({
+            source_name: src.name,
+            last_sync_at: new Date().toISOString(),
+            last_error: err.message,
+            camera_count: 0,
+            sync_duration_ms: durationMs,
+          }, { onConflict: 'source_name' });
+          return { name: src.name, count: 0, error: err.message, durationMs };
+        }
+      })
+    );
+
+    for (const r of batchResults) {
+      if (r.status === 'fulfilled') results.push(r.value);
+      else results.push({ name: 'unknown', count: 0, error: String(r.reason), durationMs: 0 });
+    }
+  }
+
+  const totalCameras = results.reduce((s, r) => s + r.count, 0);
+  console.log(`Sync complete: ${totalCameras} cameras from ${results.length} sources`);
+  return { totalCameras, sources: results };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -2814,100 +2924,36 @@ serve(async (req) => {
       ? allSources.filter(s => s.name === sourceName)
       : allSources;
 
-    const BATCH_SIZE = 8;
-    const results: { name: string; count: number; error?: string; durationMs: number }[] = [];
-
-    for (let i = 0; i < sourcesToSync.length; i += BATCH_SIZE) {
-      const batch = sourcesToSync.slice(i, i + BATCH_SIZE);
-      const batchResults = await Promise.allSettled(
-        batch.map(async (src) => {
-          const start = Date.now();
-          try {
-            let cameras = await src.fn();
-            // Deduplicate by id to prevent "cannot affect row a second time" errors
-            const seenIds = new Set<string>();
-            cameras = cameras.filter(c => {
-              if (seenIds.has(c.id)) return false;
-              seenIds.add(c.id);
-              return true;
-            });
-            const durationMs = Date.now() - start;
-            console.log(`[${src.name}] ${cameras.length} cameras in ${durationMs}ms`);
-
-            if (cameras.length > 0) {
-              // For FL-ArcGIS: delete old fl- rows first (replace mode) to clear stale collapsed IDs
-              if (src.name === 'FL-ArcGIS') {
-                const { error: delErr } = await supabase
-                  .from('camera_catalog')
-                  .delete()
-                  .eq('source', 'FL511');
-                if (delErr) console.warn(`[${src.name}] Cleanup warning: ${delErr.message}`);
-                else console.log(`[${src.name}] Cleared old FL511 rows for clean re-insert`);
-              }
-
-              let upsertErrors = 0;
-              for (let j = 0; j < cameras.length; j += 500) {
-                const chunk = cameras.slice(j, j + 500).map(c => ({
-                  id: c.id,
-                  name: c.name,
-                  lat: c.lat,
-                  lng: c.lng,
-                  image_url: c.imageUrl,
-                  source: c.source,
-                  stream_url: c.streamUrl || null,
-                  refresh_rate: c.refreshRate || 10,
-                  region: c.region || null,
-                  country: c.country || 'US',
-                  last_seen_at: new Date().toISOString(),
-                  feed_status: 'unknown',
-                }));
-                const { error: upsertErr } = await supabase.from('camera_catalog').upsert(chunk, { onConflict: 'id' });
-                if (upsertErr) {
-                  console.error(`[${src.name}] Upsert error (batch ${j}): ${upsertErr.message}`);
-                  upsertErrors++;
-                }
-              }
-              if (upsertErrors > 0) {
-                throw new Error(`${upsertErrors} upsert batch(es) failed`);
-              }
-            }
-
-            await supabase.from('camera_sync_status').upsert({
-              source_name: src.name,
-              last_sync_at: new Date().toISOString(),
-              last_success_at: cameras.length > 0 ? new Date().toISOString() : undefined,
-              last_error: cameras.length === 0 ? 'No cameras returned' : null,
-              camera_count: cameras.length,
-              sync_duration_ms: durationMs,
-            }, { onConflict: 'source_name' });
-
-            return { name: src.name, count: cameras.length, durationMs };
-          } catch (err: any) {
-            const durationMs = Date.now() - start;
-            console.error(`[${src.name}] ERROR: ${err.message}`);
-            await supabase.from('camera_sync_status').upsert({
-              source_name: src.name,
-              last_sync_at: new Date().toISOString(),
-              last_error: err.message,
-              camera_count: 0,
-              sync_duration_ms: durationMs,
-            }, { onConflict: 'source_name' });
-            return { name: src.name, count: 0, error: err.message, durationMs };
-          }
-        })
+    if (sourceName && sourcesToSync.length === 0) {
+      return new Response(
+        JSON.stringify({ success: false, error: `Unknown source: ${sourceName}` }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 404 }
       );
-
-      for (const r of batchResults) {
-        if (r.status === 'fulfilled') results.push(r.value);
-        else results.push({ name: 'unknown', count: 0, error: String(r.reason), durationMs: 0 });
-      }
     }
 
-    const totalCameras = results.reduce((s, r) => s + r.count, 0);
-    console.log(`Sync complete: ${totalCameras} cameras from ${results.length} sources`);
+    // The full sync touches ~200 external feeds and takes far longer than a
+    // single request may run, and any one feed can hang indefinitely. Run the
+    // sync in the background (EdgeRuntime.waitUntil) and answer immediately;
+    // per-source progress and results are recorded in camera_sync_status.
+    const work = runSync(supabase, sourcesToSync);
+    const ER = (globalThis as any).EdgeRuntime;
+    if (ER && typeof ER.waitUntil === 'function') {
+      ER.waitUntil(work.catch((err: any) => console.error('Sync error:', err)));
+      return new Response(
+        JSON.stringify({
+          success: true,
+          started: true,
+          sources: sourcesToSync.length,
+          message: 'Camera sync running in background; per-source progress is recorded in camera_sync_status.',
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
+    // Fallback for non-Supabase runtimes: run inline and return the summary.
+    const summary = await work;
     return new Response(
-      JSON.stringify({ success: true, totalCameras, sources: results }),
+      JSON.stringify({ success: true, ...summary }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err: any) {

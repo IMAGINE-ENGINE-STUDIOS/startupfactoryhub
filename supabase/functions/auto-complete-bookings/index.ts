@@ -15,6 +15,29 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
 
+    // Auth (house pattern, mirrors analyze-startup): this job mutates state,
+    // so only the service-role key (server-side / cron callers) or a signed-in
+    // platform admin may run it. Anonymous calls are rejected before any write.
+    const authHeader = req.headers.get("Authorization") || "";
+    const token = authHeader.replace(/^Bearer\s+/i, "");
+    const isServiceKey = token.length > 0 && token === serviceKey;
+    if (!isServiceKey) {
+      const reject = (status: number, error: string) =>
+        new Response(JSON.stringify({ error }), {
+          status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      if (!token) return reject(401, "Unauthorized");
+      const { data: u } = await supabase.auth.getUser(token);
+      const user = u?.user;
+      if (!user) return reject(401, "Unauthorized");
+      const { data: isAdmin } = await supabase.rpc("has_role", {
+        _user_id: user.id,
+        _role: "admin",
+      });
+      if (!isAdmin) return reject(403, "Forbidden");
+    }
+
     // Update all confirmed/needs_action bookings where to_datetime has passed
     const { data, error } = await supabase
       .from("hub_bookings")
