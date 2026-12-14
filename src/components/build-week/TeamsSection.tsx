@@ -49,6 +49,7 @@ import {
   BW_GLASS_INPUT,
   BW_GLASS_PANEL,
 } from '@/components/build-week/glass';
+import { TeamRoomButton } from '@/components/build-week/RoomsSection';
 
 /** Warm the project-page chunk on intent so the click navigates
  *  instantly (the lobby also warms it on idle). */
@@ -1003,6 +1004,26 @@ export default function TeamsSection({
                       <Button onClick={handleCopyInvite} variant="secondary" className={`shrink-0 ${BW_GLASS_BUTTON}`}>
                         <Copy className="mr-2 h-4 w-4" /> Copy link
                       </Button>
+                    </div>
+                  </div>
+
+                  {/* Team room — Step 4: the team's own live video room
+                      on the platform's LiveKit stack. A member opens it
+                      the first time; it then exists for the whole event
+                      and any builder in the event can drop in. */}
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">Team room</p>
+                    <p className="text-sm text-muted-foreground break-words">
+                      Your team&apos;s live video room — work together face
+                      to face, share your screen, present your build.
+                    </p>
+                    <div className="mt-2">
+                      <TeamRoomButton
+                        event={event}
+                        team={myTeam}
+                        user={user}
+                        isMember
+                      />
                     </div>
                   </div>
 

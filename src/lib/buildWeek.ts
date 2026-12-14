@@ -216,6 +216,26 @@ export interface HackathonParticipant {
   github_verified: boolean;
 }
 
+// ---------------------------------------------------------------------------
+// Step 4 — video rooms (migration 20261214040000). A room row is only a
+// directory entry: the video runs on the platform's own LiveKit stack
+// (LiveVideoRoom + the livekit-token edge function, embedded the way the
+// Artemis watch party embeds /live-video). The LiveKit room name is
+// derived from the row — bw-stage-<event id>, bw-team-<team id>,
+// bw-open-<room id> — so no address is ever stored or typed by hand.
+// ---------------------------------------------------------------------------
+
+export interface HackathonRoom {
+  id: string;
+  event_id: string;
+  /** Set exactly for kind 'team' (the database keeps kind and team in step). */
+  team_id: string | null;
+  kind: 'stage' | 'team' | 'open';
+  name: string;
+  created_by: string;
+  created_at: string;
+}
+
 /**
  * One row of the PUBLIC teams board (hackathon_public_teams RPC, migration
  * 20261214020000). Board-safe facts only — team name, whether it is looking

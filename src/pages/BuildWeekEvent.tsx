@@ -31,6 +31,7 @@ import {
   BW_GLASS_INPUT,
   BW_GLASS_PANEL,
 } from '@/components/build-week/glass';
+import RoomsSection from '@/components/build-week/RoomsSection';
 import { GitHubHandleLink } from '@/components/build-week/RepoActivity';
 import { checkGitHubUser, isValidGitHubUsername } from '@/lib/github';
 import { useCountUp } from '@/lib/useCountUp';
@@ -1038,22 +1039,15 @@ const BuildWeekEvent = () => {
             </CardContent>
           </Card>
 
-          {/* Build Rooms — Step 4 placeholder, honest empty state */}
-          <Card className={TRON_CARD}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 min-w-0">
-                <Video className="h-5 w-5 shrink-0 text-primary" />
-                <span className="min-w-0 break-words">Build Rooms</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground break-words">
-                Live video rooms arrive in Step 4 — one room per team, plus
-                the Demo Day stage. Rooms open on their own from the schedule;
-                nobody has to set yours up.
-              </p>
-            </CardContent>
-          </Card>
+          {/* Build Rooms — Step 4: the Stage (seeded on first need),
+              team rooms and open build rooms, all live video on the
+              platform's own LiveKit rooms, embedded in the portal. */}
+          <RoomsSection
+            event={event}
+            user={user}
+            joined={joined}
+            ensureParticipant={ensureParticipant}
+          />
 
           {/* Leaderboard — Step 7 placeholder, honest empty state */}
           <Card className={TRON_CARD}>

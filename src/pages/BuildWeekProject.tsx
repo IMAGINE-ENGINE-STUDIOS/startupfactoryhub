@@ -26,6 +26,7 @@ import {
   BW_GLASS_HERO,
   BW_GLASS_PANEL,
 } from '@/components/build-week/glass';
+import { TeamRoomButton } from '@/components/build-week/RoomsSection';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -327,6 +328,15 @@ const BuildWeekProject = () => {
                   </a>
                 </Button>
               )}
+              {/* Step 4 — the team's live video room: a member opens
+                  it the first time, then anyone in the event can join
+                  from here. */}
+              <TeamRoomButton
+                event={event}
+                team={team}
+                user={user}
+                isMember={isMyTeam}
+              />
               {isMyTeam && (
                 <Button asChild variant="outline" className={BW_GLASS_BUTTON}>
                   <Link to={`/build-week/${event.slug}`}>
