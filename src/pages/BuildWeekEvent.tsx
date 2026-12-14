@@ -733,6 +733,18 @@ const BuildWeekEvent = () => {
           </div>
         </div>
 
+        {/* Step 2 — Teams & Projects: create/join teams, invite links,
+            project pages. Fully self-serve; locks at submissions close.
+            Founder order (2026-12-14): directly under the banner, first
+            section on the page — not at the end. */}
+        <TeamsSection
+          event={event}
+          user={user}
+          joined={joined}
+          ensureParticipant={ensureParticipant}
+          now={now}
+        />
+
         <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
           {/* Lovable — participants-only tool perk; the code is per-event
               data (event.lovable_code). No code on the record = no card. */}
@@ -1134,16 +1146,6 @@ const BuildWeekEvent = () => {
               an invented embed. */}
           <MusicSection />
         </div>
-
-        {/* Step 2 — Teams & Projects: create/join teams, invite links,
-            project pages. Fully self-serve; locks at submissions close. */}
-        <TeamsSection
-          event={event}
-          user={user}
-          joined={joined}
-          ensureParticipant={ensureParticipant}
-          now={now}
-        />
       </div>
     </div>
   );
