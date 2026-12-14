@@ -83,33 +83,33 @@ export const PLAYLISTS: { name: string; tracks: TrackInfo[] }[] = [
   {
     name: "SFH RADIO",
     tracks: [
-      { name: "SFH Main", url: "https://ice1.somafm.com/groovesalad-256-mp3", bpm: 120, genre: "Ambient" },
-      { name: "Space Station", url: "https://ice1.somafm.com/spacestation-128-mp3", bpm: 90, genre: "Space" },
-      { name: "Mission Control", url: "https://ice1.somafm.com/missioncontrol-128-mp3", bpm: 100, genre: "Space/Ambient" },
+      { name: "SFH Main", url: "https://ice6.somafm.com/groovesalad-128-mp3", bpm: 120, genre: "Ambient" },
+      { name: "Space Station", url: "https://ice6.somafm.com/spacestation-128-mp3", bpm: 90, genre: "Space" },
+      { name: "Mission Control", url: "https://ice6.somafm.com/missioncontrol-128-mp3", bpm: 100, genre: "Space/Ambient" },
     ],
   },
   {
     name: "CHILL ZONE",
     tracks: [
-      { name: "Groove Salad", url: "https://ice1.somafm.com/groovesalad-256-mp3", bpm: 120, genre: "Chill" },
-      { name: "Drone Zone", url: "https://ice1.somafm.com/dronezone-256-mp3", bpm: 70, genre: "Ambient" },
-      { name: "Deep Space One", url: "https://ice1.somafm.com/deepspaceone-128-mp3", bpm: 85, genre: "Deep" },
+      { name: "Groove Salad", url: "https://ice6.somafm.com/groovesalad-128-mp3", bpm: 120, genre: "Chill" },
+      { name: "Drone Zone", url: "https://ice6.somafm.com/dronezone-128-mp3", bpm: 70, genre: "Ambient" },
+      { name: "Deep Space One", url: "https://ice6.somafm.com/deepspaceone-128-mp3", bpm: 85, genre: "Deep" },
     ],
   },
   {
     name: "BEATS LAB",
     tracks: [
-      { name: "DEF CON Radio", url: "https://ice1.somafm.com/defcon-256-mp3", bpm: 130, genre: "Electronic" },
-      { name: "The Trip", url: "https://ice1.somafm.com/thetrip-128-mp3", bpm: 128, genre: "Trance" },
-      { name: "Fluid", url: "https://ice1.somafm.com/fluid-128-mp3", bpm: 110, genre: "House" },
+      { name: "DEF CON Radio", url: "https://ice6.somafm.com/defcon-128-mp3", bpm: 130, genre: "Electronic" },
+      { name: "The Trip", url: "https://ice6.somafm.com/thetrip-128-mp3", bpm: 128, genre: "Trance" },
+      { name: "Fluid", url: "https://ice6.somafm.com/fluid-128-mp3", bpm: 110, genre: "House" },
     ],
   },
   {
     name: "DEEP TECH",
     tracks: [
-      { name: "Cliqhop IDM", url: "https://ice1.somafm.com/cliqhop-256-mp3", bpm: 115, genre: "IDM" },
-      { name: "Digitalis", url: "https://ice1.somafm.com/digitalis-256-mp3", bpm: 100, genre: "Electronic" },
-      { name: "Sonic Universe", url: "https://ice1.somafm.com/sonicuniverse-256-mp3", bpm: 105, genre: "Jazz-Fusion" },
+      { name: "Cliqhop IDM", url: "https://ice6.somafm.com/cliqhop-128-mp3", bpm: 115, genre: "IDM" },
+      { name: "Digitalis", url: "https://ice6.somafm.com/digitalis-128-mp3", bpm: 100, genre: "Electronic" },
+      { name: "Sonic Universe", url: "https://ice6.somafm.com/sonicuniverse-128-mp3", bpm: 105, genre: "Jazz-Fusion" },
     ],
   },
 ];
