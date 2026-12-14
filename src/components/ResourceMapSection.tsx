@@ -4,12 +4,8 @@ import { MapPin, PlusCircle, Search, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import memberBadge from "@/assets/member-badge.png.asset.json";
 
-// Founder order 2026-12-14: the globe in this Resource Map frame is the
-// Build Week globe now — the Cesium ParticipantGlobe with the 3D fleet
-// standing on its home cities (see BuildWeekGlobePanel). The section's
-// heading, community bar and frame are unchanged; only the globe swapped.
-const BuildWeekGlobePanel = lazy(() =>
-  import("@/components/build-week/BuildWeekGlobePanel").then((m) => ({ default: m.default }))
+const GlobalResourcesMap = lazy(() =>
+  import("@/components/GlobalResourcesMap").then((m) => ({ default: m.GlobalResourcesMap }))
 );
 
 const ResourceMapSection = () => {
@@ -95,7 +91,7 @@ const ResourceMapSection = () => {
                 </div>
               }
             >
-              <BuildWeekGlobePanel />
+              <GlobalResourcesMap hideEarthIntelligence />
             </Suspense>
 
           </div>

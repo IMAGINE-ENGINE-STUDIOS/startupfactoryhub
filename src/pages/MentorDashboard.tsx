@@ -54,7 +54,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import VideoConferencing from '@/components/VideoConferencing';
-import BuildWeekGlobePanel from '@/components/build-week/BuildWeekGlobePanel';
+import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
 import OfficialMentorChecklist from '@/components/OfficialMentorChecklist';
 import { DangerZoneCard } from "@/components/DangerZoneCard";
 const MentorDashboard = () => {
@@ -486,7 +486,7 @@ const MentorDashboard = () => {
           minHeight: '500px'
         }}>
             <div className="absolute inset-0">
-              <BuildWeekGlobePanel />
+              <GlobalResourcesMap />
             </div>
           </TabsContent>
 

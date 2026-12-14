@@ -23,7 +23,7 @@ import AnalyticsDashboard from '@/components/AnalyticsDashboard';
 import { IntelligenceHub } from '@/components/intelligence/IntelligenceHub';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import JobsSection from '@/components/JobsSection';
-import BuildWeekGlobePanel from '@/components/build-week/BuildWeekGlobePanel';
+import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
 import InvestorCommunity from '@/components/InvestorCommunity';
 
 import { DashboardHeader } from '@/components/DashboardHeader';
@@ -121,7 +121,7 @@ const MemberDashboard = () => {
 
           {activeTab === 'resources' && (
             <TabsContent value="resources" className="space-y-4">
-              <BuildWeekGlobePanel />
+              <GlobalResourcesMap />
             </TabsContent>
           )}
 

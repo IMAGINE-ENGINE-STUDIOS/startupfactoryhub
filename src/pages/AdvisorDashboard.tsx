@@ -55,7 +55,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import VideoConferencing from '@/components/VideoConferencing';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import BuildWeekGlobePanel from '@/components/build-week/BuildWeekGlobePanel';
+import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
 import MentorOffersBoard from '@/components/MentorOffersBoard';
 import OfficialMentorChecklist from '@/components/OfficialMentorChecklist';
 import { DangerZoneCard } from "@/components/DangerZoneCard";
@@ -640,7 +640,7 @@ export default function AdvisorDashboard() {
 
           <TabsContent value="resources" className="mt-0 relative overflow-hidden" style={{ height: 'calc(100vh - 12rem)', minHeight: '500px' }}>
             <div className="absolute inset-0">
-              <BuildWeekGlobePanel />
+              <GlobalResourcesMap />
             </div>
           </TabsContent>
 

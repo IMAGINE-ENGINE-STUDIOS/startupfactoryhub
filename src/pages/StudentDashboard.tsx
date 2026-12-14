@@ -42,7 +42,7 @@ import { Bot, Calendar as CalendarIcon, Plus, Clock, MapPin, Users, MessageCircl
 import { useEvents } from '@/hooks/useEvents';
 import { format, parseISO } from 'date-fns';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import BuildWeekGlobePanel from '@/components/build-week/BuildWeekGlobePanel';
+import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
 import InvestorCommunity from '@/components/InvestorCommunity';
 import LiveRooms from '@/components/LiveRooms';
 import { getIndustryLabel } from '@/lib/constants';
@@ -434,7 +434,7 @@ export default function StudentDashboard() {
 
           <TabsContent value="resources" className="mt-0 relative overflow-hidden" style={{ height: 'calc(100vh - 12rem)', minHeight: '500px' }}>
             <div className="absolute inset-0">
-              <BuildWeekGlobePanel />
+              <GlobalResourcesMap />
             </div>
           </TabsContent>
         </Tabs>
