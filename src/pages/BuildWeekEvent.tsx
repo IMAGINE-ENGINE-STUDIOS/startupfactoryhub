@@ -35,6 +35,7 @@ import ModelsSection from '@/components/build-week/ModelsSection';
 import VotingSection from '@/components/build-week/VotingSection';
 import PrizeSection from '@/components/build-week/PrizeSection';
 import ArcadeSection from '@/components/build-week/ArcadeSection';
+import MusicSection from '@/components/build-week/MusicSection';
 import { GitHubHandleLink } from '@/components/build-week/RepoActivity';
 import { checkGitHubUser, isValidGitHubUsername } from '@/lib/github';
 import { useCountUp } from '@/lib/useCountUp';
@@ -1126,6 +1127,12 @@ const BuildWeekEvent = () => {
             joined={joined}
             ensureParticipant={ensureParticipant}
           />
+
+          {/* Music — Step 7: Build Week Radio, the platform's own
+              DJ-deck stations (SomaFM streams from useDJBroadcast);
+              the Spotify playlist is a labeled drops-soon state, not
+              an invented embed. */}
+          <MusicSection />
         </div>
 
         {/* Step 2 — Teams & Projects: create/join teams, invite links,
