@@ -2,10 +2,19 @@ import { useLocation, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, Home } from "lucide-react";
+import { usePageSeo } from "@/hooks/usePageSeo";
 
 const NotFound = () => {
   const location = useLocation();
   const [clearing, setClearing] = useState(false);
+
+  // Fixed title: RouteSeo would otherwise derive the <title> from the
+  // bogus path the visitor typed.
+  usePageSeo({
+    title: "Page Not Found — Startup Factory Hub",
+    description: "That page does not exist on Startup Factory Hub.",
+    path: location.pathname,
+  });
 
   useEffect(() => {
     console.error(
