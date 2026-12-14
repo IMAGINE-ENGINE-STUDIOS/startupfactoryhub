@@ -18,26 +18,33 @@ const CESIUM_CDN =
  * ruling 2026-12-14 08:54 ET): there is no ion token and none will be
  * created — the access token is forced empty, terrain is pinned to an
  * explicit EllipsoidTerrainProvider, the geocoder and base-layer picker
- * are off, and the ONLY imagery is CARTO's dark basemap (built from
- * OpenStreetMap data) served as plain XYZ tiles — a reliable token-free
- * tile source that works from production origins, already dark so the
- * portal's teal grade sits lightly on top. No code path in this
- * component can call api.cesium.com or fetch an ion asset.
+ * are off, and the ONLY imagery is Esri World Imagery (satellite) served
+ * as plain XYZ tiles — a token-free tile source with open CORS that
+ * works from production origins; a dark teal grade keeps the photo
+ * globe inside the portal's look. No code path in this component can
+ * call api.cesium.com or fetch an ion asset.
  *
- * TWO BUGS FIXED (founder live look, 2026-12-14 — bare blue sphere stuck
- * in a small box in the corner of a huge empty panel):
+ * BUGS FIXED (founder live looks, 2026-12-14):
  *
  * 1. NO CONTINENTS. Cesium 1.119's Viewer SILENTLY IGNORES the old
  *    `imageryProvider` constructor option: in the 1.119 build that option
  *    only forces the widget's baseLayer to `false` and is never added as
  *    a layer, so the globe rendered with ZERO imagery layers — a bare
- *    blue ball with the entity points/labels floating on it. The CARTO
- *    template itself was fine (verified live: HTTP 200, image/png,
- *    Access-Control-Allow-Origin: *). The imagery now goes in through
- *    the option 1.119 actually honours: `baseLayer` as an ImageryLayer,
- *    which the Viewer adds to the scene's imagery layers.
- *    (The `{r}` retina placeholder is also gone — UrlTemplateImageryProvider
- *    in 1.119 has no `{r}` tag, so it would have been sent literally.)
+ *    blue ball with the entity points/labels floating on it. The imagery
+ *    now goes in through the option 1.119 actually honours: `baseLayer`
+ *    as an ImageryLayer, which the Viewer adds to the scene's imagery
+ *    layers.
+ *
+ * 1b. WATERMARKED TILES (09:02 ET screenshot). The first tile source,
+ *    CARTO's free basemaps CDN, turned out to serve tiles STAMPED
+ *    "API KEY REQUIRED — carto.com/basemaps/apikey" across the whole
+ *    globe (proven from the tile bytes themselves: the z2 tile is that
+ *    watermark and nothing else — the earlier HEAD check passed only
+ *    because a watermark tile is still a 200 PNG). The imagery is now
+ *    Esri World Imagery, verified tile by tile before wiring: real
+ *    satellite JPEGs (the z2 tile is a true photo of the Atlantic),
+ *    Content-Type image/jpeg, Access-Control-Allow-Origin: *. NOTE the
+ *    Esri path order: /tile/{z}/{y}/{x} — y before x.
  *
  * 2. TINY CANVAS. Cesium measures its container ONCE at construction and
  *    only re-measures on window resize. This component is lazy-mounted by
@@ -63,11 +70,16 @@ const CESIUM_CDN =
  * added as a real Cesium 3D model entity at its home city's coordinates —
  * Genius ×2, the rover and the astronaut in Central Florida, the shuttle
  * over New York, the Apollo lander in London, Webb over Santiago, the
- * ISS over Tokyo. Scale and offsets are data on each catalog entry
- * (native GLB sizes vary wildly, so a minimumPixelSize guarantees the
- * models read as markers from the default camera). A model file that
- * fails to load simply never renders — Cesium logs it and carries on —
- * and the city point and label still show.
+ * ISS over Tokyo. Scale and offsets are data on each catalog entry.
+ * Sizes are NORMALIZED BY MEASUREMENT (09:02 ET screenshot — the
+ * Astronaut covered half the Atlantic): every GLB was measured and
+ * each globeScale computed so the model's largest dimension lands at
+ * ≈300 km (city-pin scale); minimumPixelSize 28 keeps it readable
+ * from the default camera and globeMaxScale (2× scale) caps that
+ * pixel boost so zooming out can never balloon a model again — the
+ * audit table lives in modelLibrary.ts. A model file that fails to
+ * load simply never renders — Cesium logs it and carries on — and
+ * the city point and label still show.
  *
  * Cesium loads from the CDN only when this component mounts (the home page
  * mounts it when the section nears the viewport), so the portal stays
@@ -136,9 +148,9 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
     //     never createWorldTerrain / CesiumTerrainProvider.fromIonAssetId,
     //     which is what recent Cesium Viewers reach for by default and
     //     what triggered the "API key required" demand.
-    //   - The ONLY imagery layer is the CARTO UrlTemplateImageryProvider
-    //     layer (below) — no IonImageryProvider, no default ion base
-    //     layer in any picker.
+    //   - The ONLY imagery layer is the Esri World Imagery
+    //     UrlTemplateImageryProvider layer (below) — no
+    //     IonImageryProvider, no default ion base layer in any picker.
     //   - geocoder and baseLayerPicker stay OFF, so no IonGeocodeProvider
     //     is ever constructed and no ion imagery list is ever fetched.
     //   - The glTF fleet entities load from their own URLs (same-origin
@@ -154,14 +166,19 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
       '(prefers-reduced-motion: reduce)',
     ).matches;
 
-    // Token-free XYZ tiles (CARTO dark basemap over OSM data). Verified
-    // live 2026-12-14: https://basemaps.cartocdn.com/dark_all/2/1/1.png
-    // → 200, image/png, CORS open. Plain {z}/{x}/{y} template — the only
-    // placeholders UrlTemplateImageryProvider needs here.
+    // Token-free XYZ tiles: Esri World Imagery (satellite). Verified
+    // tile by tile 2026-12-14 before wiring: /tile/2/1/1 → 14,180-byte
+    // JPEG, a real satellite photo of the Atlantic; /tile/2/2/2 and
+    // /tile/4/5/6 likewise real imagery; Access-Control-Allow-Origin: *.
+    // (CARTO's free CDN, the previous source, now stamps its tiles
+    // "API KEY REQUIRED" — proven from the tile bytes, see file header.)
+    // MIND THE ORDER: Esri's path is /tile/{z}/{y}/{x} — y before x.
+    // UrlTemplateImageryProvider replaces each tag by name, so writing
+    // the tags in Esri's order is all it takes.
     const provider = new Cesium.UrlTemplateImageryProvider({
-      url: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       maximumLevel: 18,
-      credit: '© OpenStreetMap contributors © CARTO',
+      credit: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community',
     });
 
     // Imagery health: count tile errors; a watchdog (below) checks the
@@ -240,12 +257,15 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
       if (!tilesHealthy) setImageryDead(true);
     }, 20000);
 
-    // Dark teal grade over the (already dark) basemap.
+    // Dark teal grade over the satellite imagery: Esri World Imagery is
+    // full-colour photography, so it is pulled down and desaturated
+    // until the globe sits inside the portal's dark look and the teal
+    // city points stay the brightest thing on it.
     const layer = viewer.imageryLayers.get(0);
     if (layer) {
-      layer.brightness = 0.95;
-      layer.contrast = 1.12;
-      layer.saturation = 0.4;
+      layer.brightness = 0.8;
+      layer.contrast = 1.1;
+      layer.saturation = 0.5;
     }
     viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#020814');
     if (viewer.scene.skyAtmosphere) {
@@ -337,9 +357,14 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
         model: {
           uri: m.src,
           scale: m.globeScale,
-          // Native GLB sizes vary wildly; this floor guarantees the
-          // model reads as a marker from the default camera distance.
-          minimumPixelSize: 56,
+          // globeScale is computed from the measured file (≈300 km
+          // across — see modelLibrary.ts). This floor keeps the model
+          // readable from the default camera, and globeMaxScale (2×)
+          // caps the floor's boost: in Cesium 1.119 the computed scale
+          // is min(maximumScale, boosted scale), so a model can never
+          // balloon past ~600 km however far the camera pulls back.
+          minimumPixelSize: 28,
+          maximumScale: m.globeMaxScale,
           runAnimations: true,
         },
         label: {
