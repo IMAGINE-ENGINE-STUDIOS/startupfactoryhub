@@ -154,6 +154,19 @@ const BuildWeekProject = () => {
     };
   }, [slug, teamId]);
 
+  // Tab title from the project/team — the sitewide route SEO would
+  // otherwise title this page with the raw team UUID from the URL
+  // (founder's live test, 2026-12-14). Restores the previous title on
+  // unmount, the platform's page-title pattern.
+  useEffect(() => {
+    if (!team) return;
+    const prevTitle = document.title;
+    document.title = `${project?.title || team.name} — Build Week | Startup Factory Hub`;
+    return () => {
+      document.title = prevTitle;
+    };
+  }, [team, project?.title]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: NAVY_BG }}>
@@ -165,10 +178,10 @@ const BuildWeekProject = () => {
   if (unavailable || !event || !team) {
     return (
       <div
-        className="relative min-h-screen w-full min-w-0 overflow-x-clip"
+        className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
         style={{ background: NAVY_BG }}
       >
-        <div className="container relative z-10 mx-auto max-w-3xl px-4 py-10">
+        <div className="relative z-10 w-full px-2 py-10 sm:px-3">
           <Link
             to={slug ? `/build-week/${slug}` : '/build-week'}
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -205,11 +218,13 @@ const BuildWeekProject = () => {
 
   return (
     <div
-      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-28 lg:pb-10"
+      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
       style={{ background: NAVY_BG }}
     >
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
-      <div className="container relative z-10 mx-auto max-w-5xl px-4 py-6 sm:py-10">
+      {/* Edge to edge (founder order): full width, minimal gutter, deep
+          bottom padding so the floating Genius AI button clears content. */}
+      <div className="relative z-10 w-full px-2 py-6 sm:px-3 sm:py-10">
         <Link
           to={`/build-week/${event.slug}`}
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -280,17 +295,18 @@ const BuildWeekProject = () => {
         </div>
 
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* About */}
+          {/* What we're building — the team's own description, full width
+              at the top of the page so it cannot be missed. */}
           <Card className={`${TRON_CARD} md:col-span-2`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 min-w-0">
                 <Rocket className="h-5 w-5 shrink-0 text-primary" />
-                <span className="min-w-0 break-words">About this project</span>
+                <span className="min-w-0 break-words">What we&apos;re building</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
               {project?.description ? (
-                <p className="whitespace-pre-wrap text-muted-foreground break-words">
+                <p className="whitespace-pre-wrap text-base leading-relaxed text-foreground/90 break-words">
                   {project.description}
                 </p>
               ) : (

@@ -9,6 +9,7 @@ import {
   Hammer,
   Loader2,
   Lock,
+  LogOut,
   Sparkles,
   Trophy,
   Users,
@@ -98,6 +99,8 @@ const BuildWeekEvent = () => {
   const [unavailable, setUnavailable] = useState(false);
   const [joined, setJoined] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [leaveArmed, setLeaveArmed] = useState(false);
   const [participantCount, setParticipantCount] = useState<number | null>(null);
   const animatedCount = useCountUp(participantCount);
   const [now, setNow] = useState(() => new Date());
@@ -105,6 +108,29 @@ const BuildWeekEvent = () => {
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
+  }, []);
+
+  // Warm the project-page chunk while the lobby idles. Clicking "Project
+  // page" into a cold lazy chunk inside a route transition could leave
+  // the lobby on screen until a manual reload (founder's live test,
+  // 2026-12-14) — with the chunk already loaded, navigation is instant.
+  useEffect(() => {
+    const warm = () => {
+      void import('./BuildWeekProject').catch(() => {
+        /* a failed warm-up is harmless — the click retries the load */
+      });
+    };
+    const ric = (
+      window as any
+    ).requestIdleCallback as
+      | ((cb: () => void, opts?: { timeout: number }) => number)
+      | undefined;
+    if (ric) {
+      const id = ric(warm, { timeout: 2500 });
+      return () => (window as any).cancelIdleCallback?.(id);
+    }
+    const t = setTimeout(warm, 1500);
+    return () => clearTimeout(t);
   }, []);
 
   const fetchCount = useCallback(async (eventId: string) => {
@@ -172,7 +198,11 @@ const BuildWeekEvent = () => {
   };
 
   /** Join the event — also the first half of the team-invite flow (Step 2),
-   *  so it returns whether the caller is on the roster when it resolves. */
+   *  so it returns whether the caller is on the roster when it resolves.
+   *  Optimistic: the joined state, the Lovable code reveal and the builder
+   *  count flip immediately (the founder's test saw seconds of lag behind
+   *  the toast); the server count reconciles on refetch, and a failed
+   *  write rolls the UI back honestly. */
   const ensureParticipant = async (): Promise<boolean> => {
     if (!user) {
       navigate('/auth');
@@ -180,6 +210,9 @@ const BuildWeekEvent = () => {
     }
     if (!event) return false;
     if (joined) return true;
+    const prevCount = participantCount;
+    setJoined(true);
+    setParticipantCount((c) => (c === null ? c : c + 1));
     setJoining(true);
     try {
       const { error } = await db.from('hackathon_participants').insert({
@@ -188,7 +221,6 @@ const BuildWeekEvent = () => {
       });
       // 23505 = already joined (double tap / second tab) — that is success.
       if (error && error.code !== '23505') throw error;
-      setJoined(true);
       fetchCount(event.id);
       toast({
         title: "You're in!",
@@ -196,6 +228,8 @@ const BuildWeekEvent = () => {
       });
       return true;
     } catch (err: any) {
+      setJoined(false);
+      setParticipantCount(prevCount);
       toast({
         title: 'Could not join just now',
         description: err?.message || 'Please try again in a moment.',
@@ -209,6 +243,79 @@ const BuildWeekEvent = () => {
 
   const handleJoin = () => {
     void ensureParticipant();
+  };
+
+  /** Leave the event (two-step confirm, the platform's pattern). If I am
+   *  on a team in this event I leave that too — deleting the team when I
+   *  am its last member and may — so no roster row or empty team is ever
+   *  orphaned by a leave. */
+  const handleLeaveEvent = async () => {
+    if (!user || !event) return;
+    if (!leaveArmed) {
+      setLeaveArmed(true);
+      return;
+    }
+    setLeaveArmed(false);
+    setLeaving(true);
+    try {
+      const { data: evTeams } = await db
+        .from('hackathon_teams')
+        .select('id, created_by')
+        .eq('event_id', event.id);
+      const teamList = (evTeams ?? []) as { id: string; created_by: string }[];
+      if (teamList.length > 0) {
+        const { data: myRows } = await db
+          .from('hackathon_team_members')
+          .select('id, team_id, role')
+          .eq('user_id', user.id)
+          .in(
+            'team_id',
+            teamList.map((t) => t.id),
+          );
+        for (const row of (myRows ?? []) as {
+          id: string;
+          team_id: string;
+          role: string;
+        }[]) {
+          const { count } = await db
+            .from('hackathon_team_members')
+            .select('id', { count: 'exact', head: true })
+            .eq('team_id', row.team_id);
+          const teamRow = teamList.find((t) => t.id === row.team_id);
+          const canDelete =
+            row.role === 'owner' || teamRow?.created_by === user.id;
+          if (count === 1 && canDelete) {
+            await db.from('hackathon_teams').delete().eq('id', row.team_id);
+          } else {
+            await db
+              .from('hackathon_team_members')
+              .delete()
+              .eq('id', row.id);
+          }
+        }
+      }
+      const { error } = await db
+        .from('hackathon_participants')
+        .delete()
+        .eq('event_id', event.id)
+        .eq('user_id', user.id);
+      if (error) throw error;
+      setJoined(false);
+      setParticipantCount((c) => (c === null ? c : Math.max(0, c - 1)));
+      fetchCount(event.id);
+      toast({
+        title: 'You left the event',
+        description: 'You can rejoin any time with one click.',
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Could not leave just now',
+        description: err?.message || 'Please try again in a moment.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLeaving(false);
+    }
   };
 
   if (loading) {
@@ -225,10 +332,10 @@ const BuildWeekEvent = () => {
   if (unavailable || !event || !state) {
     return (
       <div
-        className="relative min-h-screen w-full min-w-0 overflow-x-clip"
+        className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
         style={{ background: NAVY_BG }}
       >
-        <div className="container relative z-10 mx-auto max-w-3xl px-4 py-10">
+        <div className="relative z-10 w-full px-2 py-10 sm:px-3">
           <Link
             to="/build-week"
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -258,12 +365,15 @@ const BuildWeekEvent = () => {
 
   return (
     <div
-      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-28 lg:pb-10"
+      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
       style={{ background: NAVY_BG }}
     >
       {/* teal→cyan→indigo accent line, as on the Accelerated Fundraising hero */}
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
-      <div className="container relative z-10 mx-auto max-w-5xl px-4 py-6 sm:py-10">
+      {/* Edge to edge (founder order): full viewport width, a few px of
+          gutter only; deep bottom padding so the floating Genius AI
+          button never covers card content. */}
+      <div className="relative z-10 w-full px-2 py-6 sm:px-3 sm:py-10">
         <Link
           to="/build-week"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -462,6 +572,31 @@ const BuildWeekEvent = () => {
                       Teams &amp; Projects is open below — start a team in one
                       click or join one that is looking for members. Every
                       team gets its own project page.
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <Button
+                      onClick={handleLeaveEvent}
+                      disabled={leaving}
+                      variant={leaveArmed ? 'destructive' : 'ghost'}
+                      className={
+                        leaveArmed
+                          ? 'shrink-0'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }
+                    >
+                      {leaving ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <LogOut className="mr-2 h-4 w-4" />
+                      )}
+                      {leaveArmed
+                        ? 'Confirm — leave the event'
+                        : 'Leave event'}
+                    </Button>
+                    <p className="mt-1 text-xs text-muted-foreground break-words">
+                      Leaving also takes you off your team in this event —
+                      and deletes the team if you are its last member.
                     </p>
                   </div>
                 </>

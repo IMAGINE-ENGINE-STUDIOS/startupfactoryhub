@@ -14,22 +14,32 @@ const CESIUM_CDN =
 
 /**
  * Live participant globe (CesiumJS), token-free by design: no ion token is
- * set — the base layer is OpenStreetMap imagery darkened to the portal's
- * navy, on a plain ellipsoid with atmosphere glow. A city point is dim
- * until builders join, then it lights up teal and pulses, sized by how
- * many builders are in. Points are CITY centers from the event records —
- * never anyone's exact location.
+ * set. The base layer is CARTO's dark basemap (built from OpenStreetMap
+ * data) served as plain XYZ tiles — a reliable token-free tile source that
+ * works from production origins, already dark so the portal's teal grade
+ * sits lightly on top.
+ *
+ * Imagery health is watched honestly: tile errors are counted and a
+ * watchdog checks that tiles actually finished loading. If the imagery
+ * never paints, the section swaps to a plain city list — never a bare
+ * blue sphere pretending to be a map.
+ *
+ * City labels (and points) fade out as their city rotates onto the far
+ * side of the globe: visibility is computed per frame from the angle
+ * between the camera and the city, so nothing clips at the limb.
  *
  * Cesium loads from the CDN only when this component mounts (the home page
  * mounts it when the section nears the viewport), so the portal stays
- * fast. If the engine fails to load, the section falls back to a plain
- * city list — never a blank box.
+ * fast. Points are CITY centers from the event records — never anyone's
+ * exact location.
  */
 export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<any>(null);
+  const deadRef = useRef(false);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [imageryDead, setImageryDead] = useState(false);
 
   // Load the Cesium engine (same CDN pattern as CesiumISSTracker).
   useEffect(() => {
@@ -54,9 +64,23 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
     };
   }, []);
 
+  // If the imagery is declared dead, tear the viewer down — the section
+  // renders the honest city-list fallback instead of an empty sphere.
+  useEffect(() => {
+    if (!imageryDead) return;
+    deadRef.current = true;
+    try {
+      viewerRef.current?.destroy();
+    } catch {
+      /* already gone */
+    }
+    viewerRef.current = null;
+  }, [imageryDead]);
+
   // Build the viewer once the engine is ready.
   useEffect(() => {
-    if (!loaded || !containerRef.current || viewerRef.current) return;
+    if (!loaded || !containerRef.current || viewerRef.current || deadRef.current)
+      return;
     const Cesium = (window as any).Cesium;
     if (!Cesium) return;
 
@@ -64,13 +88,27 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
       '(prefers-reduced-motion: reduce)',
     ).matches;
 
+    // Token-free XYZ tiles (CARTO dark basemap over OSM data).
+    const provider = new Cesium.UrlTemplateImageryProvider({
+      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+      subdomains: ['a', 'b', 'c', 'd'],
+      maximumLevel: 19,
+      credit: '© OpenStreetMap contributors © CARTO',
+    });
+
+    // Imagery health: count tile errors; a watchdog (below) checks the
+    // tiles genuinely finished at least one full load.
+    let tileErrors = 0;
+    let tilesHealthy = false;
+    provider.errorEvent.addEventListener(() => {
+      tileErrors += 1;
+      if (tileErrors >= 8 && !tilesHealthy) setImageryDead(true);
+    });
+
     let viewer: any;
     try {
       viewer = new Cesium.Viewer(containerRef.current, {
-        // Token-free base layer: OSM tiles, darkened below.
-        imageryProvider: new Cesium.OpenStreetMapImageryProvider({
-          url: 'https://tile.openstreetmap.org/',
-        }),
+        imageryProvider: provider,
         baseLayerPicker: false,
         geocoder: false,
         homeButton: false,
@@ -89,12 +127,25 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
     }
     viewerRef.current = viewer;
 
-    // Dark navy styling: dim + desaturate the tiles, deep-space background.
+    // Tiles count as healthy once a non-empty queue has fully drained.
+    let sawQueue = false;
+    const removeProgressListener =
+      viewer.scene.globe.tileLoadProgressEvent.addEventListener(
+        (queued: number) => {
+          if (queued > 0) sawQueue = true;
+          if (queued === 0 && sawQueue) tilesHealthy = true;
+        },
+      );
+    const watchdog = window.setTimeout(() => {
+      if (!tilesHealthy) setImageryDead(true);
+    }, 15000);
+
+    // Dark teal grade over the (already dark) basemap.
     const layer = viewer.imageryLayers.get(0);
     if (layer) {
-      layer.brightness = 0.42;
-      layer.contrast = 1.15;
-      layer.saturation = 0.25;
+      layer.brightness = 0.9;
+      layer.contrast = 1.12;
+      layer.saturation = 0.35;
     }
     viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#020814');
     if (viewer.scene.skyAtmosphere) {
@@ -109,11 +160,32 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
     const teal = Cesium.Color.fromCssColorString('#2dd4bf');
     const dim = Cesium.Color.fromCssColorString('#155e56');
 
+    // Per-frame facing factor for a city: 1 = squarely facing the camera,
+    // 0 = at/past the visible limb. The limb sits at dot = R / |camera|
+    // (tangent geometry); labels fade across a band above it so they are
+    // gone before they can clip at the edge.
+    const scratchCam = new Cesium.Cartesian3();
+    const scratchCity = new Cesium.Cartesian3();
+    const facing = (position: any): number => {
+      const camPos = viewer.camera.positionWC;
+      const camLen = Cesium.Cartesian3.magnitude(camPos);
+      if (!camLen) return 1;
+      Cesium.Cartesian3.normalize(camPos, scratchCam);
+      Cesium.Cartesian3.normalize(position, scratchCity);
+      const dot = Cesium.Cartesian3.dot(scratchCam, scratchCity);
+      const limb = 6378137 / camLen;
+      return Math.min(1, Math.max(0, (dot - limb) / 0.22));
+    };
+
     points.forEach((p) => {
       const active = p.count > 0;
       const size = active ? 10 + Math.min(14, p.count * 1.5) : 7;
+      const position = Cesium.Cartesian3.fromDegrees(p.lon, p.lat);
+      const labelFill = active
+        ? Cesium.Color.fromCssColorString('#99f6e4')
+        : Cesium.Color.fromCssColorString('#5b7a76');
       viewer.entities.add({
-        position: Cesium.Cartesian3.fromDegrees(p.lon, p.lat),
+        position,
         point: {
           pixelSize: active
             ? new Cesium.CallbackProperty(
@@ -127,18 +199,24 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
           outlineColor: Cesium.Color.WHITE.withAlpha(active ? 0.85 : 0.25),
           outlineWidth: active ? 2 : 1,
           scaleByDistance: new Cesium.NearFarScalar(1.5e6, 1.15, 2.5e7, 0.75),
+          show: new Cesium.CallbackProperty(() => facing(position) > 0.02, false),
         },
         label: {
           text: active ? `${p.city} · ${p.count}` : p.city,
           font: "12px 'JetBrains Mono', monospace",
-          fillColor: active
-            ? Cesium.Color.fromCssColorString('#99f6e4')
-            : Cesium.Color.fromCssColorString('#5b7a76'),
-          outlineColor: Cesium.Color.BLACK,
+          fillColor: new Cesium.CallbackProperty(
+            () => labelFill.withAlpha(facing(position)),
+            false,
+          ),
+          outlineColor: new Cesium.CallbackProperty(
+            () => Cesium.Color.BLACK.withAlpha(facing(position)),
+            false,
+          ),
           outlineWidth: 3,
           style: Cesium.LabelStyle.FILL_AND_OUTLINE,
           pixelOffset: new Cesium.Cartesian2(0, -22),
           scaleByDistance: new Cesium.NearFarScalar(1.5e6, 1, 2.5e7, 0.6),
+          show: new Cesium.CallbackProperty(() => facing(position) > 0.02, false),
         },
       });
     });
@@ -161,25 +239,42 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
     });
 
     return () => {
+      window.clearTimeout(watchdog);
+      try {
+        removeProgressListener();
+      } catch {
+        /* listener already gone */
+      }
       try {
         viewer.destroy();
       } catch {
         /* already gone */
       }
-      viewerRef.current = null;
+      if (viewerRef.current === viewer) viewerRef.current = null;
     };
     // Points are baked in at mount; the home remounts via key when they change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
 
-  if (failed) {
+  if (failed || imageryDead) {
     return (
       <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 p-6 text-center">
         <Globe2 className="h-8 w-8 text-teal-300" />
         <p className="text-sm text-muted-foreground break-words">
-          The 3D globe could not load here — the cities and their builders
-          are listed on the cards above.
+          The 3D globe could not load its map here — the cities and their
+          builders are:
         </p>
+        <ul className="space-y-1 text-sm">
+          {points.map((p) => (
+            <li key={p.city} className="text-cyan-100/90">
+              {p.city}
+              <span className="text-muted-foreground">
+                {' '}
+                — {p.count} {p.count === 1 ? 'builder' : 'builders'}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }

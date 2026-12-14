@@ -228,11 +228,15 @@ const BuildWeek = () => {
 
   return (
     <div
-      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-28 lg:pb-10"
+      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
       style={{ background: NAVY_BG }}
     >
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
-      <div className="container relative z-10 mx-auto max-w-5xl px-4 py-6 sm:py-10">
+      {/* Edge to edge (founder order): full viewport width, only a few px
+          of gutter so text never touches the physical screen edge. The
+          generous bottom padding keeps the platform's floating Genius AI
+          button from ever sitting on portal content. */}
+      <div className="relative z-10 w-full px-2 py-6 sm:px-3 sm:py-10">
         <Link
           to="/dashboard"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -294,7 +298,7 @@ const BuildWeek = () => {
           </Card>
         ) : (
           <>
-            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {events.map((ev) => (
                 <EventCard
                   key={ev.id}

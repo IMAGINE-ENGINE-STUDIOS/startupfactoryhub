@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
   Copy,
@@ -26,11 +26,20 @@ import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   submissionsOpen,
+  type HackathonBoardTeam,
   type HackathonEvent,
   type HackathonProject,
   type HackathonTeam,
   type RosterMember,
 } from '@/lib/buildWeek';
+
+/** Warm the project-page chunk on intent so the click navigates
+ *  instantly (the lobby also warms it on idle). */
+const warmProjectPage = () => {
+  void import('@/pages/BuildWeekProject').catch(() => {
+    /* harmless — the click retries the load */
+  });
+};
 
 // The hackathon tables are not in the generated types yet, so data calls go
 // through an untyped handle (same pattern as the Step 1 pages). If the
@@ -75,6 +84,125 @@ function MemberAvatar({ member, size = 'md' }: { member: RosterMember; size?: 's
   );
 }
 
+/**
+ * The PUBLIC teams board — rendered for logged-out visitors and for
+ * signed-in members who have not joined the event yet. Data comes from
+ * the hackathon_public_teams RPC (board-safe facts only). Join actions
+ * prompt sign-in / event-join instead of hiding the board entirely —
+ * the founder's live test (2026-12-14) found no Teams section at all
+ * for a logged-out visitor, which is the defect this fixes.
+ */
+function PublicBoardCard({
+  event,
+  board,
+  boardFailed,
+  user,
+  onJoinPrompt,
+}: {
+  event: HackathonEvent;
+  board: HackathonBoardTeam[];
+  boardFailed: boolean;
+  user: User | null;
+  onJoinPrompt: () => void;
+}) {
+  return (
+    <Card className={`mt-4 ${TRON_CARD}`}>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 min-w-0">
+          <Search className="h-5 w-5 shrink-0 text-primary" />
+          <span className="min-w-0 break-words">Find a team</span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {boardFailed ? (
+          <p className="text-sm text-muted-foreground break-words">
+            The teams board could not load just now — refresh in a moment
+            and it will be here.
+          </p>
+        ) : board.length === 0 ? (
+          <p className="text-sm text-muted-foreground break-words">
+            No teams yet in this event — the first team could be yours once
+            you join.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {board.map((team) => (
+              <li
+                key={team.team_id}
+                className="rounded-xl border border-white/10 bg-white/[0.03] p-4 min-w-0"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
+                  <div className="min-w-0">
+                    <p className="font-medium break-words">{team.name}</p>
+                    {team.project_title ? (
+                      <p className="mt-0.5 text-sm text-cyan-200 break-words">
+                        {team.project_title}
+                      </p>
+                    ) : (
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        Project not announced yet
+                      </p>
+                    )}
+                    {team.project_pitch && (
+                      <p className="mt-1 text-sm text-muted-foreground break-words">
+                        {team.project_pitch}
+                      </p>
+                    )}
+                  </div>
+                  {team.looking_for_members ? (
+                    <Badge
+                      variant="secondary"
+                      className="shrink-0 border border-teal-300/30 bg-teal-400/10 text-teal-200"
+                    >
+                      Looking for members
+                    </Badge>
+                  ) : (
+                    <Badge variant="secondary" className="shrink-0">
+                      Team full / closed
+                    </Badge>
+                  )}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-3 min-w-0">
+                  <span className="flex items-center gap-2 text-sm text-muted-foreground tabular-nums">
+                    <Users className="h-4 w-4 shrink-0" />
+                    {team.member_count}{' '}
+                    {team.member_count === 1 ? 'member' : 'members'}
+                  </span>
+                  <span className="flex flex-wrap gap-2 ml-auto">
+                    <Button asChild size="sm" variant="outline">
+                      <Link
+                        to={`/build-week/${event.slug}/teams/${team.team_id}`}
+                        onMouseEnter={warmProjectPage}
+                        onFocus={warmProjectPage}
+                      >
+                        View project
+                      </Link>
+                    </Button>
+                    {team.looking_for_members && (
+                      <Button
+                        size="sm"
+                        onClick={onJoinPrompt}
+                        className="shadow-[0_0_18px_rgba(45,212,191,0.3)]"
+                      >
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        {user ? 'Join the event to team up' : 'Sign in to join'}
+                      </Button>
+                    )}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-sm text-muted-foreground break-words">
+          Rosters and project pages open up once you join the event — one
+          click, no approval.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function TeamsSection({
   event,
   user,
@@ -83,10 +211,16 @@ export default function TeamsSection({
   now,
 }: TeamsSectionProps) {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const locked = !submissionsOpen(event, now);
 
   const [unavailable, setUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
+  // Public board (RPC) — visible to EVERYONE, including logged-out
+  // visitors; boardFailed drives the honest fallback, shown only on a
+  // real query error.
+  const [board, setBoard] = useState<HackathonBoardTeam[]>([]);
+  const [boardFailed, setBoardFailed] = useState(false);
   const [teams, setTeams] = useState<HackathonTeam[]>([]);
   const [membersByTeam, setMembersByTeam] = useState<Record<string, RosterMember[]>>({});
   const [projectsByTeam, setProjectsByTeam] = useState<Record<string, HackathonProject>>({});
@@ -104,6 +238,9 @@ export default function TeamsSection({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   // Two-step remove confirm (in-app, per the platform's confirm pattern)
   const [armedRemoveId, setArmedRemoveId] = useState<string | null>(null);
+  // Two-step delete-team confirm + busy flag (owner only)
+  const [armedDelete, setArmedDelete] = useState(false);
+  const [deletingTeam, setDeletingTeam] = useState(false);
 
   // My-team settings + project editor drafts
   const [teamNameDraft, setTeamNameDraft] = useState('');
@@ -148,8 +285,24 @@ export default function TeamsSection({
     }
   }, [event.id]);
 
+  /** The public board loads for everyone — logged-out visitors included.
+   *  Rosters stay participant-only behind RLS; this RPC returns only
+   *  board-safe facts (names, counts, project title/pitch). */
+  const fetchBoard = useCallback(async () => {
+    const { data, error } = await db.rpc('hackathon_public_teams', {
+      p_event_id: event.id,
+    });
+    if (error) {
+      setBoardFailed(true);
+      return;
+    }
+    setBoardFailed(false);
+    setBoard((data ?? []) as HackathonBoardTeam[]);
+  }, [event.id]);
+
   const loadAll = useCallback(async () => {
     fetchCounts();
+    fetchBoard();
     if (!user || !joined) {
       setTeams([]);
       setMembersByTeam({});
@@ -212,7 +365,7 @@ export default function TeamsSection({
       setProjectsByTeam({});
     }
     setLoading(false);
-  }, [event.id, user, joined, fetchCounts]);
+  }, [event.id, user, joined, fetchCounts, fetchBoard]);
 
   useEffect(() => {
     loadAll();
@@ -351,18 +504,64 @@ export default function TeamsSection({
     if (!user || !myTeam) return;
     setBusyKey('leave');
     try {
-      const { error } = await db
-        .from('hackathon_team_members')
-        .delete()
-        .eq('team_id', myTeam.id)
-        .eq('user_id', user.id);
-      if (error) throw error;
-      toast({ title: 'You left the team', description: 'You can join or start another team.' });
+      // Last member out deletes the team (when RLS lets me — creator or
+      // owner) instead of leaving an empty "0 members" team behind.
+      const memberCount = membersByTeam[myTeam.id]?.length ?? 0;
+      const canDeleteTeam = iAmOwner || myTeam.created_by === user.id;
+      if (memberCount <= 1 && canDeleteTeam) {
+        const { error } = await db
+          .from('hackathon_teams')
+          .delete()
+          .eq('id', myTeam.id);
+        if (error) throw error;
+        toast({
+          title: 'Team deleted',
+          description:
+            'You were the last member, so the team was removed instead of being left empty.',
+        });
+      } else {
+        const { error } = await db
+          .from('hackathon_team_members')
+          .delete()
+          .eq('team_id', myTeam.id)
+          .eq('user_id', user.id);
+        if (error) throw error;
+        toast({ title: 'You left the team', description: 'You can join or start another team.' });
+      }
       await loadAll();
     } catch (err: any) {
       errToast('Could not leave just now', err);
     } finally {
       setBusyKey(null);
+    }
+  };
+
+  /** Delete my team entirely (owner/creator — RLS enforces it). Members
+   *  and the project go with it (FK cascade). Two-step confirm, the
+   *  platform's pattern. */
+  const handleDeleteTeam = async () => {
+    if (!myTeam) return;
+    if (!armedDelete) {
+      setArmedDelete(true);
+      return;
+    }
+    setArmedDelete(false);
+    setDeletingTeam(true);
+    try {
+      const { error } = await db
+        .from('hackathon_teams')
+        .delete()
+        .eq('id', myTeam.id);
+      if (error) throw error;
+      toast({
+        title: 'Team deleted',
+        description: `${myTeam.name} and its project page are gone.`,
+      });
+      await loadAll();
+    } catch (err: any) {
+      errToast('Could not delete the team', err);
+    } finally {
+      setDeletingTeam(false);
     }
   };
 
@@ -451,6 +650,20 @@ export default function TeamsSection({
     }
   };
 
+  /** Public-board join action: logged-out visitors go to sign-in;
+   *  signed-in visitors join the event (the lobby's own flow), which
+   *  flips this section to the full participant board. */
+  const handlePublicJoinPrompt = async () => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    await ensureParticipant();
+  };
+
+  const canDeleteTeam =
+    !!myTeam && (iAmOwner || myTeam.created_by === user?.id);
+
   const inviteLink = myTeam
     ? `${window.location.origin}/build-week/${event.slug}?invite=${myTeam.invite_code}`
     : '';
@@ -507,14 +720,23 @@ export default function TeamsSection({
       )}
 
       {unavailable ? (
-        <Card className={`mt-4 ${TRON_CARD}`}>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground break-words">
-              Teams are being set up right now. Check back in a little while —
-              creating or joining a team will take one click.
-            </p>
-          </CardContent>
-        </Card>
+        <>
+          <Card className={`mt-4 ${TRON_CARD}`}>
+            <CardContent className="pt-6">
+              <p className="text-sm text-muted-foreground break-words">
+                Teams are being set up right now. Check back in a little while —
+                creating or joining a team will take one click.
+              </p>
+            </CardContent>
+          </Card>
+          <PublicBoardCard
+            event={event}
+            board={board}
+            boardFailed={boardFailed}
+            user={user}
+            onJoinPrompt={handlePublicJoinPrompt}
+          />
+        </>
       ) : (
         <>
           {/* Invite banner — someone shared a team link with you */}
@@ -608,7 +830,11 @@ export default function TeamsSection({
                         Rename
                       </Button>
                       <Button asChild variant="outline">
-                        <Link to={`/build-week/${event.slug}/teams/${myTeam.id}`}>
+                        <Link
+                          to={`/build-week/${event.slug}/teams/${myTeam.id}`}
+                          onMouseEnter={warmProjectPage}
+                          onFocus={warmProjectPage}
+                        >
                           <ExternalLink className="mr-2 h-4 w-4" /> Project page
                         </Link>
                       </Button>
@@ -691,19 +917,49 @@ export default function TeamsSection({
                         );
                       })}
                     </ul>
-                    <Button
-                      onClick={handleLeaveTeam}
-                      disabled={busyKey === 'leave'}
-                      variant="ghost"
-                      className="mt-3 text-muted-foreground hover:text-foreground"
-                    >
-                      {busyKey === 'leave' ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <LogOut className="mr-2 h-4 w-4" />
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <Button
+                        onClick={handleLeaveTeam}
+                        disabled={busyKey === 'leave'}
+                        variant="ghost"
+                        className="text-muted-foreground hover:text-foreground"
+                      >
+                        {busyKey === 'leave' ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <LogOut className="mr-2 h-4 w-4" />
+                        )}
+                        Leave this team
+                      </Button>
+                      {canDeleteTeam && (
+                        <Button
+                          onClick={handleDeleteTeam}
+                          disabled={deletingTeam}
+                          variant={armedDelete ? 'destructive' : 'ghost'}
+                          className={
+                            armedDelete
+                              ? ''
+                              : 'text-red-300/80 hover:text-red-200'
+                          }
+                        >
+                          {deletingTeam ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="mr-2 h-4 w-4" />
+                          )}
+                          {armedDelete
+                            ? 'Confirm delete — team and project go'
+                            : 'Delete team'}
+                        </Button>
                       )}
-                      Leave this team
-                    </Button>
+                    </div>
+                    {canDeleteTeam && (
+                      <p className="mt-1 text-xs text-muted-foreground break-words">
+                        Deleting removes the team, its roster and its project
+                        page for everyone. Leaving as the last member deletes
+                        the team too, so it is never left empty.
+                      </p>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -735,7 +991,7 @@ export default function TeamsSection({
                   </div>
                   <div className="min-w-0">
                     <label className="text-sm font-medium" htmlFor="bw-project-pitch">
-                      Pitch — one or two sentences ({projectDraft.pitch.length}/200)
+                      Pitch — the one-liner ({projectDraft.pitch.length}/200)
                     </label>
                     <Textarea
                       id="bw-project-pitch"
@@ -752,8 +1008,13 @@ export default function TeamsSection({
                   </div>
                   <div className="min-w-0">
                     <label className="text-sm font-medium" htmlFor="bw-project-description">
-                      Description
+                      What are you building?
                     </label>
+                    <p className="mt-0.5 text-xs text-muted-foreground break-words">
+                      This is the story at the top of your project page — say
+                      plainly what the thing is, how it works, and who it is
+                      for.
+                    </p>
                     <Textarea
                       id="bw-project-description"
                       value={projectDraft.description}
@@ -762,7 +1023,7 @@ export default function TeamsSection({
                       }
                       disabled={locked}
                       rows={5}
-                      placeholder="How it works, what you built it with, what is next."
+                      placeholder="We are building…"
                       className="mt-1"
                     />
                   </div>
@@ -872,6 +1133,7 @@ export default function TeamsSection({
           )}
 
           {/* ------------------------------------------------ Teams board */}
+          {joined ? (
           <Card className={`mt-4 ${TRON_CARD}`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 min-w-0">
@@ -880,12 +1142,7 @@ export default function TeamsSection({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {!joined ? (
-                <p className="text-sm text-muted-foreground break-words">
-                  The teams board opens once you join the event — rosters and
-                  projects are for participants.
-                </p>
-              ) : boardTeams.length === 0 && !myTeam ? (
+              {boardTeams.length === 0 && !myTeam ? (
                 <p className="text-sm text-muted-foreground break-words">
                   No teams yet — yours could be the first. Start one above and
                   other builders can join you.
@@ -951,7 +1208,11 @@ export default function TeamsSection({
                           </span>
                           <span className="flex flex-wrap gap-2 ml-auto">
                             <Button asChild size="sm" variant="outline">
-                              <Link to={`/build-week/${event.slug}/teams/${team.id}`}>
+                              <Link
+                                to={`/build-week/${event.slug}/teams/${team.id}`}
+                                onMouseEnter={warmProjectPage}
+                                onFocus={warmProjectPage}
+                              >
                                 View project
                               </Link>
                             </Button>
@@ -977,7 +1238,7 @@ export default function TeamsSection({
                   })}
                 </ul>
               )}
-              {joined && myTeam && (
+              {myTeam && (
                 <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground break-words">
                   <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-400" />
                   One team per builder per event — leave your team above if
@@ -986,6 +1247,15 @@ export default function TeamsSection({
               )}
             </CardContent>
           </Card>
+          ) : (
+            <PublicBoardCard
+              event={event}
+              board={board}
+              boardFailed={boardFailed}
+              user={user}
+              onJoinPrompt={handlePublicJoinPrompt}
+            />
+          )}
         </>
       )}
     </section>

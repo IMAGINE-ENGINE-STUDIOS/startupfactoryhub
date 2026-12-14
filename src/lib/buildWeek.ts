@@ -187,6 +187,21 @@ export interface RosterMember extends HackathonTeamMember {
 }
 
 /**
+ * One row of the PUBLIC teams board (hackathon_public_teams RPC, migration
+ * 20261214020000). Board-safe facts only — team name, whether it is looking
+ * for members, a member COUNT and the project's public title/pitch. No
+ * rosters, no user ids, no invite codes: those stay participant-only.
+ */
+export interface HackathonBoardTeam {
+  team_id: string;
+  name: string;
+  looking_for_members: boolean;
+  member_count: number;
+  project_title: string | null;
+  project_pitch: string | null;
+}
+
+/**
  * Team/project editing (and team creation/joining) locks exactly at the
  * event's submissions_close_at — the same instant the database triggers
  * enforce. Before that, everything is open.
