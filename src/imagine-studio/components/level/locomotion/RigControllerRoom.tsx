@@ -1692,6 +1692,9 @@ export default function RigControllerRoom({
   const [saves, setSaves] = useState<RigSave[]>(() => getCachedRigSaves());
   const [savesLoading, setSavesLoading] = useState(false);
   const [activeSaveId, setActiveSaveId] = useState<string | null>(null);
+  // In-app two-step confirm arming: window.confirm() never surfaces in the
+  // app webview. Keys: `save:<id>`, 'bone', 'reset'.
+  const [armRig, setArmRig] = useState<string | null>(null);
 
   const [saveSearch, setSaveSearch] = useState("");
   useEffect(() => {
@@ -1861,7 +1864,8 @@ export default function RigControllerRoom({
   };
 
   const handleDeleteSave = async (s: RigSave) => {
-    if (!window.confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
+    if (armRig !== `save:${s.id}`) { setArmRig(`save:${s.id}`); return; }
+    setArmRig(null);
     setSaves((prev) => prev.filter((r) => r.id !== s.id));
     if (activeSaveId === s.id) setActiveSaveId(null);
     try { await deleteRigSave(s.id); } catch (e: any) {
@@ -2145,10 +2149,10 @@ export default function RigControllerRoom({
                                 e.stopPropagation();
                                 handleDeleteSave(s);
                               }}
-                              className="opacity-0 group-hover:opacity-100 grid place-items-center w-7 h-7 text-white/40 hover:text-destructive hover:bg-destructive/10 transition"
-                              title="Delete"
+                              className={armRig === `save:${s.id}` ? "grid place-items-center px-1.5 h-7 text-[10px] font-bold text-destructive bg-destructive/15 transition" : "opacity-0 group-hover:opacity-100 grid place-items-center w-7 h-7 text-white/40 hover:text-destructive hover:bg-destructive/10 transition"}
+                              title={armRig === `save:${s.id}` ? `Click again to delete "${s.name}" — this cannot be undone` : "Delete"}
                             >
-                              <Trash2 className="w-3 h-3" />
+                              {armRig === `save:${s.id}` ? "Delete?" : <Trash2 className="w-3 h-3" />}
                             </button>
                           </div>
                         );
@@ -2519,7 +2523,8 @@ export default function RigControllerRoom({
             onClick={() => {
               if (!selectedBoneName) return;
               const name = selectedBoneName;
-              if (!window.confirm(`Delete bone "${name}" and all its children?`)) return;
+              if (armRig !== 'bone') { setArmRig('bone'); return; }
+              setArmRig(null);
               const ok = bridgeRef.current.deleteBone?.(name);
               if (ok) {
                 setSelectedBoneName(null);
@@ -2528,9 +2533,9 @@ export default function RigControllerRoom({
                 toast.error("Couldn't delete that bone");
               }
             }}
-            title="Delete the selected bone"
+            title={armRig === 'bone' ? `Click again to delete bone "${selectedBoneName}" and all its children` : "Delete the selected bone"}
           >
-            <Trash2 className="w-3 h-3" /> Delete
+            <Trash2 className="w-3 h-3" /> {armRig === 'bone' ? 'Confirm delete?' : 'Delete'}
           </Button>
           <div className="w-px h-4 bg-border/40 mx-0.5" />
           <Button
@@ -2538,14 +2543,15 @@ export default function RigControllerRoom({
             variant="ghost"
             className="h-7 px-2 text-[11px] gap-1"
             onClick={() => {
-              if (!window.confirm("Reset skeleton to its original bind pose and remove every custom bone you've added?")) return;
+              if (armRig !== 'reset') { setArmRig('reset'); return; }
+              setArmRig(null);
               bridgeRef.current.resetSkeleton?.();
               setSelectedBoneName(null);
               toast.success("Skeleton reset to original");
             }}
-            title="Restore the rig to its authored bind pose and strip every custom bone"
+            title={armRig === 'reset' ? "Click again to reset the skeleton to its original bind pose and remove every custom bone you've added" : "Restore the rig to its authored bind pose and strip every custom bone"}
           >
-            <RotateCcw className="w-3 h-3" /> Reset
+            <RotateCcw className="w-3 h-3" /> {armRig === 'reset' ? 'Confirm reset?' : 'Reset'}
           </Button>
         </div>
 

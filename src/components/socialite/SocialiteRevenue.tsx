@@ -37,6 +37,7 @@ export default function SocialiteRevenue() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [sum, setSum] = useState<any>(null);
   const [msg, setMsg] = useState("");
+  const [armPlanId, setArmPlanId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -59,7 +60,9 @@ export default function SocialiteRevenue() {
     setMsg(r1.error || r2.error ? `Could not save: ${(r1.error || r2.error).message}` : "Pricing saved — customers see it right away.");
   };
   const removePlan = async (id: string) => {
-    if (!confirm("Delete this plan? Current subscribers keep paying until they cancel.")) return;
+    // In-app two-step confirm: window.confirm() never surfaces in the app webview.
+    if (armPlanId !== id) { setArmPlanId(id); return; }
+    setArmPlanId(null);
     await db.from("socialite_plans").delete().eq("id", id);
     setPlans((p) => p.filter((x) => x.id !== id));
   };
@@ -124,7 +127,7 @@ export default function SocialiteRevenue() {
                 <label className="text-[11px] text-[#4E7A73]">Yearly $<input type="number" min={0} className={input} value={p.yearly_price} onChange={(e) => setPlan(i, { yearly_price: Number(e.target.value) })} /></label>
                 <div className="flex items-center gap-3 justify-end">
                   <span className="text-[11px] text-[#4E7A73]">On sale</span><Toggle on={p.active} set={(v) => setPlan(i, { active: v })} />
-                  <button onClick={() => removePlan(p.id)} className="text-[12px] text-[#4E7A73] hover:text-white">Delete</button>
+                  <button onClick={() => removePlan(p.id)} className={`text-[12px] ${armPlanId === p.id ? "text-red-300 font-semibold" : "text-[#4E7A73] hover:text-white"}`}>{armPlanId === p.id ? "Confirm delete?" : "Delete"}</button>
                 </div>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">

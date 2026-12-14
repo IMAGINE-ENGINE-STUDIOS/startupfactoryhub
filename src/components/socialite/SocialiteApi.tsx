@@ -41,6 +41,7 @@ export default function SocialiteApi() {
   const [scopes, setScopes] = useState<string[]>(["read"]);
   const [fresh, setFresh] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [armRevokeId, setArmRevokeId] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
 
   const call = async (body: Record<string, unknown>) => {
@@ -62,7 +63,12 @@ export default function SocialiteApi() {
     try { const r = await call({ action: "create", name, scopes }); setFresh(r.key); setName(""); load(); }
     catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
-  const revoke = async (id: string) => { if (!confirm("Revoke this key? Apps using it stop working immediately.")) return; await call({ action: "revoke", id }); load(); };
+  const revoke = async (id: string) => {
+    // In-app two-step confirm: window.confirm() never surfaces in the app webview.
+    if (armRevokeId !== id) { setArmRevokeId(id); return; }
+    setArmRevokeId(null);
+    await call({ action: "revoke", id }); load();
+  };
 
   const sdkUse = `import { Socialite } from "./socialite.js";
 
@@ -122,7 +128,7 @@ console.log(await s.usage());`;
               <code className="text-white/50 font-mono">{k.prefix}…</code>
               <span className="text-white/50">{k.scopes.join(" · ")}</span>
               <span className="text-white/40 ml-auto">{k.revoked_at ? "Revoked" : k.last_used_at ? `Last used ${new Date(k.last_used_at).toLocaleString()}` : "Never used"}</span>
-              {!k.revoked_at && <button onClick={() => revoke(k.id)} className="rounded-lg border border-white/15 px-3 py-1 hover:bg-white/10">Revoke</button>}
+              {!k.revoked_at && <button onClick={() => revoke(k.id)} className={`rounded-lg border px-3 py-1 ${armRevokeId === k.id ? "border-red-400/50 bg-red-500/15 text-red-200" : "border-white/15 hover:bg-white/10"}`}>{armRevokeId === k.id ? "Confirm revoke?" : "Revoke"}</button>}
             </div>
           ))}
         </div>

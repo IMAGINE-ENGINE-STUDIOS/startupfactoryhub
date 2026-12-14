@@ -537,6 +537,9 @@ export default function LevelEditorPage() {
   const [description, setDescription] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const [scene, setScene] = useState<LevelScene>(EMPTY_SCENE);
+  // Unsaved-backup restore offer, shown as an in-app banner: window.confirm()
+  // never surfaces in the app webview, so the recovery prompt cannot use it.
+  const [pendingRestore, setPendingRestore] = useState<{ snap: NonNullable<Awaited<ReturnType<typeof latestLevelSnapshot>>>; when: string } | null>(null);
   const sceneRef = useRef<LevelScene>(EMPTY_SCENE);
   sceneRef.current = scene;
   // Play-testing runs the published experience (PublishedPlayTest overlay),
@@ -816,18 +819,23 @@ export default function LevelEditorPage() {
       // Only prompt if the snapshot is meaningfully newer than what we loaded.
       if (snap.savedAt <= (lastSavedAtRef.current || 0)) return;
       const when = new Date(snap.savedAt).toLocaleString();
-      const restore = window.confirm(
-        `An unsaved backup of this level from ${when} was found.\n\nRestore it? (Cancel keeps the currently loaded version.)`,
-      );
-      if (!restore || cancelled) return;
-      setName(snap.name);
-      setDescription(snap.description ?? "");
-      setIsPublic(snap.isPublic);
-      setScene(await rehydrateHdriBlobs(id, { ...EMPTY_SCENE, ...(snap.scene as any) }));
-      toast.success("Restored unsaved backup");
+      if (cancelled) return;
+      setPendingRestore({ snap, when });
     })();
     return () => { cancelled = true; };
   }, [id, loading]);
+
+  const applyPendingRestore = async () => {
+    const pending = pendingRestore;
+    if (!pending || !id) return;
+    setPendingRestore(null);
+    const { snap } = pending;
+    setName(snap.name);
+    setDescription(snap.description ?? "");
+    setIsPublic(snap.isPublic);
+    setScene(await rehydrateHdriBlobs(id, { ...EMPTY_SCENE, ...(snap.scene as any) }));
+    toast.success("Restored unsaved backup");
+  };
 
   // ---- Named-world invariant: edit mode ALWAYS starts from the published
   // scene. Opening a world that has a live published twin (Plaza, Office, …)
@@ -1939,6 +1947,13 @@ export default function LevelEditorPage() {
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-background text-foreground">
+      {pendingRestore && (
+        <div className="shrink-0 z-30 flex flex-wrap items-center gap-3 border-b border-amber-400/40 bg-amber-500/15 px-4 py-2 text-sm">
+          <span>An unsaved backup of this level from {pendingRestore.when} was found.</span>
+          <button onClick={applyPendingRestore} className="rounded-md bg-amber-500 px-3 py-1 text-xs font-semibold text-black hover:bg-amber-400">Restore it</button>
+          <button onClick={() => setPendingRestore(null)} className="rounded-md border border-border/60 px-3 py-1 text-xs font-medium hover:bg-white/5">Keep the loaded version</button>
+        </div>
+      )}
       {/* Top bar */}
       <header
         className={`shrink-0 border-b border-border/40 backdrop-blur-xl bg-background/60 z-20 flex items-center gap-3 [&>*]:shrink-0 ${

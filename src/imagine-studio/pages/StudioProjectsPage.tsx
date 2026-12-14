@@ -22,6 +22,9 @@ export default function StudioProjectsPage() {
   const [q, setQ] = useState("");
   const [tick, setTick] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
+  // In-app two-step confirm keys: `level:<id>` / `project:<id>` —
+  // window.confirm() never surfaces in the app webview.
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
   const projects = useMemo(() => listProjects(), [tick]);
   const refresh = () => setTick((t) => t + 1);
   // Plaza District follows admin accounts to any browser: seed it from the published version.
@@ -69,7 +72,7 @@ export default function StudioProjectsPage() {
                   </button>
                   <Button size="icon" variant="ghost" title="Make start level" onClick={() => { updateProject(current.id, { defaultLevelId: l.id }); refresh(); }}><Flag className="w-4 h-4" /></Button>
                   <Button size="icon" variant="ghost" title="Rename" onClick={() => { const n = prompt("Level name", l.name); if (n?.trim()) { updateLocalLevel(l.id, { name: n.trim() }); refresh(); } }}><Pencil className="w-4 h-4" /></Button>
-                  <Button size="icon" variant="ghost" title="Delete level" onClick={() => { if (confirm(`Delete level "${l.name}"?`)) { deleteLocalLevel(l.id); refresh(); } }}><Trash2 className="w-4 h-4" /></Button>
+                  <Button size="icon" variant="ghost" title={confirmDeleteKey === `level:${l.id}` ? `Click again to delete level "${l.name}"` : "Delete level"} style={confirmDeleteKey === `level:${l.id}` ? { width: "auto", padding: "0 8px" } : undefined} onClick={() => { if (confirmDeleteKey !== `level:${l.id}`) { setConfirmDeleteKey(`level:${l.id}`); return; } setConfirmDeleteKey(null); deleteLocalLevel(l.id); refresh(); }}>{confirmDeleteKey === `level:${l.id}` ? <span className="text-[11px] font-semibold text-destructive">Delete?</span> : <Trash2 className="w-4 h-4" />}</Button>
                 </div>
               </div>
             ))}
@@ -111,7 +114,7 @@ export default function StudioProjectsPage() {
                     </button>
                     {start && <Button size="sm" variant="outline" onClick={() => openLevel(start.id)}>Open</Button>}
                     <Button size="icon" variant="ghost" title="Duplicate" onClick={() => { duplicateProject(p.id); refresh(); }}><Copy className="w-4 h-4" /></Button>
-                    <Button size="icon" variant="ghost" title="Delete" onClick={() => { if (confirm(`Delete "${p.name}" and all its levels? This cannot be undone.`)) { deleteProject(p.id, deleteLocalLevel); refresh(); } }}><Trash2 className="w-4 h-4" /></Button>
+                    <Button size="icon" variant="ghost" title={confirmDeleteKey === `project:${p.id}` ? `Click again to delete "${p.name}" and all its levels — this cannot be undone` : "Delete"} style={confirmDeleteKey === `project:${p.id}` ? { width: "auto", padding: "0 8px" } : undefined} onClick={() => { if (confirmDeleteKey !== `project:${p.id}`) { setConfirmDeleteKey(`project:${p.id}`); return; } setConfirmDeleteKey(null); deleteProject(p.id, deleteLocalLevel); refresh(); }}>{confirmDeleteKey === `project:${p.id}` ? <span className="text-[11px] font-semibold text-destructive">Delete?</span> : <Trash2 className="w-4 h-4" />}</Button>
                   </div>
                 </div>
               );

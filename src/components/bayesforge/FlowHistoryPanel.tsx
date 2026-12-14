@@ -14,6 +14,7 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
   const { sessions, sessionId, deleteSession, renameSession } = api;
   const [search, setSearch] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
 
   const filtered = sessions.filter((s) => {
@@ -153,13 +154,15 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
                     variant="ghost"
                     className="h-7 w-7 hover:text-rose-400"
                     onClick={() => {
-                      if (confirm(`Delete investigation "${s.title}"? This cannot be undone.`)) {
-                        deleteSession(s.id);
-                      }
+                      // In-app two-step confirm: window.confirm() never
+                      // surfaces in the app webview.
+                      if (confirmDeleteId !== s.id) { setConfirmDeleteId(s.id); return; }
+                      setConfirmDeleteId(null);
+                      deleteSession(s.id);
                     }}
-                    title="Delete"
+                    title={confirmDeleteId === s.id ? `Click again to delete "${s.title}" — this cannot be undone` : "Delete"}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    {confirmDeleteId === s.id ? <span className="text-[10px] font-bold text-rose-400 px-0.5">Sure?</span> : <Trash2 className="h-3.5 w-3.5" />}
                   </Button>
                 </div>
               </div>

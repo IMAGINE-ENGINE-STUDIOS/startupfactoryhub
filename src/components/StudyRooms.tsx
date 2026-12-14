@@ -51,6 +51,7 @@ export default function StudyRooms() {
   const [studyGroups, setStudyGroups] = useState<StudyGroup[]>([]);
   const [myGroups, setMyGroups] = useState<string[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<StudyGroup | null>(null);
+  const [confirmDeleteRoomId, setConfirmDeleteRoomId] = useState<string | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [files, setFiles] = useState<GroupFile[]>([]);
@@ -350,10 +351,13 @@ export default function StudyRooms() {
   const handleDeleteRoom = async (groupId: string) => {
     if (!user) return;
 
-    // Confirm deletion
-    if (!window.confirm('Are you sure you want to delete this study room? This action cannot be undone.')) {
+    // In-app two-step confirm: window.confirm() never surfaces in the app
+    // webview, so the first click arms the button and the second deletes.
+    if (confirmDeleteRoomId !== groupId) {
+      setConfirmDeleteRoomId(groupId);
       return;
     }
+    setConfirmDeleteRoomId(null);
 
     // Delete all related data first (messages, files, members)
     const { error: messagesError } = await supabase
@@ -539,13 +543,14 @@ export default function StudyRooms() {
                     )}
                   </div>
                   {isCreator && (
-                    <Button 
-                      size="icon" 
-                      variant="ghost" 
+                    <Button
+                      size="icon"
+                      variant="ghost"
                       onClick={() => handleDeleteRoom(group.id)}
-                      className="h-8 w-8 text-destructive hover:text-destructive"
+                      className={confirmDeleteRoomId === group.id ? "h-8 px-2 w-auto text-destructive hover:text-destructive bg-destructive/10" : "h-8 w-8 text-destructive hover:text-destructive"}
                     >
                       <Trash2 className="h-4 w-4" />
+                      {confirmDeleteRoomId === group.id && <span className="text-[11px] font-semibold">Delete?</span>}
                     </Button>
                   )}
                 </div>

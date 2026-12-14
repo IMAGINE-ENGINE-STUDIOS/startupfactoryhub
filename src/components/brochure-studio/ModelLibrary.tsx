@@ -28,6 +28,7 @@ export function ModelLibrary({ models, setModels, upload, save, onAdd, onClose }
   onClose: () => void;
 }) {
   const [cat, setCat] = useState('All');
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [newCat, setNewCat] = useState('General');
   const [editId, setEditId] = useState<string | null>(null);
@@ -113,8 +114,8 @@ export function ModelLibrary({ models, setModels, upload, save, onAdd, onClose }
                 <div className="flex gap-1">
                   <button className="flex-1 rounded-md py-1 text-[10px] font-bold" style={{ background: 'linear-gradient(135deg,#7c3aed,#0e7490)' }} onClick={() => onAdd(m)}>Add</button>
                   <button className="rounded-md px-1.5" title="Rename or change category" aria-label="Rename or change category" style={{ background: 'rgba(255,255,255,0.08)' }} onClick={() => { setEditId(m.id); setDraft({ name: m.name, category: m.category }); }}><Pencil className="h-3 w-3" /></button>
-                  <button className="rounded-md px-1.5" title="Remove from library" aria-label="Remove from library" style={{ background: 'rgba(255,255,255,0.08)' }}
-                    onClick={() => { if (window.confirm(`Remove "${m.name}" from the library? Pages already using it keep it.`)) persist(models.filter((x) => x.id !== m.id)); }}><Trash2 className="h-3 w-3" /></button>
+                  <button className="rounded-md px-1.5" title={confirmRemoveId === m.id ? `Click again to remove "${m.name}" — pages already using it keep it` : "Remove from library"} aria-label="Remove from library" style={{ background: confirmRemoveId === m.id ? 'rgba(220,38,38,0.45)' : 'rgba(255,255,255,0.08)' }}
+                    onClick={() => { if (confirmRemoveId !== m.id) { setConfirmRemoveId(m.id); return; } setConfirmRemoveId(null); persist(models.filter((x) => x.id !== m.id)); }}>{confirmRemoveId === m.id ? <span className="text-[10px] font-bold">Remove?</span> : <Trash2 className="h-3 w-3" />}</button>
                 </div>
               </>
             )}

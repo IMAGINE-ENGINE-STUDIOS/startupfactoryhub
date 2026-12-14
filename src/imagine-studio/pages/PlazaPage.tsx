@@ -417,6 +417,9 @@ export default function PlazaPage() {
   const [theater, setTheater] = useState<TheaterSource>(null);
   const [pdfPages, setPdfPages] = useState(0);
   const [presenting, setPresenting] = useState(false);
+  // In-app two-step confirm for the phone camera-share fallback:
+  // window.confirm() never surfaces in the app webview.
+  const [armCamShare, setArmCamShare] = useState(false);
   const docRef = useRef<{ kind: 'image' | 'pdf'; url: string; name: string; page: number } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const camTrack = useRef<any>(null);
@@ -576,8 +579,15 @@ export default function PlazaPage() {
       stopDoc();
       if (!navigator.mediaDevices?.getDisplayMedia) {
         // Phones (iPhone, most Android browsers) don't allow sharing the screen from a web page.
-        // Share the phone camera to the theater instead.
-        if (!confirm('This phone does not allow screen sharing from the browser. Share your camera to the theater instead?')) return;
+        // Share the phone camera to the theater instead. Two-step: the first
+        // tap explains and arms, the second tap shares the camera.
+        if (!armCamShare) {
+          setArmCamShare(true);
+          setErr('This phone does not allow screen sharing from the browser. Tap Share again to share your camera to the theater instead.');
+          return;
+        }
+        setArmCamShare(false);
+        setErr('');
         const cam = await (await import('livekit-client')).createLocalVideoTrack({ facingMode: 'environment' });
         await r.localParticipant.publishTrack(cam, { source: Track.Source.ScreenShare, name: 'screen' });
         const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.srcObject = new MediaStream([cam.mediaStreamTrack]); el.style.cssText = 'position:fixed;right:0;bottom:0;width:4px;height:4px;opacity:0.01;pointer-events:none'; document.body.appendChild(el); el.play().catch(() => {});

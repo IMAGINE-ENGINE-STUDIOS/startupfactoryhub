@@ -32,6 +32,7 @@ export default function SocialiteKnowledge() {
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [armForgetId, setArmForgetId] = useState<string | null>(null);
 
   const load = async () => {
     const { data } = await supabase.from("socialite_knowledge" as any).select("id,kind,title,content,image_path,active").order("created_at", { ascending: false });
@@ -69,7 +70,9 @@ export default function SocialiteKnowledge() {
     await supabase.from("socialite_knowledge" as any).update({ active: !it.active }).eq("id", it.id);
   };
   const remove = async (it: Item) => {
-    if (!confirm(`Forget "${it.title}"?`)) return;
+    // In-app two-step confirm: window.confirm() never surfaces in the app webview.
+    if (armForgetId !== it.id) { setArmForgetId(it.id); return; }
+    setArmForgetId(null);
     setItems((s) => s.filter((x) => x.id !== it.id));
     await supabase.from("socialite_knowledge" as any).delete().eq("id", it.id);
     if (it.image_path) await supabase.storage.from("socialite-knowledge").remove([it.image_path]);
@@ -113,7 +116,7 @@ export default function SocialiteKnowledge() {
               {it.content && <div className="text-[12px] text-white/55 line-clamp-3 whitespace-pre-wrap">{it.content}</div>}
               <div className="flex gap-3 mt-2 text-[11.5px]">
                 <button onClick={() => toggle(it)} className="text-[#E6FFFA] hover:text-white">{it.active ? "Switch off" : "Switch on"}</button>
-                <button onClick={() => remove(it)} className="text-[#4E7A73] hover:text-white">Forget</button>
+                <button onClick={() => remove(it)} className={armForgetId === it.id ? "text-red-300 font-semibold" : "text-[#4E7A73] hover:text-white"}>{armForgetId === it.id ? `Forget "${it.title}"? Confirm` : "Forget"}</button>
               </div>
             </div>
           </div>

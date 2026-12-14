@@ -38,6 +38,7 @@ export default function SocialiteAccounts({ onChange, isOwner = false }: { onCha
   const [form, setForm] = useState({ account_id: "", token: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [armRemove, setArmRemove] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data } = await supabase.functions.invoke("socialite-credentials", { body: { action: "status" } });
@@ -59,7 +60,10 @@ export default function SocialiteAccounts({ onChange, isOwner = false }: { onCha
   };
 
   const remove = async (platform: string) => {
-    if (!confirm("Disconnect this account and delete its saved key?")) return;
+    // In-app two-step confirm: window.confirm() never surfaces in the app
+    // webview, so the first click arms the button and the second disconnects.
+    if (armRemove !== platform) { setArmRemove(platform); return; }
+    setArmRemove(null);
     await supabase.functions.invoke("socialite-credentials", { body: { action: "remove", platform } });
     load();
   };
@@ -87,7 +91,7 @@ export default function SocialiteAccounts({ onChange, isOwner = false }: { onCha
                     {s ? <span className="text-emerald-400">Connected{s.verified_name ? ` as ${s.verified_name}` : ""} · key {s.token_hint}</span> : "Not connected"}
                   </div>
                 </div>
-                {s && <button onClick={() => remove(p.id)} aria-label={`Disconnect ${p.name}`} className="px-3 h-9 rounded-full text-[12px] bg-white/[0.03] border border-cyan-400/15 text-white/55 hover:text-white">Disconnect</button>}
+                {s && <button onClick={() => remove(p.id)} aria-label={`Disconnect ${p.name}`} className={`px-3 h-9 rounded-full text-[12px] border ${armRemove === p.id ? "bg-red-500/20 border-red-400/40 text-red-200" : "bg-white/[0.03] border-cyan-400/15 text-white/55 hover:text-white"}`}>{armRemove === p.id ? "Confirm disconnect?" : "Disconnect"}</button>}
                 <button onClick={() => { setOpen(open === p.id ? null : p.id); setForm({ account_id: s?.account_id || "", token: "" }); setMsg(null); }}
                   className="px-4 py-2 rounded-full text-[12px] font-semibold border bg-white/[0.03] border-cyan-400/15 text-[#E6FFFA] hover:bg-white hover:text-black transition">
                   {s ? "Update key" : "Connect"}

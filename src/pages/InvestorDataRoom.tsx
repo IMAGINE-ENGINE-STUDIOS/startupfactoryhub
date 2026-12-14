@@ -55,6 +55,7 @@ export function DataRoomContent({ embedded = false }: { embedded?: boolean }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [docs, setDocs] = useState<Doc[]>([]);
+  const [armRemoveDocId, setArmRemoveDocId] = useState<string | null>(null);
   const [access, setAccess] = useState<{ email: string }[]>([]);
   const [links, setLinks] = useState<{ token: string; label: string | null; created_at: string }[]>([]);
   const [form, setForm] = useState({ category: CATEGORIES[0], title: "", description: "", url: "" });
@@ -111,7 +112,9 @@ export function DataRoomContent({ embedded = false }: { embedded?: boolean }) {
   };
 
   const removeDoc = async (d: Doc) => {
-    if (!confirm(`Remove "${d.title}"?`)) return;
+    // In-app two-step confirm: window.confirm() never surfaces in the app webview.
+    if (armRemoveDocId !== d.id) { setArmRemoveDocId(d.id); return; }
+    setArmRemoveDocId(null);
     if (d.file_path) await supabase.storage.from("data-room").remove([d.file_path]);
     await db.from("data_room_documents").delete().eq("id", d.id);
     void load();
@@ -256,7 +259,7 @@ export function DataRoomContent({ embedded = false }: { embedded?: boolean }) {
                           {d.description && <div className="truncate text-xs text-muted-foreground">{d.description}</div>}
                         </button>
                         <span className="text-xs text-muted-foreground">{new Date(d.created_at).toLocaleDateString()}</span>
-                        {isAdmin && <button onClick={() => removeDoc(d)} aria-label="Remove"><Trash2 className="h-4 w-4 text-destructive" /></button>}
+                        {isAdmin && <button onClick={() => removeDoc(d)} aria-label="Remove" title={armRemoveDocId === d.id ? `Click again to remove "${d.title}"` : "Remove"}>{armRemoveDocId === d.id ? <span className="text-[11px] font-semibold text-destructive">Remove?</span> : <Trash2 className="h-4 w-4 text-destructive" />}</button>}
                       </div>
                     ))}
                   </div>

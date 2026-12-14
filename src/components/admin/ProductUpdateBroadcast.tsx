@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,16 @@ export function ProductUpdateBroadcast({ onScheduled }: { onScheduled?: () => vo
   const [offset, setOffset] = useState(0);
   const [limit, setLimit] = useState(100);
   const [testEmail, setTestEmail] = useState("");
+  // In-app two-step confirm for the batch send: window.confirm() never
+  // surfaces in the app webview, so the first click arms the button.
+  const [armSend, setArmSend] = useState(false);
+  const armTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (armTimer.current) clearTimeout(armTimer.current); }, []);
+  const armBatchSend = () => {
+    setArmSend(true);
+    if (armTimer.current) clearTimeout(armTimer.current);
+    armTimer.current = setTimeout(() => setArmSend(false), 10000);
+  };
 
   async function scheduleBatch() {
     if (!scheduleAt) {
@@ -124,15 +134,18 @@ export function ProductUpdateBroadcast({ onScheduled }: { onScheduled?: () => vo
         <Badge variant="outline" className="text-[10px] font-['JetBrains_Mono'] uppercase tracking-wider">{offset}–{offset + limit - 1}</Badge>
         <Button
           size="sm"
+          variant={armSend ? "destructive" : "default"}
           disabled={sending}
           onClick={() => {
-            if (!window.confirm(`¿Enviar el email de novedades a los usuarios ${offset + 1}–${offset + limit}?`)) return;
+            if (!armSend) { armBatchSend(); return; }
+            setArmSend(false);
+            if (armTimer.current) clearTimeout(armTimer.current);
             run({ offset, limit }, "Lote");
           }}
           className="gap-1.5"
         >
           {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-          {sending ? "Enviando…" : "Enviar lote"}
+          {sending ? "Enviando…" : armSend ? `¿Confirmar envío a los usuarios ${offset + 1}–${offset + limit}?` : "Enviar lote"}
         </Button>
       </div>
 

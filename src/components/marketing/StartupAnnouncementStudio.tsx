@@ -65,6 +65,7 @@ export default function StartupAnnouncementStudio() {
   const [template, setTemplate] = useState<Template | null>(null);
   const [startups, setStartups] = useState<Startup[]>([]);
   const [selectedStartup, setSelectedStartup] = useState<Startup | null>(null);
+  const [armTestPost, setArmTestPost] = useState(false);
   const [saving, setSaving] = useState(false);
   const [posting, setPosting] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -180,7 +181,10 @@ export default function StartupAnnouncementStudio() {
 
   async function sendTestPost() {
     if (!selectedStartup || !template) return;
-    if (!confirm('This will publish a real (test-labeled) post to your LinkedIn Company Page. Continue?')) return;
+    // In-app two-step confirm: window.confirm() never surfaces in the app
+    // webview, so the first click arms the button and the second publishes.
+    if (!armTestPost) { setArmTestPost(true); return; }
+    setArmTestPost(false);
     setTesting(true);
     const { data, error } = await supabase.functions.invoke('announce-new-startup', {
       body: { company_id: selectedStartup.id, template_id: template.id, test_mode: true },
@@ -428,7 +432,7 @@ export default function StartupAnnouncementStudio() {
                   title="Publishes a [TEST] post to your Company Page to verify credentials & formatting"
                 >
                   {testing ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <FlaskConical className="w-4 h-4 mr-2" />}
-                  Send test post
+                  {armTestPost ? 'Confirm: publish test post to LinkedIn' : 'Send test post'}
                 </Button>
               )}
               {isAdmin && (

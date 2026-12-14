@@ -15,6 +15,15 @@ export default function SocialiteDataControl({ isOwner, toast, onLocalCleared }:
   const [uid, setUid] = useState<string | null>(null);
   const [counts, setCounts] = useState({ contacts: 0, waiting: 0, keys: 0, usage: 0 });
   const [busy, setBusy] = useState("");
+  // In-app two-step confirm state: window.confirm() never surfaces in the
+  // app webview, so act() arms the button first (twice for the full reset,
+  // which used to stack two confirm() dialogs).
+  const [arm, setArm] = useState<{ key: string; count: number } | null>(null);
+  useEffect(() => {
+    if (!arm) return;
+    const t = setTimeout(() => setArm(null), 10000);
+    return () => clearTimeout(t);
+  }, [arm]);
 
   const load = async () => {
     const { data: u } = await supabase.auth.getUser();
@@ -31,8 +40,12 @@ export default function SocialiteDataControl({ isOwner, toast, onLocalCleared }:
   };
   useEffect(() => { load(); }, []);
 
-  const act = async (key: string, question: string, fn: () => Promise<void>, done: string) => {
-    if (question && !confirm(question)) return;
+  const act = async (key: string, question: string, fn: () => Promise<void>, done: string, steps = 1) => {
+    if (question) {
+      const count = arm?.key === key ? arm.count : 0;
+      if (count < steps) { setArm({ key, count: count + 1 }); return; }
+    }
+    setArm(null);
     setBusy(key);
     try { await fn(); toast(done); await load(); } catch (e) { toast((e as Error).message, "error"); } finally { setBusy(""); }
   };
@@ -65,12 +78,11 @@ export default function SocialiteDataControl({ isOwner, toast, onLocalCleared }:
       run: () => act("keys", "Erase every saved social media key?", async () => { await Promise.all(["facebook", "instagram", "threads", "x", "tiktok", "youtube"].map((platform) => supabase.functions.invoke("socialite-credentials", { body: { action: "remove", platform } }))); }, "Accounts disconnected") },
     { k: "reset", title: "Full reset", desc: "Clears this browser, cancels waiting sends, deletes contacts and disconnects accounts. Plan, credits and billing history are kept.", label: "Reset everything",
       run: () => act("reset", "Reset everything? Contacts and keys are erased for good.", async () => {
-        if (!confirm("Last check: really reset everything?")) throw new Error("Reset stopped");
         await db.from("socialite_scheduled").update({ status: "cancelled" }).eq("created_by", uid).eq("status", "pending");
         await db.from("socialite_contacts").delete().eq("owner_id", uid);
         await Promise.all(["facebook", "instagram", "threads", "x", "tiktok", "youtube"].map((platform) => supabase.functions.invoke("socialite-credentials", { body: { action: "remove", platform } })));
         localKeys().forEach((k) => localStorage.removeItem(k)); onLocalCleared();
-      }, "Everything was reset") },
+      }, "Everything was reset", 2) },
   ];
 
   return (
@@ -88,7 +100,7 @@ export default function SocialiteDataControl({ isOwner, toast, onLocalCleared }:
         {items.map((it) => (
           <div key={it.k} className={`${card} flex items-center gap-4`}>
             <div className="flex-1"><div className="text-[13px] font-medium">{it.title}</div><div className="text-[11.5px] text-[#4E7A73] mt-0.5">{it.desc}</div></div>
-            <button disabled={!uid || !!busy} onClick={it.run} className={`${btn} ${it.primary ? "bg-white text-black" : "bg-white/[0.03] border border-cyan-400/15 text-white hover:bg-cyan-400/10"}`}>{busy === it.k ? "Working…" : it.label}</button>
+            <button disabled={!uid || !!busy} onClick={it.run} className={`${btn} ${it.primary ? "bg-white text-black" : "bg-white/[0.03] border border-cyan-400/15 text-white hover:bg-cyan-400/10"}`}>{busy === it.k ? "Working…" : arm?.key === it.k ? (it.k === "reset" && arm.count >= 2 ? "Last check — confirm?" : "Confirm?") : it.label}</button>
           </div>
         ))}
       </div>

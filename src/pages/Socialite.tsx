@@ -205,6 +205,7 @@ function formatSize(n: number) {
 export default function Socialite({ embedded = false }: { embedded?: boolean }) {
   // core nav - ADDED automation + admin
   const [view, setView] = useState<"composer" | "automation" | "queue" | "calendar" | "dashboard" | "analytics" | "accounts" | "settings" | "datacontrol" | "messaging" | "sendtimes" | "billing" | "genius" | "api" | "shield">("dashboard");
+  const [armLogout, setArmLogout] = useState(false);
   // Real connection status from the encrypted key vault (SOCIALITE → Accounts)
   const [liveAccounts, setLiveAccounts] = useState<Set<string>>(new Set());
   useEffect(() => {
@@ -1707,7 +1708,14 @@ Use 2 hashtags max when promo present`;
                     showToast(`Switched to workspace: ${ws}`, "success");
                   }
                 } else if (opt.includes("3")) {
-                  if (confirm("Logout? This will clear tokens.")) {
+                  // In-app two-step confirm: window.confirm() never surfaces
+                  // in the app webview, so the first pick of "3" only arms
+                  // the logout and the second pick runs it.
+                  if (!armLogout) {
+                    setArmLogout(true);
+                    showToast("Logout clears your tokens — open this menu and choose 3 once more to confirm", "error");
+                  } else {
+                    setArmLogout(false);
                     try {
                       localStorage.removeItem("pf_meta_token");
                       localStorage.removeItem("pf_x_token");

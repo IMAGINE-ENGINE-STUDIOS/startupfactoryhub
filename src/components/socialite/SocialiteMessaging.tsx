@@ -135,6 +135,11 @@ function Composer({ channel, source, isOwner }: { channel: Channel; source: Sour
   const [tz, setTz] = useState(getSavedTz);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
+  // In-app two-step confirms: window.confirm() never surfaces in the app webview.
+  const [armDeleteSel, setArmDeleteSel] = useState(false);
+  const [armSend, setArmSend] = useState(false);
+  useEffect(() => { setArmSend(false); }, [channel, message, later]);
+  useEffect(() => { setArmDeleteSel(false); }, [picked]);
 
   const load = () => loadMyContacts().then(setPeople);
   useEffect(() => { setPicked(new Set()); load(); }, [source]);
@@ -151,7 +156,9 @@ function Composer({ channel, source, isOwner }: { channel: Channel; source: Sour
   const canSchedule = true; // every channel can be timed
 
   const removeSelected = async () => {
-    if (!picked.size || !confirm(`Delete ${picked.size} contact(s)?`)) return;
+    if (!picked.size) return;
+    if (!armDeleteSel) { setArmDeleteSel(true); return; }
+    setArmDeleteSel(false);
     await (supabase as any).from("socialite_contacts").delete().in("id", [...picked]);
     setPicked(new Set()); load();
   };
@@ -167,7 +174,8 @@ function Composer({ channel, source, isOwner }: { channel: Channel; source: Sour
       return;
     }
     const verb = { email: "Email", sms: "Text", whatsapp: "WhatsApp", calls: "Call" }[channel];
-    if (!confirm(`${verb} ${targets.length} contact(s)?`)) return;
+    if (!armSend) { setArmSend(true); setNote(`Tap the button again to confirm: ${verb} ${targets.length} contact(s).`); return; }
+    setArmSend(false);
     let ok = 0, failed = 0;
     try {
       for (let i = 0; i < targets.length; i += 200) {
@@ -195,7 +203,7 @@ function Composer({ channel, source, isOwner }: { channel: Channel; source: Sour
         <div className="flex gap-4 text-[12px] text-[#4E7A73]">
           <button className="hover:text-white" onClick={() => setPicked(new Set(shown.map(p => p.id)))}>Select all shown</button>
           <button className="hover:text-white" onClick={() => setPicked(new Set())}>Clear</button>
-          {source === "contacts" && picked.size > 0 && <button className="hover:text-white ml-auto" onClick={removeSelected}>Delete selected</button>}
+          {source === "contacts" && picked.size > 0 && <button className={`ml-auto ${armDeleteSel ? "text-red-300 font-semibold" : "hover:text-white"}`} onClick={removeSelected}>{armDeleteSel ? `Confirm: delete ${picked.size}?` : "Delete selected"}</button>}
         </div>
         <div className="max-h-[520px] overflow-y-auto divide-y divide-zinc-900 -mx-2">
           {shown.length === 0 && <div className="text-[13px] text-[#4E7A73] py-10 text-center">
@@ -238,7 +246,7 @@ function Composer({ channel, source, isOwner }: { channel: Channel; source: Sour
         {note && <div className="text-[12px] text-white/55">{note}</div>}
         <button disabled={!!busy || !targets.length || !message.trim() || (later && canSchedule && !at)} onClick={send}
           className="w-full py-2.5 rounded-full bg-white text-black text-[13px] font-semibold disabled:opacity-40">
-          {busy || (later && canSchedule ? "Schedule" : `${{ email: "Send email", sms: "Send texts", whatsapp: "Send WhatsApp", calls: "Start calls" }[channel]} · ${targets.length}`)}
+          {busy || (later && canSchedule ? "Schedule" : armSend ? `Confirm: ${{ email: "Send email", sms: "Send texts", whatsapp: "Send WhatsApp", calls: "Start calls" }[channel]} · ${targets.length}` : `${{ email: "Send email", sms: "Send texts", whatsapp: "Send WhatsApp", calls: "Start calls" }[channel]} · ${targets.length}`)}
         </button>
       </div>
     </div>

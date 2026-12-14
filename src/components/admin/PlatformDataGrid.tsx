@@ -33,6 +33,7 @@ export default function PlatformDataGrid() {
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(false);
   const [edit, setEdit] = useState<{ i: number; col: string; value: string } | null>(null);
+  const [confirmDeleteIdx, setConfirmDeleteIdx] = useState<number | null>(null);
   const [filter, setFilter] = useState("");
 
   useEffect(() => {
@@ -96,7 +97,10 @@ export default function PlatformDataGrid() {
 
   const remove = async (i: number) => {
     if (!table || !pk) return;
-    if (!confirm("Delete this row from the live table?")) return;
+    // In-app two-step confirm: window.confirm() never surfaces in the app
+    // webview, so the first click arms the button and the second deletes.
+    if (confirmDeleteIdx !== i) { setConfirmDeleteIdx(i); return; }
+    setConfirmDeleteIdx(null);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any).from(table.name).delete().eq(pk, rows[i][pk]).select();
     if (error) return toast.error(error.message);
@@ -150,7 +154,7 @@ export default function PlatformDataGrid() {
                         )}
                       </td>
                     ))}
-                    <td className="px-2"><Button size="icon" variant="ghost" aria-label="Delete row" onClick={() => remove(i)}><Trash2 className="w-4 h-4" /></Button></td>
+                    <td className="px-2"><Button size={confirmDeleteIdx === i ? "sm" : "icon"} variant="ghost" aria-label="Delete row" className={confirmDeleteIdx === i ? "text-destructive bg-destructive/10" : undefined} onClick={() => remove(i)}>{confirmDeleteIdx === i ? <span className="text-[11px] font-semibold">Delete?</span> : <Trash2 className="w-4 h-4" />}</Button></td>
                   </tr>
                 );
               })}

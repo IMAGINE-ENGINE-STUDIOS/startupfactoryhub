@@ -284,6 +284,7 @@ function GroupDialog({ group, isMember, onClose, onChanged, onJoin }: {
   const [members, setMembers] = useState<{ user_id: string; role: string }[]>([]);
   const [people, setPeople] = useState<Map<string, Person>>(new Map());
   const [editOpen, setEditOpen] = useState(false);
+  const [armDeleteGroup, setArmDeleteGroup] = useState(false);
   const myRole = members.find(m => m.user_id === user?.id)?.role;
   const isAdmin = myRole === 'owner' || myRole === 'admin';
   const member = isMember || !!myRole;
@@ -303,7 +304,10 @@ function GroupDialog({ group, isMember, onClose, onChanged, onJoin }: {
     toast.success('You left the group'); onChanged(); onClose();
   };
   const remove = async () => {
-    if (!confirm(`Delete ${g.name}? This removes its chat and events.`)) return;
+    // In-app two-step confirm: window.confirm() never surfaces in the app
+    // webview, so the first click arms the button and the second deletes.
+    if (!armDeleteGroup) { setArmDeleteGroup(true); return; }
+    setArmDeleteGroup(false);
     const { error } = await db.from('net_groups').delete().eq('id', g.id);
     if (error) return toast.error(error.message);
     toast.success('Group deleted'); onChanged(); onClose();
@@ -358,7 +362,7 @@ function GroupDialog({ group, isMember, onClose, onChanged, onJoin }: {
             {member && (
               <div className="mt-6 flex gap-2">
                 {myRole !== 'owner' && <Button size="sm" variant="ghost" onClick={leave}><LogOut className="mr-1 h-3.5 w-3.5" /> Leave group</Button>}
-                {myRole === 'owner' && <Button size="sm" variant="ghost" className="text-destructive" onClick={remove}><Trash2 className="mr-1 h-3.5 w-3.5" /> Delete group</Button>}
+                {myRole === 'owner' && <Button size="sm" variant="ghost" className={armDeleteGroup ? "text-destructive bg-destructive/10" : "text-destructive"} onClick={remove}><Trash2 className="mr-1 h-3.5 w-3.5" /> {armDeleteGroup ? `Confirm: delete ${g.name} (chat & events)?` : 'Delete group'}</Button>}
               </div>
             )}
           </TabsContent>

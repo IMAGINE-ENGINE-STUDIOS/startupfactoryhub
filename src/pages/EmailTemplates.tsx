@@ -1641,6 +1641,9 @@ export default function EmailTemplates() {
 
   const [vars, setVars] = useState(defaultVars);
   const [sending, setSending] = useState(false);
+  // In-app two-step confirm for the bulk send: window.confirm() never
+  // surfaces in the app webview, so the first click arms the button.
+  const [armBulkSend, setArmBulkSend] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<{ sent: number; failed: number; total: number } | null>(null);
 
   // Admin guard
@@ -1914,9 +1917,8 @@ export default function EmailTemplates() {
       return;
     }
 
-    if (!window.confirm(
-      `Send the Hot Deals feedback invite individually to ${emails.length} recipient${emails.length === 1 ? "" : "s"}?\n\nEach person will receive their own 1:1 transactional email.`
-    )) return;
+    if (!armBulkSend) { setArmBulkSend(true); return; }
+    setArmBulkSend(false);
 
     setSending(true);
     setBulkProgress({ sent: 0, failed: 0, total: emails.length });
@@ -2479,7 +2481,9 @@ export default function EmailTemplates() {
                               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                               {sending && bulkProgress
                                 ? `Sending… ${bulkProgress.sent + bulkProgress.failed} / ${bulkProgress.total}`
-                                : `Send to ${validCount} recipient${validCount === 1 ? "" : "s"} individually`}
+                                : armBulkSend
+                                  ? `Confirm: send individually to ${validCount} recipient${validCount === 1 ? "" : "s"}? Each gets their own 1:1 email`
+                                  : `Send to ${validCount} recipient${validCount === 1 ? "" : "s"} individually`}
                             </Button>
                             {bulkProgress && !sending && (
                               <div className="text-[11px] text-muted-foreground flex items-center gap-3 pt-1">

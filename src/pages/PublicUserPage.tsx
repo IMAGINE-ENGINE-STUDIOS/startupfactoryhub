@@ -52,6 +52,7 @@ export default function PublicUserPage() {
   const [profile, setProfile] = useState<any>(null);
   const [role, setRole] = useState<string | null>(null);
   const [sections, setSections] = useState<any[]>([]);
+  const [armListingId, setArmListingId] = useState<string | null>(null);
   const [listings, setListings] = useState<any[]>([]);
   const [media, setMedia] = useState<any[]>([]);
   const [posts, setPosts] = useState<any[]>([]);
@@ -128,7 +129,12 @@ export default function PublicUserPage() {
     await Promise.all(list.map((x, k) => db.from('profile_sections').update({ position: k }).eq('id', x.id)));
     loadOwned();
   };
-  const removeListing = async (id: string) => { if (confirm('Delete this item?')) { await db.from('profile_listings').delete().eq('id', id); loadOwned(); } };
+  const removeListing = async (id: string) => {
+    // In-app two-step confirm: window.confirm() never surfaces in the app webview.
+    if (armListingId !== id) { setArmListingId(id); return; }
+    setArmListingId(null);
+    await db.from('profile_listings').delete().eq('id', id); loadOwned();
+  };
   const removeMedia = async (id: string) => { await db.from('profile_media').delete().eq('id', id); loadOwned(); };
   const addMedia = async (files: FileList | null) => {
     if (!files || !user) return;
@@ -295,7 +301,7 @@ export default function PublicUserPage() {
                             {isOwner ? (
                               <>
                                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setListingEdit({ ...l, price: (l.price_cents / 100).toString() })}><Pencil className="h-4 w-4" /></Button>
-                                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => removeListing(l.id)}><Trash2 className="h-4 w-4" /></Button>
+                                <Button size="icon" variant="ghost" className={armListingId === l.id ? "h-8 px-2 w-auto text-destructive bg-destructive/10" : "h-8 w-8"} title={armListingId === l.id ? "Click again to delete this item" : "Delete item"} onClick={() => removeListing(l.id)}>{armListingId === l.id ? <span className="text-[11px] font-semibold">Delete?</span> : <Trash2 className="h-4 w-4" />}</Button>
                               </>
                             ) : l.price_cents >= 50 ? (
                               <Button size="sm" onClick={() => buy(l)}>{l.kind === 'service' ? 'Book' : 'Buy'}</Button>

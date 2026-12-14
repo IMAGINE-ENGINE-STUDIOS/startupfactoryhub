@@ -20,6 +20,7 @@ const HotDealsAgenda = () => {
   const [expanded, setExpanded] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ time_slot: "", title: "", description: "" });
   const [newItem, setNewItem] = useState({ time_slot: "", title: "", description: "" });
   const [showAdd, setShowAdd] = useState(false);
@@ -75,7 +76,10 @@ const HotDealsAgenda = () => {
   };
 
   const deleteItem = async (id: string) => {
-    if (!confirm("Delete this agenda item?")) return;
+    // In-app two-step confirm: window.confirm() never surfaces in the app
+    // webview, so the first click arms the button and the second deletes.
+    if (confirmDeleteId !== id) { setConfirmDeleteId(id); return; }
+    setConfirmDeleteId(null);
     await supabase.from("hot_deals_agenda").delete().eq("id", id);
     fetchAgenda();
   };
@@ -142,7 +146,7 @@ const HotDealsAgenda = () => {
                   {isAdmin && (
                     <div className="flex gap-1 shrink-0">
                       <button onClick={(e) => { e.stopPropagation(); startEdit(item); }} className="text-[10px] text-orange-400 hover:text-orange-300">edit</button>
-                      <button onClick={(e) => { e.stopPropagation(); deleteItem(item.id); }} className="text-[10px] text-red-400 hover:text-red-300">del</button>
+                      <button onClick={(e) => { e.stopPropagation(); deleteItem(item.id); }} className="text-[10px] text-red-400 hover:text-red-300">{confirmDeleteId === item.id ? "confirm?" : "del"}</button>
                     </div>
                   )}
                 </div>

@@ -58,6 +58,7 @@ export default function MyFilesDrawer({
   const [selectedType, setSelectedType] = useState<ProjectType | "recent" | "favorites" | "history">("recent");
   const [historyProject, setHistoryProject] = useState<LightPaperProject | null>(null);
   const [showVersionPanel, setShowVersionPanel] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const { projects, loading, deleteProject, loadProject } = useLightPaperProjects(
     selectedType === "recent" || selectedType === "favorites" || selectedType === "history" ? undefined : selectedType as ProjectType
   );
@@ -81,9 +82,11 @@ export default function MyFilesDrawer({
   }
 
   const handleDelete = async (projectId: string) => {
-    if (confirm("Are you sure you want to delete this file?")) {
-      await deleteProject(projectId);
-    }
+    // In-app two-step confirm: window.confirm() never surfaces in the app
+    // webview, so the first click arms the menu item and the second deletes.
+    if (confirmDeleteId !== projectId) { setConfirmDeleteId(projectId); return; }
+    setConfirmDeleteId(null);
+    await deleteProject(projectId);
   };
 
   const handleDownload = async (project: LightPaperProject) => {
@@ -243,7 +246,7 @@ export default function MyFilesDrawer({
                               Print
                             </DropdownMenuItem>
                             <DropdownMenuItem className="text-destructive" onClick={(e) => { e.stopPropagation(); handleDelete(project.id); }}>
-                              Delete
+                              {confirmDeleteId === project.id ? "Confirm delete?" : "Delete"}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>

@@ -63,6 +63,14 @@ export const WeeklyNewsletterPanel = () => {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [isActive, setIsActive] = useState<boolean | null>(null);
+  // In-app two-step confirm for "Run now": window.confirm() never surfaces
+  // in the app webview, so the first click arms the button for 10s.
+  const [armRun, setArmRun] = useState(false);
+  useEffect(() => {
+    if (!armRun) return;
+    const t = setTimeout(() => setArmRun(false), 10000);
+    return () => clearTimeout(t);
+  }, [armRun]);
 
   const load = async () => {
     setLoading(true);
@@ -174,7 +182,8 @@ export const WeeklyNewsletterPanel = () => {
   };
 
   const runNow = async () => {
-    if (!confirm('Send the Weekly Investment Brief to every subscribed member right now?')) return;
+    if (!armRun) { setArmRun(true); return; }
+    setArmRun(false);
     setBusy('run');
     try {
       const { data, error } = await supabase.functions.invoke('send-weekly-newsletter', { body: { force: true } });
@@ -224,9 +233,9 @@ export const WeeklyNewsletterPanel = () => {
               {busy === 'test' ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Send className="h-3 w-3 mr-1" />}
               Send test to me
             </Button>
-            <Button size="sm" onClick={runNow} disabled={busy !== null} className="h-7 px-2 text-xs">
+            <Button size="sm" variant={armRun ? 'destructive' : 'default'} onClick={runNow} disabled={busy !== null} className="h-7 px-2 text-xs">
               {busy === 'run' ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Play className="h-3 w-3 mr-1" />}
-              Run now
+              {armRun ? 'Confirm: send to every member' : 'Run now'}
             </Button>
           </span>
         </CardTitle>
