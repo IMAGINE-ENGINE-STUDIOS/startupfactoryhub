@@ -124,16 +124,21 @@ export async function isUnsubscribed(email: string): Promise<boolean> {
 }
 
 /* ------------------------------------------------------------------ */
-/* PROVIDER FAILOVER (founder directive 2026-10-26): Resend is the
- * primary sender. The moment Resend reports its sending LIMIT
- * (HTTP 429, a quota-shaped 403) or an outage (5xx), the same email
- * goes out through Twilio SendGrid instead — a full Resend quota can
- * never again silently stop verification or event email. Both
- * providers send as the same identity (info@startupfactoryhub.com).
- * Needs the SENDGRID_API_KEY secret; without it the behavior is
- * exactly the old Resend-only path. Non-limit Resend errors (bad
- * address, invalid payload) do NOT fail over — SendGrid would reject
- * them too, and the caller must see the real error. */
+/* PROVIDER FAILOVER (founder directive 2026-10-26, extended
+ * 2026-12-14): Resend is the primary sender. The moment Resend
+ * reports its sending LIMIT (HTTP 429, a quota-shaped 403) or an
+ * outage (5xx), the same email goes out through Twilio SendGrid
+ * instead — a full Resend quota can never again silently stop
+ * verification or event email. If SendGrid cannot deliver either,
+ * the email goes out through Brevo, the third leg (free tier), so
+ * account-creation and verification mail keeps flowing even when
+ * both paid quotas are spent. All three providers send as the same
+ * identity (info@startupfactoryhub.com). Needs the SENDGRID_API_KEY
+ * and BREVO_API_KEY secrets; without a provider's secret, that leg
+ * is skipped and the behavior is exactly the chain without it.
+ * Non-limit Resend errors (bad address, invalid payload) do NOT
+ * fail over — the next provider would reject them too, and the
+ * caller must see the real error. */
 
 function isLimitOrOutage(status: number, bodyText: string): boolean {
   if (status === 429 || status >= 500) return true;
@@ -196,12 +201,37 @@ async function sendViaSendGrid(payload: EmailPayload): Promise<{ id: string }> {
   return { id: res.headers.get("x-message-id") ?? "sendgrid-accepted" };
 }
 
+async function sendViaBrevo(payload: EmailPayload): Promise<{ id: string }> {
+  const key = Deno.env.get("BREVO_API_KEY");
+  if (!key) throw new Error("BREVO_API_KEY is not configured");
+  const fromEmail = payload.from.match(/<([^>]+)>/)?.[1] ?? payload.from.trim();
+  const fromName = payload.from.replace(/<[^>]+>/, "").trim();
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      sender: { email: fromEmail, ...(fromName ? { name: fromName } : {}) },
+      to: payload.to.map((email) => ({ email })),
+      subject: payload.subject,
+      htmlContent: payload.html,
+    }),
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(`Brevo ${res.status}: ${text.slice(0, 300)}`);
+  }
+  let id = "brevo-accepted";
+  try { id = JSON.parse(text)?.messageId ?? id; } catch { /* id is informational */ }
+  return { id };
+}
+
 /** Sends one email: Resend first, SendGrid automatically when Resend
- * is at its limit or down. Throws only when delivery truly failed
- * (a non-limit Resend rejection, or both providers failing). */
+ * is at its limit or down, Brevo when SendGrid cannot deliver
+ * either. Throws only when delivery truly failed (a non-limit Resend
+ * rejection, or every configured provider failing). */
 export async function sendEmailWithFailover(
   payload: EmailPayload,
-): Promise<{ provider: "resend" | "sendgrid"; id: string }> {
+): Promise<{ provider: "resend" | "sendgrid" | "brevo"; id: string }> {
   const resendKey = Deno.env.get("RESEND_API_KEY");
   if (resendKey) {
     const res = await fetch("https://api.resend.com/emails", {
@@ -227,6 +257,29 @@ export async function sendEmailWithFailover(
     }
     console.warn(`[email] Resend unavailable (HTTP ${res.status}, limit/outage) — failing over to SendGrid for: ${payload.subject}`);
   }
+  /* Second leg: SendGrid. A delivery failure here falls through to
+   * Brevo when it is configured; without Brevo the SendGrid error is
+   * the one the caller sees, exactly as before. */
+  let sendGridError: unknown = null;
+  if (Deno.env.get("SENDGRID_API_KEY")) {
+    try {
+      const sg = await sendViaSendGrid(payload);
+      console.log(`[email] delivered via SendGrid (failover): ${payload.subject}`);
+      return { provider: "sendgrid", id: sg.id };
+    } catch (err) {
+      sendGridError = err;
+      console.warn(`[email] SendGrid unavailable (${err instanceof Error ? err.message : String(err)}) — failing over to Brevo for: ${payload.subject}`);
+    }
+  }
+  /* Third leg: Brevo. */
+  if (Deno.env.get("BREVO_API_KEY")) {
+    const bv = await sendViaBrevo(payload);
+    console.log(`[email] delivered via Brevo (failover): ${payload.subject}`);
+    return { provider: "brevo", id: bv.id };
+  }
+  if (sendGridError) throw sendGridError;
+  /* No fallback provider configured at all: sendViaSendGrid throws
+   * its "not configured" error, the original behavior. */
   const sg = await sendViaSendGrid(payload);
   console.log(`[email] delivered via SendGrid (failover): ${payload.subject}`);
   return { provider: "sendgrid", id: sg.id };
@@ -236,7 +289,7 @@ export async function sendEmailWithFailover(
  * Convenience wrapper: sends through Resend with the compliance footer,
  * unsubscribe headers, and opt-out suppression already applied.
  * (Delivery itself goes through sendEmailWithFailover, so a Resend
- * limit fails over to SendGrid automatically.)
+ * limit fails over to SendGrid, then Brevo, automatically.)
  */
 export async function sendCompliantEmail(opts: {
   to: string;
@@ -329,7 +382,7 @@ export async function complianceFetch(input: string, init: RequestInit): Promise
       });
     }
   } catch (err) {
-    /* Both providers failed (or a non-limit rejection): surface the
+    /* Every provider failed (or a non-limit rejection): surface the
      * real error instead of retrying the same send through fetch. */
     throw err;
   }
