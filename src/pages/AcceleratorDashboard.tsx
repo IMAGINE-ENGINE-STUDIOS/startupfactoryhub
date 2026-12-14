@@ -37,7 +37,7 @@ import PitchMeetingsSection from '@/components/PitchMeetingsSection';
 import MeetingsTwoLane from '@/components/MeetingsTwoLane';
 import InvestorCommunity from '@/components/InvestorCommunity';
 import LiveRooms from '@/components/LiveRooms';
-import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
+import BuildWeekGlobePanel from '@/components/build-week/BuildWeekGlobePanel';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import CalendarBookingSettings from '@/components/CalendarBookingSettings';
 import BookingsList from '@/components/BookingsList';
@@ -576,7 +576,7 @@ const AcceleratorDashboard = () => {
             minHeight: '500px'
           }}>
             <div className="absolute inset-0">
-              <GlobalResourcesMap />
+              <BuildWeekGlobePanel />
             </div>
           </TabsContent>
 

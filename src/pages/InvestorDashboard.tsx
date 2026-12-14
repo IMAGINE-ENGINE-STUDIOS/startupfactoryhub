@@ -61,7 +61,7 @@ import InvestorSchedulePitchDialog from '@/components/InvestorSchedulePitchDialo
 import RecordInvestmentDialog from '@/components/RecordInvestmentDialog';
 import ValuationTracker from '@/components/ValuationTracker';
 import { useEvents } from '@/hooks/useEvents';
-import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
+import BuildWeekGlobePanel from '@/components/build-week/BuildWeekGlobePanel';
 interface Investment {
   id: string;
   investment_id?: string;
@@ -940,7 +940,7 @@ export default function InvestorDashboard() {
 
           <TabsContent value="resources" className="mt-0 relative overflow-hidden" style={{ height: 'calc(100vh - 12rem)', minHeight: '500px' }}>
             <div className="absolute inset-0">
-              <GlobalResourcesMap />
+              <BuildWeekGlobePanel />
             </div>
           </TabsContent>
         </Tabs>

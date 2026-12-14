@@ -32,7 +32,7 @@ import MeetingsTwoLane from '@/components/MeetingsTwoLane';
 import StartupMentorshipOffers from '@/components/StartupMentorshipOffers';
 import StartupActiveMentors from '@/components/StartupActiveMentors';
 import StartupMentoringSessions from '@/components/StartupMentoringSessions';
-import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
+import BuildWeekGlobePanel from '@/components/build-week/BuildWeekGlobePanel';
 import BookingsList from '@/components/BookingsList';
 import BookingLinkBar from '@/components/BookingLinkBar';
 import MeetingTranscriptDialog, { type MeetingTranscriptMeta } from '@/components/MeetingTranscriptDialog';
@@ -683,7 +683,7 @@ const Dashboard = () => {
           {activeTab === "resources" &&
         <TabsContent value="resources" className="mt-0 relative overflow-hidden" style={{ height: 'calc(100vh - 12rem)', minHeight: '500px' }}>
               <div className="absolute inset-0">
-                <GlobalResourcesMap />
+                <BuildWeekGlobePanel />
               </div>
             </TabsContent>
         }
