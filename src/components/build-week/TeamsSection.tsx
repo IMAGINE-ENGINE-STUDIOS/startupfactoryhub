@@ -875,7 +875,7 @@ export default function TeamsSection({
           </h2>
           <p className="mt-1 text-sm text-muted-foreground break-words">
             Start a team or join one — every team gets a project page. No
-            approvals, the portal runs itself.
+            approvals. No gatekeepers. The portal runs itself.
           </p>
         </div>
         {teamTotal !== null && (
@@ -906,8 +906,8 @@ export default function TeamsSection({
           <Card className={`mt-2 ${TRON_CARD}`}>
             <CardContent className="pt-6">
               <p className="text-sm text-muted-foreground break-words">
-                Teams are being set up right now. Check back in a little while —
-                creating or joining a team will take one click.
+                Teams are being wired up right now. Check back in a little
+                while — starting or joining a team takes one click.
               </p>
             </CardContent>
           </Card>
@@ -1435,8 +1435,8 @@ export default function TeamsSection({
             <CardContent>
               {boardTeams.length === 0 && !myTeam ? (
                 <p className="text-sm text-muted-foreground break-words">
-                  No teams yet — yours could be the first. Start one above and
-                  other builders can join you.
+                  No teams on the board yet. Yours could be the first —
+                  start one above and let the city come to you.
                 </p>
               ) : boardTeams.length === 0 ? (
                 <p className="text-sm text-muted-foreground break-words">
@@ -1463,7 +1463,7 @@ export default function TeamsSection({
                               </p>
                             ) : (
                               <p className="mt-0.5 text-sm text-muted-foreground">
-                                Project not announced yet
+                                Project still under wraps
                               </p>
                             )}
                             {project?.pitch && (

@@ -1,19 +1,21 @@
 /**
- * Build Week — the 3D Model Library catalog (Step 5).
+ * Build Week — the 3D Model Library catalog (Step 5, cut down by founder
+ * order 2026-12-14 08:50 ET: "delete the birds only the space and genius…
+ * delete the rest").
  *
  * Data, not code: a hackathon reuses this library by reusing the portal;
- * a new starter model is a new entry here, never a rebuild. Every entry
- * points at a REAL file, verified 2026-12-14:
+ * a new model is a new entry here, never a rebuild. Every entry points at
+ * a REAL file, verified 2026-12-14:
  *
- *   - "SFH Plaza" — the platform's own model set, shipped in this repo at
- *     public/models/plaza/ (the Imagine Studio plaza models, incl. the
- *     Genius agent mascot). Served same-origin at /models/plaza/<file>.
- *   - "Artemis & NASA" — NASA's own 3D Resources models, the same pack
- *     the platform's AR world uses (src/lib/ar-model-library.ts), hosted
- *     on NASA's GitHub. Gateway Station is deliberately NOT listed: at
- *     ~66 MB it would hang a phone; the rest are all under 5 MB.
- *   - "Workshop" — Khronos glTF sample models (the platform's AR library
- *     uses the same source), all publicly hosted sample assets.
+ *   - "Genius" — the platform's own Genius agent models, shipped in this
+ *     repo at public/models/plaza/. Served same-origin at /models/plaza/.
+ *   - "Space" — NASA's own 3D Resources models, the same pack the
+ *     platform's AR world uses (src/lib/ar-model-library.ts), hosted on
+ *     NASA's GitHub.
+ *
+ * Every model has a HOME CITY (citySlug matches the hackathon_events
+ * slug): the portal globe stands the model on its city, and the lobby
+ * carousel tags each card with its home city.
  *
  * No entry carries a USDZ (iosSrc): the repo contains no .usdz files, so
  * iPhone AR (Quick Look needs USDZ) is honestly unavailable for these
@@ -24,7 +26,7 @@
 export interface BWModelEntry {
   id: string;
   name: string;
-  category: 'SFH Plaza' | 'Artemis & NASA' | 'Workshop';
+  category: 'Genius' | 'Space';
   description: string;
   /** GLB (or glTF) URL — same-origin path or a public https URL. */
   src: string;
@@ -32,216 +34,144 @@ export interface BWModelEntry {
   iosSrc?: string;
   /** Human size of the model file, for the card ("light" vs "heavy"). */
   sizeLabel: string;
+  /** Home city — the event slug this model is stationed in. */
+  citySlug: string;
+  /** Home city display name (matches CITY_COORDS keys in buildWeek.ts). */
+  city: string;
+  /**
+   * Globe placement tuning (ParticipantGlobe): native GLB sizes vary
+   * wildly, so the globe scales by these instead of trusting the file.
+   * globeScale multiplies the model's native size; the entity also gets
+   * a minimumPixelSize so it always reads as a marker on its city.
+   */
+  globeScale: number;
+  /**
+   * Offset from the city center on the globe, in degrees (+ altitude in
+   * meters), so models sharing a city stand side by side, not stacked.
+   */
+  globeOffset: { dLat: number; dLon: number; height: number };
 }
 
 const NASA =
   'https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models';
-const KHRONOS =
-  'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0';
+
+const CF = 'holiday-build-central-florida-2026';
+const NY = 'holiday-build-new-york-2026';
+const LONDON = 'holiday-build-london-2026';
+const SANTIAGO = 'holiday-build-santiago-2026';
+const TOKYO = 'holiday-build-tokyo-2026';
 
 export const BW_MODEL_LIBRARY: BWModelEntry[] = [
-  // ---------------------------------------------------------- SFH Plaza
+  // ------------------------------------------------------------- Genius
   {
     id: 'genius-agent',
     name: 'Genius Agent',
-    category: 'SFH Plaza',
+    category: 'Genius',
     description:
-      'Genius — the Startup Factory Hub agent — as a full 3D character. The platform’s own mascot model.',
+      'Genius — the Startup Factory Hub agent — as a full 3D character. The platform’s own mascot model, standing watch over Central Florida.',
     src: '/models/plaza/GeniusAgent.glb',
     sizeLabel: '15 MB',
+    citySlug: CF,
+    city: 'Central Florida',
+    globeScale: 90000,
+    globeOffset: { dLat: 1.15, dLon: -1.5, height: 0 },
   },
   {
     id: 'genius-agent-white',
     name: 'Genius Agent — White',
-    category: 'SFH Plaza',
-    description: 'The Genius agent in its white finish, straight from the Imagine Studio plaza.',
+    category: 'Genius',
+    description:
+      'The Genius agent in its white finish, straight from the Imagine Studio plaza. Central Florida’s second sentinel.',
     src: '/models/plaza/GeniusAgentWhite.glb',
     sizeLabel: '15 MB',
-  },
-  {
-    id: 'robot-expressive',
-    name: 'Robot Expressive',
-    category: 'SFH Plaza',
-    description: 'An animated little robot with a full set of expressions and moves.',
-    src: '/models/plaza/RobotExpressive.glb',
-    sizeLabel: '0.5 MB',
-  },
-  {
-    id: 'soldier',
-    name: 'Soldier',
-    category: 'SFH Plaza',
-    description: 'A rigged soldier character, ready to walk, run and idle.',
-    src: '/models/plaza/Soldier.glb',
-    sizeLabel: '2 MB',
-  },
-  {
-    id: 'x-bot',
-    name: 'X Bot',
-    category: 'SFH Plaza',
-    description: 'A sleek humanoid bot character from the plaza set.',
-    src: '/models/plaza/Xbot.glb',
-    sizeLabel: '3 MB',
-  },
-  {
-    id: 'cesium-man',
-    name: 'Cesium Man',
-    category: 'SFH Plaza',
-    description: 'The classic walking character — the original glTF sample figure.',
-    src: '/models/plaza/CesiumMan.glb',
-    sizeLabel: '0.4 MB',
-  },
-  {
-    id: 'rigged-figure',
-    name: 'Rigged Figure',
-    category: 'SFH Plaza',
-    description: 'A minimal rigged human figure — the lightest character in the library.',
-    src: '/models/plaza/RiggedFigure.glb',
-    sizeLabel: '0.05 MB',
-  },
-  {
-    id: 'horse',
-    name: 'Horse',
-    category: 'SFH Plaza',
-    description: 'A galloping horse, animated.',
-    src: '/models/plaza/Horse.glb',
-    sizeLabel: '0.2 MB',
-  },
-  {
-    id: 'fox',
-    name: 'Fox',
-    category: 'SFH Plaza',
-    description: 'The Khronos fox — the most famous sample model in glTF, with its survey animations.',
-    src: '/models/plaza/Fox.glb',
-    sizeLabel: '0.2 MB',
-  },
-  {
-    id: 'flamingo',
-    name: 'Flamingo',
-    category: 'SFH Plaza',
-    description: 'A flamingo in flight, looping over the plaza.',
-    src: '/models/plaza/Flamingo.glb',
-    sizeLabel: '0.1 MB',
-  },
-  {
-    id: 'parrot',
-    name: 'Parrot',
-    category: 'SFH Plaza',
-    description: 'A parrot in flight, animated.',
-    src: '/models/plaza/Parrot.glb',
-    sizeLabel: '0.1 MB',
-  },
-  {
-    id: 'stork',
-    name: 'Stork',
-    category: 'SFH Plaza',
-    description: 'A stork in flight, animated.',
-    src: '/models/plaza/Stork.glb',
-    sizeLabel: '0.1 MB',
+    citySlug: CF,
+    city: 'Central Florida',
+    globeScale: 90000,
+    globeOffset: { dLat: 1.15, dLon: 1.5, height: 0 },
   },
 
-  // ----------------------------------------------------- Artemis & NASA
-  {
-    id: 'nasa-astronaut',
-    name: 'NASA Astronaut',
-    category: 'Artemis & NASA',
-    description: 'A NASA spacesuit, from NASA’s own 3D Resources — the Artemis pack the platform’s AR world uses.',
-    src: `${NASA}/Astronaut/Astronaut.glb`,
-    sizeLabel: '0.7 MB',
-  },
-  {
-    id: 'apollo-lunar-module',
-    name: 'Apollo Lunar Module',
-    category: 'Artemis & NASA',
-    description: 'The Apollo lunar lander, from NASA’s 3D Resources.',
-    src: `${NASA}/Apollo%20Lunar%20Module/Apollo%20Lunar%20Module.glb`,
-    sizeLabel: '0.7 MB',
-  },
+  // -------------------------------------------------------------- Space
   {
     id: 'perseverance-rover',
     name: 'Perseverance Rover',
-    category: 'Artemis & NASA',
-    description: 'NASA’s Mars 2020 Perseverance rover, full detail.',
+    category: 'Space',
+    description:
+      'NASA’s Mars 2020 Perseverance rover, full detail — parked in Central Florida, a short drive from the Space Coast.',
     src: `${NASA}/Mars%202020%20Perseverance%20Rover/Mars%202020%20Perseverance%20Rover.glb`,
     sizeLabel: '5 MB',
+    citySlug: CF,
+    city: 'Central Florida',
+    globeScale: 120000,
+    globeOffset: { dLat: -1.25, dLon: -1.5, height: 0 },
   },
   {
-    id: 'james-webb',
-    name: 'James Webb Telescope',
-    category: 'Artemis & NASA',
-    description: 'The James Webb Space Telescope with its gold mirror array, from NASA’s 3D Resources.',
-    src: `${NASA}/James%20Webb%20Space%20Telescope%20(A)/James%20Webb%20Space%20Telescope%20(A).glb`,
-    sizeLabel: '4.5 MB',
+    id: 'nasa-astronaut',
+    name: 'Astronaut',
+    category: 'Space',
+    description:
+      'A NASA spacesuit, from NASA’s own 3D Resources — the Artemis pack the platform’s AR world uses. On duty in Central Florida.',
+    src: `${NASA}/Astronaut/Astronaut.glb`,
+    sizeLabel: '0.7 MB',
+    citySlug: CF,
+    city: 'Central Florida',
+    globeScale: 90000,
+    globeOffset: { dLat: -1.25, dLon: 1.5, height: 0 },
   },
   {
     id: 'space-shuttle',
     name: 'Space Shuttle',
-    category: 'Artemis & NASA',
-    description: 'The Space Shuttle orbiter, from NASA’s 3D Resources.',
+    category: 'Space',
+    description:
+      'The Space Shuttle orbiter, from NASA’s 3D Resources — holding over New York.',
     src: `${NASA}/Space%20Shuttle%20(A)/Space%20Shuttle%20(A).glb`,
     sizeLabel: '1 MB',
+    citySlug: NY,
+    city: 'New York',
+    globeScale: 6000,
+    globeOffset: { dLat: 0, dLon: 0, height: 120000 },
+  },
+  {
+    id: 'apollo-lunar-module',
+    name: 'Apollo Lunar Module',
+    category: 'Space',
+    description:
+      'The Apollo lunar lander, from NASA’s 3D Resources — touched down in London.',
+    src: `${NASA}/Apollo%20Lunar%20Module/Apollo%20Lunar%20Module.glb`,
+    sizeLabel: '0.7 MB',
+    citySlug: LONDON,
+    city: 'London',
+    globeScale: 30000,
+    globeOffset: { dLat: 0, dLon: 0, height: 0 },
+  },
+  {
+    id: 'james-webb',
+    name: 'James Webb Telescope',
+    category: 'Space',
+    description:
+      'The James Webb Space Telescope with its gold mirror array, from NASA’s 3D Resources — scanning the sky over Santiago.',
+    src: `${NASA}/James%20Webb%20Space%20Telescope%20(A)/James%20Webb%20Space%20Telescope%20(A).glb`,
+    sizeLabel: '4.5 MB',
+    citySlug: SANTIAGO,
+    city: 'Santiago',
+    globeScale: 30000,
+    globeOffset: { dLat: 0, dLon: 0, height: 120000 },
   },
   {
     id: 'iss',
-    name: 'International Space Station',
-    category: 'Artemis & NASA',
-    description: 'The ISS in miniature — the lightest model in the library.',
+    name: 'ISS',
+    category: 'Space',
+    description:
+      'The International Space Station in miniature — in orbit over Tokyo.',
     src: `${NASA}/International%20Space%20Station%20(ISS)%20(A)/International%20Space%20Station%20(ISS)%20(A).glb`,
     sizeLabel: '0.04 MB',
-  },
-
-  // ------------------------------------------------------------ Workshop
-  {
-    id: 'duck',
-    name: 'Rubber Duck',
-    category: 'Workshop',
-    description: 'The original glTF test duck — the “hello world” of 3D models.',
-    src: `${KHRONOS}/Duck/glTF-Binary/Duck.glb`,
-    sizeLabel: '0.1 MB',
-  },
-  {
-    id: 'boom-box',
-    name: 'Boom Box',
-    category: 'Workshop',
-    description: 'A retro boom box, one of the Khronos sample models.',
-    src: `${KHRONOS}/BoomBox/glTF-Binary/BoomBox.glb`,
-    sizeLabel: '10 MB',
-  },
-  {
-    id: 'damaged-helmet',
-    name: 'Sci-Fi Helmet',
-    category: 'Workshop',
-    description: 'The famous battle-worn sci-fi helmet — the glTF showcase model for materials.',
-    src: `${KHRONOS}/DamagedHelmet/glTF-Binary/DamagedHelmet.glb`,
-    sizeLabel: '3.6 MB',
-  },
-  {
-    id: 'flight-helmet',
-    name: 'Flight Helmet',
-    category: 'Workshop',
-    description: 'A pilot’s flight helmet, Khronos sample model.',
-    src: `${KHRONOS}/FlightHelmet/glTF/FlightHelmet.gltf`,
-    sizeLabel: 'small',
-  },
-  {
-    id: 'avocado',
-    name: 'Avocado',
-    category: 'Workshop',
-    description: 'Half an avocado, rendered in loving detail. A Khronos sample classic.',
-    src: `${KHRONOS}/Avocado/glTF-Binary/Avocado.glb`,
-    sizeLabel: '8 MB',
-  },
-  {
-    id: 'lantern',
-    name: 'Lantern',
-    category: 'Workshop',
-    description: 'An old oil lantern — the Khronos sample for lights and glass.',
-    src: `${KHRONOS}/Lantern/glTF-Binary/Lantern.glb`,
-    sizeLabel: '9 MB',
+    citySlug: TOKYO,
+    city: 'Tokyo',
+    globeScale: 3000,
+    globeOffset: { dLat: 0, dLon: 0, height: 150000 },
   },
 ];
 
-export const BW_MODEL_CATEGORIES: Array<BWModelEntry['category']> = [
-  'SFH Plaza',
-  'Artemis & NASA',
-  'Workshop',
-];
+/** Models stationed in one city, by event slug. */
+export function bwModelsForCity(citySlug: string): BWModelEntry[] {
+  return BW_MODEL_LIBRARY.filter((m) => m.citySlug === citySlug);
+}

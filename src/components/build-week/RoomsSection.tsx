@@ -156,7 +156,7 @@ async function ensureRoom(
   return fetchRoom(eventId, kind, teamId);
 }
 
-/** The event's Stage — seeded by the first participant who needs it. */
+/** The event's Networking Room — seeded by the first participant who needs it. */
 export function ensureStageRoom(
   event: HackathonEvent,
   userId: string,
@@ -165,7 +165,7 @@ export function ensureStageRoom(
     {
       event_id: event.id,
       kind: 'stage',
-      name: 'Main Stage',
+      name: 'Networking Room',
       created_by: userId,
     },
     event.id,
@@ -303,7 +303,7 @@ interface RoomsSectionProps {
 }
 
 /**
- * The lobby's Build Rooms section: the Stage (seeded on first need),
+ * The lobby's Build Rooms section: the Networking Room (seeded on first need),
  * every team's room, and open build rooms any participant can create —
  * all of them live video on the platform's own LiveKit rooms, embedded
  * in the portal. Self-serve throughout; nobody approves or sets up a
@@ -404,7 +404,7 @@ export default function RoomsSection({
   const stage = rooms.find((r) => r.kind === 'stage') ?? null;
   const otherRooms = rooms.filter((r) => r.kind !== 'stage');
 
-  // Seed the Stage on first need: the first joined participant to load
+  // Seed the Networking Room on first need: the first joined participant to load
   // the lobby creates the row; the unique index keeps it to exactly one.
   useEffect(() => {
     if (!joined || !user || loading || unavailable || stage) return;
@@ -449,7 +449,7 @@ export default function RoomsSection({
       const seeded = await ensureStageRoom(event, user.id);
       if (!seeded) {
         toast({
-          title: 'The Stage is not ready yet',
+          title: 'The Networking Room is not ready yet',
           description: 'Try again in a moment.',
           variant: 'destructive',
         });
@@ -541,13 +541,13 @@ export default function RoomsSection({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 min-w-0">
             <Video className="h-5 w-5 shrink-0 text-teal-300" />
-            <span className="min-w-0 break-words">Build Rooms</span>
+            <span className="min-w-0 break-words">Video Build Rooms</span>
             {stage && (
               <Badge
                 variant="secondary"
                 className="shrink-0 border border-teal-300/30 bg-teal-400/10 text-teal-200"
               >
-                Stage live
+                Networking live
               </Badge>
             )}
           </CardTitle>
@@ -555,12 +555,12 @@ export default function RoomsSection({
         <CardContent className="space-y-2">
           {unavailable ? (
             <p className="text-sm text-muted-foreground break-words">
-              Build rooms are being set up right now — check back in a
-              little while and joining one will take one click.
+              Build rooms are being wired up right now — check back in a
+              little while. Joining one takes one click.
             </p>
           ) : (
             <>
-              {/* ------------------------------------------------ Stage */}
+              {/* ------------------------------------------------ Networking Room */}
               <div className={`rounded-[2px] border ${BW_GLASS_PANEL} p-4 sm:p-5`}>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center min-w-0">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[2px] border border-cyan-300/40 bg-cyan-400/10 shadow-[0_0_18px_rgba(34,211,238,0.25)]">
@@ -568,15 +568,15 @@ export default function RoomsSection({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold break-words">
-                      The Stage
+                      Networking Room
                       <span className="ml-2 align-middle font-mono text-[10px] uppercase tracking-[0.25em] text-teal-300">
                         Kickoff · Checkpoints · Demo Day
                       </span>
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground break-words">
-                      One big room for the whole event — the kickoff, the
-                      mid-week checkpoint and Demo Day all happen here.
-                      It opens itself; nobody has to set it up.
+                      One big room for the whole event. Kickoff, mid-week
+                      checkpoint, Demo Day — all of it happens here. It
+                      opens itself; nobody sets anything up.
                     </p>
                   </div>
                   <Button
@@ -592,7 +592,7 @@ export default function RoomsSection({
                     {!user
                       ? 'Sign in to join'
                       : joined
-                        ? 'Join the Stage'
+                        ? 'Join the Networking Room'
                         : 'Join the event & enter'}
                   </Button>
                 </div>
@@ -605,13 +605,14 @@ export default function RoomsSection({
                 </div>
               ) : !joined ? (
                 <p className="text-sm text-muted-foreground break-words">
-                  Team rooms and open build rooms are for the event&apos;s
-                  builders — join the event above and every room in this
-                  city opens to you, one click each.
+                  Team rooms and open rooms belong to this city&apos;s
+                  builders. Join the event above and every door in this
+                  city opens — one click each.
                 </p>
               ) : otherRooms.length === 0 ? (
                 <p className="text-sm text-muted-foreground break-words">
-                  No rooms yet — be the first to open a build room.
+                  Dead air — no rooms open yet. Be the first to light one
+                  up.
                 </p>
               ) : (
                 <ul className="space-y-3">

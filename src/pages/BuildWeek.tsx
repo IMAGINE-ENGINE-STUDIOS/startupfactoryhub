@@ -104,14 +104,14 @@ function EventCard({
               <span className="font-semibold text-foreground tabular-nums">
                 {animated}
               </span>{' '}
-              {count === 1 ? 'builder' : 'builders'} in
+              {count === 1 ? 'builder' : 'builders'} in the arena
             </span>
           </p>
         )}
         {joined && (
           <p className="flex items-center gap-2 text-sm text-emerald-300">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
-            You're in this city
+            You&apos;re in — this city is yours
           </p>
         )}
         <Button
@@ -131,7 +131,7 @@ const TRON_GRID =
   'linear-gradient(rgba(45,212,191,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(45,212,191,0.05) 1px, transparent 1px)';
 
 const PHASE_BADGE: Record<string, string> = {
-  before: 'Coming up',
+  before: 'Boots up soon',
   building: 'Building now',
   voting: 'Demo & voting',
   finished: 'Finished',
@@ -291,16 +291,16 @@ const BuildWeek = () => {
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
           <div className="relative z-10 min-w-0">
             <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
-              Hackathon Portal
+              Hackathon Portal — Zero Gatekeepers
             </p>
             <h1 className="text-3xl sm:text-5xl font-bold uppercase tracking-wide min-w-0 break-words [text-shadow:0_0_24px_rgba(45,212,191,0.35)]">
               Build Week
             </h1>
             <p className="mt-2 max-w-2xl text-muted-foreground break-words">
-              Pick your city and enter. Joining takes one click — no
-              application, no approval. Your city's portal runs itself off
-              its schedule: build rooms, Demo Day, voting and winners, all on
-              the clock.
+              Pick a city. Jack in. One click and you&apos;re in — no
+              application, no approval, nobody guarding the door. Every
+              city runs itself off its own clock: build rooms, Demo Day,
+              voting, winners. All week. All neon.
             </p>
           </div>
         </div>
@@ -315,14 +315,16 @@ const BuildWeek = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 min-w-0">
                 <Hammer className="h-5 w-5 shrink-0 text-primary" />
-                <span className="min-w-0 break-words">No events yet</span>
+                <span className="min-w-0 break-words">
+                  Nothing on the grid — yet
+                </span>
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground break-words">
-                The Build Week portal is being set up right now. When the
-                city events are published they will appear here — joining
-                will take one click, no approval needed.
+                The portal is warming up. The second the city events drop,
+                they land right here — one click joins. No approval. No
+                line.
               </p>
             </CardContent>
           </Card>
@@ -347,7 +349,7 @@ const BuildWeek = () => {
                   <CardTitle className="flex items-center gap-2 min-w-0">
                     <Globe2 className="h-5 w-5 shrink-0 text-teal-300" />
                     <span className="min-w-0 break-words">
-                      Live around the world
+                      Around the World, Live
                     </span>
                     {totalBuilders > 0 && (
                       <Badge
@@ -374,9 +376,11 @@ const BuildWeek = () => {
                     </div>
                   )}
                   <p className="mt-2 text-xs text-muted-foreground break-words">
-                    City-level points only — a city lights up when its first
-                    builder joins, and grows with every builder after. Nobody's
-                    exact location is ever shown.
+                    City points only — nobody&apos;s exact location, ever. A
+                    city lights up with its first builder and grows with
+                    every one after. And standing on their home cities:
+                    the 3D fleet — Genius and NASA iron, posted where they
+                    belong.
                   </p>
                 </CardContent>
               </Card>
@@ -389,17 +393,17 @@ const BuildWeek = () => {
                 <CardTitle className="flex items-center gap-2 min-w-0">
                   <Box className="h-5 w-5 shrink-0 text-teal-300" />
                   <span className="min-w-0 break-words">
-                    3D Model Library — in every city lobby
+                    3D Model Vault — in every city lobby
                   </span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground break-words">
-                  {BW_MODEL_LIBRARY.length} starter models — the SFH plaza
-                  set, NASA&apos;s Artemis pack and the Khronos samples —
-                  wait in each city&apos;s lobby. Spin them in 3D, and on
-                  your phone drop them into your room with AR. Enter a city
-                  above to open its library.
+                  {BW_MODEL_LIBRARY.length} machines wait in every
+                  city&apos;s lobby — Genius twice, the rest NASA iron,
+                  each one posted to a home city on the globe above. Spin
+                  them in 3D. On your phone, drop them into your room with
+                  AR. Pick a city and go look.
                 </p>
               </CardContent>
             </Card>

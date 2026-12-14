@@ -73,10 +73,10 @@ const TRON_GRID =
   'linear-gradient(rgba(45,212,191,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(45,212,191,0.05) 1px, transparent 1px)';
 
 const PHASE_COPY: Record<string, { badge: string; headline: string }> = {
-  before: { badge: 'Coming up', headline: 'Get ready — the build starts soon.' },
-  building: { badge: 'Building now', headline: 'The week is on. Build, ship, share.' },
-  voting: { badge: 'Demo & voting', headline: 'Demo Day is here — the community votes.' },
-  finished: { badge: 'Finished', headline: 'This Build Week has wrapped up.' },
+  before: { badge: 'Boots up soon', headline: 'Suit up. The build starts soon.' },
+  building: { badge: 'Building now', headline: 'The week is LIVE. Build it. Ship it. Show it.' },
+  voting: { badge: 'Demo & voting', headline: 'Demo Day. Lights up — the community votes.' },
+  finished: { badge: 'Wrapped', headline: 'Game over — this Build Week is in the books.' },
 };
 
 function CountdownBoxes({ target, now }: { target: string; now: Date }) {
@@ -482,14 +482,50 @@ const BuildWeekEvent = () => {
   };
 
   /** Disconnect GitHub — unlink the identity, then clear the stored
-   *  handle + flag on this event's row. Supabase refuses to unlink a
-   *  user's only sign-in method; that error is shown plainly. */
+   *  handle + flag on this event's row. When GitHub is the account's
+   *  ONLY sign-in identity Supabase refuses the unlink; in that case the
+   *  event-level disconnect still happens (handle cleared here) and the
+   *  user is told plainly that the account link itself stays. */
   const handleDisconnectGitHub = async () => {
     if (!user || !event || !ghIdentity) return;
     setGhBusy(true);
     try {
       const { error } = await supabase.auth.unlinkIdentity(ghIdentity);
-      if (error) throw error;
+      if (error) {
+        // Last-identity case (found in live testing 2026-12-14): GitHub
+        // is this account's ONLY sign-in identity, so Supabase refuses
+        // the unlink — "User must have at least 1 identity after
+        // unlinking" — and the user is stuck connected. The account
+        // link has to stay, but the disconnect the user actually wants
+        // is event-level: clear the handle off this event's roster and
+        // say plainly what happened.
+        const msg = (error.message || '').toLowerCase();
+        if (
+          msg.includes('at least 1 identity') ||
+          msg.includes('at least one identity')
+        ) {
+          try {
+            await writeMyGitHub(null, false);
+            setMyHandle(null);
+            setMyVerified(false);
+            setHandleDraft('');
+            toast({
+              title: 'Handle removed from this event',
+              description:
+                'Your GitHub handle no longer shows for this event. The GitHub link itself stays — it is how this account signs in, so it cannot be unlinked.',
+            });
+          } catch {
+            toast({
+              title: 'Could not remove your handle',
+              description:
+                'The GitHub link stays (it is how this account signs in), and your saved handle could not be cleared just now — please try again.',
+              variant: 'destructive',
+            });
+          }
+          return;
+        }
+        throw error;
+      }
       setGhIdentity(null);
       try {
         await writeMyGitHub(null, false);
@@ -603,8 +639,9 @@ const BuildWeekEvent = () => {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground break-words">
-                The Build Week portal is being set up right now. Check back in a
-                little while — joining will take one click, no approval needed.
+                This portal is still being wired up. Check back in a little
+                while — when it opens, joining takes one click. No
+                approval. No line.
               </p>
             </CardContent>
           </Card>
@@ -646,7 +683,7 @@ const BuildWeekEvent = () => {
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
           <div className="relative z-10 min-w-0">
           <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
-            Hackathon Portal
+            Hackathon Portal — Zero Gatekeepers
           </p>
           <Badge
             variant="secondary"
@@ -702,7 +739,7 @@ const BuildWeekEvent = () => {
               <CardTitle className="flex items-center gap-2 min-w-0">
                 <Sparkles className="h-5 w-5 shrink-0 text-cyan-300" />
                 <span className="min-w-0 break-words">
-                  Lovable — your build tool
+                  Lovable — your build weapon
                 </span>
               </CardTitle>
             </CardHeader>
@@ -710,14 +747,13 @@ const BuildWeekEvent = () => {
               {joined ? (
                 <>
                   <p className="text-sm text-muted-foreground break-words">
-                    Your event perk: free{' '}
+                    Your event perk: a free{' '}
                     <span className="font-medium text-foreground">
                       {PORTAL_TOOL_PERKS.lovable.plan}
                     </span>
-                    . Redeem it before the event ends —{' '}
+                    . Grab it before the event ends —{' '}
                     {formatEventDate(event.voting_closes_at, event.timezone)} —
-                    and please keep the code inside the event; it is for
-                    participants only.
+                    and keep the code inside the event. Participants only.
                   </p>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
                     <code className={`min-w-0 flex-1 rounded-[2px] border ${BW_GLASS_CHIP} px-4 py-3 text-center font-mono text-lg sm:text-xl font-bold tracking-[0.2em] text-cyan-200 break-all`}>
@@ -781,12 +817,13 @@ const BuildWeekEvent = () => {
                   <Lock className="h-5 w-5 mt-0.5 shrink-0 text-cyan-300" />
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
-                      Join the event to unlock your Lovable code
+                      Join to unlock your Lovable code
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground break-words">
-                      Participants get a free {PORTAL_TOOL_PERKS.lovable.plan}{' '}
-                      code for the week. Join {eventDisplayName(event)} and
-                      your code appears right here — no approval, no waiting.
+                      Builders in this event get a free{' '}
+                      {PORTAL_TOOL_PERKS.lovable.plan} code for the week. Join{' '}
+                      {eventDisplayName(event)} and your code appears right
+                      here — no approval, no waiting.
                     </p>
                   </div>
                 </div>
@@ -811,22 +848,23 @@ const BuildWeekEvent = () => {
                   <span className="font-semibold text-foreground tabular-nums">
                     {animatedCount}
                   </span>{' '}
-                  {participantCount === 1 ? 'builder' : 'builders'} in so far
+                  {participantCount === 1 ? 'builder' : 'builders'} already
+                  in the arena
                 </p>
               )}
               {joined ? (
                 <>
                   <p className="flex items-start gap-2 text-sm text-muted-foreground break-words">
                     <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-400" />
-                    You joined {eventDisplayName(event)}. No approval, no waiting — you are
-                    on the roster.
+                    You&apos;re on the roster for {eventDisplayName(event)}.
+                    No approval. No waiting. You&apos;re live.
                   </p>
                   <div className={`rounded-[2px] border border-dashed ${BW_GLASS_DASHED} p-4`}>
-                    <p className="text-sm font-medium">Next step: your team</p>
+                    <p className="text-sm font-medium">Next move: your team</p>
                     <p className="mt-1 text-sm text-muted-foreground break-words">
-                      Teams &amp; Projects is open below — start a team in one
-                      click or join one that is looking for members. Every
-                      team gets its own project page.
+                      Teams &amp; Projects is open below — start a team in
+                      one click, or join one that&apos;s hunting for
+                      members. Every team gets its own project page.
                     </p>
                   </div>
                   {/* Step 3 + OAuth upgrade — my GitHub: one-click Connect
@@ -872,9 +910,9 @@ const BuildWeekEvent = () => {
                     ) : (
                       <>
                         <p className="text-sm text-muted-foreground break-words">
-                          Connect your GitHub account and your verified
-                          handle shows next to your name on team rosters and
-                          project pages, linking to your profile.
+                          Plug in your GitHub — your verified handle rides
+                          next to your name on team rosters and project
+                          pages, linked straight to your profile.
                         </p>
                         <Button
                           onClick={handleConnectGitHub}
@@ -969,8 +1007,8 @@ const BuildWeekEvent = () => {
               ) : user ? (
                 <>
                   <p className="text-sm text-muted-foreground break-words">
-                    One click and you are in. No application, no approval —
-                    the portal runs itself.
+                    One click and you&apos;re in. No application. No
+                    approval. The portal runs itself.
                   </p>
                   <Button
                     onClick={handleJoin}
@@ -1006,7 +1044,7 @@ const BuildWeekEvent = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 min-w-0">
                 <CalendarDays className="h-5 w-5 shrink-0 text-primary" />
-                <span className="min-w-0 break-words">The week</span>
+                <span className="min-w-0 break-words">Run of show</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -1044,7 +1082,7 @@ const BuildWeekEvent = () => {
             </CardContent>
           </Card>
 
-          {/* Build Rooms — Step 4: the Stage (seeded on first need),
+          {/* Build Rooms — Step 4: the Networking Room (seeded on first need),
               team rooms and open build rooms, all live video on the
               platform's own LiveKit rooms, embedded in the portal. */}
           <RoomsSection
@@ -1054,9 +1092,9 @@ const BuildWeekEvent = () => {
             ensureParticipant={ensureParticipant}
           />
 
-          {/* 3D Model Library — Step 5: the platform's starter models
-              (plaza set, NASA Artemis pack, Khronos samples) in 3D + AR.
-              Catalog data only — open to every visitor. */}
+          {/* 3D Model Vault — Step 5: the cut-down fleet (Genius +
+              NASA space models) as a carousel, in 3D + AR. Catalog data
+              only — open to every visitor. */}
           <ModelsSection />
 
           {/* Leaderboard — Step 7 placeholder, honest empty state */}
@@ -1069,8 +1107,8 @@ const BuildWeekEvent = () => {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground break-words">
-                The leaderboard arrives with voting in Step 7. Results stay
-                hidden until the winners are revealed on{' '}
+                No scores yet — the board lights up when voting opens.
+                Results stay dark until the winners are revealed on{' '}
                 {formatEventDate(event.voting_closes_at, event.timezone)}.
               </p>
             </CardContent>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Globe2, Loader2 } from 'lucide-react';
+import { BW_MODEL_LIBRARY } from '@/lib/modelLibrary';
 
 export interface GlobePoint {
   city: string;
@@ -13,11 +14,15 @@ const CESIUM_CDN =
   'https://cesium.com/downloads/cesiumjs/releases/1.119/Build/Cesium';
 
 /**
- * Live participant globe (CesiumJS), token-free by design: no ion token is
- * set. The base layer is CARTO's dark basemap (built from OpenStreetMap
- * data) served as plain XYZ tiles — a reliable token-free tile source that
- * works from production origins, already dark so the portal's teal grade
- * sits lightly on top.
+ * Live participant globe (CesiumJS), ZERO CESIUM ION by design (founder
+ * ruling 2026-12-14 08:54 ET): there is no ion token and none will be
+ * created — the access token is forced empty, terrain is pinned to an
+ * explicit EllipsoidTerrainProvider, the geocoder and base-layer picker
+ * are off, and the ONLY imagery is CARTO's dark basemap (built from
+ * OpenStreetMap data) served as plain XYZ tiles — a reliable token-free
+ * tile source that works from production origins, already dark so the
+ * portal's teal grade sits lightly on top. No code path in this
+ * component can call api.cesium.com or fetch an ion asset.
  *
  * TWO BUGS FIXED (founder live look, 2026-12-14 — bare blue sphere stuck
  * in a small box in the corner of a huge empty panel):
@@ -52,6 +57,17 @@ const CESIUM_CDN =
  * City labels (and points) fade out as their city rotates onto the far
  * side of the globe: visibility is computed per frame from the angle
  * between the camera and the city, so nothing clips at the limb.
+ *
+ * THE FLEET STANDS ON ITS CITIES (founder order 2026-12-14 08:50 ET):
+ * every model in the cut-down library (src/lib/modelLibrary.ts) is also
+ * added as a real Cesium 3D model entity at its home city's coordinates —
+ * Genius ×2, the rover and the astronaut in Central Florida, the shuttle
+ * over New York, the Apollo lander in London, Webb over Santiago, the
+ * ISS over Tokyo. Scale and offsets are data on each catalog entry
+ * (native GLB sizes vary wildly, so a minimumPixelSize guarantees the
+ * models read as markers from the default camera). A model file that
+ * fails to load simply never renders — Cesium logs it and carries on —
+ * and the city point and label still show.
  *
  * Cesium loads from the CDN only when this component mounts (the home page
  * mounts it when the section nears the viewport), so the portal stays
@@ -110,6 +126,30 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
     if (!Cesium) return;
     const container = containerRef.current;
 
+    // ZERO CESIUM ION (founder ruling 2026-12-14 08:54 ET — the globe
+    // showed Cesium demanding an API key): there is no ion token and
+    // none will be created, so this component must make ZERO ion
+    // requests. The audit, point by point:
+    //   - The access token is forced EMPTY before the viewer exists, so
+    //     nothing can authenticate to ion even by accident.
+    //   - Terrain is an explicit EllipsoidTerrainProvider (below) —
+    //     never createWorldTerrain / CesiumTerrainProvider.fromIonAssetId,
+    //     which is what recent Cesium Viewers reach for by default and
+    //     what triggered the "API key required" demand.
+    //   - The ONLY imagery layer is the CARTO UrlTemplateImageryProvider
+    //     layer (below) — no IonImageryProvider, no default ion base
+    //     layer in any picker.
+    //   - geocoder and baseLayerPicker stay OFF, so no IonGeocodeProvider
+    //     is ever constructed and no ion imagery list is ever fetched.
+    //   - The glTF fleet entities load from their own URLs (same-origin
+    //     files and NASA's GitHub) — glTF needs no ion.
+    // Nothing in this file references api.cesium.com or any ion asset.
+    try {
+      Cesium.Ion.defaultAccessToken = '';
+    } catch {
+      /* Ion object frozen/absent — there is then nothing to call ion with */
+    }
+
     const reduced = window.matchMedia?.(
       '(prefers-reduced-motion: reduce)',
     ).matches;
@@ -140,6 +180,11 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
         // ImageryLayer). The legacy `imageryProvider` option is silently
         // ignored by this build and leaves a bare blue sphere.
         baseLayer: new Cesium.ImageryLayer(provider, {}),
+        // Zero-ion: pin the terrain to the plain ellipsoid EXPLICITLY.
+        // Left unset, this Cesium build's Viewer reaches for Cesium
+        // World Terrain on ion — and demands an API key we do not have
+        // and will not create (founder ruling 2026-12-14 08:54 ET).
+        terrainProvider: new Cesium.EllipsoidTerrainProvider(),
         baseLayerPicker: false,
         geocoder: false,
         homeButton: false,
@@ -271,6 +316,50 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
           style: Cesium.LabelStyle.FILL_AND_OUTLINE,
           pixelOffset: new Cesium.Cartesian2(0, -30),
           scaleByDistance: new Cesium.NearFarScalar(1.5e6, 1, 2.5e7, 0.6),
+          show: new Cesium.CallbackProperty(() => facing(position) > 0.02, false),
+        },
+      });
+    });
+
+    // The fleet: one 3D model entity per library model, standing on its
+    // home city. Models sharing a city are fanned out by their catalog
+    // offsets so they stand side by side instead of stacking.
+    BW_MODEL_LIBRARY.forEach((m) => {
+      const home = points.find((p) => p.city === m.city);
+      if (!home) return;
+      const position = Cesium.Cartesian3.fromDegrees(
+        home.lon + m.globeOffset.dLon,
+        home.lat + m.globeOffset.dLat,
+        m.globeOffset.height,
+      );
+      viewer.entities.add({
+        position,
+        model: {
+          uri: m.src,
+          scale: m.globeScale,
+          // Native GLB sizes vary wildly; this floor guarantees the
+          // model reads as a marker from the default camera distance.
+          minimumPixelSize: 56,
+          runAnimations: true,
+        },
+        label: {
+          text: m.name,
+          font: "600 11px 'JetBrains Mono', monospace",
+          fillColor: new Cesium.CallbackProperty(
+            () =>
+              Cesium.Color.fromCssColorString('#a5f3fc').withAlpha(
+                facing(position),
+              ),
+            false,
+          ),
+          outlineColor: new Cesium.CallbackProperty(
+            () => Cesium.Color.BLACK.withAlpha(facing(position)),
+            false,
+          ),
+          outlineWidth: 3,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          pixelOffset: new Cesium.Cartesian2(0, 30),
+          scaleByDistance: new Cesium.NearFarScalar(1.5e6, 1, 2.5e7, 0.5),
           show: new Cesium.CallbackProperty(() => facing(position) > 0.02, false),
         },
       });

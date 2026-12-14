@@ -1,13 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Expand } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import React, { useEffect, useRef, useState } from 'react';
+import { Box, ChevronLeft, ChevronRight, Expand, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  BW_MODEL_CATEGORIES,
-  BW_MODEL_LIBRARY,
-  type BWModelEntry,
-} from '@/lib/modelLibrary';
+import { BW_MODEL_LIBRARY, type BWModelEntry } from '@/lib/modelLibrary';
 import { ModelViewerOverlay } from '@/components/build-week/ModelViewer';
 import {
   BW_GLASS_BUTTON,
@@ -16,13 +11,17 @@ import {
 } from '@/components/build-week/glass';
 
 /**
- * Step 5 — the 3D Model Library, in every city lobby. The catalog is
- * data (src/lib/modelLibrary.ts): the platform's own plaza models, the
- * NASA Artemis pack and Khronos samples — every file verified real.
- * Anyone can browse and spin the models; nothing here needs an account.
- * A card's live preview only mounts when the card scrolls into view, so
- * a phone never downloads a 15 MB model it didn't ask for — the full
- * viewer (with AR) opens on tap.
+ * Step 5 — the 3D Model Library, in every city lobby, as a CAROUSEL
+ * (founder order 2026-12-14: "make it a carrousel"). One row of square
+ * cards, scroll-snap, arrow buttons — swipe or click through the fleet.
+ *
+ * The catalog is data (src/lib/modelLibrary.ts), cut by founder order to
+ * Genius + space only: two Genius agents and six NASA machines, each
+ * stationed in a home city (the globe stands them on their cities; each
+ * card is tagged with its post). Anyone can browse and spin the models;
+ * nothing here needs an account. A card's live preview only mounts when
+ * the card scrolls into view, so a phone never downloads a 15 MB model
+ * it didn't ask for — the full viewer (with AR) opens on tap.
  */
 
 const TRON_CARD = BW_GLASS_CARD;
@@ -61,7 +60,7 @@ function ModelCard({
   return (
     <div
       ref={ref}
-      className={`flex min-w-0 flex-col rounded-[2px] border ${BW_GLASS_PANEL} p-3`}
+      className={`flex w-[248px] shrink-0 snap-start flex-col rounded-[2px] border sm:w-[264px] ${BW_GLASS_PANEL} p-2`}
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-[2px] bg-[#04101f]/40">
         {inView && !previewFailed ? (
@@ -86,17 +85,15 @@ function ModelCard({
             <Box className="h-10 w-10 text-cyan-300/50" />
           </div>
         )}
-        <Badge
-          variant="secondary"
-          className="absolute left-2 top-2 border border-teal-300/30 bg-[#02060f]/70 text-[10px] text-teal-200"
-        >
-          {model.category}
-        </Badge>
+        <span className="absolute left-2 top-2 flex items-center gap-1 rounded-[2px] border border-teal-300/30 bg-[#02060f]/70 px-2 py-0.5 text-[10px] font-medium text-teal-200">
+          <MapPin className="h-3 w-3" />
+          {model.city}
+        </span>
         <span className="absolute bottom-2 right-2 rounded-[2px] bg-[#02060f]/70 px-2 py-0.5 text-[10px] tabular-nums text-slate-300">
           {model.sizeLabel}
         </span>
       </div>
-      <p className="mt-3 text-sm font-semibold text-slate-50 break-words">
+      <p className="mt-2 text-sm font-semibold text-slate-50 break-words">
         {model.name}
       </p>
       <p className="mt-1 flex-1 text-xs leading-relaxed text-muted-foreground break-words">
@@ -105,7 +102,7 @@ function ModelCard({
       <Button
         onClick={() => onOpen(model)}
         variant="outline"
-        className={`mt-3 w-full ${BW_GLASS_BUTTON}`}
+        className={`mt-2 w-full ${BW_GLASS_BUTTON}`}
       >
         <Expand className="mr-2 h-4 w-4" /> View in 3D &amp; AR
       </Button>
@@ -114,58 +111,61 @@ function ModelCard({
 }
 
 export default function ModelsSection() {
-  const [cat, setCat] = useState<'All' | BWModelEntry['category']>('All');
   const [open, setOpen] = useState<BWModelEntry | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
 
-  const list = useMemo(
-    () =>
-      cat === 'All'
-        ? BW_MODEL_LIBRARY
-        : BW_MODEL_LIBRARY.filter((m) => m.category === cat),
-    [cat],
-  );
+  const nudge = (dir: 1 | -1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    // One card (248) + gap (8) per click.
+    el.scrollBy({ left: dir * 256, behavior: 'smooth' });
+  };
 
   return (
     <Card className={`${TRON_CARD} md:col-span-2`}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 min-w-0">
           <Box className="h-5 w-5 shrink-0 text-primary" />
-          <span className="min-w-0 break-words">3D Model Library</span>
+          <span className="min-w-0 break-words">3D Model Vault</span>
+          <span className="ml-auto flex shrink-0 gap-1">
+            <button
+              type="button"
+              onClick={() => nudge(-1)}
+              aria-label="Scroll the model carousel back"
+              className={`grid h-8 w-8 place-items-center border ${BW_GLASS_BUTTON}`}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => nudge(1)}
+              aria-label="Scroll the model carousel forward"
+              className={`grid h-8 w-8 place-items-center border ${BW_GLASS_BUTTON}`}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </span>
         </CardTitle>
         <p className="text-sm text-muted-foreground break-words">
-          {BW_MODEL_LIBRARY.length} starter models from the platform&apos;s
-          own library — the SFH plaza set, NASA&apos;s Artemis pack and the
-          Khronos samples. Spin any of them in 3D; on your phone, tap “View
-          in your room” inside the viewer to drop it into AR. Building
-          something of your own? Your team can attach its own model on its
-          project page.
+          Eight machines in the vault — Genius twice, the rest is NASA
+          iron, each one posted to a home city on the globe. Ride the
+          carousel, spin one in 3D, and on your phone drop it into your
+          room with AR. Building your own? Your team bolts its own model
+          onto its project page.
         </p>
       </CardHeader>
       <CardContent className="space-y-2">
-        <div className="flex flex-wrap gap-1.5">
-          {(['All', ...BW_MODEL_CATEGORIES] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setCat(c)}
-              className={`shrink-0 rounded-[2px] border px-3 py-1 text-[11px] font-medium transition ${
-                cat === c
-                  ? 'border-cyan-200/60 bg-cyan-400/20 text-cyan-100'
-                  : 'border-white/15 bg-white/5 text-white/70 hover:bg-white/10'
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        <div className="grid grid-cols-1 gap-3 min-w-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {list.map((m) => (
+        <div
+          ref={trackRef}
+          className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {BW_MODEL_LIBRARY.map((m) => (
             <ModelCard key={m.id} model={m} onOpen={setOpen} />
           ))}
         </div>
         <p className="text-xs text-muted-foreground break-words">
           AR note: Android phones open AR straight from these models.
-          iPhone AR needs a USDZ version of a model — none of the library
+          iPhone AR needs a USDZ version of a model — none of the vault
           models has one yet, so on iPhone the viewer says so plainly
           instead of failing.
         </p>
