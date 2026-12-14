@@ -14,7 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import MatrixBackground from '@/components/MatrixBackground';
+import PortalBackdrop from '@/components/build-week/PortalBackdrop';
 import {
   GitHubHandleLink,
   RepoActivityCard,
@@ -82,7 +82,7 @@ function PlaceholderSlot({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className={`rounded-xl border border-dashed ${BW_GLASS_DASHED} p-4`}>
+        <div className={`rounded-[2px] border border-dashed ${BW_GLASS_DASHED} p-4`}>
           <p className="text-sm text-muted-foreground break-words">{body}</p>
         </div>
       </CardContent>
@@ -227,14 +227,15 @@ const BuildWeekProject = () => {
         className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
         style={{ background: NAVY_BG }}
       >
-        <div className="relative z-10 w-full px-2 py-10 sm:px-3">
+        <PortalBackdrop />
+        <div className="relative z-10 w-full px-2 py-3 sm:px-3">
           <Link
             to={slug ? `/build-week/${slug}` : '/build-week'}
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4" /> Back to the lobby
           </Link>
-          <Card className={`mt-8 ${TRON_CARD}`}>
+          <Card className={`mt-2 ${TRON_CARD}`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 min-w-0">
                 <Hammer className="h-5 w-5 shrink-0 text-primary" />
@@ -267,10 +268,13 @@ const BuildWeekProject = () => {
       className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
       style={{ background: NAVY_BG }}
     >
+      {/* Founder's cyberpunk cityscape + scrim + full-page Matrix rain,
+          fixed behind everything on this page. */}
+      <PortalBackdrop />
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
       {/* Edge to edge (founder order): full width, minimal gutter, deep
           bottom padding so the floating Genius AI button clears content. */}
-      <div className="relative z-10 w-full px-2 py-6 sm:px-3 sm:py-10">
+      <div className="relative z-10 w-full px-2 py-2 sm:px-3 sm:py-3">
         <Link
           to={`/build-week/${event.slug}`}
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -279,12 +283,11 @@ const BuildWeekProject = () => {
         </Link>
 
         {/* Hero */}
-        <div className={`relative mt-6 min-w-0 overflow-hidden rounded-3xl border ${BW_GLASS_HERO} px-4 py-6 sm:px-8 sm:py-10`}>
+        <div className={`relative mt-2 min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_HERO} px-3 py-4 sm:px-5 sm:py-5`}>
           <div
             className="pointer-events-none absolute inset-0"
             style={{ backgroundImage: TRON_GRID, backgroundSize: '50px 50px' }}
           />
-          <MatrixBackground />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
           <div className="relative z-10 min-w-0">
             <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
@@ -321,7 +324,7 @@ const BuildWeekProject = () => {
                 </Badge>
               )}
             </p>
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className="mt-2 flex flex-wrap gap-3">
               {demoUrl && (
                 <Button asChild className="shadow-[0_0_24px_rgba(45,212,191,0.35)]">
                   <a href={demoUrl} target="_blank" rel="noreferrer">
@@ -349,7 +352,7 @@ const BuildWeekProject = () => {
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
           {/* What we're building — the team's own description, full width
               at the top of the page so it cannot be missed. */}
           <Card className={`${TRON_CARD} md:col-span-2`}>
@@ -371,7 +374,7 @@ const BuildWeekProject = () => {
                 </p>
               )}
               {demoUrl && (
-                <p className="mt-4 text-sm min-w-0">
+                <p className="mt-2 text-sm min-w-0">
                   <a
                     href={demoUrl}
                     target="_blank"
@@ -398,7 +401,7 @@ const BuildWeekProject = () => {
                 {members.map((member) => (
                   <li
                     key={member.id}
-                    className={`flex items-center gap-3 rounded-xl border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
+                    className={`flex items-center gap-3 rounded-[2px] border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
                   >
                     <Avatar className="h-9 w-9 shrink-0 border border-teal-300/30">
                       {member.avatar_url && (
@@ -433,7 +436,7 @@ const BuildWeekProject = () => {
           </Card>
 
           {/* Step 3 repo activity + Step 5 team model */}
-          <div className="grid grid-cols-1 gap-4 min-w-0 content-start">
+          <div className="grid grid-cols-1 gap-2 min-w-0 content-start">
             <RepoActivityCard
               repoUrl={project?.repo_url}
               eventStartIso={event.starts_at}
@@ -454,7 +457,7 @@ const BuildWeekProject = () => {
                   <ModelStage
                     src={project.model_url}
                     title={`${team.name} — 3D model`}
-                    className="aspect-square w-full overflow-hidden rounded-2xl sm:aspect-[4/3]"
+                    className="aspect-square w-full overflow-hidden rounded-[2px] sm:aspect-[4/3]"
                   />
                 </CardContent>
               </Card>

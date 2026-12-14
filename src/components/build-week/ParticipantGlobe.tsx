@@ -19,7 +19,32 @@ const CESIUM_CDN =
  * works from production origins, already dark so the portal's teal grade
  * sits lightly on top.
  *
- * Imagery health is watched honestly: tile errors are counted and a
+ * TWO BUGS FIXED (founder live look, 2026-12-14 — bare blue sphere stuck
+ * in a small box in the corner of a huge empty panel):
+ *
+ * 1. NO CONTINENTS. Cesium 1.119's Viewer SILENTLY IGNORES the old
+ *    `imageryProvider` constructor option: in the 1.119 build that option
+ *    only forces the widget's baseLayer to `false` and is never added as
+ *    a layer, so the globe rendered with ZERO imagery layers — a bare
+ *    blue ball with the entity points/labels floating on it. The CARTO
+ *    template itself was fine (verified live: HTTP 200, image/png,
+ *    Access-Control-Allow-Origin: *). The imagery now goes in through
+ *    the option 1.119 actually honours: `baseLayer` as an ImageryLayer,
+ *    which the Viewer adds to the scene's imagery layers.
+ *    (The `{r}` retina placeholder is also gone — UrlTemplateImageryProvider
+ *    in 1.119 has no `{r}` tag, so it would have been sent literally.)
+ *
+ * 2. TINY CANVAS. Cesium measures its container ONCE at construction and
+ *    only re-measures on window resize. This component is lazy-mounted by
+ *    an IntersectionObserver (and remounted when counts change), so the
+ *    viewer could be constructed against a transient small size and then
+ *    never corrected — no code ever called resize(). The frame is now a
+ *    fixed tall height (420px phone / 560–600px desktop), viewer.resize()
+ *    is called explicitly after mount, and a ResizeObserver on the
+ *    container keeps the canvas filling the frame on any layout change.
+ *    The camera also starts much closer, so the globe fills the frame.
+ *
+ * Imagery health is still watched honestly: tile errors are counted and a
  * watchdog checks that tiles actually finished loading. If the imagery
  * never paints, the section swaps to a plain city list — never a bare
  * blue sphere pretending to be a map.
@@ -83,16 +108,19 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
       return;
     const Cesium = (window as any).Cesium;
     if (!Cesium) return;
+    const container = containerRef.current;
 
     const reduced = window.matchMedia?.(
       '(prefers-reduced-motion: reduce)',
     ).matches;
 
-    // Token-free XYZ tiles (CARTO dark basemap over OSM data).
+    // Token-free XYZ tiles (CARTO dark basemap over OSM data). Verified
+    // live 2026-12-14: https://basemaps.cartocdn.com/dark_all/2/1/1.png
+    // → 200, image/png, CORS open. Plain {z}/{x}/{y} template — the only
+    // placeholders UrlTemplateImageryProvider needs here.
     const provider = new Cesium.UrlTemplateImageryProvider({
-      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-      subdomains: ['a', 'b', 'c', 'd'],
-      maximumLevel: 19,
+      url: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+      maximumLevel: 18,
       credit: '© OpenStreetMap contributors © CARTO',
     });
 
@@ -107,8 +135,11 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
 
     let viewer: any;
     try {
-      viewer = new Cesium.Viewer(containerRef.current, {
-        imageryProvider: provider,
+      viewer = new Cesium.Viewer(container, {
+        // Cesium 1.119: the imagery MUST arrive as baseLayer (an
+        // ImageryLayer). The legacy `imageryProvider` option is silently
+        // ignored by this build and leaves a bare blue sphere.
+        baseLayer: new Cesium.ImageryLayer(provider, {}),
         baseLayerPicker: false,
         geocoder: false,
         homeButton: false,
@@ -127,6 +158,30 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
     }
     viewerRef.current = viewer;
 
+    // Phone performance: never render above 2x pixel ratio.
+    try {
+      viewer.resolutionScale = Math.min(window.devicePixelRatio || 1, 2);
+    } catch {
+      /* older engines ignore it */
+    }
+
+    // SIZE: Cesium measured the container at construction; force a correct
+    // measure now that layout has settled, and keep forcing it whenever
+    // the container's box changes (panel resize, orientation, fonts).
+    const forceResize = () => {
+      try {
+        if (!viewer.isDestroyed()) viewer.resize();
+      } catch {
+        /* viewer going away */
+      }
+    };
+    const raf = window.requestAnimationFrame(forceResize);
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(forceResize);
+      resizeObserver.observe(container);
+    }
+
     // Tiles count as healthy once a non-empty queue has fully drained.
     let sawQueue = false;
     const removeProgressListener =
@@ -138,14 +193,14 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
       );
     const watchdog = window.setTimeout(() => {
       if (!tilesHealthy) setImageryDead(true);
-    }, 15000);
+    }, 20000);
 
     // Dark teal grade over the (already dark) basemap.
     const layer = viewer.imageryLayers.get(0);
     if (layer) {
-      layer.brightness = 0.9;
+      layer.brightness = 0.95;
       layer.contrast = 1.12;
-      layer.saturation = 0.35;
+      layer.saturation = 0.4;
     }
     viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#020814');
     if (viewer.scene.skyAtmosphere) {
@@ -179,7 +234,7 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
 
     points.forEach((p) => {
       const active = p.count > 0;
-      const size = active ? 10 + Math.min(14, p.count * 1.5) : 7;
+      const size = active ? 14 + Math.min(16, p.count * 1.6) : 9;
       const position = Cesium.Cartesian3.fromDegrees(p.lon, p.lat);
       const labelFill = active
         ? Cesium.Color.fromCssColorString('#99f6e4')
@@ -191,7 +246,7 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
             ? new Cesium.CallbackProperty(
                 () =>
                   size +
-                  Math.sin(Date.now() / 420) * 2.2,
+                  Math.sin(Date.now() / 420) * 2.6,
                 false,
               )
             : size,
@@ -203,7 +258,7 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
         },
         label: {
           text: active ? `${p.city} · ${p.count}` : p.city,
-          font: "12px 'JetBrains Mono', monospace",
+          font: "600 15px 'JetBrains Mono', monospace",
           fillColor: new Cesium.CallbackProperty(
             () => labelFill.withAlpha(facing(position)),
             false,
@@ -212,18 +267,21 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
             () => Cesium.Color.BLACK.withAlpha(facing(position)),
             false,
           ),
-          outlineWidth: 3,
+          outlineWidth: 4,
           style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-          pixelOffset: new Cesium.Cartesian2(0, -22),
+          pixelOffset: new Cesium.Cartesian2(0, -30),
           scaleByDistance: new Cesium.NearFarScalar(1.5e6, 1, 2.5e7, 0.6),
           show: new Cesium.CallbackProperty(() => facing(position) > 0.02, false),
         },
       });
     });
 
+    // Close enough that the globe fills most of the frame height, centered
+    // on the Atlantic so the Americas and Europe/Africa cities share it.
     viewer.camera.setView({
-      destination: Cesium.Cartesian3.fromDegrees(10, 22, 2.1e7),
+      destination: Cesium.Cartesian3.fromDegrees(-35, 24, 1.45e7),
     });
+    forceResize();
 
     // Slow cinematic rotation; stops for reduced motion and on first touch.
     let rotating = !reduced;
@@ -239,7 +297,13 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
     });
 
     return () => {
+      window.cancelAnimationFrame(raf);
       window.clearTimeout(watchdog);
+      try {
+        resizeObserver?.disconnect();
+      } catch {
+        /* already gone */
+      }
       try {
         removeProgressListener();
       } catch {
@@ -258,7 +322,7 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
 
   if (failed || imageryDead) {
     return (
-      <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="flex h-[420px] sm:h-[560px] lg:h-[600px] flex-col items-center justify-center gap-3 p-6 text-center">
         <Globe2 className="h-8 w-8 text-teal-300" />
         <p className="text-sm text-muted-foreground break-words">
           The 3D globe could not load its map here — the cities and their
@@ -280,7 +344,7 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
   }
 
   return (
-    <div className="relative min-h-[280px] sm:min-h-[360px]">
+    <div className="relative h-[420px] sm:h-[560px] lg:h-[600px] w-full">
       {!loaded && (
         <div className="absolute inset-0 flex items-center justify-center">
           <Loader2 className="h-7 w-7 animate-spin text-cyan-300" />
@@ -288,7 +352,7 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
       )}
       <div
         ref={containerRef}
-        className="absolute inset-0 [&_.cesium-viewer-bottom]:hidden"
+        className="absolute inset-0 [&_.cesium-viewer-bottom]:hidden [&_.cesium-widget]:h-full [&_.cesium-widget]:w-full [&_canvas]:h-full [&_canvas]:w-full"
         aria-label="3D globe of Build Week participant cities"
       />
       {/* Liquid Glass sheen over the globe: a specular top edge and a soft

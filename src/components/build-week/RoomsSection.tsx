@@ -40,7 +40,7 @@ const db = supabase as any;
  * components/build-week/glass.ts (BW_GLASS_CARD / BW_GLASS_PANEL /
  * BW_GLASS_INPUT, imported above). The shared panel constant carries no
  * radius/border-width of its own, so panel call sites below add
- * `rounded-2xl border`, matching the rest of the portal.
+ * `rounded-[2px] border`, matching the rest of the portal.
  */
 
 /**
@@ -552,7 +552,7 @@ export default function RoomsSection({
             )}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-2">
           {unavailable ? (
             <p className="text-sm text-muted-foreground break-words">
               Build rooms are being set up right now — check back in a
@@ -561,9 +561,9 @@ export default function RoomsSection({
           ) : (
             <>
               {/* ------------------------------------------------ Stage */}
-              <div className={`rounded-2xl border ${BW_GLASS_PANEL} p-4 sm:p-5`}>
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center min-w-0">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-cyan-300/40 bg-cyan-400/10 shadow-[0_0_18px_rgba(34,211,238,0.25)]">
+              <div className={`rounded-[2px] border ${BW_GLASS_PANEL} p-4 sm:p-5`}>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center min-w-0">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[2px] border border-cyan-300/40 bg-cyan-400/10 shadow-[0_0_18px_rgba(34,211,238,0.25)]">
                     <Presentation className="h-6 w-6 text-cyan-200" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -618,7 +618,7 @@ export default function RoomsSection({
                   {otherRooms.map((room) => (
                     <li
                       key={room.id}
-                      className={`rounded-2xl border ${BW_GLASS_PANEL} p-4 min-w-0`}
+                      className={`rounded-[2px] border ${BW_GLASS_PANEL} p-4 min-w-0`}
                     >
                       <div className="flex flex-wrap items-center gap-3 min-w-0">
                         <div className="min-w-0 flex-1">

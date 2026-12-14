@@ -192,7 +192,7 @@ export function RepoActivityCard({
       </CardHeader>
       <CardContent>
         {!repoUrl ? (
-          <div className={`rounded-xl border border-dashed ${BW_GLASS_DASHED} p-4`}>
+          <div className={`rounded-[2px] border border-dashed ${BW_GLASS_DASHED} p-4`}>
             <p className="text-sm text-muted-foreground break-words">
               No repo linked yet. When the team adds their GitHub repo in the
               project editor, their commits and contributors show up here,
@@ -311,7 +311,7 @@ export function RepoActivityCard({
                   {activity.latestCommits.map((c) => (
                     <li
                       key={c.sha}
-                      className={`flex items-start gap-2.5 rounded-xl border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
+                      className={`flex items-start gap-2.5 rounded-[2px] border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
                     >
                       <GitCommitHorizontal className="h-4 w-4 mt-0.5 shrink-0 text-teal-300" />
                       <div className="min-w-0 flex-1">

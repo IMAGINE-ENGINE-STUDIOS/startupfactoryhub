@@ -126,7 +126,7 @@ function PublicBoardCard({
   onJoinPrompt: () => void;
 }) {
   return (
-    <Card className={`mt-4 ${TRON_CARD}`}>
+    <Card className={`mt-2 ${TRON_CARD}`}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 min-w-0">
           <Search className="h-5 w-5 shrink-0 text-primary" />
@@ -149,7 +149,7 @@ function PublicBoardCard({
             {board.map((team) => (
               <li
                 key={team.team_id}
-                className={`rounded-xl border ${BW_GLASS_PANEL} p-4 min-w-0`}
+                className={`rounded-[2px] border ${BW_GLASS_PANEL} p-4 min-w-0`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
                   <div className="min-w-0">
@@ -866,7 +866,7 @@ export default function TeamsSection({
   const boardTeams = teams.filter((t) => t.id !== myTeam?.id);
 
   return (
-    <section className="mt-8 min-w-0">
+    <section className="mt-2 min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-3 min-w-0">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-xl sm:text-2xl font-bold uppercase tracking-wide min-w-0">
@@ -889,7 +889,7 @@ export default function TeamsSection({
       </div>
 
       {locked && (
-        <div className={`mt-4 flex items-start gap-3 rounded-xl border ${BW_GLASS_ALERT} p-4 min-w-0`}>
+        <div className={`mt-2 flex items-start gap-3 rounded-[2px] border ${BW_GLASS_ALERT} p-4 min-w-0`}>
           <Lock className="h-5 w-5 mt-0.5 shrink-0 text-amber-300" />
           <p className="text-sm break-words">
             <span className="font-medium">Submissions closed.</span>{' '}
@@ -903,7 +903,7 @@ export default function TeamsSection({
 
       {unavailable ? (
         <>
-          <Card className={`mt-4 ${TRON_CARD}`}>
+          <Card className={`mt-2 ${TRON_CARD}`}>
             <CardContent className="pt-6">
               <p className="text-sm text-muted-foreground break-words">
                 Teams are being set up right now. Check back in a little while —
@@ -923,10 +923,10 @@ export default function TeamsSection({
         <>
           {/* Invite banner — someone shared a team link with you */}
           {inviteCode && user && (!inviteTeam || inviteTeam.id !== myTeam?.id) && (
-            <Card className={`mt-4 ${TRON_CARD}`}>
+            <Card className={`mt-2 ${TRON_CARD}`}>
               <CardContent className="pt-6">
                 {inviteTeam ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
                     <div className="flex items-start gap-3 min-w-0 flex-1">
                       <UserPlus className="h-5 w-5 mt-0.5 shrink-0 text-cyan-300" />
                       <div className="min-w-0">
@@ -970,13 +970,13 @@ export default function TeamsSection({
           )}
 
           {loading ? (
-            <div className="mt-6 flex justify-center py-8">
+            <div className="mt-2 flex justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-cyan-300" />
             </div>
           ) : myTeam ? (
             <>
               {/* ------------------------------------------------ My Team */}
-              <Card className={`mt-4 ${TRON_CARD}`}>
+              <Card className={`mt-2 ${TRON_CARD}`}>
                 <CardHeader>
                   <CardTitle className="flex flex-wrap items-center gap-2 min-w-0">
                     <Users className="h-5 w-5 shrink-0 text-primary" />
@@ -991,7 +991,7 @@ export default function TeamsSection({
                     )}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent className="space-y-2">
                   {/* Team name + project page link */}
                   <div className="flex flex-col sm:flex-row gap-3 min-w-0">
                     <Input
@@ -1087,7 +1087,7 @@ export default function TeamsSection({
                         return (
                           <li
                             key={member.id}
-                            className={`flex items-center gap-3 rounded-xl border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
+                            className={`flex items-center gap-3 rounded-[2px] border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
                           >
                             <MemberAvatar member={member} />
                             <span className="min-w-0 flex-1 truncate text-sm">
@@ -1175,14 +1175,14 @@ export default function TeamsSection({
               </Card>
 
               {/* --------------------------------------------- My Project */}
-              <Card className={`mt-4 ${TRON_CARD}`}>
+              <Card className={`mt-2 ${TRON_CARD}`}>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 min-w-0">
                     <Rocket className="h-5 w-5 shrink-0 text-primary" />
                     <span className="min-w-0 break-words">Our Project</span>
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-2">
                   <div className="min-w-0">
                     <label className="text-sm font-medium" htmlFor="bw-project-title">
                       Project title
@@ -1358,14 +1358,14 @@ export default function TeamsSection({
             </>
           ) : (
             /* ------------------------------------------- Create a team */
-            <Card className={`mt-4 ${TRON_CARD}`}>
+            <Card className={`mt-2 ${TRON_CARD}`}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 min-w-0">
                   <Rocket className="h-5 w-5 shrink-0 text-primary" />
                   <span className="min-w-0 break-words">Start your team</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-2">
                 {!user ? (
                   <p className="text-sm text-muted-foreground break-words">
                     Sign in and join the event to start a team.
@@ -1425,7 +1425,7 @@ export default function TeamsSection({
 
           {/* ------------------------------------------------ Teams board */}
           {joined ? (
-          <Card className={`mt-4 ${TRON_CARD}`}>
+          <Card className={`mt-2 ${TRON_CARD}`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 min-w-0">
                 <Search className="h-5 w-5 shrink-0 text-primary" />
@@ -1452,7 +1452,7 @@ export default function TeamsSection({
                     return (
                       <li
                         key={team.id}
-                        className={`rounded-xl border ${BW_GLASS_PANEL} p-4 min-w-0`}
+                        className={`rounded-[2px] border ${BW_GLASS_PANEL} p-4 min-w-0`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
                           <div className="min-w-0">

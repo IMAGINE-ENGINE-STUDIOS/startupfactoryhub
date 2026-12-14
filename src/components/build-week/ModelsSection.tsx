@@ -61,9 +61,9 @@ function ModelCard({
   return (
     <div
       ref={ref}
-      className={`flex min-w-0 flex-col rounded-2xl border ${BW_GLASS_PANEL} p-3`}
+      className={`flex min-w-0 flex-col rounded-[2px] border ${BW_GLASS_PANEL} p-3`}
     >
-      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#04101f]/40">
+      <div className="relative aspect-square w-full overflow-hidden rounded-[2px] bg-[#04101f]/40">
         {inView && !previewFailed ? (
           React.createElement('model-viewer', {
             src: model.src,
@@ -92,7 +92,7 @@ function ModelCard({
         >
           {model.category}
         </Badge>
-        <span className="absolute bottom-2 right-2 rounded-full bg-[#02060f]/70 px-2 py-0.5 text-[10px] tabular-nums text-slate-300">
+        <span className="absolute bottom-2 right-2 rounded-[2px] bg-[#02060f]/70 px-2 py-0.5 text-[10px] tabular-nums text-slate-300">
           {model.sizeLabel}
         </span>
       </div>
@@ -141,14 +141,14 @@ export default function ModelsSection() {
           project page.
         </p>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-2">
         <div className="flex flex-wrap gap-1.5">
           {(['All', ...BW_MODEL_CATEGORIES] as const).map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setCat(c)}
-              className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium transition ${
+              className={`shrink-0 rounded-[2px] border px-3 py-1 text-[11px] font-medium transition ${
                 cat === c
                   ? 'border-cyan-200/60 bg-cyan-400/20 text-cyan-100'
                   : 'border-white/15 bg-white/5 text-white/70 hover:bg-white/10'

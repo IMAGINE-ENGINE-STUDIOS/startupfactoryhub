@@ -17,7 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import MatrixBackground from '@/components/MatrixBackground';
+import PortalBackdrop from '@/components/build-week/PortalBackdrop';
 import CityLightBanner from '@/components/build-week/CityLightBanner';
 import { BW_MODEL_LIBRARY } from '@/lib/modelLibrary';
 import ParticipantGlobe from '@/components/build-week/ParticipantGlobe';
@@ -49,8 +49,8 @@ const TRON_CARD = BW_GLASS_CARD;
 function LiveDot() {
   return (
     <span className="relative mr-1.5 flex h-2 w-2 shrink-0">
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-300 opacity-60" />
-      <span className="relative inline-flex h-2 w-2 rounded-full bg-teal-300" />
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-[2px] bg-teal-300 opacity-60" />
+      <span className="relative inline-flex h-2 w-2 rounded-[2px] bg-teal-300" />
     </span>
   );
 }
@@ -89,7 +89,7 @@ function EventCard({
           </Badge>
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-2">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
           <CalendarDays className="h-4 w-4 shrink-0" />
           <span>
@@ -234,17 +234,38 @@ const BuildWeek = () => {
     };
   }, [user]);
 
+  // The shared build-week span for the banner: earliest kickoff to the
+  // latest voting close across the live events (all cities run the same
+  // week; the label is computed from the records, never hard-coded).
+  const weekLabel =
+    events.length > 0
+      ? `${formatEventDate(
+          events.reduce((a, b) => (a.starts_at < b.starts_at ? a : b))
+            .starts_at,
+          events[0].timezone,
+        )} — ${formatEventDate(
+          events.reduce((a, b) =>
+            a.voting_closes_at > b.voting_closes_at ? a : b,
+          ).voting_closes_at,
+          events[0].timezone,
+        )}`
+      : undefined;
+
   return (
     <div
       className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
       style={{ background: NAVY_BG }}
     >
+      {/* Founder's cyberpunk cityscape + scrim + full-page Matrix rain,
+          fixed behind everything on this page. */}
+      <PortalBackdrop />
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
       {/* Edge to edge (founder order): full viewport width, only a few px
           of gutter so text never touches the physical screen edge. The
           generous bottom padding keeps the platform's floating Genius AI
-          button from ever sitting on portal content. */}
-      <div className="relative z-10 w-full px-2 py-6 sm:px-3 sm:py-10">
+          button from ever sitting on portal content. Dense grid (founder
+          order 2026-12-14): sections sit ~8px apart, panels nearly touch. */}
+      <div className="relative z-10 w-full px-2 py-2 sm:px-3 sm:py-3">
         <Link
           to="/dashboard"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -252,20 +273,21 @@ const BuildWeek = () => {
           <ArrowLeft className="h-4 w-4" /> Back to Dashboard
         </Link>
 
-        {/* The big light banner — cycles the cities of the live events */}
-        <div className="mt-6">
+        {/* The cyberpunk banner — cycles the cities of the live events */}
+        <div className="mt-2">
           <CityLightBanner
             cities={events.map((ev) => ev.city ?? ev.name)}
+            datesLabel={weekLabel}
           />
         </div>
 
-        {/* Hero */}
-        <div className={`relative mt-4 min-w-0 overflow-hidden rounded-3xl border ${BW_GLASS_HERO} px-4 py-6 sm:px-8 sm:py-10`}>
+        {/* Hero — the Matrix rain is the page-wide fixed layer now
+            (PortalBackdrop); the hero keeps only its Tron grid. */}
+        <div className={`relative mt-2 min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_HERO} px-3 py-4 sm:px-5 sm:py-5`}>
           <div
             className="pointer-events-none absolute inset-0"
             style={{ backgroundImage: TRON_GRID, backgroundSize: '50px 50px' }}
           />
-          <MatrixBackground />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
           <div className="relative z-10 min-w-0">
             <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
@@ -274,7 +296,7 @@ const BuildWeek = () => {
             <h1 className="text-3xl sm:text-5xl font-bold uppercase tracking-wide min-w-0 break-words [text-shadow:0_0_24px_rgba(45,212,191,0.35)]">
               Build Week
             </h1>
-            <p className="mt-4 max-w-2xl text-muted-foreground break-words">
+            <p className="mt-2 max-w-2xl text-muted-foreground break-words">
               Pick your city and enter. Joining takes one click — no
               application, no approval. Your city's portal runs itself off
               its schedule: build rooms, Demo Day, voting and winners, all on
@@ -285,11 +307,11 @@ const BuildWeek = () => {
 
         {/* Event list */}
         {loading ? (
-          <div className="mt-10 flex justify-center">
+          <div className="mt-2 flex justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-cyan-300" />
           </div>
         ) : unavailable || events.length === 0 ? (
-          <Card className={`mt-8 ${TRON_CARD}`}>
+          <Card className={`mt-2 ${TRON_CARD}`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 min-w-0">
                 <Hammer className="h-5 w-5 shrink-0 text-primary" />
@@ -306,7 +328,7 @@ const BuildWeek = () => {
           </Card>
         ) : (
           <>
-            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="mt-2 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
               {events.map((ev) => (
                 <EventCard
                   key={ev.id}
@@ -319,7 +341,7 @@ const BuildWeek = () => {
             </div>
 
             {/* Live globe — a city lights up as its builders join */}
-            <div ref={globeRef} className="mt-8">
+            <div ref={globeRef} className="mt-2">
               <Card className={TRON_CARD}>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 min-w-0">
@@ -340,18 +362,18 @@ const BuildWeek = () => {
                 </CardHeader>
                 <CardContent>
                   {globeVisible ? (
-                    <div className={`min-w-0 overflow-hidden rounded-2xl border ${BW_GLASS_FRAME}`}>
+                    <div className={`min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_FRAME}`}>
                       <ParticipantGlobe
                         key={globePoints.map((p) => p.count).join(',')}
                         points={globePoints}
                       />
                     </div>
                   ) : (
-                    <div className="flex min-h-[280px] items-center justify-center">
+                    <div className="flex h-[420px] sm:h-[560px] lg:h-[600px] items-center justify-center">
                       <Loader2 className="h-7 w-7 animate-spin text-cyan-300" />
                     </div>
                   )}
-                  <p className="mt-3 text-xs text-muted-foreground break-words">
+                  <p className="mt-2 text-xs text-muted-foreground break-words">
                     City-level points only — a city lights up when its first
                     builder joins, and grows with every builder after. Nobody's
                     exact location is ever shown.
@@ -362,7 +384,7 @@ const BuildWeek = () => {
 
             {/* 3D Model Library — Step 5: the full library lives in every
                 city lobby (the cards above lead there). */}
-            <Card className={`mt-8 ${TRON_CARD}`}>
+            <Card className={`mt-2 ${TRON_CARD}`}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 min-w-0">
                   <Box className="h-5 w-5 shrink-0 text-teal-300" />

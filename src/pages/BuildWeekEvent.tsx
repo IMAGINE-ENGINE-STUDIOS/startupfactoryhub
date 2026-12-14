@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import type { UserIdentity } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-import MatrixBackground from '@/components/MatrixBackground';
+import PortalBackdrop from '@/components/build-week/PortalBackdrop';
 import TeamsSection from '@/components/build-week/TeamsSection';
 import {
   BW_GLASS_BUTTON,
@@ -92,7 +92,7 @@ function CountdownBoxes({ target, now }: { target: string; now: Date }) {
       {cells.map((c) => (
         <div
           key={c.label}
-          className={`min-w-0 rounded-xl border ${BW_GLASS_CHIP} px-2 py-3 text-center`}
+          className={`min-w-0 rounded-[2px] border ${BW_GLASS_CHIP} px-2 py-3 text-center`}
         >
           <div className="font-mono text-2xl sm:text-3xl font-bold tabular-nums leading-none text-cyan-200 [text-shadow:0_0_12px_rgba(34,211,238,0.65)]">
             {String(c.value).padStart(2, '0')}
@@ -586,14 +586,15 @@ const BuildWeekEvent = () => {
         className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
         style={{ background: NAVY_BG }}
       >
-        <div className="relative z-10 w-full px-2 py-10 sm:px-3">
+        <PortalBackdrop />
+        <div className="relative z-10 w-full px-2 py-3 sm:px-3">
           <Link
             to="/build-week"
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4" /> All Build Week events
           </Link>
-          <Card className={`mt-8 ${TRON_CARD}`}>
+          <Card className={`mt-2 ${TRON_CARD}`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 min-w-0">
                 <Hammer className="h-5 w-5 shrink-0 text-primary" />
@@ -619,12 +620,15 @@ const BuildWeekEvent = () => {
       className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
       style={{ background: NAVY_BG }}
     >
+      {/* Founder's cyberpunk cityscape + scrim + full-page Matrix rain,
+          fixed behind everything on this page. */}
+      <PortalBackdrop />
       {/* teal→cyan→indigo accent line, as on the Accelerated Fundraising hero */}
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
       {/* Edge to edge (founder order): full viewport width, a few px of
           gutter only; deep bottom padding so the floating Genius AI
           button never covers card content. */}
-      <div className="relative z-10 w-full px-2 py-6 sm:px-3 sm:py-10">
+      <div className="relative z-10 w-full px-2 py-2 sm:px-3 sm:py-3">
         <Link
           to="/build-week"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -632,13 +636,13 @@ const BuildWeekEvent = () => {
           <ArrowLeft className="h-4 w-4" /> All Build Week events
         </Link>
 
-        {/* Hero + countdown — Matrix rain + tech grid behind, text on top */}
-        <div className={`relative mt-6 min-w-0 overflow-hidden rounded-3xl border ${BW_GLASS_HERO} px-4 py-6 sm:px-8 sm:py-10`}>
+        {/* Hero + countdown — tech grid behind; the Matrix rain is the
+            page-wide fixed layer (PortalBackdrop), text on top */}
+        <div className={`relative mt-2 min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_HERO} px-3 py-4 sm:px-5 sm:py-5`}>
           <div
             className="pointer-events-none absolute inset-0"
             style={{ backgroundImage: TRON_GRID, backgroundSize: '50px 50px' }}
           />
-          <MatrixBackground />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
           <div className="relative z-10 min-w-0">
           <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
@@ -650,8 +654,8 @@ const BuildWeekEvent = () => {
           >
             {(state.phase === 'building' || state.phase === 'voting') && (
               <span className="relative mr-1.5 flex h-2 w-2 shrink-0">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-300 opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-teal-300" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-[2px] bg-teal-300 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-[2px] bg-teal-300" />
               </span>
             )}
             {phaseCopy.badge}
@@ -667,11 +671,11 @@ const BuildWeekEvent = () => {
             </span>
           </p>
           {event.description && (
-            <p className="mt-4 max-w-2xl text-muted-foreground break-words">
+            <p className="mt-2 max-w-2xl text-muted-foreground break-words">
               {event.description}
             </p>
           )}
-          <p className="mt-6 text-lg font-medium">{phaseCopy.headline}</p>
+          <p className="mt-2 text-lg font-medium">{phaseCopy.headline}</p>
           {state.phase !== 'finished' ? (
             <div className="mt-3 min-w-0">
               <p className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
@@ -689,7 +693,7 @@ const BuildWeekEvent = () => {
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
           {/* Lovable — participants-only tool perk; the code is per-event
               data (event.lovable_code). No code on the record = no card. */}
           {event.lovable_code && (
@@ -702,7 +706,7 @@ const BuildWeekEvent = () => {
                 </span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-2">
               {joined ? (
                 <>
                   <p className="text-sm text-muted-foreground break-words">
@@ -716,7 +720,7 @@ const BuildWeekEvent = () => {
                     participants only.
                   </p>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
-                    <code className={`min-w-0 flex-1 rounded-lg border ${BW_GLASS_CHIP} px-4 py-3 text-center font-mono text-lg sm:text-xl font-bold tracking-[0.2em] text-cyan-200 break-all`}>
+                    <code className={`min-w-0 flex-1 rounded-[2px] border ${BW_GLASS_CHIP} px-4 py-3 text-center font-mono text-lg sm:text-xl font-bold tracking-[0.2em] text-cyan-200 break-all`}>
                       {event.lovable_code}
                     </code>
                     <Button
@@ -801,7 +805,7 @@ const BuildWeekEvent = () => {
                 </span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-2">
               {participantCount !== null && (
                 <p className="text-sm text-muted-foreground">
                   <span className="font-semibold text-foreground tabular-nums">
@@ -817,7 +821,7 @@ const BuildWeekEvent = () => {
                     You joined {eventDisplayName(event)}. No approval, no waiting — you are
                     on the roster.
                   </p>
-                  <div className={`rounded-xl border border-dashed ${BW_GLASS_DASHED} p-4`}>
+                  <div className={`rounded-[2px] border border-dashed ${BW_GLASS_DASHED} p-4`}>
                     <p className="text-sm font-medium">Next step: your team</p>
                     <p className="mt-1 text-sm text-muted-foreground break-words">
                       Teams &amp; Projects is open below — start a team in one
@@ -830,7 +834,7 @@ const BuildWeekEvent = () => {
                       handle lands on its own when GitHub sends the
                       browser back here), with the typed handle kept as an
                       unverified fallback below it. */}
-                  <div className={`rounded-xl border ${BW_GLASS_PANEL} p-4 space-y-3`}>
+                  <div className={`rounded-[2px] border ${BW_GLASS_PANEL} p-4 space-y-3`}>
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <Github className="h-4 w-4 shrink-0 text-cyan-300" />
                       Your GitHub

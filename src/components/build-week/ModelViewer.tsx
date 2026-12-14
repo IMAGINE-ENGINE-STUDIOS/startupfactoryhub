@@ -144,7 +144,7 @@ export function ModelStage({
         <button
           type="button"
           onClick={openAR}
-          className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/50 bg-[linear-gradient(135deg,rgba(45,212,191,0.85),rgba(8,145,178,0.85))] px-4 py-2 text-xs font-bold text-white shadow-[0_0_18px_rgba(45,212,191,0.45)] backdrop-blur-md"
+          className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[2px] border border-white/50 bg-[linear-gradient(135deg,rgba(45,212,191,0.85),rgba(8,145,178,0.85))] px-4 py-2 text-xs font-bold text-white shadow-[0_0_18px_rgba(45,212,191,0.45)] backdrop-blur-md"
         >
           <ScanLine className="h-4 w-4" />
           View in your room (AR)
@@ -153,7 +153,7 @@ export function ModelStage({
 
       {iosNote && (
         <div
-          className={`absolute inset-x-3 bottom-14 rounded-2xl border p-3 text-xs leading-relaxed text-slate-100 ${BW_GLASS_PANEL}`}
+          className={`absolute inset-x-3 bottom-14 rounded-[2px] border p-3 text-xs leading-relaxed text-slate-100 ${BW_GLASS_PANEL}`}
           role="note"
         >
           <p className="break-words">
@@ -178,7 +178,7 @@ export function ModelStage({
           onClick={() => setQr(false)}
         >
           <div
-            className={`relative w-[300px] max-w-full rounded-3xl border p-5 text-center ${BW_GLASS_PANEL}`}
+            className={`relative w-[300px] max-w-full rounded-[2px] border p-5 text-center ${BW_GLASS_PANEL}`}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -196,7 +196,7 @@ export function ModelStage({
               Point your phone camera at this code to open this page on your
               phone, then tap “View in your room (AR)”.
             </p>
-            <div className="mx-auto mt-4 w-fit rounded-2xl bg-white p-3">
+            <div className="mx-auto mt-2 w-fit rounded-[2px] bg-white p-3">
               <QRCodeSVG
                 value={
                   typeof window !== 'undefined' ? window.location.href : ''

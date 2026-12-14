@@ -1,18 +1,24 @@
 import { useEffect, useState } from 'react';
+import { BW_CYBERPUNK_BG_URL } from './PortalBackdrop';
 
 /**
- * The big light banner — a Times Square / Shibuya style ILLUMINATED sign
- * for the portal home: a bright lit panel (not a dark strip) framed by
- * chasing marquee bulbs, with the city names glowing on the lit surface.
- * Data-driven: it cycles the city names of whatever events exist in
- * hackathon_events, so a future hackathon's cities light up here with no
- * code change. CSS-only transitions; with reduced motion (or a single
- * city) it renders one static line instead of cycling.
+ * The big banner — CYBERPUNK RADICAL (founder order 2026-12-14: the old
+ * pale billboard was "terrible"). The scene is the founder's cyberpunk
+ * cityscape — the same image that backs the whole portal — filling a
+ * SQUARE neon cabinet: chasing LED rows, scanlines and a perspective
+ * grid over the photo, and the current city name in huge chrome type
+ * with a cyan/magenta glitch split and neon glow.
+ *
+ * Data-driven as always: it cycles the city names of whatever events
+ * exist in hackathon_events, so a future hackathon's cities light up
+ * here with no code change. CSS-only transitions; with reduced motion
+ * (or a single city) it renders one static line instead of cycling.
+ * No Matrix rain in here — the rain is the portal-wide fixed layer now.
  */
 
 const BULBS = 36;
 
-/** One row of marquee bulbs; alternating delays make the light chase. */
+/** One row of square LED bulbs; alternating delays make the light chase. */
 function BulbRow() {
   return (
     <div
@@ -22,7 +28,9 @@ function BulbRow() {
       {Array.from({ length: BULBS }, (_, i) => (
         <span
           key={i}
-          className="bw-bulb h-1.5 w-1.5 sm:h-2 sm:w-2 shrink-0 rounded-full bg-white"
+          className={`bw-bulb h-1.5 w-1.5 sm:h-2 sm:w-2 shrink-0 ${
+            i % 7 === 3 ? 'bw-bulb-magenta' : ''
+          }`}
           style={{ animationDelay: `${(i % 2) * 0.55 + i * 0.03}s` }}
         />
       ))}
@@ -30,7 +38,14 @@ function BulbRow() {
   );
 }
 
-export default function CityLightBanner({ cities }: { cities: string[] }) {
+export default function CityLightBanner({
+  cities,
+  datesLabel,
+}: {
+  cities: string[];
+  /** Optional week-dates line, from the event records. */
+  datesLabel?: string;
+}) {
   const [index, setIndex] = useState(0);
   const [reduced, setReduced] = useState(false);
 
@@ -51,14 +66,12 @@ export default function CityLightBanner({ cities }: { cities: string[] }) {
   if (cities.length === 0) return null;
 
   const staticLine = cities.join('  ·  ');
+  const cycling = !reduced && cities.length >= 2;
+  const city = cycling ? cities[index] : staticLine;
 
   return (
     <div
-      className="relative min-w-0 overflow-hidden rounded-3xl border-2 border-cyan-100/80 px-3 py-3 sm:px-5 sm:py-4 text-center shadow-[0_0_55px_rgba(165,243,252,0.45),0_0_120px_rgba(34,211,238,0.30),inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-2px_6px_rgba(3,43,58,0.25)]"
-      style={{
-        background:
-          'radial-gradient(ellipse at 50% -10%, rgba(255,255,255,0.95), transparent 55%), linear-gradient(180deg,#f2feff 0%,#a5f3fc 42%,#67e8f9 78%,#22d3ee 100%)',
-      }}
+      className="relative min-w-0 overflow-hidden rounded-[2px] border-2 border-cyan-300/80 text-center shadow-[0_0_45px_rgba(34,211,238,0.45),0_0_110px_rgba(217,70,239,0.22),inset_0_0_0_1px_rgba(2,6,16,0.9),inset_0_0_60px_rgba(2,6,16,0.55)]"
       aria-label={`Build Week cities: ${staticLine}`}
     >
       <style>{`
@@ -76,38 +89,126 @@ export default function CityLightBanner({ cities }: { cities: string[] }) {
           97% { opacity: 1; }
         }
         @keyframes bw-bulb-chase {
-          0%, 100% { opacity: 1; box-shadow: 0 0 10px 3px rgba(255,255,255,0.95), 0 0 22px 6px rgba(103,232,249,0.55); }
-          50% { opacity: 0.35; box-shadow: 0 0 3px 1px rgba(255,255,255,0.4); }
+          0%, 100% { opacity: 1; background: #ecfeff; box-shadow: 0 0 10px 3px rgba(165,243,252,0.95), 0 0 22px 6px rgba(34,211,238,0.55); }
+          50% { opacity: 0.3; background: #164e63; box-shadow: 0 0 3px 1px rgba(34,211,238,0.35); }
+        }
+        @keyframes bw-bulb-chase-magenta {
+          0%, 100% { opacity: 1; background: #fdf4ff; box-shadow: 0 0 10px 3px rgba(245,208,255,0.95), 0 0 22px 6px rgba(217,70,239,0.55); }
+          50% { opacity: 0.3; background: #701a75; box-shadow: 0 0 3px 1px rgba(217,70,239,0.35); }
         }
         .bw-bulb { animation: bw-bulb-chase 1.1s ease-in-out infinite; }
+        .bw-bulb-magenta { animation-name: bw-bulb-chase-magenta; }
         .bw-sign-city { animation: bw-sign-in 0.7s ease-out both, bw-flicker 4.5s linear infinite; }
+        @keyframes bw-bg-pan {
+          0% { transform: scale(1.12) translateX(-1.2%); }
+          100% { transform: scale(1.12) translateX(1.2%); }
+        }
+        .bw-banner-bg { animation: bw-bg-pan 26s ease-in-out infinite alternate; }
+        /* Glitch split: two offset copies of the headline in magenta and
+           cyan, clipped to slices, jittering on a long loop. */
+        .bw-glitch { position: relative; display: inline-block; }
+        .bw-glitch::before, .bw-glitch::after {
+          content: attr(data-text);
+          position: absolute; inset: 0;
+          overflow: hidden;
+          pointer-events: none;
+        }
+        .bw-glitch::before {
+          color: #f0abfc;
+          text-shadow: 0 0 18px rgba(217,70,239,0.9);
+          transform: translate(-3px, 0);
+          clip-path: inset(12% 0 58% 0);
+          animation: bw-glitch-a 2.8s steps(2, end) infinite;
+        }
+        .bw-glitch::after {
+          color: #67e8f9;
+          text-shadow: 0 0 18px rgba(34,211,238,0.9);
+          transform: translate(3px, 0);
+          clip-path: inset(62% 0 8% 0);
+          animation: bw-glitch-b 3.4s steps(2, end) infinite;
+        }
+        @keyframes bw-glitch-a {
+          0%, 86%, 100% { opacity: 0; }
+          88% { opacity: 0.9; clip-path: inset(12% 0 58% 0); }
+          92% { opacity: 0.9; clip-path: inset(40% 0 30% 0); }
+          96% { opacity: 0; }
+        }
+        @keyframes bw-glitch-b {
+          0%, 78%, 100% { opacity: 0; }
+          80% { opacity: 0.9; clip-path: inset(62% 0 8% 0); }
+          85% { opacity: 0.9; clip-path: inset(20% 0 55% 0); }
+          90% { opacity: 0; }
+        }
         @media (prefers-reduced-motion: reduce) {
-          .bw-sign-city, .bw-bulb { animation: none; }
+          .bw-sign-city, .bw-bulb, .bw-banner-bg,
+          .bw-glitch::before, .bw-glitch::after { animation: none; }
+          .bw-glitch::before, .bw-glitch::after { opacity: 0; }
         }
       `}</style>
 
-      {/* Lit cabinet interior — bright glass: a translucent lit panel with
-          a specular glass rim. It stays BRIGHT (the founder's billboard);
-          the glass is in the cabinet frame, never a darkening. */}
-      <div className="relative rounded-2xl border border-white/70 bg-white/25 px-2 py-4 sm:py-6 shadow-[inset_0_0_45px_rgba(255,255,255,0.65),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(34,211,238,0.35)] backdrop-blur-[2px]">
+      {/* The founder's cyberpunk cityscape — the banner's scene, slowly
+          panning behind the sign. */}
+      <div
+        aria-hidden="true"
+        className="bw-banner-bg absolute inset-0"
+        style={{
+          backgroundImage: `url(${BW_CYBERPUNK_BG_URL})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center 62%',
+        }}
+      />
+      {/* Readability scrim + cyberpunk treatments: neon wash at the top,
+          a perspective grid floor, scanlines over everything. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(2,6,16,0.42) 0%, rgba(2,6,16,0.30) 45%, rgba(2,6,16,0.78) 100%), radial-gradient(ellipse at 50% 0%, rgba(34,211,238,0.22), transparent 55%), radial-gradient(ellipse at 85% 100%, rgba(217,70,239,0.18), transparent 55%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-16 opacity-40"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(45,212,191,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(45,212,191,0.35) 1px, transparent 1px)',
+          backgroundSize: '44px 12px',
+          transform: 'perspective(220px) rotateX(58deg)',
+          transformOrigin: 'bottom',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-[0.16]"
+        style={{
+          backgroundImage:
+            'repeating-linear-gradient(0deg, rgba(255,255,255,0.55) 0 1px, transparent 1px 3px)',
+        }}
+      />
+
+      {/* The sign itself — glass cabinet rim kept, everything square. */}
+      <div className="relative px-3 py-4 sm:px-5 sm:py-6">
         <BulbRow />
-        <p className="mt-3 font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.5em] text-[#045a75]">
+        <p className="mt-3 font-mono text-[10px] sm:text-xs font-bold uppercase tracking-[0.5em] text-cyan-200 [text-shadow:0_0_12px_rgba(34,211,238,0.95),0_0_34px_rgba(34,211,238,0.6)]">
           Startup Holiday Build
         </p>
-        {reduced || cities.length < 2 ? (
-          <p className="mt-2 font-black uppercase leading-none tracking-wide text-[#032b3a] text-[clamp(1.6rem,7vw,3.5rem)] break-words [text-shadow:0_0_20px_rgba(255,255,255,0.95),0_0_55px_rgba(34,211,238,0.65)]">
-            {staticLine}
-          </p>
-        ) : (
-          <p
-            key={index}
-            className="bw-sign-city mt-2 font-black uppercase leading-none tracking-wide text-[#032b3a] text-[clamp(2.4rem,11vw,5.5rem)] break-words [text-shadow:0_0_22px_rgba(255,255,255,0.95),0_0_60px_rgba(34,211,238,0.7)]"
-            aria-live="off"
+        <p
+          key={cycling ? index : 'static'}
+          className={`mt-2 font-black uppercase leading-none tracking-wide text-white ${
+            cycling ? 'bw-sign-city' : ''
+          } text-[clamp(2.2rem,10vw,5.2rem)] break-words [text-shadow:0_0_10px_rgba(165,243,252,0.9),0_0_34px_rgba(34,211,238,0.75),0_0_80px_rgba(34,211,238,0.5),3px_3px_0_rgba(217,70,239,0.55)]`}
+          aria-live="off"
+        >
+          <span
+            className={cycling || !reduced ? 'bw-glitch' : undefined}
+            data-text={city.toUpperCase()}
           >
-            {cities[index]}
-          </p>
-        )}
-        <p className="mt-3 font-mono text-[10px] sm:text-xs font-semibold uppercase tracking-[0.3em] text-[#045a75]/85">
+            {city}
+          </span>
+        </p>
+        <p className="mt-3 font-mono text-[10px] sm:text-xs font-semibold uppercase tracking-[0.3em] text-cyan-100/90 [text-shadow:0_0_10px_rgba(2,6,16,0.9)]">
+          {datesLabel ? `${datesLabel} · ` : ''}
           {cities.length} {cities.length === 1 ? 'city' : 'cities'} · one build week
         </p>
         <div className="mt-3">
