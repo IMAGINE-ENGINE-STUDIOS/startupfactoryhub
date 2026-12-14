@@ -34,6 +34,8 @@ import RoomsSection from '@/components/build-week/RoomsSection';
 import ModelsSection from '@/components/build-week/ModelsSection';
 import VotingSection from '@/components/build-week/VotingSection';
 import PrizeSection from '@/components/build-week/PrizeSection';
+import LivePulse from '@/components/build-week/LivePulse';
+import { useHackathonLive } from '@/lib/useHackathonLive';
 import ArcadeSection from '@/components/build-week/ArcadeSection';
 import MusicSection from '@/components/build-week/MusicSection';
 import { GitHubHandleLink } from '@/components/build-week/RepoActivity';
@@ -171,6 +173,20 @@ const BuildWeekEvent = () => {
     if (!error && typeof data === 'number') setParticipantCount(data);
   }, []);
 
+  // Step 9 — live layer: realtime pokes + a 30-second poll keep this
+  // event's totals and Live pulse current with no manual refresh. The
+  // hook is disabled (undefined) until the event record lands.
+  const live = useHackathonLive(event?.id);
+
+  // The live builders total is the same number fetchCount serves; when
+  // the live layer reports it, it wins (it reconciles joins/leaves made
+  // in other tabs and by other builders, live).
+  useEffect(() => {
+    if (!event) return;
+    const builders = live.counts[event.id]?.builders;
+    if (typeof builders === 'number') setParticipantCount(builders);
+  }, [live.counts, event]);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -189,6 +205,20 @@ const BuildWeekEvent = () => {
       }
       setEvent(data as HackathonEvent);
       fetchCount(data.id);
+      // Step 9 — autonomy: the portal pokes the event's clock on every
+      // load. If a phase boundary (submissions close, Demo Day, voting
+      // close/reveal) has passed since the last check, the database
+      // publishes the official announcement itself — exactly once —
+      // and records the winners' prize claims. Fire-and-forget: a
+      // missing migration or a quiet clock changes nothing here (the
+      // pg_cron tick runs the same core every minute regardless).
+      void (async () => {
+        try {
+          await db.rpc('hackathon_maybe_announce', { p_event_id: data.id });
+        } catch {
+          /* announcements are automatic — never a lobby failure */
+        }
+      })();
       if (user) {
         const { data: mine } = await db
           .from('hackathon_participants')
@@ -1096,6 +1126,12 @@ const BuildWeekEvent = () => {
               </ul>
             </CardContent>
           </Card>
+
+          {/* Live pulse — Step 9: this event's heartbeat (joins, teams,
+              projects, scores, vote pulses), live from the activity RPC
+              with realtime pokes + a 30-second poll. Vote rows are bare
+              pulses — no names, no projects — secrecy holds. */}
+          <LivePulse items={live.activity} />
 
           {/* Build Rooms — Step 4: the Networking Room (seeded on first need),
               team rooms and open build rooms, all live video on the

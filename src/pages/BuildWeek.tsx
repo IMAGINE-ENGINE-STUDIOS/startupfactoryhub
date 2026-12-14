@@ -22,6 +22,8 @@ import CityLightBanner from '@/components/build-week/CityLightBanner';
 import { BW_MODEL_LIBRARY } from '@/lib/modelLibrary';
 import ParticipantGlobe from '@/components/build-week/ParticipantGlobe';
 import PrizeSection from '@/components/build-week/PrizeSection';
+import LivePulse from '@/components/build-week/LivePulse';
+import { useHackathonLive } from '@/lib/useHackathonLive';
 import {
   BW_GLASS_CARD,
   BW_GLASS_FRAME,
@@ -154,8 +156,16 @@ const BuildWeek = () => {
   const globeRef = useRef<HTMLDivElement>(null);
   const [globeVisible, setGlobeVisible] = useState(false);
 
+  // Step 9 — live layer: realtime pokes + a 30-second poll across ALL
+  // events (null = the whole grid). When the live layer has a builders
+  // total for an event it wins over the one-shot count fetched at load;
+  // until then the load-time count stands. Nothing ever blanks out.
+  const live = useHackathonLive(null);
+  const liveCount = (ev: HackathonEvent): number | undefined =>
+    live.counts[ev.id]?.builders ?? counts[ev.id];
+
   const totalBuilders = events.reduce(
-    (sum, ev) => sum + (counts[ev.id] ?? 0),
+    (sum, ev) => sum + (liveCount(ev) ?? 0),
     0,
   );
   const animatedTotal = useCountUp(totalBuilders);
@@ -165,7 +175,7 @@ const BuildWeek = () => {
       city: ev.city as string,
       lat: CITY_COORDS[ev.city as string].lat,
       lon: CITY_COORDS[ev.city as string].lon,
-      count: counts[ev.id] ?? 0,
+      count: liveCount(ev) ?? 0,
     }));
 
   // Lazy-mount the globe only when its section nears the viewport.
@@ -200,6 +210,21 @@ const BuildWeek = () => {
       }
       const list = data as HackathonEvent[];
       setEvents(list);
+
+      // Step 9 — autonomy: poke every event's clock on load. Any phase
+      // boundary that has passed gets its official announcement (and,
+      // at the reveal, the winners' prize claims) from the database
+      // itself — exactly once per boundary. Fire-and-forget; the
+      // pg_cron tick runs the same core every minute regardless.
+      for (const ev of list) {
+        void (async () => {
+          try {
+            await db.rpc('hackathon_maybe_announce', { p_event_id: ev.id });
+          } catch {
+            /* announcements are automatic — never a page failure */
+          }
+        })();
+      }
 
       // Real participant counts (rows themselves stay private behind RLS).
       const entries = await Promise.all(
@@ -336,11 +361,23 @@ const BuildWeek = () => {
                 <EventCard
                   key={ev.id}
                   ev={ev}
-                  count={counts[ev.id]}
+                  count={liveCount(ev)}
                   joined={joinedIds.has(ev.id)}
                   now={now}
                 />
               ))}
+            </div>
+
+            {/* Live pulse — Step 9: every city's heartbeat in one feed
+                (joins, teams, projects, scores, vote pulses), live via
+                realtime pokes + a 30-second poll. Vote rows are bare
+                pulses — no names, no projects — secrecy holds. */}
+            <div className="mt-2">
+              <LivePulse
+                items={live.activity}
+                showCity
+                title="Live pulse — every city"
+              />
             </div>
 
             {/* Live globe — a city lights up as its builders join */}
