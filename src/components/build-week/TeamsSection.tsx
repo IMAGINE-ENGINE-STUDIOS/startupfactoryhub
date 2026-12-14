@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  Github,
   Loader2,
   Lock,
   LogOut,
@@ -32,6 +33,15 @@ import {
   type HackathonTeam,
   type RosterMember,
 } from '@/lib/buildWeek';
+import {
+  fetchRepoMeta,
+  parseGitHubRepo,
+  type GitHubRepoMeta,
+} from '@/lib/github';
+import {
+  GitHubHandleLink,
+  RepoLastCommitLine,
+} from '@/components/build-week/RepoActivity';
 
 /** Warm the project-page chunk on intent so the click navigates
  *  instantly (the lobby also warms it on idle). */
@@ -250,8 +260,15 @@ export default function TeamsSection({
     pitch: '',
     description: '',
     demo_url: '',
+    repo_url: '',
   });
   const [savingProject, setSavingProject] = useState(false);
+  // Step 3 — live GitHub confirmation for the SAVED repo link, shown under
+  // the editor field (name / description / language read back from GitHub).
+  const [repoMeta, setRepoMeta] = useState<GitHubRepoMeta | null>(null);
+  const [repoMetaState, setRepoMetaState] = useState<
+    'idle' | 'loading' | 'ok' | 'unseen' | 'unknown'
+  >('idle');
 
   // Invite link (?invite=<code>) — read once from the URL.
   const inviteCode = useMemo(() => {
@@ -345,6 +362,21 @@ export default function TeamsSection({
           const p = byId.get(m.user_id);
           m.full_name = p?.full_name ?? null;
           m.avatar_url = p?.avatar_url ?? null;
+          m.github_username = null;
+        }
+        // Step 3 — GitHub handles live on the participant rows (readable
+        // by fellow participants). Best-effort like the project page: a
+        // missing Step 3 migration just means no handles show.
+        const { data: participantRows } = await db
+          .from('hackathon_participants')
+          .select('user_id, github_username')
+          .eq('event_id', event.id)
+          .in('user_id', userIds);
+        const handleById = new Map(
+          ((participantRows ?? []) as any[]).map((r) => [r.user_id, r.github_username]),
+        );
+        for (const m of members) {
+          m.github_username = handleById.get(m.user_id) ?? null;
         }
       }
       const grouped: Record<string, RosterMember[]> = {};
@@ -382,9 +414,45 @@ export default function TeamsSection({
         pitch: myProject.pitch ?? '',
         description: myProject.description ?? '',
         demo_url: myProject.demo_url ?? '',
+        repo_url: myProject.repo_url ?? '',
       });
     }
   }, [myProject?.id, myProject?.updated_at]);
+
+  // Step 3 — confirm the SAVED repo link against GitHub (cached read) so
+  // the editor shows the repo's real name/description/language back.
+  const savedRepoUrl = myProject?.repo_url ?? null;
+  useEffect(() => {
+    if (!savedRepoUrl) {
+      setRepoMeta(null);
+      setRepoMetaState('idle');
+      return;
+    }
+    const ref = parseGitHubRepo(savedRepoUrl);
+    if (!ref) {
+      setRepoMeta(null);
+      setRepoMetaState('unseen');
+      return;
+    }
+    let cancelled = false;
+    setRepoMetaState('loading');
+    fetchRepoMeta(ref).then((r) => {
+      if (cancelled) return;
+      if (r.status === 'ok') {
+        setRepoMeta(r.meta);
+        setRepoMetaState('ok');
+      } else if (r.status === 'not-found') {
+        setRepoMeta(null);
+        setRepoMetaState('unseen');
+      } else {
+        setRepoMeta(null);
+        setRepoMetaState('unknown');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [savedRepoUrl]);
 
   // Resolve the invite code once I can read teams (event participants can).
   useEffect(() => {
@@ -628,6 +696,39 @@ export default function TeamsSection({
 
   const handleSaveProject = async () => {
     if (!myTeam || !myProject) return;
+    // Step 3 — validate the repo link live against GitHub before saving.
+    // A malformed link is refused outright; a well-formed one is checked:
+    // found → confirmed by name; not found → saved with a plain warning
+    // (the link may be a private repo — activity is public-only).
+    const rawRepo = projectDraft.repo_url.trim();
+    let repoToSave: string | null = null;
+    let repoNote: string | null = null;
+    if (rawRepo) {
+      const ref = parseGitHubRepo(rawRepo);
+      if (!ref) {
+        toast({
+          title: 'That does not look like a GitHub repo',
+          description: 'Paste the repo URL (github.com/owner/repo) or just owner/repo.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      repoToSave = ref.url;
+      if (repoToSave !== (myProject.repo_url ?? null)) {
+        setSavingProject(true);
+        const check = await fetchRepoMeta(ref);
+        if (check.status === 'ok') {
+          repoNote = `GitHub confirmed: ${check.meta.fullName}${
+            check.meta.language ? ` · ${check.meta.language}` : ''
+          }`;
+        } else if (check.status === 'not-found') {
+          repoNote =
+            'Repo link saved — but GitHub can\u2019t see that repo (private, or the name is off). Live activity shows for public repos only.';
+        } else {
+          repoNote = 'Repo link saved — GitHub could not verify it just now.';
+        }
+      }
+    }
     setSavingProject(true);
     try {
       const { error } = await db
@@ -637,11 +738,15 @@ export default function TeamsSection({
           pitch: projectDraft.pitch.trim() || null,
           description: projectDraft.description.trim() || null,
           demo_url: projectDraft.demo_url.trim() || null,
+          repo_url: repoToSave,
           updated_at: new Date().toISOString(),
         })
         .eq('id', myProject.id);
       if (error) throw error;
-      toast({ title: 'Project saved', description: 'Your project page is up to date.' });
+      toast({
+        title: 'Project saved',
+        description: repoNote ?? 'Your project page is up to date.',
+      });
       await loadAll();
     } catch (err: any) {
       errToast('Could not save the project', err);
@@ -891,6 +996,12 @@ export default function TeamsSection({
                               {member.full_name || 'Builder'}
                               {isMe && <span className="text-muted-foreground"> (you)</span>}
                             </span>
+                            {member.github_username && (
+                              <GitHubHandleLink
+                                handle={member.github_username}
+                                className="shrink-0 text-xs"
+                              />
+                            )}
                             {member.role === 'owner' && (
                               <Badge variant="secondary" className="shrink-0">Owner</Badge>
                             )}
@@ -1042,6 +1153,60 @@ export default function TeamsSection({
                       className="mt-1"
                     />
                   </div>
+                  <div className="min-w-0">
+                    <label
+                      className="flex items-center gap-1.5 text-sm font-medium"
+                      htmlFor="bw-project-repo"
+                    >
+                      <Github className="h-4 w-4 shrink-0 text-cyan-300" />
+                      GitHub repo
+                    </label>
+                    <Input
+                      id="bw-project-repo"
+                      value={projectDraft.repo_url}
+                      onChange={(e) =>
+                        setProjectDraft((d) => ({ ...d, repo_url: e.target.value }))
+                      }
+                      disabled={locked}
+                      placeholder="https://github.com/your-team/your-repo"
+                      className="mt-1"
+                    />
+                    <p className="mt-1 text-xs text-muted-foreground break-words">
+                      Paste the repo URL or just owner/repo. Saving checks it
+                      live on GitHub — commits and contributors then show on
+                      your project page. Public repos show activity; a
+                      private repo keeps its link only.
+                    </p>
+                    {savedRepoUrl && repoMetaState === 'loading' && (
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300" />
+                        Checking the linked repo on GitHub…
+                      </p>
+                    )}
+                    {savedRepoUrl && repoMetaState === 'ok' && repoMeta && (
+                      <p className="mt-1 flex items-start gap-1.5 text-xs text-emerald-300/90 break-words">
+                        <CheckCircle2 className="h-3.5 w-3.5 mt-px shrink-0" />
+                        <span className="min-w-0">
+                          Linked: {repoMeta.fullName}
+                          {repoMeta.language ? ` · ${repoMeta.language}` : ''}
+                          {repoMeta.description ? ` — ${repoMeta.description}` : ''}
+                        </span>
+                      </p>
+                    )}
+                    {savedRepoUrl && repoMetaState === 'unseen' && (
+                      <p className="mt-1 text-xs text-amber-200/90 break-words">
+                        GitHub can&apos;t see this repo — it is private, or
+                        the name is not quite right. The link is saved;
+                        activity shows for public repos only.
+                      </p>
+                    )}
+                    {savedRepoUrl && repoMetaState === 'unknown' && (
+                      <p className="mt-1 text-xs text-muted-foreground break-words">
+                        GitHub could not confirm this repo just now — the
+                        link is saved.
+                      </p>
+                    )}
+                  </div>
                   <div className="flex flex-wrap items-center gap-3 min-w-0">
                     <Button
                       onClick={handleSaveProject}
@@ -1178,6 +1343,11 @@ export default function TeamsSection({
                             {project?.pitch && (
                               <p className="mt-1 text-sm text-muted-foreground break-words">
                                 {project.pitch}
+                              </p>
+                            )}
+                            {project?.repo_url && (
+                              <p className="mt-1.5">
+                                <RepoLastCommitLine repoUrl={project.repo_url} />
                               </p>
                             )}
                           </div>

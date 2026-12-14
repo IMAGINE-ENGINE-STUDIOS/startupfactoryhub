@@ -177,6 +177,8 @@ export interface HackathonProject {
   pitch: string | null;
   description: string | null;
   demo_url: string | null;
+  /** Step 3 — the team's GitHub repo (any repo; live activity is public-only). */
+  repo_url: string | null;
   updated_at: string;
 }
 
@@ -184,6 +186,24 @@ export interface HackathonProject {
 export interface RosterMember extends HackathonTeamMember {
   full_name: string | null;
   avatar_url: string | null;
+  /** Step 3 — the member's own GitHub handle (hackathon_participants),
+   *  joined client-side by (event, user). Null = not set. */
+  github_username: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Step 3 — GitHub (migration 20261214020000). A participant's own row gains
+// a self-declared GitHub handle; a team's project gains a repo link whose
+// activity is read live from the public GitHub API (see src/lib/github.ts).
+// ---------------------------------------------------------------------------
+
+export interface HackathonParticipant {
+  id: string;
+  event_id: string;
+  user_id: string;
+  joined_at: string;
+  /** Self-declared GitHub username; the lobby checks it exists on GitHub. */
+  github_username: string | null;
 }
 
 /**

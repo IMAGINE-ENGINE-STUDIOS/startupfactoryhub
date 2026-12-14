@@ -5,7 +5,6 @@ import {
   Box,
   CalendarDays,
   ExternalLink,
-  Github,
   Hammer,
   Loader2,
   Lock,
@@ -16,6 +15,10 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import MatrixBackground from '@/components/MatrixBackground';
+import {
+  GitHubHandleLink,
+  RepoActivityCard,
+} from '@/components/build-week/RepoActivity';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -144,6 +147,21 @@ const BuildWeekProject = () => {
           const p = byId.get(m.user_id);
           m.full_name = p?.full_name ?? null;
           m.avatar_url = p?.avatar_url ?? null;
+          m.github_username = null;
+        }
+        // Step 3 — GitHub handles live on the participant rows (readable by
+        // fellow participants). Best-effort: if the Step 3 migration has
+        // not landed yet the query errors and names simply show no handle.
+        const { data: participantRows } = await db
+          .from('hackathon_participants')
+          .select('user_id, github_username')
+          .eq('event_id', ev.id)
+          .in('user_id', userIds);
+        const handleById = new Map(
+          ((participantRows ?? []) as any[]).map((r) => [r.user_id, r.github_username]),
+        );
+        for (const m of roster) {
+          m.github_username = handleById.get(m.user_id) ?? null;
         }
       }
       setMembers(roster);
@@ -358,6 +376,12 @@ const BuildWeekProject = () => {
                       {member.user_id === user?.id && (
                         <span className="text-muted-foreground"> (you)</span>
                       )}
+                      {member.github_username && (
+                        <>
+                          {' · '}
+                          <GitHubHandleLink handle={member.github_username} />
+                        </>
+                      )}
                     </span>
                     {member.role === 'owner' && (
                       <Badge variant="secondary" className="shrink-0">Owner</Badge>
@@ -368,12 +392,11 @@ const BuildWeekProject = () => {
             </CardContent>
           </Card>
 
-          {/* Step 3 + Step 5 slots — honest placeholders, like Step 1 */}
-          <div className="grid grid-cols-1 gap-4 min-w-0">
-            <PlaceholderSlot
-              icon={<Github className="h-5 w-5 shrink-0 text-primary" />}
-              title="GitHub repo"
-              body="The team's repo links here in Step 3 — commits and pull requests will show live on this page."
+          {/* Step 3 repo activity + Step 5 slot (honest placeholder) */}
+          <div className="grid grid-cols-1 gap-4 min-w-0 content-start">
+            <RepoActivityCard
+              repoUrl={project?.repo_url}
+              eventStartIso={event.starts_at}
             />
             <PlaceholderSlot
               icon={<Box className="h-5 w-5 shrink-0 text-primary" />}

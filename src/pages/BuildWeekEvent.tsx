@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock3,
   Copy,
+  Github,
   Hammer,
   Loader2,
   Lock,
@@ -18,12 +19,15 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import MatrixBackground from '@/components/MatrixBackground';
 import TeamsSection from '@/components/build-week/TeamsSection';
+import { GitHubHandleLink } from '@/components/build-week/RepoActivity';
+import { checkGitHubUser, isValidGitHubUsername } from '@/lib/github';
 import { useCountUp } from '@/lib/useCountUp';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import {
   PORTAL_TOOL_PERKS,
   eventDisplayName,
@@ -101,6 +105,10 @@ const BuildWeekEvent = () => {
   const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [leaveArmed, setLeaveArmed] = useState(false);
+  // Step 3 — my GitHub handle (hackathon_participants.github_username).
+  const [myHandle, setMyHandle] = useState<string | null>(null);
+  const [handleDraft, setHandleDraft] = useState('');
+  const [savingHandle, setSavingHandle] = useState(false);
   const [participantCount, setParticipantCount] = useState<number | null>(null);
   const animatedCount = useCountUp(participantCount);
   const [now, setNow] = useState(() => new Date());
@@ -315,6 +323,79 @@ const BuildWeekEvent = () => {
       });
     } finally {
       setLeaving(false);
+    }
+  };
+
+  // Step 3 — load my saved GitHub handle once I am on the roster.
+  // Best-effort: if the Step 3 migration has not landed yet, the select
+  // errors quietly and the editor below simply starts empty.
+  useEffect(() => {
+    if (!user || !event || !joined) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await db
+        .from('hackathon_participants')
+        .select('github_username')
+        .eq('event_id', event.id)
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (!cancelled && data) {
+        setMyHandle(data.github_username ?? null);
+        setHandleDraft(data.github_username ?? '');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, event, joined]);
+
+  /** Save (or clear) my GitHub handle. The handle is checked live against
+   *  GitHub: a name GitHub says does not exist is refused; if GitHub is
+   *  unreachable/rate-limited the handle saves unverified rather than
+   *  blocking the builder. */
+  const handleSaveGitHub = async () => {
+    if (!user || !event) return;
+    const handle = handleDraft.trim().replace(/^@/, '');
+    if (handle && !isValidGitHubUsername(handle)) {
+      toast({
+        title: 'That is not a valid GitHub username',
+        description: 'Letters, numbers and hyphens only — no spaces, no leading or trailing hyphen.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    setSavingHandle(true);
+    try {
+      if (handle) {
+        const check = await checkGitHubUser(handle);
+        if (check === 'not-found') {
+          toast({
+            title: 'That GitHub account was not found',
+            description: `GitHub has no user named ${handle} — check the spelling and try again.`,
+            variant: 'destructive',
+          });
+          return;
+        }
+      }
+      const { error } = await db
+        .from('hackathon_participants')
+        .update({ github_username: handle || null })
+        .eq('event_id', event.id)
+        .eq('user_id', user.id);
+      if (error) throw error;
+      setMyHandle(handle || null);
+      toast({
+        title: handle ? `GitHub linked: @${handle}` : 'GitHub handle removed',
+        description: 'Your handle shows next to your name on team rosters and project pages.',
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Could not save your GitHub handle',
+        description: err?.message || 'Please try again in a moment.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSavingHandle(false);
     }
   };
 
@@ -573,6 +654,49 @@ const BuildWeekEvent = () => {
                       click or join one that is looking for members. Every
                       team gets its own project page.
                     </p>
+                  </div>
+                  {/* Step 3 — my GitHub handle: self-declared, checked live
+                      against GitHub, shown on rosters and project pages. */}
+                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
+                    <p className="flex items-center gap-2 text-sm font-medium">
+                      <Github className="h-4 w-4 shrink-0 text-cyan-300" />
+                      Your GitHub
+                    </p>
+                    <p className="text-sm text-muted-foreground break-words">
+                      Add your GitHub username and it shows next to your name
+                      on team rosters and project pages, linking to your
+                      profile.
+                    </p>
+                    {myHandle && (
+                      <p className="text-sm">
+                        <span className="text-muted-foreground">Linked as </span>
+                        <GitHubHandleLink handle={myHandle} />
+                      </p>
+                    )}
+                    <div className="flex flex-col sm:flex-row gap-2 min-w-0">
+                      <Input
+                        value={handleDraft}
+                        onChange={(e) => setHandleDraft(e.target.value)}
+                        placeholder="your-github-username"
+                        maxLength={39}
+                        className="min-w-0 flex-1"
+                        aria-label="Your GitHub username"
+                      />
+                      <Button
+                        onClick={handleSaveGitHub}
+                        disabled={
+                          savingHandle ||
+                          handleDraft.trim().replace(/^@/, '') === (myHandle ?? '')
+                        }
+                        variant="secondary"
+                        className="shrink-0"
+                      >
+                        {savingHandle && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        {myHandle ? 'Update' : 'Save GitHub'}
+                      </Button>
+                    </div>
                   </div>
                   <div className="min-w-0">
                     <Button
