@@ -46,7 +46,11 @@ export const slugFromPath = (path: string) => {
 };
 
 export const fetchPublished = (slug: string) =>
-  fetch(`${publishedUrl(slug)}?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).then(normalizeDoc).catch(() => normalizeDoc(null));
+  // No slug (e.g. the home page "/") means there is no published doc to
+  // load — never fire a request for "brochures/.json".
+  !slug
+    ? Promise.resolve(normalizeDoc(null))
+    : fetch(`${publishedUrl(slug)}?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).then(normalizeDoc).catch(() => normalizeDoc(null));
 
 /* Drafts also live on the server (same bucket + publish function as the
  * published docs, under a per-user draft slug): localStorage alone lost
@@ -182,7 +186,7 @@ function StudioEditor() {
     // editing that base, so the published items never entered it) — it
     // must wait for the merge below instead of replacing the content.
     if (local && (local.pages?.length || local.pageCount)) setDoc(local);
-    const dslug = userId ? draftSlugFor(slug, userId) : null;
+    const dslug = userId && slug ? draftSlugFor(slug, userId) : null;
     Promise.all([fetchPublished(slug), dslug ? fetchServerDraft(dslug) : Promise.resolve(null)]).then(([pub, server]) => {
       if (off) return;
       // Never let a slow load wipe edits made while it was in flight —
