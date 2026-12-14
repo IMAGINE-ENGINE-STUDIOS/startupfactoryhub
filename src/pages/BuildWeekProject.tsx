@@ -1,0 +1,374 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Box,
+  CalendarDays,
+  ExternalLink,
+  Github,
+  Hammer,
+  Loader2,
+  Lock,
+  Play,
+  Rocket,
+  Settings2,
+  Users,
+} from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import MatrixBackground from '@/components/MatrixBackground';
+import { useAuth } from '@/contexts/AuthContext';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  eventDisplayName,
+  formatEventDate,
+  submissionsOpen,
+  type HackathonEvent,
+  type HackathonProject,
+  type HackathonTeam,
+  type RosterMember,
+} from '@/lib/buildWeek';
+
+// Untyped handle for the hackathon tables (same pattern as Step 1/2 lobby).
+const db = supabase as any;
+
+const NAVY_BG = 'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)';
+const TRON_CARD =
+  'min-w-0 border-teal-300/25 bg-[#04101f]/85 backdrop-blur-md shadow-[0_0_28px_rgba(45,212,191,0.10)] transition-shadow duration-300 hover:shadow-[0_0_42px_rgba(45,212,191,0.22)]';
+const TRON_GRID =
+  'linear-gradient(rgba(45,212,191,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(45,212,191,0.05) 1px, transparent 1px)';
+
+function initials(name: string | null, userId: string): string {
+  if (name) {
+    return name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join('');
+  }
+  return userId.slice(0, 2).toUpperCase();
+}
+
+function PlaceholderSlot({
+  icon,
+  title,
+  body,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+}) {
+  return (
+    <Card className={TRON_CARD}>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 min-w-0">
+          {icon}
+          <span className="min-w-0 break-words">{title}</span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-4">
+          <p className="text-sm text-muted-foreground break-words">{body}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+const BuildWeekProject = () => {
+  const { slug, teamId } = useParams<{ slug: string; teamId: string }>();
+  const { user } = useAuth();
+
+  const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
+  const [event, setEvent] = useState<HackathonEvent | null>(null);
+  const [team, setTeam] = useState<HackathonTeam | null>(null);
+  const [project, setProject] = useState<HackathonProject | null>(null);
+  const [members, setMembers] = useState<RosterMember[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data: ev, error: evErr } = await db
+        .from('hackathon_events')
+        .select('*')
+        .eq('slug', slug)
+        .maybeSingle();
+      if (cancelled) return;
+      if (evErr || !ev) {
+        setUnavailable(true);
+        setLoading(false);
+        return;
+      }
+      setEvent(ev as HackathonEvent);
+
+      const { data: teamRow, error: teamErr } = await db
+        .from('hackathon_teams')
+        .select('*')
+        .eq('id', teamId)
+        .eq('event_id', ev.id)
+        .maybeSingle();
+      if (cancelled) return;
+      if (teamErr || !teamRow) {
+        // Not a participant (RLS hides it) or the team does not exist here.
+        setUnavailable(true);
+        setLoading(false);
+        return;
+      }
+      setTeam(teamRow as HackathonTeam);
+
+      const [{ data: projectRow }, { data: memberRows }] = await Promise.all([
+        db.from('hackathon_projects').select('*').eq('team_id', teamRow.id).maybeSingle(),
+        db
+          .from('hackathon_team_members')
+          .select('*')
+          .eq('team_id', teamRow.id)
+          .order('joined_at', { ascending: true }),
+      ]);
+      if (cancelled) return;
+      setProject((projectRow as HackathonProject) ?? null);
+
+      const roster = ((memberRows ?? []) as RosterMember[]).sort((a, b) =>
+        a.role === b.role ? 0 : a.role === 'owner' ? -1 : 1,
+      );
+      const userIds = [...new Set(roster.map((m) => m.user_id))];
+      if (userIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, full_name, avatar_url')
+          .in('user_id', userIds);
+        const byId = new Map((profiles ?? []).map((p: any) => [p.user_id, p]));
+        for (const m of roster) {
+          const p = byId.get(m.user_id);
+          m.full_name = p?.full_name ?? null;
+          m.avatar_url = p?.avatar_url ?? null;
+        }
+      }
+      setMembers(roster);
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, teamId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: NAVY_BG }}>
+        <Loader2 className="h-8 w-8 animate-spin text-cyan-300" />
+      </div>
+    );
+  }
+
+  if (unavailable || !event || !team) {
+    return (
+      <div
+        className="relative min-h-screen w-full min-w-0 overflow-x-clip"
+        style={{ background: NAVY_BG }}
+      >
+        <div className="container relative z-10 mx-auto max-w-3xl px-4 py-10">
+          <Link
+            to={slug ? `/build-week/${slug}` : '/build-week'}
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to the lobby
+          </Link>
+          <Card className={`mt-8 ${TRON_CARD}`}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 min-w-0">
+                <Hammer className="h-5 w-5 shrink-0 text-primary" />
+                <span className="min-w-0 break-words">Project</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground break-words">
+                This project is not visible — project pages are for the
+                event&apos;s participants. Join the event from its lobby and
+                the page opens right up, no approval needed.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  const locked = !submissionsOpen(event);
+  const isMyTeam = members.some((m) => m.user_id === user?.id);
+  const demoUrl = project?.demo_url
+    ? /^https?:\/\//i.test(project.demo_url)
+      ? project.demo_url
+      : `https://${project.demo_url}`
+    : null;
+
+  return (
+    <div
+      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-28 lg:pb-10"
+      style={{ background: NAVY_BG }}
+    >
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
+      <div className="container relative z-10 mx-auto max-w-5xl px-4 py-6 sm:py-10">
+        <Link
+          to={`/build-week/${event.slug}`}
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> {eventDisplayName(event)} lobby
+        </Link>
+
+        {/* Hero */}
+        <div className="relative mt-6 min-w-0 overflow-hidden rounded-3xl border border-teal-300/20 px-4 py-6 sm:px-8 sm:py-10">
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{ backgroundImage: TRON_GRID, backgroundSize: '50px 50px' }}
+          />
+          <MatrixBackground />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/85" />
+          <div className="relative z-10 min-w-0">
+            <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
+              {team.name}
+            </p>
+            <h1 className="text-3xl sm:text-5xl font-bold uppercase tracking-wide min-w-0 break-words [text-shadow:0_0_24px_rgba(45,212,191,0.35)]">
+              {project?.title || 'Untitled project'}
+            </h1>
+            {project?.pitch && (
+              <p className="mt-3 max-w-2xl text-base sm:text-lg text-cyan-100/90 break-words">
+                {project.pitch}
+              </p>
+            )}
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+              <CalendarDays className="h-4 w-4 shrink-0" />
+              <span>
+                {eventDisplayName(event)} · Demo Day{' '}
+                {formatEventDate(event.demo_day_at, event.timezone)}
+              </span>
+              {locked && (
+                <Badge
+                  variant="secondary"
+                  className="border border-amber-300/30 bg-amber-400/10 text-amber-200"
+                >
+                  <Lock className="mr-1 h-3 w-3" /> Submissions closed
+                </Badge>
+              )}
+              {team.looking_for_members && !locked && (
+                <Badge
+                  variant="secondary"
+                  className="border border-teal-300/30 bg-teal-400/10 text-teal-200"
+                >
+                  Looking for members
+                </Badge>
+              )}
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {demoUrl && (
+                <Button asChild className="shadow-[0_0_24px_rgba(45,212,191,0.35)]">
+                  <a href={demoUrl} target="_blank" rel="noreferrer">
+                    <Play className="mr-2 h-4 w-4" /> Open the demo
+                  </a>
+                </Button>
+              )}
+              {isMyTeam && (
+                <Button asChild variant="outline">
+                  <Link to={`/build-week/${event.slug}`}>
+                    <Settings2 className="mr-2 h-4 w-4" /> Manage in the lobby
+                  </Link>
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* About */}
+          <Card className={`${TRON_CARD} md:col-span-2`}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 min-w-0">
+                <Rocket className="h-5 w-5 shrink-0 text-primary" />
+                <span className="min-w-0 break-words">About this project</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {project?.description ? (
+                <p className="whitespace-pre-wrap text-muted-foreground break-words">
+                  {project.description}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground break-words">
+                  The team has not written their story yet — check back as the
+                  week goes on.
+                </p>
+              )}
+              {demoUrl && (
+                <p className="mt-4 text-sm min-w-0">
+                  <a
+                    href={demoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-cyan-300 underline underline-offset-2 break-all"
+                  >
+                    <ExternalLink className="h-4 w-4 shrink-0" /> {demoUrl}
+                  </a>
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Members */}
+          <Card className={TRON_CARD}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 min-w-0">
+                <Users className="h-5 w-5 shrink-0 text-primary" />
+                <span className="min-w-0 break-words">The team</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2">
+                {members.map((member) => (
+                  <li
+                    key={member.id}
+                    className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 min-w-0"
+                  >
+                    <Avatar className="h-9 w-9 shrink-0 border border-teal-300/30">
+                      {member.avatar_url && (
+                        <AvatarImage src={member.avatar_url} alt="" />
+                      )}
+                      <AvatarFallback className="bg-cyan-400/10 text-[10px] font-semibold text-cyan-200">
+                        {initials(member.full_name, member.user_id)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="min-w-0 flex-1 truncate text-sm">
+                      {member.full_name || 'Builder'}
+                      {member.user_id === user?.id && (
+                        <span className="text-muted-foreground"> (you)</span>
+                      )}
+                    </span>
+                    {member.role === 'owner' && (
+                      <Badge variant="secondary" className="shrink-0">Owner</Badge>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+
+          {/* Step 3 + Step 5 slots — honest placeholders, like Step 1 */}
+          <div className="grid grid-cols-1 gap-4 min-w-0">
+            <PlaceholderSlot
+              icon={<Github className="h-5 w-5 shrink-0 text-primary" />}
+              title="GitHub repo"
+              body="The team's repo links here in Step 3 — commits and pull requests will show live on this page."
+            />
+            <PlaceholderSlot
+              icon={<Box className="h-5 w-5 shrink-0 text-primary" />}
+              title="3D model"
+              body="The team's 3D model lands here in Step 5 — viewable in 3D, and in AR on your phone."
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default BuildWeekProject;

@@ -145,6 +145,56 @@ export function getSchedule(ev: HackathonEvent, now: Date = new Date()): Schedul
   }));
 }
 
+// ---------------------------------------------------------------------------
+// Step 2 — teams & projects (migration 20261214010000). Same rules as the
+// event engine: everything is computed from the record against the clock,
+// and every flow is self-serve (no approval state exists anywhere).
+// ---------------------------------------------------------------------------
+
+export interface HackathonTeam {
+  id: string;
+  event_id: string;
+  name: string;
+  created_by: string;
+  /** Shareable invite code; the lobby builds /build-week/<slug>?invite=<code>. */
+  invite_code: string;
+  looking_for_members: boolean;
+  created_at: string;
+}
+
+export interface HackathonTeamMember {
+  id: string;
+  team_id: string;
+  user_id: string;
+  role: 'owner' | 'member';
+  joined_at: string;
+}
+
+export interface HackathonProject {
+  id: string;
+  team_id: string;
+  title: string | null;
+  pitch: string | null;
+  description: string | null;
+  demo_url: string | null;
+  updated_at: string;
+}
+
+/** A member as rendered in rosters — profile facts joined client-side. */
+export interface RosterMember extends HackathonTeamMember {
+  full_name: string | null;
+  avatar_url: string | null;
+}
+
+/**
+ * Team/project editing (and team creation/joining) locks exactly at the
+ * event's submissions_close_at — the same instant the database triggers
+ * enforce. Before that, everything is open.
+ */
+export function submissionsOpen(ev: HackathonEvent, now: Date = new Date()): boolean {
+  return now.getTime() < new Date(ev.submissions_close_at).getTime();
+}
+
 export function splitCountdown(targetIso: string, now: Date = new Date()) {
   const diff = Math.max(0, new Date(targetIso).getTime() - now.getTime());
   const totalSeconds = Math.floor(diff / 1000);

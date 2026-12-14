@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import MatrixBackground from '@/components/MatrixBackground';
+import TeamsSection from '@/components/build-week/TeamsSection';
 import { useCountUp } from '@/lib/useCountUp';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -170,12 +171,15 @@ const BuildWeekEvent = () => {
     }
   };
 
-  const handleJoin = async () => {
+  /** Join the event — also the first half of the team-invite flow (Step 2),
+   *  so it returns whether the caller is on the roster when it resolves. */
+  const ensureParticipant = async (): Promise<boolean> => {
     if (!user) {
       navigate('/auth');
-      return;
+      return false;
     }
-    if (!event) return;
+    if (!event) return false;
+    if (joined) return true;
     setJoining(true);
     try {
       const { error } = await db.from('hackathon_participants').insert({
@@ -190,15 +194,21 @@ const BuildWeekEvent = () => {
         title: "You're in!",
         description: `${eventDisplayName(event)} — see you at kickoff.`,
       });
+      return true;
     } catch (err: any) {
       toast({
         title: 'Could not join just now',
         description: err?.message || 'Please try again in a moment.',
         variant: 'destructive',
       });
+      return false;
     } finally {
       setJoining(false);
     }
+  };
+
+  const handleJoin = () => {
+    void ensureParticipant();
   };
 
   if (loading) {
@@ -449,8 +459,9 @@ const BuildWeekEvent = () => {
                   <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-4">
                     <p className="text-sm font-medium">Next step: your team</p>
                     <p className="mt-1 text-sm text-muted-foreground break-words">
-                      Creating and joining teams opens next (Step 2). Your
-                      spot is saved — come back here when teams open.
+                      Teams &amp; Projects is open below — start a team in one
+                      click or join one that is looking for members. Every
+                      team gets its own project page.
                     </p>
                   </div>
                 </>
@@ -566,6 +577,16 @@ const BuildWeekEvent = () => {
             </CardContent>
           </Card>
         </div>
+
+        {/* Step 2 — Teams & Projects: create/join teams, invite links,
+            project pages. Fully self-serve; locks at submissions close. */}
+        <TeamsSection
+          event={event}
+          user={user}
+          joined={joined}
+          ensureParticipant={ensureParticipant}
+          now={now}
+        />
       </div>
     </div>
   );

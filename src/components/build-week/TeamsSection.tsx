@@ -1,0 +1,993 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Loader2,
+  Lock,
+  LogOut,
+  Rocket,
+  Search,
+  Trash2,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { useCountUp } from '@/lib/useCountUp';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  submissionsOpen,
+  type HackathonEvent,
+  type HackathonProject,
+  type HackathonTeam,
+  type RosterMember,
+} from '@/lib/buildWeek';
+
+// The hackathon tables are not in the generated types yet, so data calls go
+// through an untyped handle (same pattern as the Step 1 pages). If the
+// Step 2 migration has not been applied, calls fail and this section renders
+// an honest "being set up" state instead of crashing.
+const db = supabase as any;
+
+const TRON_CARD =
+  'min-w-0 border-teal-300/25 bg-[#04101f]/85 backdrop-blur-md shadow-[0_0_28px_rgba(45,212,191,0.10)] transition-shadow duration-300 hover:shadow-[0_0_42px_rgba(45,212,191,0.22)]';
+
+interface TeamsSectionProps {
+  event: HackathonEvent;
+  user: User | null;
+  /** Whether the signed-in user is on this event's roster. */
+  joined: boolean;
+  /** Join the event (the lobby's own flow) — used by the invite path so a
+   *  teammate link works in one flow: join event, then join team. */
+  ensureParticipant: () => Promise<boolean>;
+  now: Date;
+}
+
+function initials(name: string | null, userId: string): string {
+  if (name) {
+    return name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join('');
+  }
+  return userId.slice(0, 2).toUpperCase();
+}
+
+function MemberAvatar({ member, size = 'md' }: { member: RosterMember; size?: 'sm' | 'md' }) {
+  const cls = size === 'sm' ? 'h-7 w-7' : 'h-9 w-9';
+  return (
+    <Avatar className={`${cls} shrink-0 border border-teal-300/30`}>
+      {member.avatar_url && <AvatarImage src={member.avatar_url} alt="" />}
+      <AvatarFallback className="bg-cyan-400/10 text-[10px] font-semibold text-cyan-200">
+        {initials(member.full_name, member.user_id)}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+export default function TeamsSection({
+  event,
+  user,
+  joined,
+  ensureParticipant,
+  now,
+}: TeamsSectionProps) {
+  const { toast } = useToast();
+  const locked = !submissionsOpen(event, now);
+
+  const [unavailable, setUnavailable] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [teams, setTeams] = useState<HackathonTeam[]>([]);
+  const [membersByTeam, setMembersByTeam] = useState<Record<string, RosterMember[]>>({});
+  const [projectsByTeam, setProjectsByTeam] = useState<Record<string, HackathonProject>>({});
+  const [teamTotal, setTeamTotal] = useState<number | null>(null);
+  const [teamLooking, setTeamLooking] = useState<number | null>(null);
+  const animatedTotal = useCountUp(teamTotal);
+  const animatedLooking = useCountUp(teamLooking);
+
+  // Create-team form
+  const [newTeamName, setNewTeamName] = useState('');
+  const [newTeamLooking, setNewTeamLooking] = useState(true);
+  const [creating, setCreating] = useState(false);
+
+  // Busy flags keyed by team id / member id for joins, leaves, removals
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  // Two-step remove confirm (in-app, per the platform's confirm pattern)
+  const [armedRemoveId, setArmedRemoveId] = useState<string | null>(null);
+
+  // My-team settings + project editor drafts
+  const [teamNameDraft, setTeamNameDraft] = useState('');
+  const [savingTeam, setSavingTeam] = useState(false);
+  const [projectDraft, setProjectDraft] = useState({
+    title: '',
+    pitch: '',
+    description: '',
+    demo_url: '',
+  });
+  const [savingProject, setSavingProject] = useState(false);
+
+  // Invite link (?invite=<code>) — read once from the URL.
+  const inviteCode = useMemo(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('invite');
+    } catch {
+      return null;
+    }
+  }, []);
+  const [inviteTeam, setInviteTeam] = useState<HackathonTeam | null>(null);
+  const [inviteBusy, setInviteBusy] = useState(false);
+
+  const myTeam = useMemo(
+    () => teams.find((t) => membersByTeam[t.id]?.some((m) => m.user_id === user?.id)) ?? null,
+    [teams, membersByTeam, user],
+  );
+  const myMembership = useMemo(
+    () => (myTeam ? membersByTeam[myTeam.id]?.find((m) => m.user_id === user?.id) ?? null : null),
+    [myTeam, membersByTeam, user],
+  );
+  const myProject = myTeam ? projectsByTeam[myTeam.id] ?? null : null;
+  const iAmOwner = myMembership?.role === 'owner';
+
+  const fetchCounts = useCallback(async () => {
+    const { data, error } = await db.rpc('hackathon_team_counts', {
+      p_event_id: event.id,
+    });
+    if (!error && Array.isArray(data) && data[0]) {
+      setTeamTotal(data[0].total ?? 0);
+      setTeamLooking(data[0].looking ?? 0);
+    }
+  }, [event.id]);
+
+  const loadAll = useCallback(async () => {
+    fetchCounts();
+    if (!user || !joined) {
+      setTeams([]);
+      setMembersByTeam({});
+      setProjectsByTeam({});
+      setLoading(false);
+      return;
+    }
+    const { data: teamRows, error } = await db
+      .from('hackathon_teams')
+      .select('*')
+      .eq('event_id', event.id)
+      .order('created_at', { ascending: true });
+    if (error) {
+      // Step 2 migration not applied yet — degrade honestly.
+      setUnavailable(true);
+      setLoading(false);
+      return;
+    }
+    const teamList = (teamRows ?? []) as HackathonTeam[];
+    setTeams(teamList);
+
+    if (teamList.length > 0) {
+      const teamIds = teamList.map((t) => t.id);
+      const [{ data: memberRows }, { data: projectRows }] = await Promise.all([
+        db.from('hackathon_team_members').select('*').in('team_id', teamIds),
+        db.from('hackathon_projects').select('*').in('team_id', teamIds),
+      ]);
+      const members = (memberRows ?? []) as RosterMember[];
+      // Join profile names/avatars client-side (profiles are public facts).
+      const userIds = [...new Set(members.map((m) => m.user_id))];
+      if (userIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, full_name, avatar_url')
+          .in('user_id', userIds);
+        const byId = new Map(
+          (profiles ?? []).map((p: any) => [p.user_id, p]),
+        );
+        for (const m of members) {
+          const p = byId.get(m.user_id);
+          m.full_name = p?.full_name ?? null;
+          m.avatar_url = p?.avatar_url ?? null;
+        }
+      }
+      const grouped: Record<string, RosterMember[]> = {};
+      for (const m of members) {
+        (grouped[m.team_id] ??= []).push(m);
+      }
+      for (const list of Object.values(grouped)) {
+        list.sort((a, b) =>
+          a.role === b.role ? a.joined_at.localeCompare(b.joined_at) : a.role === 'owner' ? -1 : 1,
+        );
+      }
+      setMembersByTeam(grouped);
+      const projMap: Record<string, HackathonProject> = {};
+      for (const p of (projectRows ?? []) as HackathonProject[]) projMap[p.team_id] = p;
+      setProjectsByTeam(projMap);
+    } else {
+      setMembersByTeam({});
+      setProjectsByTeam({});
+    }
+    setLoading(false);
+  }, [event.id, user, joined, fetchCounts]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  // Keep the editor drafts in sync with what the server says my team is.
+  useEffect(() => {
+    if (myTeam) setTeamNameDraft(myTeam.name);
+  }, [myTeam?.id, myTeam?.name]);
+  useEffect(() => {
+    if (myProject) {
+      setProjectDraft({
+        title: myProject.title ?? '',
+        pitch: myProject.pitch ?? '',
+        description: myProject.description ?? '',
+        demo_url: myProject.demo_url ?? '',
+      });
+    }
+  }, [myProject?.id, myProject?.updated_at]);
+
+  // Resolve the invite code once I can read teams (event participants can).
+  useEffect(() => {
+    if (!inviteCode || !joined || !user) {
+      setInviteTeam(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data } = await db
+        .from('hackathon_teams')
+        .select('*')
+        .eq('event_id', event.id)
+        .eq('invite_code', inviteCode)
+        .maybeSingle();
+      if (!cancelled) setInviteTeam((data as HackathonTeam) ?? null);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [inviteCode, joined, user, event.id]);
+
+  const errToast = (title: string, err: any) =>
+    toast({
+      title,
+      description: err?.message || 'Please try again in a moment.',
+      variant: 'destructive',
+    });
+
+  const joinTeamRow = async (team: HackathonTeam): Promise<boolean> => {
+    if (!user) return false;
+    const { error } = await db.from('hackathon_team_members').insert({
+      team_id: team.id,
+      user_id: user.id,
+      role: 'member',
+    });
+    if (error) {
+      errToast('Could not join that team', error);
+      return false;
+    }
+    toast({ title: 'Team joined', description: `You are on ${team.name}. Go build!` });
+    return true;
+  };
+
+  const handleJoinTeam = async (team: HackathonTeam) => {
+    setBusyKey(`join:${team.id}`);
+    try {
+      if (await joinTeamRow(team)) await loadAll();
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleAcceptInvite = async () => {
+    if (!user || !inviteTeam) return;
+    setInviteBusy(true);
+    try {
+      // One flow: join the event first if needed, then the team — no admin.
+      if (!joined) {
+        const ok = await ensureParticipant();
+        if (!ok) return;
+      }
+      if (await joinTeamRow(inviteTeam)) await loadAll();
+    } finally {
+      setInviteBusy(false);
+    }
+  };
+
+  const handleCreateTeam = async () => {
+    if (!user) return;
+    const name = newTeamName.trim();
+    if (!name) {
+      toast({ title: 'Name your team', description: 'A team name is all it takes to start.' });
+      return;
+    }
+    setCreating(true);
+    let teamId: string | null = null;
+    try {
+      const { data: team, error: teamErr } = await db
+        .from('hackathon_teams')
+        .insert({
+          event_id: event.id,
+          name,
+          created_by: user.id,
+          looking_for_members: newTeamLooking,
+        })
+        .select('*')
+        .single();
+      if (teamErr) throw teamErr;
+      teamId = team.id;
+      const { error: memberErr } = await db.from('hackathon_team_members').insert({
+        team_id: team.id,
+        user_id: user.id,
+        role: 'owner',
+      });
+      if (memberErr) throw memberErr;
+      const { error: projectErr } = await db
+        .from('hackathon_projects')
+        .insert({ team_id: team.id });
+      if (projectErr) throw projectErr;
+      setNewTeamName('');
+      toast({
+        title: 'Team created',
+        description: `${name} is live. Your project page is ready to fill in.`,
+      });
+      await loadAll();
+    } catch (err: any) {
+      // Best-effort cleanup so a half-created team never lingers.
+      if (teamId) await db.from('hackathon_teams').delete().eq('id', teamId);
+      errToast('Could not create the team', err);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleLeaveTeam = async () => {
+    if (!user || !myTeam) return;
+    setBusyKey('leave');
+    try {
+      const { error } = await db
+        .from('hackathon_team_members')
+        .delete()
+        .eq('team_id', myTeam.id)
+        .eq('user_id', user.id);
+      if (error) throw error;
+      toast({ title: 'You left the team', description: 'You can join or start another team.' });
+      await loadAll();
+    } catch (err: any) {
+      errToast('Could not leave just now', err);
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleRemoveMember = async (member: RosterMember) => {
+    if (!myTeam) return;
+    if (armedRemoveId !== member.id) {
+      setArmedRemoveId(member.id);
+      return;
+    }
+    setArmedRemoveId(null);
+    setBusyKey(`remove:${member.id}`);
+    try {
+      const { error } = await db
+        .from('hackathon_team_members')
+        .delete()
+        .eq('id', member.id);
+      if (error) throw error;
+      toast({ title: 'Member removed', description: 'The roster has been updated.' });
+      await loadAll();
+    } catch (err: any) {
+      errToast('Could not remove that member', err);
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleSaveTeamName = async () => {
+    if (!myTeam) return;
+    const name = teamNameDraft.trim();
+    if (!name || name === myTeam.name) return;
+    setSavingTeam(true);
+    try {
+      const { error } = await db
+        .from('hackathon_teams')
+        .update({ name })
+        .eq('id', myTeam.id);
+      if (error) throw error;
+      toast({ title: 'Team renamed', description: name });
+      await loadAll();
+    } catch (err: any) {
+      errToast('Could not rename the team', err);
+    } finally {
+      setSavingTeam(false);
+    }
+  };
+
+  const handleToggleLooking = async (value: boolean) => {
+    if (!myTeam) return;
+    // Optimistic — the switch should feel instant; revert on error.
+    setTeams((prev) =>
+      prev.map((t) => (t.id === myTeam.id ? { ...t, looking_for_members: value } : t)),
+    );
+    const { error } = await db
+      .from('hackathon_teams')
+      .update({ looking_for_members: value })
+      .eq('id', myTeam.id);
+    if (error) {
+      errToast('Could not update the team', error);
+      await loadAll();
+    } else {
+      fetchCounts();
+    }
+  };
+
+  const handleSaveProject = async () => {
+    if (!myTeam || !myProject) return;
+    setSavingProject(true);
+    try {
+      const { error } = await db
+        .from('hackathon_projects')
+        .update({
+          title: projectDraft.title.trim() || null,
+          pitch: projectDraft.pitch.trim() || null,
+          description: projectDraft.description.trim() || null,
+          demo_url: projectDraft.demo_url.trim() || null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', myProject.id);
+      if (error) throw error;
+      toast({ title: 'Project saved', description: 'Your project page is up to date.' });
+      await loadAll();
+    } catch (err: any) {
+      errToast('Could not save the project', err);
+    } finally {
+      setSavingProject(false);
+    }
+  };
+
+  const inviteLink = myTeam
+    ? `${window.location.origin}/build-week/${event.slug}?invite=${myTeam.invite_code}`
+    : '';
+
+  const handleCopyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      toast({ title: 'Invite link copied', description: 'Send it to your teammates.' });
+    } catch {
+      toast({
+        title: 'Copy failed',
+        description: 'Select the link and copy it manually.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const boardTeams = teams.filter((t) => t.id !== myTeam?.id);
+
+  return (
+    <section className="mt-8 min-w-0">
+      <div className="flex flex-wrap items-end justify-between gap-3 min-w-0">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-xl sm:text-2xl font-bold uppercase tracking-wide min-w-0">
+            <Users className="h-6 w-6 shrink-0 text-teal-300" />
+            <span className="min-w-0 break-words">Teams &amp; Projects</span>
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground break-words">
+            Start a team or join one — every team gets a project page. No
+            approvals, the portal runs itself.
+          </p>
+        </div>
+        {teamTotal !== null && (
+          <p className="text-sm text-muted-foreground shrink-0">
+            <span className="font-semibold text-foreground tabular-nums">{animatedTotal}</span>{' '}
+            {teamTotal === 1 ? 'team' : 'teams'} ·{' '}
+            <span className="font-semibold text-foreground tabular-nums">{animatedLooking}</span>{' '}
+            looking for members
+          </p>
+        )}
+      </div>
+
+      {locked && (
+        <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 min-w-0">
+          <Lock className="h-5 w-5 mt-0.5 shrink-0 text-amber-300" />
+          <p className="text-sm break-words">
+            <span className="font-medium">Submissions closed.</span>{' '}
+            <span className="text-muted-foreground">
+              Teams and projects are locked for this event — everything below
+              is read-only.
+            </span>
+          </p>
+        </div>
+      )}
+
+      {unavailable ? (
+        <Card className={`mt-4 ${TRON_CARD}`}>
+          <CardContent className="pt-6">
+            <p className="text-sm text-muted-foreground break-words">
+              Teams are being set up right now. Check back in a little while —
+              creating or joining a team will take one click.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          {/* Invite banner — someone shared a team link with you */}
+          {inviteCode && user && (!inviteTeam || inviteTeam.id !== myTeam?.id) && (
+            <Card className={`mt-4 ${TRON_CARD}`}>
+              <CardContent className="pt-6">
+                {inviteTeam ? (
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <UserPlus className="h-5 w-5 mt-0.5 shrink-0 text-cyan-300" />
+                      <div className="min-w-0">
+                        <p className="font-medium break-words">
+                          You&apos;re invited to join {inviteTeam.name}
+                        </p>
+                        <p className="mt-1 text-sm text-muted-foreground break-words">
+                          {joined
+                            ? 'One click and you are on the team.'
+                            : 'Accepting joins you to the event first, then the team — still one flow, no approval.'}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      onClick={handleAcceptInvite}
+                      disabled={inviteBusy || locked || !!myTeam}
+                      className="shrink-0 shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                    >
+                      {inviteBusy ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <UserPlus className="mr-2 h-4 w-4" />
+                      )}
+                      {myTeam ? 'You already have a team' : 'Accept invite'}
+                    </Button>
+                  </div>
+                ) : joined ? (
+                  <p className="text-sm text-muted-foreground break-words">
+                    That invite link does not match a team in this event —
+                    ask your teammate to copy the link again from their team
+                    panel.
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground break-words">
+                    You have a team invite for this event. Join the event
+                    above and the team invite will appear here.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {loading ? (
+            <div className="mt-6 flex justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-cyan-300" />
+            </div>
+          ) : myTeam ? (
+            <>
+              {/* ------------------------------------------------ My Team */}
+              <Card className={`mt-4 ${TRON_CARD}`}>
+                <CardHeader>
+                  <CardTitle className="flex flex-wrap items-center gap-2 min-w-0">
+                    <Users className="h-5 w-5 shrink-0 text-primary" />
+                    <span className="min-w-0 break-words">My Team</span>
+                    {iAmOwner && (
+                      <Badge
+                        variant="secondary"
+                        className="border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+                      >
+                        You lead this team
+                      </Badge>
+                    )}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* Team name + project page link */}
+                  <div className="flex flex-col sm:flex-row gap-3 min-w-0">
+                    <Input
+                      value={teamNameDraft}
+                      onChange={(e) => setTeamNameDraft(e.target.value)}
+                      disabled={locked}
+                      maxLength={60}
+                      className="min-w-0 flex-1"
+                      aria-label="Team name"
+                    />
+                    <div className="flex gap-2 shrink-0">
+                      <Button
+                        onClick={handleSaveTeamName}
+                        disabled={locked || savingTeam || teamNameDraft.trim() === myTeam.name}
+                        variant="secondary"
+                      >
+                        {savingTeam && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Rename
+                      </Button>
+                      <Button asChild variant="outline">
+                        <Link to={`/build-week/${event.slug}/teams/${myTeam.id}`}>
+                          <ExternalLink className="mr-2 h-4 w-4" /> Project page
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Looking for members toggle */}
+                  <div className="flex items-center justify-between gap-3 min-w-0">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">Looking for members</p>
+                      <p className="text-sm text-muted-foreground break-words">
+                        When on, any builder in this event can join your team
+                        from the board below.
+                      </p>
+                    </div>
+                    <Switch
+                      checked={myTeam.looking_for_members}
+                      onCheckedChange={handleToggleLooking}
+                      disabled={locked}
+                      className="shrink-0"
+                    />
+                  </div>
+
+                  {/* Invite link */}
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">Invite link</p>
+                    <p className="text-sm text-muted-foreground break-words">
+                      Anyone with this link can join your team — they join the
+                      event first if they have not yet.
+                    </p>
+                    <div className="mt-2 flex flex-col sm:flex-row gap-2 min-w-0">
+                      <Input value={inviteLink} readOnly className="min-w-0 flex-1 font-mono text-xs" />
+                      <Button onClick={handleCopyInvite} variant="secondary" className="shrink-0">
+                        <Copy className="mr-2 h-4 w-4" /> Copy link
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Roster */}
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">
+                      Members ({membersByTeam[myTeam.id]?.length ?? 0})
+                    </p>
+                    <ul className="mt-2 space-y-2">
+                      {(membersByTeam[myTeam.id] ?? []).map((member) => {
+                        const isMe = member.user_id === user?.id;
+                        return (
+                          <li
+                            key={member.id}
+                            className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 min-w-0"
+                          >
+                            <MemberAvatar member={member} />
+                            <span className="min-w-0 flex-1 truncate text-sm">
+                              {member.full_name || 'Builder'}
+                              {isMe && <span className="text-muted-foreground"> (you)</span>}
+                            </span>
+                            {member.role === 'owner' && (
+                              <Badge variant="secondary" className="shrink-0">Owner</Badge>
+                            )}
+                            {iAmOwner && !isMe && (
+                              <Button
+                                size="sm"
+                                variant={armedRemoveId === member.id ? 'destructive' : 'ghost'}
+                                disabled={busyKey === `remove:${member.id}`}
+                                onClick={() => handleRemoveMember(member)}
+                                className="shrink-0"
+                              >
+                                {busyKey === `remove:${member.id}` ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : armedRemoveId === member.id ? (
+                                  'Confirm remove'
+                                ) : (
+                                  <>
+                                    <Trash2 className="mr-1 h-4 w-4" /> Remove
+                                  </>
+                                )}
+                              </Button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <Button
+                      onClick={handleLeaveTeam}
+                      disabled={busyKey === 'leave'}
+                      variant="ghost"
+                      className="mt-3 text-muted-foreground hover:text-foreground"
+                    >
+                      {busyKey === 'leave' ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <LogOut className="mr-2 h-4 w-4" />
+                      )}
+                      Leave this team
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* --------------------------------------------- My Project */}
+              <Card className={`mt-4 ${TRON_CARD}`}>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 min-w-0">
+                    <Rocket className="h-5 w-5 shrink-0 text-primary" />
+                    <span className="min-w-0 break-words">Our Project</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="min-w-0">
+                    <label className="text-sm font-medium" htmlFor="bw-project-title">
+                      Project title
+                    </label>
+                    <Input
+                      id="bw-project-title"
+                      value={projectDraft.title}
+                      onChange={(e) =>
+                        setProjectDraft((d) => ({ ...d, title: e.target.value }))
+                      }
+                      disabled={locked}
+                      maxLength={80}
+                      placeholder="What are you shipping?"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label className="text-sm font-medium" htmlFor="bw-project-pitch">
+                      Pitch — one or two sentences ({projectDraft.pitch.length}/200)
+                    </label>
+                    <Textarea
+                      id="bw-project-pitch"
+                      value={projectDraft.pitch}
+                      onChange={(e) =>
+                        setProjectDraft((d) => ({ ...d, pitch: e.target.value }))
+                      }
+                      disabled={locked}
+                      maxLength={200}
+                      rows={2}
+                      placeholder="The problem, the product, who it is for."
+                      className="mt-1"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label className="text-sm font-medium" htmlFor="bw-project-description">
+                      Description
+                    </label>
+                    <Textarea
+                      id="bw-project-description"
+                      value={projectDraft.description}
+                      onChange={(e) =>
+                        setProjectDraft((d) => ({ ...d, description: e.target.value }))
+                      }
+                      disabled={locked}
+                      rows={5}
+                      placeholder="How it works, what you built it with, what is next."
+                      className="mt-1"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label className="text-sm font-medium" htmlFor="bw-project-demo">
+                      Demo link
+                    </label>
+                    <Input
+                      id="bw-project-demo"
+                      value={projectDraft.demo_url}
+                      onChange={(e) =>
+                        setProjectDraft((d) => ({ ...d, demo_url: e.target.value }))
+                      }
+                      disabled={locked}
+                      placeholder="https://your-live-demo.com"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 min-w-0">
+                    <Button
+                      onClick={handleSaveProject}
+                      disabled={locked || savingProject}
+                      className="shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                    >
+                      {savingProject ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="mr-2 h-4 w-4" />
+                      )}
+                      Save project
+                    </Button>
+                    {myProject && (
+                      <span className="text-xs text-muted-foreground">
+                        Last saved{' '}
+                        {new Date(myProject.updated_at).toLocaleString('en-US')}
+                      </span>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          ) : (
+            /* ------------------------------------------- Create a team */
+            <Card className={`mt-4 ${TRON_CARD}`}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 min-w-0">
+                  <Rocket className="h-5 w-5 shrink-0 text-primary" />
+                  <span className="min-w-0 break-words">Start your team</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {!user ? (
+                  <p className="text-sm text-muted-foreground break-words">
+                    Sign in and join the event to start a team.
+                  </p>
+                ) : !joined ? (
+                  <p className="text-sm text-muted-foreground break-words">
+                    Join the event first (one click, above) — then your team
+                    and its project page are created instantly here.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex flex-col sm:flex-row gap-3 min-w-0">
+                      <Input
+                        value={newTeamName}
+                        onChange={(e) => setNewTeamName(e.target.value)}
+                        disabled={locked || creating}
+                        maxLength={60}
+                        placeholder="Team name"
+                        className="min-w-0 flex-1"
+                        aria-label="New team name"
+                      />
+                      <Button
+                        onClick={handleCreateTeam}
+                        disabled={locked || creating || !newTeamName.trim()}
+                        className="shrink-0 shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                      >
+                        {creating ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Rocket className="mr-2 h-4 w-4" />
+                        )}
+                        Create team
+                      </Button>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 min-w-0">
+                      <p className="text-sm text-muted-foreground break-words">
+                        Open to new members — other builders can join from the
+                        board.
+                      </p>
+                      <Switch
+                        checked={newTeamLooking}
+                        onCheckedChange={setNewTeamLooking}
+                        disabled={locked}
+                        className="shrink-0"
+                      />
+                    </div>
+                    {locked && (
+                      <p className="text-sm text-muted-foreground">
+                        Team creation closed when submissions closed.
+                      </p>
+                    )}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* ------------------------------------------------ Teams board */}
+          <Card className={`mt-4 ${TRON_CARD}`}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 min-w-0">
+                <Search className="h-5 w-5 shrink-0 text-primary" />
+                <span className="min-w-0 break-words">Find a team</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!joined ? (
+                <p className="text-sm text-muted-foreground break-words">
+                  The teams board opens once you join the event — rosters and
+                  projects are for participants.
+                </p>
+              ) : boardTeams.length === 0 && !myTeam ? (
+                <p className="text-sm text-muted-foreground break-words">
+                  No teams yet — yours could be the first. Start one above and
+                  other builders can join you.
+                </p>
+              ) : boardTeams.length === 0 ? (
+                <p className="text-sm text-muted-foreground break-words">
+                  No other teams yet in this event.
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {boardTeams.map((team) => {
+                    const members = membersByTeam[team.id] ?? [];
+                    const project = projectsByTeam[team.id];
+                    const canJoin =
+                      joined && !myTeam && team.looking_for_members && !locked;
+                    return (
+                      <li
+                        key={team.id}
+                        className="rounded-xl border border-white/10 bg-white/[0.03] p-4 min-w-0"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
+                          <div className="min-w-0">
+                            <p className="font-medium break-words">{team.name}</p>
+                            {project?.title ? (
+                              <p className="mt-0.5 text-sm text-cyan-200 break-words">
+                                {project.title}
+                              </p>
+                            ) : (
+                              <p className="mt-0.5 text-sm text-muted-foreground">
+                                Project not announced yet
+                              </p>
+                            )}
+                            {project?.pitch && (
+                              <p className="mt-1 text-sm text-muted-foreground break-words">
+                                {project.pitch}
+                              </p>
+                            )}
+                          </div>
+                          {team.looking_for_members ? (
+                            <Badge
+                              variant="secondary"
+                              className="shrink-0 border border-teal-300/30 bg-teal-400/10 text-teal-200"
+                            >
+                              Looking for members
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary" className="shrink-0">
+                              Team full / closed
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-3 min-w-0">
+                          <span className="flex items-center min-w-0">
+                            <span className="flex -space-x-2">
+                              {members.slice(0, 5).map((m) => (
+                                <MemberAvatar key={m.id} member={m} size="sm" />
+                              ))}
+                            </span>
+                            <span className="ml-2 text-sm text-muted-foreground tabular-nums">
+                              {members.length}{' '}
+                              {members.length === 1 ? 'member' : 'members'}
+                            </span>
+                          </span>
+                          <span className="flex flex-wrap gap-2 ml-auto">
+                            <Button asChild size="sm" variant="outline">
+                              <Link to={`/build-week/${event.slug}/teams/${team.id}`}>
+                                View project
+                              </Link>
+                            </Button>
+                            {canJoin && (
+                              <Button
+                                size="sm"
+                                onClick={() => handleJoinTeam(team)}
+                                disabled={busyKey === `join:${team.id}`}
+                                className="shadow-[0_0_18px_rgba(45,212,191,0.3)]"
+                              >
+                                {busyKey === `join:${team.id}` ? (
+                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                  <UserPlus className="mr-2 h-4 w-4" />
+                                )}
+                                Join team
+                              </Button>
+                            )}
+                          </span>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {joined && myTeam && (
+                <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground break-words">
+                  <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-400" />
+                  One team per builder per event — leave your team above if
+                  you want to switch.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </section>
+  );
+}

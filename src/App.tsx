@@ -76,6 +76,7 @@ const DemoAccounts = lazy(() => import("./pages/DemoAccounts"));
 const LiveVideo = lazy(() => import("./pages/LiveVideo"));
 const BuildWeek = lazy(() => import("./pages/BuildWeek"));
 const BuildWeekEvent = lazy(() => import("./pages/BuildWeekEvent"));
+const BuildWeekProject = lazy(() => import("./pages/BuildWeekProject"));
 const AcceleratedFundraising = lazy(() => import("./pages/AcceleratedFundraising"));
 const BasicPlanBrochure = lazy(() => import("./pages/BasicPlanBrochure"));
 const MembersClub = lazy(() => import("./pages/MembersClub"));
@@ -240,6 +241,7 @@ const App = () => (
                     <Route path="/live-video" element={<LiveVideo />} />
                     <Route path="/build-week" element={<BuildWeek />} />
                     <Route path="/build-week/:slug" element={<BuildWeekEvent />} />
+                    <Route path="/build-week/:slug/teams/:teamId" element={<BuildWeekProject />} />
                     {/* Unified Marketing tool (founder 2026-11-01): Socialite lives
                         inside the admin Marketing Command Center (AutoPostingHub).
                         /socialite points at that same single surface — no second copy. */}
