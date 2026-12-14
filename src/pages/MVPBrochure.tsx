@@ -557,7 +557,8 @@ const DigitalPlatformDemo = () => {
   const [role, setRole] = useState<string>('startup');
   const [loading, setLoading] = useState(true);
   const src = `/auth?demo=${role}&redirect=${encodeURIComponent('/dashboard?tab=social')}`;
-  const selectRole = (r: string) => { setLoading(true); setRole(r); };
+  const [started, setStarted] = useState(false);
+  const selectRole = (r: string) => { setLoading(true); setRole(r); setStarted(true); };
 
   return (
     <>
@@ -591,6 +592,12 @@ const DigitalPlatformDemo = () => {
         </div>
         <div className="absolute inset-0 pt-8 p-2">
           <div className="relative w-full h-full">
+            {!started && (
+              <div className="w-full h-full rounded-2xl bg-white flex items-center justify-center" style={{ border: `1px solid ${NEON.cyan}40` }}>
+                <span className="font-mono text-[12px] uppercase tracking-[0.28em] text-slate-500">Click a role above to launch the live demo</span>
+              </div>
+            )}
+            {started && (
             <iframe
               key={role}
               src={src}
@@ -600,7 +607,8 @@ const DigitalPlatformDemo = () => {
               className="w-full h-full rounded-2xl bg-white"
               style={{ border: `1px solid ${NEON.cyan}40`, boxShadow: `0 0 40px ${NEON.cyan}30` }}
             />
-            {loading && (
+            )}
+            {started && loading && (
               <div
                 className="absolute inset-0 rounded-2xl flex flex-col items-center justify-center gap-5 overflow-hidden"
                 style={{

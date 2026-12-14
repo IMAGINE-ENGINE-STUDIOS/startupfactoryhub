@@ -503,6 +503,8 @@ const DemoCredentialGrid = ({ onSelect, activeRole }: { onSelect?: (role: string
    ========================================================================= */
 const DigitalPlatformDemo = () => {
   const [role, setRole] = useState<string>('startup');
+  const [started, setStarted] = useState(false);
+  const selectRole = (r: string) => { setRole(r); setStarted(true); };
   const src = `/auth?demo=${role}&redirect=${encodeURIComponent('/dashboard?tab=social')}`;
   return (
     <>
@@ -525,7 +527,7 @@ const DigitalPlatformDemo = () => {
           </div>
         </div>
         <div className="p-5">
-          <DemoCredentialGrid activeRole={role} onSelect={setRole} />
+          <DemoCredentialGrid activeRole={role} onSelect={selectRole} />
         </div>
       </div>
 
@@ -535,6 +537,12 @@ const DigitalPlatformDemo = () => {
           <span className="text-slate-500">startupfactoryhub.com</span>
         </div>
         <div className="absolute inset-0 pt-8 p-2">
+          {!started && (
+            <div className="w-full h-full rounded-2xl bg-white flex items-center justify-center" style={{ border: `1px solid ${NEON.cyan}40` }}>
+              <span className="font-mono text-[12px] uppercase tracking-[0.28em] text-slate-500">Click a role above to launch the live demo</span>
+            </div>
+          )}
+          {started && (
           <iframe
             key={role}
             src={src}
@@ -543,6 +551,7 @@ const DigitalPlatformDemo = () => {
             className="w-full h-full rounded-2xl bg-white"
             style={{ border: `1px solid ${NEON.cyan}40`, boxShadow: `0 0 40px ${NEON.cyan}30` }}
           />
+          )}
         </div>
       </GlassCard>
     </>
