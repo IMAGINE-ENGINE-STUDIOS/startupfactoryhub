@@ -363,20 +363,39 @@ export default function TeamsSection({
           m.full_name = p?.full_name ?? null;
           m.avatar_url = p?.avatar_url ?? null;
           m.github_username = null;
+          m.github_verified = false;
         }
         // Step 3 — GitHub handles live on the participant rows (readable
-        // by fellow participants). Best-effort like the project page: a
-        // missing Step 3 migration just means no handles show.
-        const { data: participantRows } = await db
+        // by fellow participants), with the OAuth verified flag joined
+        // the same way. Best-effort like the project page: if the flag's
+        // migration has not landed yet, retry without it so the handles
+        // themselves still show.
+        let { data: participantRows } = await db
           .from('hackathon_participants')
-          .select('user_id, github_username')
+          .select('user_id, github_username, github_verified')
           .eq('event_id', event.id)
           .in('user_id', userIds);
+        if (!participantRows) {
+          const retry = await db
+            .from('hackathon_participants')
+            .select('user_id, github_username')
+            .eq('event_id', event.id)
+            .in('user_id', userIds);
+          participantRows = retry.data;
+        }
         const handleById = new Map(
-          ((participantRows ?? []) as any[]).map((r) => [r.user_id, r.github_username]),
+          ((participantRows ?? []) as any[]).map((r) => [
+            r.user_id,
+            {
+              handle: r.github_username as string | null,
+              verified: !!r.github_verified,
+            },
+          ]),
         );
         for (const m of members) {
-          m.github_username = handleById.get(m.user_id) ?? null;
+          const entry = handleById.get(m.user_id);
+          m.github_username = entry?.handle ?? null;
+          m.github_verified = entry?.verified ?? false;
         }
       }
       const grouped: Record<string, RosterMember[]> = {};
@@ -999,6 +1018,7 @@ export default function TeamsSection({
                             {member.github_username && (
                               <GitHubHandleLink
                                 handle={member.github_username}
+                                verified={member.github_verified}
                                 className="shrink-0 text-xs"
                               />
                             )}

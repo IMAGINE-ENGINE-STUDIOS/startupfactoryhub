@@ -148,20 +148,38 @@ const BuildWeekProject = () => {
           m.full_name = p?.full_name ?? null;
           m.avatar_url = p?.avatar_url ?? null;
           m.github_username = null;
+          m.github_verified = false;
         }
         // Step 3 — GitHub handles live on the participant rows (readable by
-        // fellow participants). Best-effort: if the Step 3 migration has
-        // not landed yet the query errors and names simply show no handle.
-        const { data: participantRows } = await db
+        // fellow participants), with the OAuth verified flag joined the
+        // same way. Best-effort: if the flag's migration has not landed
+        // yet, retry without it so the handles themselves still show.
+        let { data: participantRows } = await db
           .from('hackathon_participants')
-          .select('user_id, github_username')
+          .select('user_id, github_username, github_verified')
           .eq('event_id', ev.id)
           .in('user_id', userIds);
+        if (!participantRows) {
+          const retry = await db
+            .from('hackathon_participants')
+            .select('user_id, github_username')
+            .eq('event_id', ev.id)
+            .in('user_id', userIds);
+          participantRows = retry.data;
+        }
         const handleById = new Map(
-          ((participantRows ?? []) as any[]).map((r) => [r.user_id, r.github_username]),
+          ((participantRows ?? []) as any[]).map((r) => [
+            r.user_id,
+            {
+              handle: r.github_username as string | null,
+              verified: !!r.github_verified,
+            },
+          ]),
         );
         for (const m of roster) {
-          m.github_username = handleById.get(m.user_id) ?? null;
+          const entry = handleById.get(m.user_id);
+          m.github_username = entry?.handle ?? null;
+          m.github_verified = entry?.verified ?? false;
         }
       }
       setMembers(roster);
@@ -379,7 +397,10 @@ const BuildWeekProject = () => {
                       {member.github_username && (
                         <>
                           {' · '}
-                          <GitHubHandleLink handle={member.github_username} />
+                          <GitHubHandleLink
+                            handle={member.github_username}
+                            verified={member.github_verified}
+                          />
                         </>
                       )}
                     </span>

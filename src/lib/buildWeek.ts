@@ -189,12 +189,19 @@ export interface RosterMember extends HackathonTeamMember {
   /** Step 3 — the member's own GitHub handle (hackathon_participants),
    *  joined client-side by (event, user). Null = not set. */
   github_username: string | null;
+  /** True when the handle came from a real GitHub OAuth connect
+   *  (migration 20261214030000), false for a typed-in handle. */
+  github_verified: boolean;
 }
 
 // ---------------------------------------------------------------------------
 // Step 3 — GitHub (migration 20261214020000). A participant's own row gains
 // a self-declared GitHub handle; a team's project gains a repo link whose
 // activity is read live from the public GitHub API (see src/lib/github.ts).
+// The OAuth upgrade (migration 20261214030000) adds github_verified: the
+// lobby's "Connect GitHub" button links the member's real GitHub identity
+// through Supabase Auth, and the login GitHub reports is stored with the
+// flag set; a typed-in handle keeps the flag false.
 // ---------------------------------------------------------------------------
 
 export interface HackathonParticipant {
@@ -202,8 +209,11 @@ export interface HackathonParticipant {
   event_id: string;
   user_id: string;
   joined_at: string;
-  /** Self-declared GitHub username; the lobby checks it exists on GitHub. */
+  /** GitHub username — typed in by the member (the lobby checks it exists
+   *  on GitHub) or taken from their linked GitHub identity. */
   github_username: string | null;
+  /** True when github_username came from a GitHub OAuth connect. */
+  github_verified: boolean;
 }
 
 /**

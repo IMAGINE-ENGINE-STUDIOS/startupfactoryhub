@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  BadgeCheck,
   CalendarDays,
   CheckCircle2,
   Clock3,
@@ -13,9 +14,11 @@ import {
   LogOut,
   Sparkles,
   Trophy,
+  Unlink,
   Users,
   Video,
 } from 'lucide-react';
+import type { UserIdentity } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import MatrixBackground from '@/components/MatrixBackground';
 import TeamsSection from '@/components/build-week/TeamsSection';
@@ -109,6 +112,12 @@ const BuildWeekEvent = () => {
   const [myHandle, setMyHandle] = useState<string | null>(null);
   const [handleDraft, setHandleDraft] = useState('');
   const [savingHandle, setSavingHandle] = useState(false);
+  // OAuth upgrade — my linked GitHub identity (Supabase Auth) and whether
+  // the stored handle is verified by it (github_verified on my row).
+  const [ghIdentity, setGhIdentity] = useState<UserIdentity | null>(null);
+  const [ghChecked, setGhChecked] = useState(false);
+  const [myVerified, setMyVerified] = useState(false);
+  const [ghBusy, setGhBusy] = useState(false);
   const [participantCount, setParticipantCount] = useState<number | null>(null);
   const animatedCount = useCountUp(participantCount);
   const [now, setNow] = useState(() => new Date());
@@ -326,33 +335,185 @@ const BuildWeekEvent = () => {
     }
   };
 
-  // Step 3 — load my saved GitHub handle once I am on the roster.
-  // Best-effort: if the Step 3 migration has not landed yet, the select
-  // errors quietly and the editor below simply starts empty.
+  /** Write my GitHub handle + verified flag to my own participant row
+   *  (the Step 3 own-row UPDATE policy covers it). Returns true when the
+   *  verified flag was written too; if the flag's migration has not
+   *  landed yet, the write degrades to the handle alone instead of
+   *  failing. Throws only when even the handle write fails. */
+  const writeMyGitHub = async (
+    handle: string | null,
+    verified: boolean,
+  ): Promise<boolean> => {
+    if (!user || !event) return false;
+    const full = await db
+      .from('hackathon_participants')
+      .update({ github_username: handle, github_verified: verified })
+      .eq('event_id', event.id)
+      .eq('user_id', user.id);
+    if (!full.error) return true;
+    const basic = await db
+      .from('hackathon_participants')
+      .update({ github_username: handle })
+      .eq('event_id', event.id)
+      .eq('user_id', user.id);
+    if (basic.error) throw basic.error;
+    return false;
+  };
+
+  // Step 3 + OAuth upgrade — once I am on the roster, load my stored
+  // handle AND check my auth identities. The GitHub identity is the
+  // truth: this same effect is what lands the verified handle after the
+  // Connect GitHub redirect returns to this lobby (the page reloads with
+  // the identity linked, getUser() reports it, and the login GitHub
+  // reports is persisted here with github_verified = true — no extra
+  // page or callback screen). Best-effort throughout: a missing
+  // migration degrades to the typed-handle flow, never a crash.
   useEffect(() => {
     if (!user || !event || !joined) return;
     let cancelled = false;
     (async () => {
-      const { data } = await db
+      let storedHandle: string | null = null;
+      let storedVerified = false;
+      const full = await db
         .from('hackathon_participants')
-        .select('github_username')
+        .select('github_username, github_verified')
         .eq('event_id', event.id)
         .eq('user_id', user.id)
         .maybeSingle();
-      if (!cancelled && data) {
-        setMyHandle(data.github_username ?? null);
-        setHandleDraft(data.github_username ?? '');
+      if (full.data) {
+        storedHandle = full.data.github_username ?? null;
+        storedVerified = !!full.data.github_verified;
+      } else {
+        const basic = await db
+          .from('hackathon_participants')
+          .select('github_username')
+          .eq('event_id', event.id)
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (basic.data) storedHandle = basic.data.github_username ?? null;
+      }
+      if (cancelled) return;
+
+      let identity: UserIdentity | null = null;
+      let login: string | null = null;
+      try {
+        const { data } = await supabase.auth.getUser();
+        const found = data.user?.identities?.find(
+          (i) => i.provider === 'github',
+        );
+        if (found) {
+          identity = found;
+          login =
+            found.identity_data?.user_name ??
+            found.identity_data?.preferred_username ??
+            null;
+        }
+      } catch {
+        /* identity read is best-effort — the typed fallback still works */
+      }
+      if (cancelled) return;
+
+      setGhIdentity(identity);
+      setGhChecked(true);
+
+      if (identity && login) {
+        setMyHandle(login);
+        setHandleDraft(login);
+        if (storedHandle !== login || !storedVerified) {
+          try {
+            const wroteFlag = await writeMyGitHub(login, true);
+            if (!cancelled) setMyVerified(wroteFlag);
+          } catch {
+            if (!cancelled) setMyVerified(false);
+          }
+        } else {
+          setMyVerified(true);
+        }
+      } else {
+        setMyHandle(storedHandle);
+        setHandleDraft(storedHandle ?? '');
+        setMyVerified(storedVerified);
       }
     })();
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, event, joined]);
 
-  /** Save (or clear) my GitHub handle. The handle is checked live against
+  /** Connect GitHub — Supabase Auth identity linking. The browser leaves
+   *  for github.com and returns to this exact lobby URL; the effect
+   *  above then finds the new identity and lands the verified handle on
+   *  its own. Any error (e.g. manual identity linking disabled on the
+   *  project) is shown plainly. */
+  const handleConnectGitHub = async () => {
+    setGhBusy(true);
+    try {
+      const { error } = await supabase.auth.linkIdentity({
+        provider: 'github',
+        options: {
+          redirectTo: `${window.location.origin}${window.location.pathname}`,
+        },
+      });
+      if (error) throw error;
+      // Success means the browser is navigating to GitHub — keep the
+      // button busy so a second tap cannot start a second flow.
+    } catch (err: any) {
+      toast({
+        title: 'Could not connect GitHub',
+        description:
+          err?.message ||
+          'GitHub connect is not available right now — you can type your handle instead.',
+        variant: 'destructive',
+      });
+      setGhBusy(false);
+    }
+  };
+
+  /** Disconnect GitHub — unlink the identity, then clear the stored
+   *  handle + flag on this event's row. Supabase refuses to unlink a
+   *  user's only sign-in method; that error is shown plainly. */
+  const handleDisconnectGitHub = async () => {
+    if (!user || !event || !ghIdentity) return;
+    setGhBusy(true);
+    try {
+      const { error } = await supabase.auth.unlinkIdentity(ghIdentity);
+      if (error) throw error;
+      setGhIdentity(null);
+      try {
+        await writeMyGitHub(null, false);
+        setMyHandle(null);
+        setMyVerified(false);
+        setHandleDraft('');
+        toast({
+          title: 'GitHub disconnected',
+          description:
+            'Your handle was removed from this event. You can reconnect, or type a handle instead.',
+        });
+      } catch {
+        toast({
+          title: 'GitHub disconnected',
+          description:
+            'The connection is gone, but your saved handle could not be cleared — it may still show until you remove it.',
+          variant: 'destructive',
+        });
+      }
+    } catch (err: any) {
+      toast({
+        title: 'Could not disconnect GitHub',
+        description: err?.message || 'Please try again in a moment.',
+        variant: 'destructive',
+      });
+    } finally {
+      setGhBusy(false);
+    }
+  };
+
+  /** Save (or clear) a TYPED GitHub handle — the unverified fallback
+   *  under the Connect button. The handle is checked live against
    *  GitHub: a name GitHub says does not exist is refused; if GitHub is
-   *  unreachable/rate-limited the handle saves unverified rather than
-   *  blocking the builder. */
+   *  unreachable/rate-limited the handle saves anyway rather than
+   *  blocking the builder. Always stored with github_verified = false. */
   const handleSaveGitHub = async () => {
     if (!user || !event) return;
     const handle = handleDraft.trim().replace(/^@/, '');
@@ -377,16 +538,14 @@ const BuildWeekEvent = () => {
           return;
         }
       }
-      const { error } = await db
-        .from('hackathon_participants')
-        .update({ github_username: handle || null })
-        .eq('event_id', event.id)
-        .eq('user_id', user.id);
-      if (error) throw error;
+      await writeMyGitHub(handle || null, false);
       setMyHandle(handle || null);
+      setMyVerified(false);
       toast({
-        title: handle ? `GitHub linked: @${handle}` : 'GitHub handle removed',
-        description: 'Your handle shows next to your name on team rosters and project pages.',
+        title: handle ? `GitHub handle saved: @${handle}` : 'GitHub handle removed',
+        description: handle
+          ? 'Saved as an unverified handle — connect GitHub above to verify it. It shows next to your name on team rosters and project pages.'
+          : 'Your handle no longer shows on rosters and project pages.',
       });
     } catch (err: any) {
       toast({
@@ -655,48 +814,116 @@ const BuildWeekEvent = () => {
                       team gets its own project page.
                     </p>
                   </div>
-                  {/* Step 3 — my GitHub handle: self-declared, checked live
-                      against GitHub, shown on rosters and project pages. */}
+                  {/* Step 3 + OAuth upgrade — my GitHub: one-click Connect
+                      GitHub (Supabase Auth identity linking; the verified
+                      handle lands on its own when GitHub sends the
+                      browser back here), with the typed handle kept as an
+                      unverified fallback below it. */}
                   <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <Github className="h-4 w-4 shrink-0 text-cyan-300" />
                       Your GitHub
                     </p>
-                    <p className="text-sm text-muted-foreground break-words">
-                      Add your GitHub username and it shows next to your name
-                      on team rosters and project pages, linking to your
-                      profile.
-                    </p>
-                    {myHandle && (
-                      <p className="text-sm">
-                        <span className="text-muted-foreground">Linked as </span>
-                        <GitHubHandleLink handle={myHandle} />
-                      </p>
-                    )}
-                    <div className="flex flex-col sm:flex-row gap-2 min-w-0">
-                      <Input
-                        value={handleDraft}
-                        onChange={(e) => setHandleDraft(e.target.value)}
-                        placeholder="your-github-username"
-                        maxLength={39}
-                        className="min-w-0 flex-1"
-                        aria-label="Your GitHub username"
-                      />
-                      <Button
-                        onClick={handleSaveGitHub}
-                        disabled={
-                          savingHandle ||
-                          handleDraft.trim().replace(/^@/, '') === (myHandle ?? '')
-                        }
-                        variant="secondary"
-                        className="shrink-0"
-                      >
-                        {savingHandle && (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    {ghIdentity ? (
+                      <>
+                        <p className="text-sm text-muted-foreground break-words">
+                          Your GitHub account is connected. Your verified
+                          handle shows next to your name on team rosters and
+                          project pages, linking to your profile.
+                        </p>
+                        {myHandle && (
+                          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                            <GitHubHandleLink handle={myHandle} verified />
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-300">
+                              <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
+                              verified by GitHub
+                            </span>
+                          </p>
                         )}
-                        {myHandle ? 'Update' : 'Save GitHub'}
-                      </Button>
-                    </div>
+                        <Button
+                          onClick={handleDisconnectGitHub}
+                          disabled={ghBusy}
+                          variant="secondary"
+                          className="shrink-0"
+                        >
+                          {ghBusy ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Unlink className="mr-2 h-4 w-4" />
+                          )}
+                          Disconnect GitHub
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-sm text-muted-foreground break-words">
+                          Connect your GitHub account and your verified
+                          handle shows next to your name on team rosters and
+                          project pages, linking to your profile.
+                        </p>
+                        <Button
+                          onClick={handleConnectGitHub}
+                          disabled={!ghChecked || ghBusy}
+                          className="w-full sm:w-auto shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                        >
+                          {ghBusy ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : (
+                            <Github className="mr-2 h-4 w-4" />
+                          )}
+                          Connect GitHub
+                        </Button>
+                        <div className="space-y-2 border-t border-white/10 pt-3">
+                          <p className="text-xs text-muted-foreground">
+                            or type it instead — unverified
+                          </p>
+                          {myHandle && (
+                            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                              <span className="text-muted-foreground">
+                                Saved as
+                              </span>
+                              <GitHubHandleLink
+                                handle={myHandle}
+                                verified={myVerified}
+                              />
+                              {myVerified ? (
+                                <span className="text-xs text-emerald-300">
+                                  verified by GitHub
+                                </span>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">
+                                  (unverified)
+                                </span>
+                              )}
+                            </p>
+                          )}
+                          <div className="flex flex-col sm:flex-row gap-2 min-w-0">
+                            <Input
+                              value={handleDraft}
+                              onChange={(e) => setHandleDraft(e.target.value)}
+                              placeholder="your-github-username"
+                              maxLength={39}
+                              className="min-w-0 flex-1"
+                              aria-label="Your GitHub username"
+                            />
+                            <Button
+                              onClick={handleSaveGitHub}
+                              disabled={
+                                savingHandle ||
+                                handleDraft.trim().replace(/^@/, '') === (myHandle ?? '')
+                              }
+                              variant="secondary"
+                              className="shrink-0"
+                            >
+                              {savingHandle && (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              )}
+                              {myHandle ? 'Update' : 'Save GitHub'}
+                            </Button>
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </div>
                   <div className="min-w-0">
                     <Button

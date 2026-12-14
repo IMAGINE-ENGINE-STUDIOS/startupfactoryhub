@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  BadgeCheck,
   ExternalLink,
   GitCommitHorizontal,
   Github,
@@ -21,12 +22,16 @@ const TRON_CARD =
   'min-w-0 border-teal-300/25 bg-[#04101f]/85 backdrop-blur-md shadow-[0_0_28px_rgba(45,212,191,0.10)] transition-shadow duration-300 hover:shadow-[0_0_42px_rgba(45,212,191,0.22)]';
 
 /** "@handle" linking to the GitHub profile — used on rosters and project
- *  pages next to a member's name. Renders nothing without a handle. */
+ *  pages next to a member's name. Renders nothing without a handle.
+ *  `verified` adds a subtle check when the handle came from a real GitHub
+ *  OAuth connect rather than being typed in. */
 export function GitHubHandleLink({
   handle,
+  verified = false,
   className = '',
 }: {
   handle: string | null | undefined;
+  verified?: boolean;
   className?: string;
 }) {
   if (!handle) return null;
@@ -38,6 +43,16 @@ export function GitHubHandleLink({
       className={`inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200 underline-offset-2 hover:underline ${className}`}
     >
       <Github className="h-3.5 w-3.5 shrink-0" />@{handle}
+      {verified && (
+        <span
+          title="Verified by GitHub"
+          aria-label="Verified by GitHub"
+          role="img"
+          className="inline-flex"
+        >
+          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+        </span>
+      )}
     </a>
   );
 }
