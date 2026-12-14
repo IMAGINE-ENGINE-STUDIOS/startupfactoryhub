@@ -19,6 +19,10 @@ export interface Perk {
   accent: string;
   glow: string;
   domain: string;
+  /** Real logo image URL when we have one (e.g. from the partner's own
+   *  CDN). Cards fall back to the Google favicon service for the domain.
+   *  (The old Clearbit logo API was sunset on Dec 8, 2025 — do not use.) */
+  logo?: string;
   /** True only for a confirmed SFH partner. The Tools card shows the
    *  "Partner" tag only when this is set (founder, 2026-12-12: only
    *  partners carry the tag; direct public benefits do not). */
@@ -334,5 +338,6 @@ export const PERKS: Perk[] = [
     accent: "from-zinc-700 to-zinc-900",
     glow: "hsl(0 0% 25%)",
     domain: "every.io",
+    logo: "https://cdn.prod.website-files.com/67bd8516c05e6b61bc3f959f/67e19528a335b3cc27964ae1_dark.png",
   },
 ];

@@ -544,14 +544,14 @@ function PerkCard({
         <div className="flex items-start justify-between gap-3">
           <div className="h-12 w-12 rounded-xl bg-white flex items-center justify-center shadow-lg shrink-0 ring-1 ring-black/5 overflow-hidden p-1.5">
             <img
-              src={`https://logo.clearbit.com/${perk.domain}`}
+              src={perk.logo ?? `https://www.google.com/s2/favicons?domain=${perk.domain}&sz=128`}
               alt={`${perk.name} logo`}
               loading="lazy"
               className="h-full w-full object-contain"
               onError={(e) => {
                 const img = e.currentTarget;
                 img.onerror = null;
-                img.src = `https://www.google.com/s2/favicons?sz=128&domain=${perk.domain}`;
+                img.src = `https://www.google.com/s2/favicons?domain=${perk.domain}&sz=128`;
               }}
             />
           </div>
