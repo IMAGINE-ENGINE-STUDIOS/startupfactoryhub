@@ -34,6 +34,7 @@ import RoomsSection from '@/components/build-week/RoomsSection';
 import ModelsSection from '@/components/build-week/ModelsSection';
 import VotingSection from '@/components/build-week/VotingSection';
 import PrizeSection from '@/components/build-week/PrizeSection';
+import ArcadeSection from '@/components/build-week/ArcadeSection';
 import { GitHubHandleLink } from '@/components/build-week/RepoActivity';
 import { checkGitHubUser, isValidGitHubUsername } from '@/lib/github';
 import { useCountUp } from '@/lib/useCountUp';
@@ -1115,6 +1116,16 @@ const BuildWeekEvent = () => {
           {/* Winner's Prize — Members Club year + every partner perk,
               $19,495 total, itemized in the block itself. */}
           <PrizeSection />
+
+          {/* Games Arcade — Step 6: the platform's own Artemis
+              cabinets (Pac-Man, Moon Lander) plus Neon Snake, with
+              this event's high-score board. */}
+          <ArcadeSection
+            event={event}
+            user={user}
+            joined={joined}
+            ensureParticipant={ensureParticipant}
+          />
         </div>
 
         {/* Step 2 — Teams & Projects: create/join teams, invite links,

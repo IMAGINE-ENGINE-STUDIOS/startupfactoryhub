@@ -309,6 +309,32 @@ export function getVotingState(ev: HackathonEvent, now: Date = new Date()): Voti
   return 'closed';
 }
 
+// ---------------------------------------------------------------------------
+// Step 6 — GAMES ARCADE (migration 20261214070000). Pac-Man and Moon
+// Lander are the platform's own Artemis arcade games, reused as-is (each
+// gained an optional onGameOver score report); Snake is new. Scores post
+// only under a joined participant's own row, and the event's roster
+// reads the board — both enforced by RLS, not by the UI.
+// ---------------------------------------------------------------------------
+
+/** The three cabinets. The ids are the hackathon_scores.game values. */
+export type ArcadeGameId = 'pacman' | 'snake' | 'lander';
+
+export const ARCADE_GAMES: { id: ArcadeGameId; name: string }[] = [
+  { id: 'pacman', name: 'Pac-Man' },
+  { id: 'snake', name: 'Neon Snake' },
+  { id: 'lander', name: 'Moon Lander' },
+];
+
+export interface HackathonScore {
+  id: string;
+  event_id: string;
+  participant_id: string;
+  game: ArcadeGameId;
+  score: number;
+  created_at: string;
+}
+
 /**
  * Team/project editing (and team creation/joining) locks exactly at the
  * event's submissions_close_at — the same instant the database triggers

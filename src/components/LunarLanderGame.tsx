@@ -5,10 +5,21 @@ const W = 340, H = 400;
 const GRAVITY = 0.02;
 const THRUST = -0.06;
 
-const LunarLanderGame = () => {
+const LunarLanderGame = ({
+  onGameOver,
+}: {
+  /** Optional: the score of each successful landing, reported once.
+   *  The Build Week arcade posts it to the event scoreboard; the
+   *  Artemis watch party passes nothing and plays exactly as before.
+   *  A crash scores nothing and is never reported. */
+  onGameOver?: (score: number) => void;
+} = {}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<"menu" | "playing" | "landed" | "crashed">("menu");
   const [score, setScore] = useState(0);
+  const onGameOverRef = useRef(onGameOver);
+  onGameOverRef.current = onGameOver;
+  const reportedRef = useRef(false);
   const gRef = useRef({
     lander: { x: W / 2, y: 40, vx: 0, vy: 0, fuel: 100, angle: 0 },
     terrain: [] as { x: number; y: number }[],
@@ -36,9 +47,18 @@ const LunarLanderGame = () => {
     g.lander = { x: W / 2, y: 40, vx: 0.3, vy: 0, fuel: 100, angle: 0 };
     g.terrain = genTerrain();
     g.frame = 0;
+    reportedRef.current = false;
     setScore(0);
     setState("playing");
   }, [genTerrain]);
+
+  // Report a successful landing's score to the host section, once.
+  useEffect(() => {
+    if (state === "landed" && !reportedRef.current) {
+      reportedRef.current = true;
+      onGameOverRef.current?.(score);
+    }
+  }, [state, score]);
 
   useGameTouchControls({
     canvasRef,

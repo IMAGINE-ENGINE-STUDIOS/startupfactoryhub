@@ -62,11 +62,21 @@ interface GameState {
   frame: number; score: number; totalDots: number;
 }
 
-const SpacePacmanGame = () => {
+const SpacePacmanGame = ({
+  onGameOver,
+}: {
+  /** Optional: the final score of each finished run, reported once.
+   *  The Build Week arcade posts it to the event scoreboard; the
+   *  Artemis watch party passes nothing and plays exactly as before. */
+  onGameOver?: (score: number) => void;
+} = {}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<"menu" | "playing" | "over" | "won">("menu");
   const [score, setScore] = useState(0);
   const [hi, setHi] = useState(() => parseInt(localStorage.getItem("artemis-pacman-hs") || "0"));
+  const onGameOverRef = useRef(onGameOver);
+  onGameOverRef.current = onGameOver;
+  const reportedRef = useRef(false);
   const keysRef = useRef<Record<string, boolean>>({});
   const gRef = useRef<GameState | null>(null);
 
@@ -115,6 +125,7 @@ const SpacePacmanGame = () => {
       frame: 0, score: 0, totalDots: dots,
     };
     gRef.current = g;
+    reportedRef.current = false;
     setScore(0);
     setState("playing");
   }, [initMap]);
@@ -140,6 +151,14 @@ const SpacePacmanGame = () => {
     window.addEventListener("keyup", ku);
     return () => { window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku); };
   }, []);
+
+  // Report a finished run's score to the host section, once per run.
+  useEffect(() => {
+    if ((state === "over" || state === "won") && !reportedRef.current) {
+      reportedRef.current = true;
+      onGameOverRef.current?.(score);
+    }
+  }, [state, score]);
 
   useEffect(() => {
     if (state !== "playing") return;
