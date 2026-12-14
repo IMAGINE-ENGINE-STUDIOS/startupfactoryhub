@@ -22,6 +22,15 @@ import type { UserIdentity } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import MatrixBackground from '@/components/MatrixBackground';
 import TeamsSection from '@/components/build-week/TeamsSection';
+import {
+  BW_GLASS_BUTTON,
+  BW_GLASS_CARD,
+  BW_GLASS_CHIP,
+  BW_GLASS_DASHED,
+  BW_GLASS_HERO,
+  BW_GLASS_INPUT,
+  BW_GLASS_PANEL,
+} from '@/components/build-week/glass';
 import { GitHubHandleLink } from '@/components/build-week/RepoActivity';
 import { checkGitHubUser, isValidGitHubUsername } from '@/lib/github';
 import { useCountUp } from '@/lib/useCountUp';
@@ -49,15 +58,15 @@ import {
 const db = supabase as any;
 
 /**
- * Tron treatment, scoped to this portal: deep-navy backdrop (the platform's
- * Accelerated Fundraising gradient), neon teal/cyan card edges with a soft
- * glow, a tech grid in the hero, and the platform's own Matrix rain behind
- * the hero. Cards sit on a dimmed navy plate so text stays readable.
+ * Liquid Glass treatment, scoped to this portal (founder order
+ * 2026-12-14): every surface is glass — the one shared recipe in
+ * components/build-week/glass.ts — layered over the deep-navy backdrop
+ * (the platform's Accelerated Fundraising gradient), the tech grid and
+ * the platform's own Matrix rain in the hero.
  */
 const NAVY_BG =
   'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)';
-const TRON_CARD =
-  'min-w-0 border-teal-300/25 bg-[#04101f]/85 backdrop-blur-md shadow-[0_0_28px_rgba(45,212,191,0.10)] transition-shadow duration-300 hover:shadow-[0_0_42px_rgba(45,212,191,0.22)]';
+const TRON_CARD = BW_GLASS_CARD;
 const TRON_GRID =
   'linear-gradient(rgba(45,212,191,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(45,212,191,0.05) 1px, transparent 1px)';
 
@@ -81,7 +90,7 @@ function CountdownBoxes({ target, now }: { target: string; now: Date }) {
       {cells.map((c) => (
         <div
           key={c.label}
-          className="min-w-0 rounded-xl border border-cyan-300/30 bg-[#020a18]/80 px-2 py-3 text-center shadow-[0_0_18px_rgba(34,211,238,0.15)]"
+          className={`min-w-0 rounded-xl border ${BW_GLASS_CHIP} px-2 py-3 text-center`}
         >
           <div className="font-mono text-2xl sm:text-3xl font-bold tabular-nums leading-none text-cyan-200 [text-shadow:0_0_12px_rgba(34,211,238,0.65)]">
             {String(c.value).padStart(2, '0')}
@@ -622,13 +631,13 @@ const BuildWeekEvent = () => {
         </Link>
 
         {/* Hero + countdown — Matrix rain + tech grid behind, text on top */}
-        <div className="relative mt-6 min-w-0 overflow-hidden rounded-3xl border border-teal-300/20 px-4 py-6 sm:px-8 sm:py-10">
+        <div className={`relative mt-6 min-w-0 overflow-hidden rounded-3xl border ${BW_GLASS_HERO} px-4 py-6 sm:px-8 sm:py-10`}>
           <div
             className="pointer-events-none absolute inset-0"
             style={{ backgroundImage: TRON_GRID, backgroundSize: '50px 50px' }}
           />
           <MatrixBackground />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/85" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
           <div className="relative z-10 min-w-0">
           <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
             Hackathon Portal
@@ -705,7 +714,7 @@ const BuildWeekEvent = () => {
                     participants only.
                   </p>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
-                    <code className="min-w-0 flex-1 rounded-lg border border-cyan-300/40 bg-[#020a18]/80 px-4 py-3 text-center font-mono text-lg sm:text-xl font-bold tracking-[0.2em] text-cyan-200 shadow-[0_0_18px_rgba(34,211,238,0.15)] break-all">
+                    <code className={`min-w-0 flex-1 rounded-lg border ${BW_GLASS_CHIP} px-4 py-3 text-center font-mono text-lg sm:text-xl font-bold tracking-[0.2em] text-cyan-200 break-all`}>
                       {event.lovable_code}
                     </code>
                     <Button
@@ -806,7 +815,7 @@ const BuildWeekEvent = () => {
                     You joined {eventDisplayName(event)}. No approval, no waiting — you are
                     on the roster.
                   </p>
-                  <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-4">
+                  <div className={`rounded-xl border border-dashed ${BW_GLASS_DASHED} p-4`}>
                     <p className="text-sm font-medium">Next step: your team</p>
                     <p className="mt-1 text-sm text-muted-foreground break-words">
                       Teams &amp; Projects is open below — start a team in one
@@ -819,7 +828,7 @@ const BuildWeekEvent = () => {
                       handle lands on its own when GitHub sends the
                       browser back here), with the typed handle kept as an
                       unverified fallback below it. */}
-                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
+                  <div className={`rounded-xl border ${BW_GLASS_PANEL} p-4 space-y-3`}>
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <Github className="h-4 w-4 shrink-0 text-cyan-300" />
                       Your GitHub
@@ -844,7 +853,7 @@ const BuildWeekEvent = () => {
                           onClick={handleDisconnectGitHub}
                           disabled={ghBusy}
                           variant="secondary"
-                          className="shrink-0"
+                          className={`shrink-0 ${BW_GLASS_BUTTON}`}
                         >
                           {ghBusy ? (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -903,7 +912,7 @@ const BuildWeekEvent = () => {
                               onChange={(e) => setHandleDraft(e.target.value)}
                               placeholder="your-github-username"
                               maxLength={39}
-                              className="min-w-0 flex-1"
+                              className={`min-w-0 flex-1 ${BW_GLASS_INPUT}`}
                               aria-label="Your GitHub username"
                             />
                             <Button
@@ -913,7 +922,7 @@ const BuildWeekEvent = () => {
                                 handleDraft.trim().replace(/^@/, '') === (myHandle ?? '')
                               }
                               variant="secondary"
-                              className="shrink-0"
+                              className={`shrink-0 ${BW_GLASS_BUTTON}`}
                             >
                               {savingHandle && (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

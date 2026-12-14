@@ -54,7 +54,7 @@ export default function CityLightBanner({ cities }: { cities: string[] }) {
 
   return (
     <div
-      className="relative min-w-0 overflow-hidden rounded-3xl border-2 border-cyan-100/80 px-3 py-3 sm:px-5 sm:py-4 text-center shadow-[0_0_55px_rgba(165,243,252,0.45),0_0_120px_rgba(34,211,238,0.30)]"
+      className="relative min-w-0 overflow-hidden rounded-3xl border-2 border-cyan-100/80 px-3 py-3 sm:px-5 sm:py-4 text-center shadow-[0_0_55px_rgba(165,243,252,0.45),0_0_120px_rgba(34,211,238,0.30),inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-2px_6px_rgba(3,43,58,0.25)]"
       style={{
         background:
           'radial-gradient(ellipse at 50% -10%, rgba(255,255,255,0.95), transparent 55%), linear-gradient(180deg,#f2feff 0%,#a5f3fc 42%,#67e8f9 78%,#22d3ee 100%)',
@@ -86,8 +86,10 @@ export default function CityLightBanner({ cities }: { cities: string[] }) {
         }
       `}</style>
 
-      {/* Lit cabinet interior */}
-      <div className="relative rounded-2xl bg-white/25 px-2 py-4 sm:py-6 shadow-[inset_0_0_45px_rgba(255,255,255,0.65)]">
+      {/* Lit cabinet interior — bright glass: a translucent lit panel with
+          a specular glass rim. It stays BRIGHT (the founder's billboard);
+          the glass is in the cabinet frame, never a darkening. */}
+      <div className="relative rounded-2xl border border-white/70 bg-white/25 px-2 py-4 sm:py-6 shadow-[inset_0_0_45px_rgba(255,255,255,0.65),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-1px_0_rgba(34,211,238,0.35)] backdrop-blur-[2px]">
         <BulbRow />
         <p className="mt-3 font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.5em] text-[#045a75]">
           Startup Holiday Build

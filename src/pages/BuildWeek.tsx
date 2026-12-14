@@ -19,6 +19,11 @@ import { Badge } from '@/components/ui/badge';
 import MatrixBackground from '@/components/MatrixBackground';
 import CityLightBanner from '@/components/build-week/CityLightBanner';
 import ParticipantGlobe from '@/components/build-week/ParticipantGlobe';
+import {
+  BW_GLASS_CARD,
+  BW_GLASS_FRAME,
+  BW_GLASS_HERO,
+} from '@/components/build-week/glass';
 import { useCountUp } from '@/lib/useCountUp';
 import {
   CITY_COORDS,
@@ -35,8 +40,9 @@ import {
 const db = supabase as any;
 
 const NAVY_BG = 'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)';
-const TRON_CARD =
-  'min-w-0 border-teal-300/25 bg-[#04101f]/85 backdrop-blur-md shadow-[0_0_28px_rgba(45,212,191,0.10)] transition-shadow duration-300 hover:shadow-[0_0_42px_rgba(45,212,191,0.22)]';
+// Liquid Glass surface (founder order 2026-12-14) — the one shared recipe
+// in components/build-week/glass.ts, applied to every portal surface.
+const TRON_CARD = BW_GLASS_CARD;
 
 function LiveDot() {
   return (
@@ -252,13 +258,13 @@ const BuildWeek = () => {
         </div>
 
         {/* Hero */}
-        <div className="relative mt-4 min-w-0 overflow-hidden rounded-3xl border border-teal-300/20 px-4 py-6 sm:px-8 sm:py-10">
+        <div className={`relative mt-4 min-w-0 overflow-hidden rounded-3xl border ${BW_GLASS_HERO} px-4 py-6 sm:px-8 sm:py-10`}>
           <div
             className="pointer-events-none absolute inset-0"
             style={{ backgroundImage: TRON_GRID, backgroundSize: '50px 50px' }}
           />
           <MatrixBackground />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/85" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
           <div className="relative z-10 min-w-0">
             <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
               Hackathon Portal
@@ -332,7 +338,7 @@ const BuildWeek = () => {
                 </CardHeader>
                 <CardContent>
                   {globeVisible ? (
-                    <div className="min-w-0 overflow-hidden rounded-2xl border border-teal-300/20">
+                    <div className={`min-w-0 overflow-hidden rounded-2xl border ${BW_GLASS_FRAME}`}>
                       <ParticipantGlobe
                         key={globePoints.map((p) => p.count).join(',')}
                         points={globePoints}

@@ -42,6 +42,13 @@ import {
   GitHubHandleLink,
   RepoLastCommitLine,
 } from '@/components/build-week/RepoActivity';
+import {
+  BW_GLASS_ALERT,
+  BW_GLASS_BUTTON,
+  BW_GLASS_CARD,
+  BW_GLASS_INPUT,
+  BW_GLASS_PANEL,
+} from '@/components/build-week/glass';
 
 /** Warm the project-page chunk on intent so the click navigates
  *  instantly (the lobby also warms it on idle). */
@@ -57,8 +64,9 @@ const warmProjectPage = () => {
 // an honest "being set up" state instead of crashing.
 const db = supabase as any;
 
-const TRON_CARD =
-  'min-w-0 border-teal-300/25 bg-[#04101f]/85 backdrop-blur-md shadow-[0_0_28px_rgba(45,212,191,0.10)] transition-shadow duration-300 hover:shadow-[0_0_42px_rgba(45,212,191,0.22)]';
+// Liquid Glass surface (founder order 2026-12-14) — the one shared recipe
+// in components/build-week/glass.ts, applied to every portal surface.
+const TRON_CARD = BW_GLASS_CARD;
 
 interface TeamsSectionProps {
   event: HackathonEvent;
@@ -139,7 +147,7 @@ function PublicBoardCard({
             {board.map((team) => (
               <li
                 key={team.team_id}
-                className="rounded-xl border border-white/10 bg-white/[0.03] p-4 min-w-0"
+                className={`rounded-xl border ${BW_GLASS_PANEL} p-4 min-w-0`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
                   <div className="min-w-0">
@@ -179,7 +187,7 @@ function PublicBoardCard({
                     {team.member_count === 1 ? 'member' : 'members'}
                   </span>
                   <span className="flex flex-wrap gap-2 ml-auto">
-                    <Button asChild size="sm" variant="outline">
+                    <Button asChild size="sm" variant="outline" className={BW_GLASS_BUTTON}>
                       <Link
                         to={`/build-week/${event.slug}/teams/${team.team_id}`}
                         onMouseEnter={warmProjectPage}
@@ -831,7 +839,7 @@ export default function TeamsSection({
       </div>
 
       {locked && (
-        <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 min-w-0">
+        <div className={`mt-4 flex items-start gap-3 rounded-xl border ${BW_GLASS_ALERT} p-4 min-w-0`}>
           <Lock className="h-5 w-5 mt-0.5 shrink-0 text-amber-300" />
           <p className="text-sm break-words">
             <span className="font-medium">Submissions closed.</span>{' '}
@@ -941,7 +949,7 @@ export default function TeamsSection({
                       onChange={(e) => setTeamNameDraft(e.target.value)}
                       disabled={locked}
                       maxLength={60}
-                      className="min-w-0 flex-1"
+                      className={`min-w-0 flex-1 ${BW_GLASS_INPUT}`}
                       aria-label="Team name"
                     />
                     <div className="flex gap-2 shrink-0">
@@ -949,11 +957,12 @@ export default function TeamsSection({
                         onClick={handleSaveTeamName}
                         disabled={locked || savingTeam || teamNameDraft.trim() === myTeam.name}
                         variant="secondary"
+                        className={BW_GLASS_BUTTON}
                       >
                         {savingTeam && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Rename
                       </Button>
-                      <Button asChild variant="outline">
+                      <Button asChild variant="outline" className={BW_GLASS_BUTTON}>
                         <Link
                           to={`/build-week/${event.slug}/teams/${myTeam.id}`}
                           onMouseEnter={warmProjectPage}
@@ -990,8 +999,8 @@ export default function TeamsSection({
                       event first if they have not yet.
                     </p>
                     <div className="mt-2 flex flex-col sm:flex-row gap-2 min-w-0">
-                      <Input value={inviteLink} readOnly className="min-w-0 flex-1 font-mono text-xs" />
-                      <Button onClick={handleCopyInvite} variant="secondary" className="shrink-0">
+                      <Input value={inviteLink} readOnly className={`min-w-0 flex-1 font-mono text-xs ${BW_GLASS_INPUT}`} />
+                      <Button onClick={handleCopyInvite} variant="secondary" className={`shrink-0 ${BW_GLASS_BUTTON}`}>
                         <Copy className="mr-2 h-4 w-4" /> Copy link
                       </Button>
                     </div>
@@ -1008,7 +1017,7 @@ export default function TeamsSection({
                         return (
                           <li
                             key={member.id}
-                            className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 min-w-0"
+                            className={`flex items-center gap-3 rounded-xl border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
                           >
                             <MemberAvatar member={member} />
                             <span className="min-w-0 flex-1 truncate text-sm">
@@ -1117,7 +1126,7 @@ export default function TeamsSection({
                       disabled={locked}
                       maxLength={80}
                       placeholder="What are you shipping?"
-                      className="mt-1"
+                      className={`mt-1 ${BW_GLASS_INPUT}`}
                     />
                   </div>
                   <div className="min-w-0">
@@ -1134,7 +1143,7 @@ export default function TeamsSection({
                       maxLength={200}
                       rows={2}
                       placeholder="The problem, the product, who it is for."
-                      className="mt-1"
+                      className={`mt-1 ${BW_GLASS_INPUT}`}
                     />
                   </div>
                   <div className="min-w-0">
@@ -1155,7 +1164,7 @@ export default function TeamsSection({
                       disabled={locked}
                       rows={5}
                       placeholder="We are building…"
-                      className="mt-1"
+                      className={`mt-1 ${BW_GLASS_INPUT}`}
                     />
                   </div>
                   <div className="min-w-0">
@@ -1170,7 +1179,7 @@ export default function TeamsSection({
                       }
                       disabled={locked}
                       placeholder="https://your-live-demo.com"
-                      className="mt-1"
+                      className={`mt-1 ${BW_GLASS_INPUT}`}
                     />
                   </div>
                   <div className="min-w-0">
@@ -1189,7 +1198,7 @@ export default function TeamsSection({
                       }
                       disabled={locked}
                       placeholder="https://github.com/your-team/your-repo"
-                      className="mt-1"
+                      className={`mt-1 ${BW_GLASS_INPUT}`}
                     />
                     <p className="mt-1 text-xs text-muted-foreground break-words">
                       Paste the repo URL or just owner/repo. Saving checks it
@@ -1278,7 +1287,7 @@ export default function TeamsSection({
                         disabled={locked || creating}
                         maxLength={60}
                         placeholder="Team name"
-                        className="min-w-0 flex-1"
+                        className={`min-w-0 flex-1 ${BW_GLASS_INPUT}`}
                         aria-label="New team name"
                       />
                       <Button
@@ -1346,7 +1355,7 @@ export default function TeamsSection({
                     return (
                       <li
                         key={team.id}
-                        className="rounded-xl border border-white/10 bg-white/[0.03] p-4 min-w-0"
+                        className={`rounded-xl border ${BW_GLASS_PANEL} p-4 min-w-0`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
                           <div className="min-w-0">
@@ -1397,7 +1406,7 @@ export default function TeamsSection({
                             </span>
                           </span>
                           <span className="flex flex-wrap gap-2 ml-auto">
-                            <Button asChild size="sm" variant="outline">
+                            <Button asChild size="sm" variant="outline" className={BW_GLASS_BUTTON}>
                               <Link
                                 to={`/build-week/${event.slug}/teams/${team.id}`}
                                 onMouseEnter={warmProjectPage}

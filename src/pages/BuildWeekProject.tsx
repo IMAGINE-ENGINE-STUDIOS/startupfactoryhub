@@ -19,6 +19,13 @@ import {
   GitHubHandleLink,
   RepoActivityCard,
 } from '@/components/build-week/RepoActivity';
+import {
+  BW_GLASS_BUTTON,
+  BW_GLASS_CARD,
+  BW_GLASS_DASHED,
+  BW_GLASS_HERO,
+  BW_GLASS_PANEL,
+} from '@/components/build-week/glass';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -38,8 +45,9 @@ import {
 const db = supabase as any;
 
 const NAVY_BG = 'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)';
-const TRON_CARD =
-  'min-w-0 border-teal-300/25 bg-[#04101f]/85 backdrop-blur-md shadow-[0_0_28px_rgba(45,212,191,0.10)] transition-shadow duration-300 hover:shadow-[0_0_42px_rgba(45,212,191,0.22)]';
+// Liquid Glass surface (founder order 2026-12-14) — the one shared recipe
+// in components/build-week/glass.ts, applied to every portal surface.
+const TRON_CARD = BW_GLASS_CARD;
 const TRON_GRID =
   'linear-gradient(rgba(45,212,191,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(45,212,191,0.05) 1px, transparent 1px)';
 
@@ -72,7 +80,7 @@ function PlaceholderSlot({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-4">
+        <div className={`rounded-xl border border-dashed ${BW_GLASS_DASHED} p-4`}>
           <p className="text-sm text-muted-foreground break-words">{body}</p>
         </div>
       </CardContent>
@@ -269,13 +277,13 @@ const BuildWeekProject = () => {
         </Link>
 
         {/* Hero */}
-        <div className="relative mt-6 min-w-0 overflow-hidden rounded-3xl border border-teal-300/20 px-4 py-6 sm:px-8 sm:py-10">
+        <div className={`relative mt-6 min-w-0 overflow-hidden rounded-3xl border ${BW_GLASS_HERO} px-4 py-6 sm:px-8 sm:py-10`}>
           <div
             className="pointer-events-none absolute inset-0"
             style={{ backgroundImage: TRON_GRID, backgroundSize: '50px 50px' }}
           />
           <MatrixBackground />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/85" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
           <div className="relative z-10 min-w-0">
             <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
               {team.name}
@@ -320,7 +328,7 @@ const BuildWeekProject = () => {
                 </Button>
               )}
               {isMyTeam && (
-                <Button asChild variant="outline">
+                <Button asChild variant="outline" className={BW_GLASS_BUTTON}>
                   <Link to={`/build-week/${event.slug}`}>
                     <Settings2 className="mr-2 h-4 w-4" /> Manage in the lobby
                   </Link>
@@ -379,7 +387,7 @@ const BuildWeekProject = () => {
                 {members.map((member) => (
                   <li
                     key={member.id}
-                    className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 min-w-0"
+                    className={`flex items-center gap-3 rounded-xl border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
                   >
                     <Avatar className="h-9 w-9 shrink-0 border border-teal-300/30">
                       {member.avatar_url && (

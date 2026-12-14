@@ -291,6 +291,9 @@ export default function ParticipantGlobe({ points }: { points: GlobePoint[] }) {
         className="absolute inset-0 [&_.cesium-viewer-bottom]:hidden"
         aria-label="3D globe of Build Week participant cities"
       />
+      {/* Liquid Glass sheen over the globe: a specular top edge and a soft
+          light falloff, so the sphere reads as sitting behind glass. */}
+      <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-white/[0.10] via-transparent to-transparent shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_0_60px_rgba(45,212,191,0.06)]" />
     </div>
   );
 }

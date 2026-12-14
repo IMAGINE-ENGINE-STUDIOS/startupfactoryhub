@@ -17,9 +17,15 @@ import {
   type LastCommitResult,
   type RepoActivity,
 } from '@/lib/github';
+import {
+  BW_GLASS_CARD,
+  BW_GLASS_DASHED,
+  BW_GLASS_PANEL,
+} from '@/components/build-week/glass';
 
-const TRON_CARD =
-  'min-w-0 border-teal-300/25 bg-[#04101f]/85 backdrop-blur-md shadow-[0_0_28px_rgba(45,212,191,0.10)] transition-shadow duration-300 hover:shadow-[0_0_42px_rgba(45,212,191,0.22)]';
+// Liquid Glass surface (founder order 2026-12-14) — the one shared recipe
+// in components/build-week/glass.ts, applied to every portal surface.
+const TRON_CARD = BW_GLASS_CARD;
 
 /** "@handle" linking to the GitHub profile — used on rosters and project
  *  pages next to a member's name. Renders nothing without a handle.
@@ -186,7 +192,7 @@ export function RepoActivityCard({
       </CardHeader>
       <CardContent>
         {!repoUrl ? (
-          <div className="rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-4">
+          <div className={`rounded-xl border border-dashed ${BW_GLASS_DASHED} p-4`}>
             <p className="text-sm text-muted-foreground break-words">
               No repo linked yet. When the team adds their GitHub repo in the
               project editor, their commits and contributors show up here,
@@ -305,7 +311,7 @@ export function RepoActivityCard({
                   {activity.latestCommits.map((c) => (
                     <li
                       key={c.sha}
-                      className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 min-w-0"
+                      className={`flex items-start gap-2.5 rounded-xl border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
                     >
                       <GitCommitHorizontal className="h-4 w-4 mt-0.5 shrink-0 text-teal-300" />
                       <div className="min-w-0 flex-1">
