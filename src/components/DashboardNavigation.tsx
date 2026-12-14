@@ -34,9 +34,9 @@ import {
   Compass,
   Video,
   Sparkles,
-  Brain,
   FileText,
   BookOpen,
+  Hammer,
   KeyRound,
   Trash2,
   Wallet
@@ -101,6 +101,15 @@ const DashboardNavigation = () => {
               >
                 <BookOpen className="w-4 h-4" />
                 <span>Help</span>
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="sm"
+                className="flex items-center space-x-2"
+                onClick={() => navigate("/build-week")}
+              >
+                <Hammer className="w-4 h-4" />
+                <span>Build Week</span>
               </Button>
             </div>
 
@@ -177,10 +186,10 @@ const DashboardNavigation = () => {
           <Button
             variant="ghost"
             className="flex flex-col items-center justify-center gap-1.5 h-16 rounded-xl tech-card border-0 hover:bg-primary/20 hover:shadow-[var(--pulse-glow)] transition-all duration-300"
-            onClick={() => navigate("/guidelines")}
+            onClick={() => navigate("/build-week")}
           >
-            <Brain className="w-7 h-7 text-primary" />
-            <span className="text-xs font-medium">AI Tips</span>
+            <Hammer className="w-7 h-7 text-primary" />
+            <span className="text-xs font-medium">Build Week</span>
           </Button>
           <Button
             variant="ghost"
