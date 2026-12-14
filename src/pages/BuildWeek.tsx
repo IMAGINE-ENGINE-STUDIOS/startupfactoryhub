@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  Box,
   CalendarDays,
   CheckCircle2,
   Globe2,
@@ -18,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import MatrixBackground from '@/components/MatrixBackground';
 import CityLightBanner from '@/components/build-week/CityLightBanner';
+import { BW_MODEL_LIBRARY } from '@/lib/modelLibrary';
 import ParticipantGlobe from '@/components/build-week/ParticipantGlobe';
 import {
   BW_GLASS_CARD,
@@ -357,6 +359,28 @@ const BuildWeek = () => {
                 </CardContent>
               </Card>
             </div>
+
+            {/* 3D Model Library — Step 5: the full library lives in every
+                city lobby (the cards above lead there). */}
+            <Card className={`mt-8 ${TRON_CARD}`}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 min-w-0">
+                  <Box className="h-5 w-5 shrink-0 text-teal-300" />
+                  <span className="min-w-0 break-words">
+                    3D Model Library — in every city lobby
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground break-words">
+                  {BW_MODEL_LIBRARY.length} starter models — the SFH plaza
+                  set, NASA&apos;s Artemis pack and the Khronos samples —
+                  wait in each city&apos;s lobby. Spin them in 3D, and on
+                  your phone drop them into your room with AR. Enter a city
+                  above to open its library.
+                </p>
+              </CardContent>
+            </Card>
           </>
         )}
       </div>

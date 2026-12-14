@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  Box,
   CheckCircle2,
   Copy,
   ExternalLink,
@@ -270,6 +271,7 @@ export default function TeamsSection({
     description: '',
     demo_url: '',
     repo_url: '',
+    model_url: '',
   });
   const [savingProject, setSavingProject] = useState(false);
   // Step 3 — live GitHub confirmation for the SAVED repo link, shown under
@@ -443,6 +445,7 @@ export default function TeamsSection({
         description: myProject.description ?? '',
         demo_url: myProject.demo_url ?? '',
         repo_url: myProject.repo_url ?? '',
+        model_url: myProject.model_url ?? '',
       });
     }
   }, [myProject?.id, myProject?.updated_at]);
@@ -757,19 +760,65 @@ export default function TeamsSection({
         }
       }
     }
+    // Step 5 — the team's 3D model link: a public .glb URL. Malformed
+    // links are refused outright, like the repo link above.
+    const rawModel = projectDraft.model_url.trim();
+    let modelToSave: string | null = null;
+    if (rawModel) {
+      let parsed: URL | null = null;
+      try {
+        parsed = new URL(rawModel);
+      } catch {
+        parsed = null;
+      }
+      if (
+        !parsed ||
+        (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+        !/\.glb($|[?#])/i.test(parsed.pathname + parsed.search)
+      ) {
+        toast({
+          title: 'That does not look like a model link',
+          description:
+            'Paste a public link that ends in .glb — the model file itself.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      modelToSave = rawModel;
+    }
     setSavingProject(true);
     try {
-      const { error } = await db
+      const payload: Record<string, unknown> = {
+        title: projectDraft.title.trim() || null,
+        pitch: projectDraft.pitch.trim() || null,
+        description: projectDraft.description.trim() || null,
+        demo_url: projectDraft.demo_url.trim() || null,
+        repo_url: repoToSave,
+        model_url: modelToSave,
+        updated_at: new Date().toISOString(),
+      };
+      let { error } = await db
         .from('hackathon_projects')
-        .update({
-          title: projectDraft.title.trim() || null,
-          pitch: projectDraft.pitch.trim() || null,
-          description: projectDraft.description.trim() || null,
-          demo_url: projectDraft.demo_url.trim() || null,
-          repo_url: repoToSave,
-          updated_at: new Date().toISOString(),
-        })
+        .update(payload)
         .eq('id', myProject.id);
+      if (error && /model_url/i.test(error.message ?? '')) {
+        // The Step 5 migration has not landed yet — save everything else
+        // and say so, rather than failing the whole project save.
+        delete payload.model_url;
+        ({ error } = await db
+          .from('hackathon_projects')
+          .update(payload)
+          .eq('id', myProject.id));
+        if (!error) {
+          toast({
+            title: 'Project saved',
+            description:
+              'Everything but the 3D model saved — models are still being set up. Save again in a little while to attach it.',
+          });
+          await loadAll();
+          return;
+        }
+      }
       if (error) throw error;
       toast({
         title: 'Project saved',
@@ -1256,6 +1305,33 @@ export default function TeamsSection({
                         link is saved.
                       </p>
                     )}
+                  </div>
+                  <div className="min-w-0">
+                    <label
+                      className="flex items-center gap-1.5 text-sm font-medium"
+                      htmlFor="bw-project-model"
+                    >
+                      <Box className="h-4 w-4 shrink-0 text-cyan-300" />
+                      3D model (GLB link)
+                    </label>
+                    <Input
+                      id="bw-project-model"
+                      value={projectDraft.model_url}
+                      onChange={(e) =>
+                        setProjectDraft((d) => ({ ...d, model_url: e.target.value }))
+                      }
+                      disabled={locked}
+                      placeholder="https://…/your-model.glb"
+                      className={`mt-1 ${BW_GLASS_INPUT}`}
+                    />
+                    <p className="mt-1 text-xs text-muted-foreground break-words">
+                      A public link to your team&apos;s .glb model — host it
+                      anywhere public (a raw file in your repo, cloud
+                      storage…). It shows on your project page in 3D, with
+                      AR on Android phones; iPhone AR needs a .usdz version
+                      of the model. No model yet? The lobby&apos;s 3D Model
+                      Library has starter models to play with.
+                    </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 min-w-0">
                     <Button

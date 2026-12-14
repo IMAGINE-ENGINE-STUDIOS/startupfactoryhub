@@ -179,6 +179,10 @@ export interface HackathonProject {
   demo_url: string | null;
   /** Step 3 — the team's GitHub repo (any repo; live activity is public-only). */
   repo_url: string | null;
+  /** Step 5 — the team's own 3D model (a public .glb link), shown on the
+   *  project page in 3D + AR (migration 20261214050000). Absent until the
+   *  migration lands — reads use `?? null`. */
+  model_url: string | null;
   updated_at: string;
 }
 

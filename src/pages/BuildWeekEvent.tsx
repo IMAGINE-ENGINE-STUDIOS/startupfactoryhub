@@ -32,6 +32,7 @@ import {
   BW_GLASS_PANEL,
 } from '@/components/build-week/glass';
 import RoomsSection from '@/components/build-week/RoomsSection';
+import ModelsSection from '@/components/build-week/ModelsSection';
 import { GitHubHandleLink } from '@/components/build-week/RepoActivity';
 import { checkGitHubUser, isValidGitHubUsername } from '@/lib/github';
 import { useCountUp } from '@/lib/useCountUp';
@@ -1048,6 +1049,11 @@ const BuildWeekEvent = () => {
             joined={joined}
             ensureParticipant={ensureParticipant}
           />
+
+          {/* 3D Model Library — Step 5: the platform's starter models
+              (plaza set, NASA Artemis pack, Khronos samples) in 3D + AR.
+              Catalog data only — open to every visitor. */}
+          <ModelsSection />
 
           {/* Leaderboard — Step 7 placeholder, honest empty state */}
           <Card className={TRON_CARD}>

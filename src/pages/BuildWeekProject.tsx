@@ -27,6 +27,7 @@ import {
   BW_GLASS_PANEL,
 } from '@/components/build-week/glass';
 import { TeamRoomButton } from '@/components/build-week/RoomsSection';
+import { ModelStage } from '@/components/build-week/ModelViewer';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -431,17 +432,39 @@ const BuildWeekProject = () => {
             </CardContent>
           </Card>
 
-          {/* Step 3 repo activity + Step 5 slot (honest placeholder) */}
+          {/* Step 3 repo activity + Step 5 team model */}
           <div className="grid grid-cols-1 gap-4 min-w-0 content-start">
             <RepoActivityCard
               repoUrl={project?.repo_url}
               eventStartIso={event.starts_at}
             />
-            <PlaceholderSlot
-              icon={<Box className="h-5 w-5 shrink-0 text-primary" />}
-              title="3D model"
-              body="The team's 3D model lands here in Step 5 — viewable in 3D, and in AR on your phone."
-            />
+            {project?.model_url ? (
+              <Card className={TRON_CARD}>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 min-w-0">
+                    <Box className="h-5 w-5 shrink-0 text-primary" />
+                    <span className="min-w-0 break-words">3D model</span>
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground break-words">
+                    The team&apos;s own model — spin it, zoom it, and on
+                    your phone drop it into your room with AR.
+                  </p>
+                </CardHeader>
+                <CardContent>
+                  <ModelStage
+                    src={project.model_url}
+                    title={`${team.name} — 3D model`}
+                    className="aspect-square w-full overflow-hidden rounded-2xl sm:aspect-[4/3]"
+                  />
+                </CardContent>
+              </Card>
+            ) : (
+              <PlaceholderSlot
+                icon={<Box className="h-5 w-5 shrink-0 text-primary" />}
+                title="3D model"
+                body="No 3D model yet. The team can add one — a public .glb link in the project editor in the lobby — and it will spin here in 3D, with AR on your phone."
+              />
+            )}
           </div>
         </div>
       </div>
