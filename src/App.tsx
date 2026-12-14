@@ -180,7 +180,12 @@ const App = () => (
                 <Suspense fallback={<PageLoader />}>
                   <RouteSeo />
                   <Routes>
-                    <Route path="/" element={<Index />} />
+                    {/* Build Week takeover (founder order 2026-12-14): for the
+                        event week the home page IS the Build Week portal. The
+                        landing page is preserved untouched at /home — moving it
+                        back to / after the event is a one-line revert. */}
+                    <Route path="/" element={<BuildWeek />} />
+                    <Route path="/home" element={<Index />} />
                     <Route path="/imagine-studio" element={<ImagineEngineStudioPage />} />
               <Route path="/imagine-studio/rig-room" element={<ImagineEngineStudioPage />} />
               <Route path="/locomotion" element={<ImagineEngineStudioPage />} />
