@@ -811,6 +811,9 @@ const BuildWeekEvent = () => {
                       <Copy className="mr-2 h-4 w-4" /> Copy code
                     </Button>
                   </div>
+                  <p className="text-sm font-medium text-foreground">
+                    How to apply the code
+                  </p>
                   <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
                     <li className="break-words">
                       Go to{' '}
@@ -822,38 +825,49 @@ const BuildWeekEvent = () => {
                       >
                         lovable.dev
                       </a>
-                      .
                     </li>
                     <li className="break-words">
-                      New account: tap <strong>“Get started”</strong> and create
-                      your account. Existing account: go to{' '}
+                      If you don't have an account, click{' '}
+                      <strong>“Get started”</strong> → Create an account.
+                    </li>
+                    <li className="break-words">
+                      If you have an account, go to{' '}
                       <strong>Settings → Plans &amp; Credits</strong>.
                     </li>
                     <li className="break-words">
-                      Select <strong>Pro Plan 1 (100 credits)</strong>, the
-                      monthly plan.
+                      Select <strong>Pro Plan 1 (100 credits)</strong>. Make
+                      sure to choose the monthly plan.
                     </li>
                     <li className="break-words">
-                      At checkout, enter the discount code above.
+                      At checkout, enter your discount code:{' '}
+                      <span className="font-mono font-semibold text-cyan-200 break-all">
+                        {event.lovable_code}
+                      </span>
                     </li>
                   </ol>
                   <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
                     <li className="break-words">
-                      Valid only for purchases billed in USD — check your
-                      checkout currency before redeeming; if it does not
+                      The code gives access to Pro Plan 1 (100 credits) at no
+                      cost, and unlocks all Pro Plan 1 features for the
+                      duration of the plan.
+                    </li>
+                    <li className="break-words">
+                      The code must be redeemed by the end of the event, and
+                      should not be shared with anyone outside of the event.
+                    </li>
+                    <li className="break-words">
+                      Valid only for purchases billed in USD. Check your
+                      checkout currency before redeeming. If it does not
                       match, contact community@lovable.dev.
                     </li>
                     <li className="break-words">
-                      Already on a paid Lovable plan? You need a new workspace
-                      to redeem this code.
+                      If you already have a paid account, create a new
+                      workspace to redeem the code.
                     </li>
                     <li className="break-words">
-                      Lovable may ask for payment details at checkout. You
-                      have one month to cancel — and you can cancel right
-                      after activation.
-                    </li>
-                    <li className="break-words">
-                      Do not share this code outside the event.
+                      You may be asked to enter payment details, but you will
+                      have one month to cancel, and you can cancel the
+                      account as soon as it is activated.
                     </li>
                   </ul>
                 </>
