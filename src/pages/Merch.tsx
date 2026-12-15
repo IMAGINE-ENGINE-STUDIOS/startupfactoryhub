@@ -2,7 +2,9 @@ import { useEffect, useState, type InputHTMLAttributes } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
+  Crown,
   Loader2,
   Minus,
   Plus,
@@ -46,6 +48,10 @@ import {
   type MerchProduct,
 } from '@/data/merchProducts';
 import { MerchCartProvider, useMerchCart } from '@/lib/merchCart';
+import {
+  MEMBERSHIP_JOIN_PATH,
+  MERCH_MEMBERSHIPS,
+} from '@/data/merchMemberships';
 
 /**
  * SFH Merch — the marketplace (founder order 2026-12-15). SFH-branded
@@ -585,6 +591,74 @@ function CartDrawer() {
   );
 }
 
+/**
+ * The memberships shelf (founder order 2026-12-15): the SFH plans as
+ * market items. NOT merch — no cart, no merch_orders. Join routes to
+ * the platform's membership page, where the existing Stripe
+ * subscribe flow (create-membership-checkout) takes it from there.
+ */
+function MembershipsSection() {
+  return (
+    <div className="mt-2">
+      <div
+        className={`rounded-[2px] border px-3 py-4 sm:px-5 sm:py-5 ${BW_GLASS_CARD}`}
+      >
+        <p className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
+          <Crown className="h-4 w-4" />
+          Memberships — join the factory
+        </p>
+        <p className="max-w-2xl text-muted-foreground break-words">
+          The merch is only half the market. Membership is the other
+          half — pick a plan and Join takes you to the membership page
+          to subscribe.
+        </p>
+      </div>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {MERCH_MEMBERSHIPS.map((m) => (
+          <Card key={m.tierKey} className={BW_GLASS_CARD}>
+            <CardHeader>
+              <CardTitle className="flex items-start justify-between gap-3 text-lg">
+                <span className="min-w-0 break-words">{m.name}</span>
+                <span
+                  className={`shrink-0 border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200 ${BW_GLASS_CHIP}`}
+                >
+                  Membership
+                </span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground break-words">
+                {m.blurb}
+              </p>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xl font-bold">
+                  {formatUsd(m.monthlyPriceCents)}
+                  <span className="text-sm font-medium text-muted-foreground">
+                    /mo
+                  </span>
+                </span>
+                <Button
+                  asChild
+                  className="shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                >
+                  <Link to={MEMBERSHIP_JOIN_PATH}>
+                    Join
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Memberships are subscriptions — they check out on the
+        membership page, never in the merch cart.
+      </p>
+    </div>
+  );
+}
+
 function MerchStorefront() {
   // A ?product=<id> link (the portal home's merch carousel) lands with
   // that product's panel already open.
@@ -687,6 +761,10 @@ function MerchStorefront() {
             </Card>
           ))}
         </div>
+
+        {/* Memberships — the other half of the market (founder order
+            2026-12-15), below the products. */}
+        <MembershipsSection />
 
         <p className="mt-4 text-xs text-muted-foreground">
           Prices in USD. Every item is made to order once fulfillment
