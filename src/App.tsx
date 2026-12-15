@@ -75,6 +75,7 @@ const ImagineEngineAdmin = lazy(() => import("./pages/ImagineEngineAdmin"));
 const DemoAccounts = lazy(() => import("./pages/DemoAccounts"));
 const LiveVideo = lazy(() => import("./pages/LiveVideo"));
 const BuildWeek = lazy(() => import("./pages/BuildWeek"));
+const Merch = lazy(() => import("./pages/Merch"));
 const BuildWeekEvent = lazy(() => import("./pages/BuildWeekEvent"));
 const BuildWeekProject = lazy(() => import("./pages/BuildWeekProject"));
 const AcceleratedFundraising = lazy(() => import("./pages/AcceleratedFundraising"));
@@ -244,6 +245,7 @@ const App = () => (
                     <Route path="/imagine-engine" element={<ImagineEngine />} />
                     <Route path="/demo" element={<DemoAccounts />} />
                     <Route path="/live-video" element={<LiveVideo />} />
+                    <Route path="/merch" element={<Merch />} />
                     <Route path="/build-week" element={<BuildWeek />} />
                     <Route path="/build-week/:slug" element={<BuildWeekEvent />} />
                     <Route path="/build-week/:slug/teams/:teamId" element={<BuildWeekProject />} />

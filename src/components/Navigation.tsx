@@ -33,6 +33,7 @@ const Navigation = () => {
             <Button variant="ghost" onClick={() => navigate("/investor-plan")} className="min-h-[44px]">Investor Plan</Button>
             <Button variant="ghost" onClick={() => navigate("/blog")} className="min-h-[44px]">Blog</Button>
             <Button variant="ghost" onClick={() => navigate("/news")} className="min-h-[44px]">News</Button>
+            <Button variant="ghost" onClick={() => navigate("/merch")} className="min-h-[44px]">Merch</Button>
             {user ? (
               <>
                 <Button variant="ghost" onClick={() => navigate("/dashboard")} className="min-h-[44px]">{t('nav.dashboard')}</Button>
@@ -72,6 +73,9 @@ const Navigation = () => {
                   </Button>
                   <Button variant="outline" className="w-full min-h-[48px] text-base" onClick={() => { navigate("/news"); closeMenu(); }}>
                     News
+                  </Button>
+                  <Button variant="outline" className="w-full min-h-[48px] text-base" onClick={() => { navigate("/merch"); closeMenu(); }}>
+                    Merch
                   </Button>
                   {user ? (
                     <>

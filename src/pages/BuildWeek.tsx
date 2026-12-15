@@ -10,6 +10,7 @@ import {
   Hammer,
   Loader2,
   MapPin,
+  ShoppingBag,
   Users,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -460,6 +461,36 @@ const BuildWeek = () => {
             <div className="mt-2">
               <PrizeSection />
             </div>
+
+            {/* SFH Merch — the marketplace entry (founder order
+                2026-12-15): one compact card from the portal home to
+                the store at /merch. */}
+            <Card className={`mt-2 ${TRON_CARD}`}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 min-w-0">
+                  <ShoppingBag className="h-5 w-5 shrink-0 text-teal-300" />
+                  <span className="min-w-0 break-words">
+                    SFH Merch — the marketplace
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                <p className="min-w-0 max-w-2xl text-sm text-muted-foreground break-words">
+                  Hoodies, tees, caps, mugs and more — every piece carries
+                  the SFH mark and is made to order. The store is being
+                  connected: build your cart today.
+                </p>
+                <Button
+                  asChild
+                  className="shrink-0 shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                >
+                  <Link to="/merch">
+                    Shop the merch
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
           </>
         )}
       </div>
