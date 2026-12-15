@@ -10,6 +10,7 @@ import {
   merchVariantKey,
   normalizeMerchName,
   normalizeOptionLabel,
+  resolveMerchVariantLabels,
   type MerchCatalogEntry,
 } from "../_shared/merchCatalog.ts";
 
@@ -103,13 +104,6 @@ interface CatalogVariantV2 {
   color?: string | null;
   price?: string | number | null;
   techniques?: Array<{ price?: string | number | null }>;
-}
-
-/** Find the catalog's own label for a Printful option value, if it has one. */
-function catalogLabel(labels: string[] | undefined, printfulValue: string): string | null {
-  if (!labels) return null;
-  const wanted = normalizeOptionLabel(printfulValue);
-  return labels.find((l) => normalizeOptionLabel(l) === wanted) ?? null;
 }
 
 /**
@@ -326,22 +320,20 @@ serve(async (req) => {
             offCatalog.push(sv.name);
             continue;
           }
-          // An API that leaves an option blank on a product with
-          // exactly one choice for it can only mean that choice.
-          const effColor = cv.color || (entry.colors.length === 1 ? entry.colors[0] : "");
-          const effSize = cv.size || (entry.sizes?.length === 1 ? entry.sizes[0] : "");
           // The key checkout will send is built from the catalog's own
-          // labels; a variant whose color/size the catalog doesn't offer
-          // keeps its Printful labels so the data stays visible (and is
-          // named in the summary) instead of silently vanishing.
-          const colorLabel = catalogLabel(entry.colors, effColor) ?? effColor;
-          const sizeLabel = entry.sizes
-            ? catalogLabel(entry.sizes, effSize) ?? effSize
-            : null;
+          // labels, resolved by the ONE canonical rule in
+          // _shared/merchCatalog.ts (resolveMerchVariantLabels): a
+          // single-option dimension always resolves to that option,
+          // otherwise a normalized match against the catalog's labels.
+          // A variant that still doesn't resolve keeps its Printful
+          // labels so the data stays visible (and is named in the
+          // summary) instead of silently vanishing.
+          const { colorLabel, sizeLabel, onCatalog } = resolveMerchVariantLabels(
+            entry,
+            cv.color,
+            cv.size,
+          );
           const variantKey = merchVariantKey(colorLabel, sizeLabel);
-          const onCatalog =
-            catalogLabel(entry.colors, effColor) !== null &&
-            (!entry.sizes || catalogLabel(entry.sizes, effSize) !== null);
           if (!onCatalog) offCatalog.push(sv.name);
 
           const { error } = await supabaseAdmin
