@@ -201,6 +201,13 @@ function LiveVideoRoomInner({ roomName, room, identity, guest, chosenName }: Liv
   // the same person — its own participant ("<id>-cam", "Name · Cam"),
   // video-only, never host, no sidebar/shop/journal.
   const camMode = useMemo(() => { try { return new URL(window.location.href).searchParams.get('cam') === '1'; } catch { return false; } }, []);
+  // Portal mode (?portal=1): the Build Week portal frames this page in a
+  // full-screen overlay and the founder found the room too small there —
+  // side panels and rails ate the stage. Portal rooms therefore start
+  // with the side panels hidden and LiveStage uses its big-stage layout
+  // (filmstrip overlaid at the bottom). Every other use of this shared
+  // page (meetings, watch parties) keeps the default layout.
+  const portalMode = useMemo(() => { try { return new URL(window.location.href).searchParams.get('portal') === '1'; } catch { return false; } }, []);
   const { user } = useAuth();
   const [profile, setProfile] = useState<{ full_name?: string; avatar_url?: string } | null>(null);
   const guestId = useMemo(() => `guest-${Math.floor(Math.random() * 100000)}`, []);
@@ -302,7 +309,9 @@ function LiveVideoRoomInner({ roomName, room, identity, guest, chosenName }: Liv
   const mobile = useIsMobile();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [sideHidden, setSideHidden] = useState(false);
+  // Portal rooms start with the side panels hidden so the stage takes
+  // the whole width; the header's panel button still opens them.
+  const [sideHidden, setSideHidden] = useState(portalMode);
   const openSheet = (k: 'shop' | 'chat' | 'text') => { setTab(k); setSheetOpen(true); };
   // Broadcast to the host's linked social accounts (live-broadcast edge fn).
   const [bcOpen, setBcOpen] = useState(false);
@@ -1017,7 +1026,7 @@ function LiveVideoRoomInner({ roomName, room, identity, guest, chosenName }: Liv
           <button aria-label="Hide offer" onClick={() => setStageOffer(false)} className="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center"><X className="w-4 h-4 text-zinc-700" /></button>
         </div>
       )}
-      <div ref={stageRef} className={`h-full ${mobile ? 'p-1.5' : 'p-3'}`}>
+      <div ref={stageRef} className={`h-full ${mobile || portalMode ? 'p-1.5' : 'p-3'}`}>
         {(() => {
           const hero = (sharing || presenting) ? (
             <div className="relative w-full h-full">
@@ -1030,7 +1039,7 @@ function LiveVideoRoomInner({ roomName, room, identity, guest, chosenName }: Liv
               <button aria-label="Stop presenting" onClick={() => { if (sharing) toggleShare(); else present(null); }} className="absolute top-3 left-3 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center"><X className="w-4 h-4" /></button>
             </div>
           ) : null;
-          if (token) return <LiveStage isHost={isHost} hostId={hostId} pinned={pinned} onPin={onPin} autoFollow={rules.autoFollow} audience={audience} allowed={allowed} onMod={onMod} hero={hero} localAvatar={profile?.avatar_url} mobile={mobile} />;
+          if (token) return <LiveStage isHost={isHost} hostId={hostId} pinned={pinned} onPin={onPin} autoFollow={rules.autoFollow} audience={audience} allowed={allowed} onMod={onMod} hero={hero} localAvatar={profile?.avatar_url} mobile={mobile} portal={portalMode} />;
           return (
             <div className="relative w-full h-full rounded-2xl overflow-hidden bg-gradient-to-b from-zinc-800 to-zinc-900 border border-white/[0.06]">
               {hero || (cam ? <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 w-full h-full object-cover -scale-x-100" />

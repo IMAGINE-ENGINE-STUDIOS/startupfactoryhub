@@ -18,6 +18,10 @@ type Props = {
   hero: ReactNode | null;
   localAvatar?: string;
   mobile?: boolean;
+  /** Build Week portal rooms (?portal=1): big-stage layout — the main
+   *  view fills the stage and the filmstrip overlays the bottom edge
+   *  instead of taking a fixed side rail. Absent = default layouts. */
+  portal?: boolean;
 };
 
 // Auto-sizing columns so tiles always fill the stage: 1 = full, 2 = halves, 4 = quarters, and so on.
@@ -88,6 +92,13 @@ export default function LiveStage(p: Props) {
   // Mobile big view follows the stable speaker, not the raw speaking order.
   const mobileHeroTile = (stableSpeaker && tiles.find((t) => t.participant.identity === stableSpeaker && !t.participant.isLocal)) || tiles.find((t) => !t.participant.isLocal) || tiles[0];
 
+  // Portal big-stage layout: who rides in the bottom filmstrip — everyone
+  // except the tile on the main view. A screen share or a presented file
+  // (p.hero) keeps every camera in the strip.
+  const portalStripTiles = heroNode
+    ? tiles.filter((t) => p.hero || share || t.participant.identity !== p.pinned)
+    : tiles.filter((t) => t !== mobileHeroTile);
+
   return (
     <div className="relative w-full h-full min-h-0">
       {suggest && suggest !== p.pinned && (
@@ -99,7 +110,27 @@ export default function LiveStage(p: Props) {
         </div>
       )}
 
-      {p.mobile && tiles.length > 1 && !heroNode && tiles.length === 2 ? (
+      {p.portal && (heroNode || tiles.length > 2) ? (
+        // Portal rooms, any width: the main view (pin, screen share,
+        // presented file, or the stable speaker) fills the whole stage;
+        // everyone else rides in a slim filmstrip overlaid at the bottom
+        // instead of the fixed w-56 side rail. Screen shares keep their
+        // object-contain hero (see heroNode); camera heroes fill the area.
+        <div className="relative h-full">
+          <div className="absolute inset-0 rounded-2xl overflow-hidden bg-zinc-900">
+            {heroNode || <Tile t={mobileHeroTile} {...p} onPin={handlePin} speaking={speakingIds.has(mobileHeroTile.participant.identity)} big />}
+          </div>
+          {portalStripTiles.length > 0 && (
+            <div className="absolute inset-x-0 bottom-0 z-20 flex gap-1.5 overflow-x-auto p-1.5 bg-gradient-to-t from-black/70 via-black/30 to-transparent">
+              {portalStripTiles.map((t) => (
+                <div key={t.participant.identity} className="h-20 aspect-video shrink-0">
+                  <Tile t={t} {...p} onPin={handlePin} speaking={speakingIds.has(t.participant.identity)} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : p.mobile && tiles.length > 1 && !heroNode && tiles.length === 2 ? (
         <div className="grid h-full gap-1.5 grid-rows-2">
           {tiles.map((t) => <Tile key={t.participant.identity} t={t} {...p} onPin={handlePin} speaking={speakingIds.has(t.participant.identity)} />)}
         </div>

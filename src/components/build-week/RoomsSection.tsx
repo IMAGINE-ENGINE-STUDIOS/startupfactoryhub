@@ -61,6 +61,10 @@ export function livekitRoomName(room: HackathonRoom): string {
  * The embedded room view: the platform's own /live-video page (the full
  * LiveVideoRoom experience — stage layout, chat, screen share) framed
  * inside the portal, exactly the way the Artemis watch party embeds it.
+ * The &portal=1 flag tells that page to open in its big-stage portal
+ * layout (side panels start hidden, filmstrip overlaid at the bottom)
+ * so the video itself is as large as the screen allows — the shared
+ * page's default layout is untouched for every other use.
  * Closing the view unmounts the iframe, which disconnects the call.
  */
 export function RoomViewer({
@@ -108,7 +112,7 @@ export function RoomViewer({
       </div>
       <iframe
         title={title}
-        src={`/live-video?room=${encodeURIComponent(livekitRoomName(room))}`}
+        src={`/live-video?room=${encodeURIComponent(livekitRoomName(room))}&portal=1`}
         allow="camera; microphone; display-capture; fullscreen; autoplay; encrypted-media"
         allowFullScreen
         className="min-h-0 w-full flex-1 border-0"
