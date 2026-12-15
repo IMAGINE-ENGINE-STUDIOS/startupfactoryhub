@@ -57,6 +57,25 @@ export const SFH_LOGO_URL =
 
 const APPAREL_SIZES = ['S', 'M', 'L', 'XL', '2XL'];
 
+/** Youth sizes, exactly as Printful names them for the youth hoodie. */
+const YOUTH_SIZES = ['8', '10', '12', '14', '16', '18', '20'];
+
+/** The recycled sweatshirt's full run, 2XS–6XL, as Printful names them. */
+const EXTENDED_SIZES = ['2XS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL'];
+
+/** Framed poster sizes, exactly as Printful names them (″ = U+2033). */
+const POSTER_SIZES = [
+  '8″×10″',
+  '8″×12″',
+  '11″×14″',
+  '12″×12″',
+  '12″×16″',
+  '12″×18″',
+  '16″×16″',
+  '16″×20″',
+  '16″×24″',
+];
+
 export const MERCH_PRODUCTS: MerchProduct[] = [
   {
     id: 'kiss-cut-stickers',
@@ -137,7 +156,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     blank: 'All-Over Print Youth Hoodie (Printful)',
     design: 'apparel-hero.png',
     colors: [{ name: 'All-Over Print', hex: '#23233a' }],
-    sizes: APPAREL_SIZES,
+    sizes: YOUTH_SIZES,
     baseCostCents: 3795, // $37.95
     priceCents: 6400, // $37.95 × 1.69 = $64.14 → $64
   },
@@ -177,7 +196,8 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     category: 'Wall Art',
     blank: 'Matte Colored Frame Posters (Printful)',
     design: 'apparel-hero.png',
-    colors: [{ name: 'Matte Black Frame', hex: '#17171c' }],
+    colors: [{ name: 'Yellow', hex: '#eab308' }],
+    sizes: POSTER_SIZES,
     baseCostCents: 3295, // $32.95
     priceCents: 5600, // $32.95 × 1.69 = $55.69 → $56
   },
@@ -190,7 +210,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     blank: 'Unisex Varsity Bomber Jacket | Shaka Wear SHVBJ (Printful)',
     design: 'apparel-hero.png',
     colors: [{ name: 'Black', hex: '#17171c' }],
-    sizes: APPAREL_SIZES,
+    sizes: ['S', 'M', 'L', 'XL', '2XL', '3XL'],
     baseCostCents: 5238, // $52.38
     priceCents: 8900, // $52.38 × 1.69 = $88.52 → $89
   },
@@ -202,10 +222,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     category: 'Headwear',
     blank: 'Retro Trucker Hat | Yupoong 6606 (Printful)',
     design: 'cap-mark.png',
-    colors: [
-      { name: 'Black', hex: '#17171c' },
-      { name: 'Black / White', hex: '#3a3a40' },
-    ],
+    colors: [{ name: 'White', hex: '#f4f4f2' }],
     baseCostCents: 1356, // $13.56
     priceCents: 2300, // $13.56 × 1.69 = $22.92 → $23
   },
@@ -218,7 +235,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     blank: 'All-Over Print Recycled Unisex Sweatshirt (Printful)',
     design: 'apparel-hero.png',
     colors: [{ name: 'All-Over Print', hex: '#23233a' }],
-    sizes: APPAREL_SIZES,
+    sizes: EXTENDED_SIZES,
     baseCostCents: 3532, // $35.32
     priceCents: 6000, // $35.32 × 1.69 = $59.69 → $60
   },
@@ -230,12 +247,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     category: 'Headwear',
     blank: 'Classic Snapback | Yupoong 6089M (Printful)',
     design: 'cap-mark.png',
-    colors: [
-      { name: 'Black', hex: '#17171c' },
-      { name: 'Navy', hex: '#1f2a44' },
-      { name: 'Grey', hex: '#6d7278' },
-      { name: 'Red', hex: '#a31621' },
-    ],
+    colors: [{ name: 'White', hex: '#f4f4f2' }],
     baseCostCents: 1723, // $17.23
     priceCents: 2900, // $17.23 × 1.69 = $29.12 → $29
   },
@@ -247,10 +259,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     category: 'Apparel',
     blank: 'Unisex Champion Packable Anorak | CO200 (Printful)',
     design: 'apparel-hero.png',
-    colors: [
-      { name: 'Black', hex: '#17171c' },
-      { name: 'Navy', hex: '#1f2a44' },
-    ],
+    colors: [{ name: 'Gold', hex: '#d9a514' }],
     sizes: APPAREL_SIZES,
     baseCostCents: 4342, // $43.42
     priceCents: 7300, // $43.42 × 1.69 = $73.38 → $73
