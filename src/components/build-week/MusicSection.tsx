@@ -38,6 +38,15 @@ export default function MusicSection() {
   useEffect(() => {
     const a = new Audio();
     a.preload = 'none';
+    // SomaFM's ice servers refuse (HTTP 403) any stream request that
+    // carries a foreign Referer — their anti-hotlink rule. A browser
+    // playing these URLs from startupfactoryhub.com sends that Referer
+    // by default, so every station failed to load (founder report,
+    // 2026-12-15: "music it's not working"). Sending no Referer is the
+    // fix: verified with curl — with the site Referer every channel
+    // returns 403/0 bytes; with no Referer every channel returns 200
+    // and streams audio. Do not remove this line.
+    a.setAttribute('referrerpolicy', 'no-referrer');
     audioRef.current = a;
     return () => {
       a.pause();
@@ -72,6 +81,9 @@ export default function MusicSection() {
     setCurrent(track);
     setError(null);
     setStarting(true);
+    // Re-assert before every load: the no-Referer policy above is what
+    // lets SomaFM's servers accept the request at all.
+    a.setAttribute('referrerpolicy', 'no-referrer');
     a.src = track.url;
     try {
       await a.play();
