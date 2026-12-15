@@ -55,30 +55,31 @@ import {
 
 /**
  * SFH Merch — the marketplace (founder order 2026-12-15). SFH-branded
- * merchandise, made to order and shipped by a dropship fulfillment
- * partner (Printful). The catalog lives in src/data/merchProducts.ts.
+ * merchandise, made to order and shipped by Printful. The catalog
+ * lives in src/data/merchProducts.ts; every card shows the product's
+ * own Printful mockup — the exact product, design on it.
  *
- * HONEST v1: the store takes NO payment and ships NOTHING yet. ANY
- * shopper — guest or signed-in, nobody has to sign in to buy (founder
- * order 2026-12-15) — can save an order (merch_orders, status
- * 'pending_provider') with their name, email and shipping address;
- * the page says plainly that checkout opens when the fulfillment
- * partner is connected. Guests' orders land with user_id null (the
- * anon insert policy in migration 20261215030000); signed-in shoppers
- * get their email prefilled and their orders under their own id.
+ * Checkout is LIVE: the cart drawer collects the buyer + shipping
+ * details and hands them to the merch-checkout edge function, which
+ * prices the order server-side, quotes Printful's own shipping rate
+ * (charged to the customer, founder order) and opens a Stripe
+ * Checkout session. Payment lands back on /merch?checkout=success,
+ * which calls merch-stripe-webhook to place the Printful order.
+ * ANY shopper — guest or signed-in, nobody has to sign in to buy
+ * (founder order 2026-12-15) — checks out the exact same way.
  */
-
-// merch_orders is new (migration 20261215020000) and not yet in the
-// generated types, so order writes go through an untyped handle.
-const db = supabase as any;
 
 const NAVY_BG = 'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)';
 
-/** The founder's exact checkout line — shown before and after saving. */
+/** The checkout line — shown in the drawer before paying. */
 const CHECKOUT_NOTE =
-  'Checkout opens as soon as our fulfillment partner is connected — your cart is saved.';
+  'Printful prints and ships every order. Shipping is calculated from your address and added before you pay — you see the full total on the payment page.';
 
-/** Branded product visual: the SFH logo on a panel tinted by the color. */
+/**
+ * The product visual: the exact product (its Printful mockup, design
+ * on it) dominating the panel. The old tinted logo panel remains
+ * ONLY as the fallback if the image itself fails to load.
+ */
 function ProductVisual({
   product,
   colorHex,
@@ -88,6 +89,7 @@ function ProductVisual({
   colorHex: string;
   tall?: boolean;
 }) {
+  const [imageFailed, setImageFailed] = useState(false);
   return (
     <div
       className={`relative flex items-center justify-center overflow-hidden rounded-[2px] border border-white/15 ${
@@ -98,15 +100,48 @@ function ProductVisual({
       }}
     >
       <div className="absolute inset-0 bg-[linear-gradient(155deg,rgba(165,243,252,0.10),transparent_55%)]" />
+      {!imageFailed ? (
+        <img
+          src={product.image}
+          alt={product.name}
+          className="relative z-10 h-full w-full object-contain p-2 drop-shadow-[0_0_18px_rgba(45,212,191,0.25)]"
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <>
+          <img
+            src={SFH_LOGO_URL}
+            alt={`Startup Factory Hub logo on the ${product.name}`}
+            className="relative z-10 max-h-[62%] w-auto max-w-[72%] object-contain drop-shadow-[0_0_18px_rgba(45,212,191,0.35)]"
+            loading="lazy"
+          />
+          <span className="absolute bottom-2 right-2 font-mono text-[10px] uppercase tracking-[0.25em] text-white/50">
+            SFH
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Small product thumbnail for a cart line — same mockup, same fallback idea. */
+function CartThumb({ product }: { product: MerchProduct }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  return (
+    <div
+      className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[2px] border border-white/15"
+      style={{
+        background: `linear-gradient(155deg, ${product.colors[0].hex} 0%, rgba(4,16,31,0.85) 78%)`,
+      }}
+    >
       <img
-        src={SFH_LOGO_URL}
-        alt={`Startup Factory Hub logo on the ${product.name}`}
-        className="relative z-10 max-h-[62%] w-auto max-w-[72%] object-contain drop-shadow-[0_0_18px_rgba(45,212,191,0.35)]"
+        src={imageFailed ? SFH_LOGO_URL : product.image}
+        alt={product.name}
+        className="h-full w-full object-contain p-1"
         loading="lazy"
+        onError={() => setImageFailed(true)}
       />
-      <span className="absolute bottom-2 right-2 font-mono text-[10px] uppercase tracking-[0.25em] text-white/50">
-        SFH
-      </span>
     </div>
   );
 }
@@ -328,19 +363,19 @@ function CheckoutField({
 }
 
 /**
- * The cart drawer: line items, quantities, total, honest checkout.
+ * The cart drawer: line items, quantities, total, live checkout.
  * Anybody can buy — there is NO sign-in gate (founder order
  * 2026-12-15). The form collects the name, email and shipping
- * address fulfillment will need; a signed-in shopper only gets the
- * courtesy of a prefilled email/name.
+ * address; checkout hands them to the merch-checkout edge function
+ * and redirects (same tab) to the Stripe session it returns. A
+ * signed-in shopper only gets the courtesy of a prefilled email/name.
  */
 function CartDrawer() {
-  const { items, count, totalCents, setQty, remove, clear } = useMerchCart();
+  const { items, count, totalCents, setQty, remove } = useMerchCart();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [buyer, setBuyer] = useState<BuyerDetails>(EMPTY_BUYER);
 
   // Prefill from the account when there is one — a courtesy, never a
@@ -374,53 +409,44 @@ function CartDrawer() {
   const checkout = async () => {
     if (!formComplete) return;
     setSaving(true);
-    const orderItems = items.map((i) => {
-      const p = merchProductById(i.productId);
-      return {
-        productId: i.productId,
-        name: p?.name ?? i.productId,
-        color: i.color,
-        size: i.size,
-        qty: i.qty,
-        priceCents: p?.priceCents ?? 0,
-      };
-    });
-    const { error } = await db.from('merch_orders').insert({
-      user_id: user?.id ?? null,
-      items: orderItems,
-      total_cents: totalCents,
-      status: 'pending_provider',
-      buyer_name: buyer.name.trim(),
-      buyer_email: buyer.email.trim(),
-      shipping_address: {
-        street: buyer.street.trim(),
-        city: buyer.city.trim(),
-        state: buyer.state.trim(),
-        zip: buyer.zip.trim(),
-        country: buyer.country.trim(),
+    // The edge function prices everything server-side, quotes the
+    // Printful shipping rate for this address, writes the order and
+    // returns the Stripe Checkout URL; we redirect in this same tab.
+    const { data, error } = await supabase.functions.invoke('merch-checkout', {
+      body: {
+        items: items.map((i) => ({
+          productId: i.productId,
+          color: i.color,
+          size: i.size,
+          qty: i.qty,
+        })),
+        buyer: { name: buyer.name.trim(), email: buyer.email.trim() },
+        shippingAddress: {
+          street: buyer.street.trim(),
+          city: buyer.city.trim(),
+          state: buyer.state.trim(),
+          zip: buyer.zip.trim(),
+          country: buyer.country.trim(),
+        },
       },
     });
-    setSaving(false);
-    if (error) {
+    const url = (data as { url?: string } | null)?.url;
+    if (error || !url) {
+      setSaving(false);
       toast({
-        title: 'Order not saved',
-        description: 'Something went wrong — your cart is unchanged.',
+        title: 'Checkout did not open',
+        description:
+          (data as { error?: string } | null)?.error ??
+          'Something went wrong — your cart is unchanged.',
         variant: 'destructive',
       });
       return;
     }
-    clear();
-    setSaved(true);
+    window.location.href = url;
   };
 
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (!o) setSaved(false);
-      }}
-    >
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button className="relative shadow-[0_0_24px_rgba(45,212,191,0.35)]">
           <ShoppingBag className="mr-2 h-4 w-4" />
@@ -440,15 +466,7 @@ function CartDrawer() {
           </SheetTitle>
         </SheetHeader>
 
-        {saved ? (
-          <div className={`mt-4 space-y-3 border p-4 ${BW_GLASS_PANEL}`}>
-            <p className="flex items-center gap-2 font-semibold text-emerald-300">
-              <CheckCircle2 className="h-5 w-5 shrink-0" />
-              Order saved — no payment was taken.
-            </p>
-            <p className="text-sm text-muted-foreground">{CHECKOUT_NOTE}</p>
-          </div>
-        ) : items.length === 0 ? (
+        {items.length === 0 ? (
           <p className="mt-6 text-sm text-muted-foreground">
             Your cart is empty. Pick a piece and it lands here.
           </p>
@@ -463,7 +481,8 @@ function CartDrawer() {
                     key={`${item.productId}-${item.color}-${item.size ?? ''}`}
                     className={`flex items-start justify-between gap-3 border p-3 ${BW_GLASS_PANEL}`}
                   >
-                    <div className="min-w-0">
+                    <CartThumb product={p} />
+                    <div className="min-w-0 flex-1">
                       <p className="font-medium break-words">{p.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {item.color}
@@ -563,7 +582,7 @@ function CartDrawer() {
             </div>
             <div className="space-y-3 border-t border-white/10 pt-4">
               <div className="flex items-center justify-between text-base">
-                <span className="text-muted-foreground">Total</span>
+                <span className="text-muted-foreground">Subtotal</span>
                 <span className="text-xl font-bold tabular-nums">
                   {formatUsd(totalCents)}
                 </span>
@@ -577,11 +596,12 @@ function CartDrawer() {
                 {saving ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : null}
-                Save my order
+                Continue to payment
               </Button>
               <p className="text-center text-[11px] text-muted-foreground">
-                No payment is taken and nothing ships yet — saving records
-                your order until fulfillment opens.
+                You pay on Stripe's secure checkout page. Once payment
+                lands, Printful prints your order and ships it to the
+                address above.
               </p>
             </div>
           </>
@@ -662,10 +682,60 @@ function MembershipsSection() {
 function MerchStorefront() {
   // A ?product=<id> link (the portal home's merch carousel) lands with
   // that product's panel already open.
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { clear } = useMerchCart();
   const [selected, setSelected] = useState<MerchProduct | null>(
     () => merchProductById(searchParams.get('product') ?? '') ?? null,
   );
+  const [checkoutNote, setCheckoutNote] = useState<string | null>(null);
+
+  // Returning from Stripe: ?checkout=success&session_id=… confirms the
+  // payment with merch-stripe-webhook (which places the Printful
+  // order), ?checkout=cancelled just says so. Either way the params
+  // are cleaned so a refresh doesn't replay them.
+  useEffect(() => {
+    const checkout = searchParams.get('checkout');
+    if (!checkout) return;
+    const sessionId = searchParams.get('session_id');
+    const next = new URLSearchParams(searchParams);
+    next.delete('checkout');
+    next.delete('session_id');
+    setSearchParams(next, { replace: true });
+    if (checkout === 'cancelled') {
+      setCheckoutNote(
+        'Checkout cancelled — nothing was charged and your cart is unchanged.',
+      );
+      return;
+    }
+    if (checkout === 'success') {
+      setCheckoutNote('Payment received — confirming your order…');
+      if (!sessionId) return;
+      supabase.functions
+        .invoke('merch-stripe-webhook', { body: { sessionId } })
+        .then(({ data, error }) => {
+          const result = data as
+            | { paid?: boolean; printfulOrderId?: string; error?: string }
+            | null;
+          if (!error && result?.paid && result.printfulOrderId) {
+            clear();
+            setCheckoutNote(
+              'Order confirmed — Printful is printing it now. A receipt is on its way to your email.',
+            );
+          } else if (!error && result?.paid) {
+            clear();
+            setCheckoutNote(
+              'Payment received. Your order is being placed with Printful — if it does not confirm shortly, write to us and we will sort it.',
+            );
+          } else {
+            setCheckoutNote(
+              'Payment received — confirmation is still catching up. Your order is recorded; nothing more is needed from you.',
+            );
+          }
+        });
+    }
+    // Runs once on landing; the params are deleted above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const categories = [...new Set(MERCH_PRODUCTS.map((p) => p.category))];
   const [category, setCategory] = useState<string>('All');
   const visible =
@@ -701,10 +771,9 @@ function MerchStorefront() {
           </h1>
           <p className="mt-2 max-w-2xl text-muted-foreground break-words">
             Wear the factory. Every piece carries the SFH mark and is made
-            to order — printed and shipped by our fulfillment partner, so
-            nothing sits in a warehouse. The store is being connected:
-            build your cart today, and checkout opens the moment
-            fulfillment goes live.
+            to order — printed and shipped by Printful, so nothing sits in
+            a warehouse. Checkout is live: pay by card and your order goes
+            straight into production.
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {['All', ...categories].map((c) => (
@@ -723,6 +792,16 @@ function MerchStorefront() {
             ))}
           </div>
         </div>
+
+        {checkoutNote && (
+          <div
+            className={`mt-2 flex items-start gap-2 border px-3 py-3 sm:px-5 ${BW_GLASS_PANEL}`}
+            role="status"
+          >
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
+            <p className="text-sm text-slate-100 break-words">{checkoutNote}</p>
+          </div>
+        )}
 
         {/* Catalog */}
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -767,8 +846,8 @@ function MerchStorefront() {
         <MembershipsSection />
 
         <p className="mt-4 text-xs text-muted-foreground">
-          Prices in USD. Every item is made to order once fulfillment
-          opens — no stock, no waste, shipped straight to you.
+          Prices in USD. Every item is made to order by Printful — no
+          stock, no waste, shipped straight to you.
         </p>
       </div>
 

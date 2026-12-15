@@ -40,6 +40,8 @@ export interface MerchProduct {
   blank: string;
   /** Design asset from the SFH merch design set printed on it. */
   design: string;
+  /** Local copy of the Printful mockup (the product WITH its design). */
+  image: string;
   colors: MerchColor[];
   /** Omit for one-size products. */
   sizes?: string[];
@@ -58,6 +60,7 @@ const APPAREL_SIZES = ['S', 'M', 'L', 'XL', '2XL'];
 export const MERCH_PRODUCTS: MerchProduct[] = [
   {
     id: 'kiss-cut-stickers',
+    image: '/images/merch/kiss-cut-stickers.png',
     name: 'SFH Kiss-Cut Stickers',
     tagline: 'Kiss-cut SFH stickers for laptops, notebooks, everything.',
     category: 'Accessories',
@@ -69,6 +72,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'white-glossy-mug',
+    image: '/images/merch/white-glossy-mug.png',
     name: 'SFH White Glossy Mug',
     tagline: '11 oz of founder fuel, SFH logo wrapped around.',
     category: 'Drinkware',
@@ -80,6 +84,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'classic-dad-hat',
+    image: '/images/merch/classic-dad-hat.png',
     name: 'SFH Classic Dad Hat',
     tagline: 'The relaxed Yupoong dad hat with the embroidered SFH mark.',
     category: 'Headwear',
@@ -95,6 +100,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'clear-case-iphone',
+    image: '/images/merch/clear-case-iphone.png',
     name: 'SFH Clear Case for iPhone',
     tagline: 'A clear case that keeps the phone — and the logo — visible.',
     category: 'Accessories',
@@ -106,6 +112,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'tri-blend-tee',
+    image: '/images/merch/tri-blend-tee.png',
     name: 'SFH Tri-Blend Tee',
     tagline: 'The soft tri-blend crew — the everyday SFH tee.',
     category: 'Apparel',
@@ -123,6 +130,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'youth-hoodie',
+    image: '/images/merch/youth-hoodie.png',
     name: 'SFH All-Over Print Youth Hoodie',
     tagline: 'The space design, all over — for the youngest builders.',
     category: 'Apparel',
@@ -135,6 +143,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'latte-mug-25oz',
+    image: '/images/merch/latte-mug-25oz.png',
     name: 'SFH Latte Mug · 25oz',
     tagline: 'The big 25 oz latte mug for long build sessions.',
     category: 'Drinkware',
@@ -146,6 +155,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'peached-dad-cap',
+    image: '/images/merch/peached-dad-cap.png',
     name: 'SFH Peached Cotton Dad Cap',
     tagline: 'Soft peached cotton twill, embroidered SFH mark.',
     category: 'Headwear',
@@ -161,6 +171,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'framed-poster',
+    image: '/images/merch/framed-poster.png',
     name: 'SFH Matte Framed Poster',
     tagline: 'The SFH space panel, framed — for the office wall.',
     category: 'Wall Art',
@@ -172,6 +183,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'varsity-bomber-jacket',
+    image: '/images/merch/varsity-bomber-jacket.png',
     name: 'SFH Varsity Bomber Jacket',
     tagline: 'The Shaka Wear varsity bomber — demo-day armor.',
     category: 'Apparel',
@@ -184,6 +196,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'retro-trucker-hat',
+    image: '/images/merch/retro-trucker-hat.png',
     name: 'SFH Retro Trucker Hat',
     tagline: 'Mesh-back retro trucker with the embroidered SFH mark.',
     category: 'Headwear',
@@ -198,6 +211,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'recycled-sweatshirt',
+    image: '/images/merch/recycled-sweatshirt.png',
     name: 'SFH All-Over Print Recycled Sweatshirt',
     tagline: 'Recycled fabric, the space design all over.',
     category: 'Apparel',
@@ -210,6 +224,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'classic-snapback',
+    image: '/images/merch/classic-snapback.png',
     name: 'SFH Classic Snapback',
     tagline: 'Flat brim, structured crown, embroidered SFH mark.',
     category: 'Headwear',
@@ -226,6 +241,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'packable-anorak',
+    image: '/images/merch/packable-anorak.png',
     name: 'SFH Champion Packable Anorak',
     tagline: 'The Champion anorak that packs down to nothing.',
     category: 'Apparel',
@@ -241,6 +257,7 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
   },
   {
     id: 'backpack',
+    image: '/images/merch/backpack.png',
     name: 'SFH Backpack — Members & Startups',
     tagline: 'The member & startup bag — the design all over, laptop-ready.',
     category: 'Accessories',

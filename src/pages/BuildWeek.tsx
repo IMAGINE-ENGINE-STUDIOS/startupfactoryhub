@@ -161,9 +161,14 @@ const PHASE_BADGE: Record<string, string> = {
  * hackathon_events record gets a card here and its own lobby at
  * /build-week/<slug> — a new hackathon is a new record, never a rebuild.
  */
-/** One product tile in the merch carousel: logo visual, name, price. */
+/**
+ * One product tile in the merch carousel: the exact product (its
+ * Printful mockup) dominating the tile, short name below, price. The
+ * tinted logo panel remains ONLY as the image-failure fallback.
+ */
 function MerchCarouselCard({ product }: { product: MerchProduct }) {
   const colorHex = product.colors[0].hex;
+  const [imageFailed, setImageFailed] = useState(false);
   return (
     <Link
       to={`/merch?product=${product.id}`}
@@ -176,15 +181,27 @@ function MerchCarouselCard({ product }: { product: MerchProduct }) {
         }}
       >
         <div className="absolute inset-0 bg-[linear-gradient(155deg,rgba(165,243,252,0.10),transparent_55%)]" />
-        <img
-          src={SFH_LOGO_URL}
-          alt={`Startup Factory Hub logo on the ${product.name}`}
-          className="relative z-10 max-h-[62%] w-auto max-w-[72%] object-contain drop-shadow-[0_0_18px_rgba(45,212,191,0.35)]"
-          loading="lazy"
-        />
-        <span className="absolute bottom-2 right-2 font-mono text-[10px] uppercase tracking-[0.25em] text-white/50">
-          SFH
-        </span>
+        {!imageFailed ? (
+          <img
+            src={product.image}
+            alt={product.name}
+            className="relative z-10 h-full w-full object-contain p-1.5 drop-shadow-[0_0_18px_rgba(45,212,191,0.25)]"
+            loading="lazy"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <>
+            <img
+              src={SFH_LOGO_URL}
+              alt={`Startup Factory Hub logo on the ${product.name}`}
+              className="relative z-10 max-h-[62%] w-auto max-w-[72%] object-contain drop-shadow-[0_0_18px_rgba(45,212,191,0.35)]"
+              loading="lazy"
+            />
+            <span className="absolute bottom-2 right-2 font-mono text-[10px] uppercase tracking-[0.25em] text-white/50">
+              SFH
+            </span>
+          </>
+        )}
       </div>
       <p className="mt-2 truncate text-sm font-medium text-slate-100">
         {product.name}
