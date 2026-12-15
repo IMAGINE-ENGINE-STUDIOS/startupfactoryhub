@@ -51,6 +51,7 @@ import {
   BW_GLASS_PANEL,
 } from '@/components/build-week/glass';
 import { TeamRoomButton } from '@/components/build-week/RoomsSection';
+import TeamChat from '@/components/build-week/TeamChat';
 
 /** Warm the project-page chunk on intent so the click navigates
  *  instantly (the lobby also warms it on idle). */
@@ -1173,6 +1174,15 @@ export default function TeamsSection({
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Team chat — Step 10: my team's private chat with the
+                  Genius bot, on the team profile. Rendered ONLY for my
+                  own team (myTeam is derived from my membership); the
+                  table's RLS enforces the same rule in the database, so
+                  no other team's chat can ever appear here. */}
+              {user && (
+                <TeamChat event={event} team={myTeam} user={user} />
+              )}
 
               {/* --------------------------------------------- My Project */}
               <Card className={`mt-2 ${TRON_CARD}`}>
