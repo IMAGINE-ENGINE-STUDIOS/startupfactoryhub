@@ -299,3 +299,6 @@ verify_jwt = false
 
 [functions.analyze-startup]
 verify_jwt = true
+
+[functions.hackathon-chat-notify]
+verify_jwt = false
