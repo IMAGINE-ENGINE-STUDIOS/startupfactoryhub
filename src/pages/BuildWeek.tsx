@@ -6,6 +6,8 @@ import {
   Box,
   CalendarDays,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Globe2,
   Hammer,
   Loader2,
@@ -27,10 +29,18 @@ import PrizeSection from '@/components/build-week/PrizeSection';
 import LivePulse from '@/components/build-week/LivePulse';
 import { useHackathonLive } from '@/lib/useHackathonLive';
 import {
+  BW_GLASS_BUTTON,
   BW_GLASS_CARD,
   BW_GLASS_FRAME,
   BW_GLASS_HERO,
+  BW_GLASS_PANEL,
 } from '@/components/build-week/glass';
+import {
+  MERCH_PRODUCTS,
+  SFH_LOGO_URL,
+  formatUsd,
+  type MerchProduct,
+} from '@/data/merchProducts';
 import { useCountUp } from '@/lib/useCountUp';
 import {
   CITY_COORDS,
@@ -151,6 +161,108 @@ const PHASE_BADGE: Record<string, string> = {
  * hackathon_events record gets a card here and its own lobby at
  * /build-week/<slug> — a new hackathon is a new record, never a rebuild.
  */
+/** One product tile in the merch carousel: logo visual, name, price. */
+function MerchCarouselCard({ product }: { product: MerchProduct }) {
+  const colorHex = product.colors[0].hex;
+  return (
+    <Link
+      to={`/merch?product=${product.id}`}
+      className={`group block w-[248px] shrink-0 snap-start border p-2 ${BW_GLASS_PANEL}`}
+    >
+      <div
+        className="relative flex h-36 items-center justify-center overflow-hidden rounded-[2px] border border-white/15"
+        style={{
+          background: `linear-gradient(155deg, ${colorHex} 0%, rgba(4,16,31,0.85) 78%)`,
+        }}
+      >
+        <div className="absolute inset-0 bg-[linear-gradient(155deg,rgba(165,243,252,0.10),transparent_55%)]" />
+        <img
+          src={SFH_LOGO_URL}
+          alt={`Startup Factory Hub logo on the ${product.name}`}
+          className="relative z-10 max-h-[62%] w-auto max-w-[72%] object-contain drop-shadow-[0_0_18px_rgba(45,212,191,0.35)]"
+          loading="lazy"
+        />
+        <span className="absolute bottom-2 right-2 font-mono text-[10px] uppercase tracking-[0.25em] text-white/50">
+          SFH
+        </span>
+      </div>
+      <p className="mt-2 truncate text-sm font-medium text-slate-100">
+        {product.name}
+      </p>
+      <p className="flex items-center justify-between gap-2">
+        <span className="font-bold tabular-nums">
+          {formatUsd(product.priceCents)}
+        </span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200 opacity-0 transition-opacity group-hover:opacity-100">
+          View →
+        </span>
+      </p>
+    </Link>
+  );
+}
+
+/**
+ * SFH Merch — the marketplace as a left-right scroll row on the
+ * portal home, directly under the cities (founder order 2026-12-15).
+ * Same snap carousel as the 3D Model Vault; every tile opens its
+ * product at /merch. This section is the ONE merch entry point on
+ * this page.
+ */
+function MerchScrollSection() {
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  const nudge = (dir: 1 | -1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    // One card (248) + gap (8) per click — the Model Vault's step.
+    el.scrollBy({ left: dir * 256, behavior: 'smooth' });
+  };
+
+  return (
+    <Card className={TRON_CARD}>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 min-w-0">
+          <ShoppingBag className="h-5 w-5 shrink-0 text-teal-300" />
+          <span className="min-w-0 break-words">SFH Merch</span>
+          <span className="ml-auto flex shrink-0 gap-1">
+            <button
+              type="button"
+              onClick={() => nudge(-1)}
+              aria-label="Scroll the merch row back"
+              className={`grid h-8 w-8 place-items-center border ${BW_GLASS_BUTTON}`}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => nudge(1)}
+              aria-label="Scroll the merch row forward"
+              className={`grid h-8 w-8 place-items-center border ${BW_GLASS_BUTTON}`}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </span>
+        </CardTitle>
+        <p className="text-sm text-muted-foreground break-words">
+          Hoodies, tees, caps, mugs and more — every piece carries the
+          SFH mark and is made to order. Anybody can buy, no sign-in
+          needed. Ride the row, tap a piece, it opens in the store.
+        </p>
+      </CardHeader>
+      <CardContent>
+        <div
+          ref={trackRef}
+          className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {MERCH_PRODUCTS.map((p) => (
+            <MerchCarouselCard key={p.id} product={p} />
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 const BuildWeek = () => {
   const { user } = useAuth();
   const [events, setEvents] = useState<HackathonEvent[]>([]);
@@ -377,6 +489,14 @@ const BuildWeek = () => {
               ))}
             </div>
 
+            {/* SFH Merch — the marketplace scroll row, directly under
+                the cities (founder order 2026-12-15): products ride a
+                left-right snap carousel, each tile opening its product
+                at /merch. The one merch entry point on this page. */}
+            <div className="mt-2">
+              <MerchScrollSection />
+            </div>
+
             {/* Live pulse — Step 9: every city's heartbeat in one feed
                 (joins, teams, projects, scores, vote pulses), live via
                 realtime pokes + a 30-second poll. Vote rows are bare
@@ -461,36 +581,6 @@ const BuildWeek = () => {
             <div className="mt-2">
               <PrizeSection />
             </div>
-
-            {/* SFH Merch — the marketplace entry (founder order
-                2026-12-15): one compact card from the portal home to
-                the store at /merch. */}
-            <Card className={`mt-2 ${TRON_CARD}`}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 min-w-0">
-                  <ShoppingBag className="h-5 w-5 shrink-0 text-teal-300" />
-                  <span className="min-w-0 break-words">
-                    SFH Merch — the marketplace
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                <p className="min-w-0 max-w-2xl text-sm text-muted-foreground break-words">
-                  Hoodies, tees, caps, mugs and more — every piece carries
-                  the SFH mark and is made to order. The store is being
-                  connected: build your cart today.
-                </p>
-                <Button
-                  asChild
-                  className="shrink-0 shadow-[0_0_24px_rgba(45,212,191,0.35)]"
-                >
-                  <Link to="/merch">
-                    Shop the merch
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
           </>
         )}
       </div>
