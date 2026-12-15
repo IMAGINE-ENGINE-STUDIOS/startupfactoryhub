@@ -53,6 +53,9 @@ interface SyncVariant {
   variant_id: number;
   name: string;
   retail_price: string;
+  // Printful v1: the catalog ids live on the variant's embedded
+  // product object — sync_product itself carries NO product_id.
+  product: { variant_id: number; product_id: number };
 }
 
 interface CatalogVariant {
@@ -121,12 +124,21 @@ serve(async (req) => {
       }
 
       const detail = await printfulFetch<{
-        sync_product: { product_id: number };
+        sync_product: { id: number; name: string };
         sync_variants: SyncVariant[];
       }>(`/store/products/${storeProduct.id}`);
 
+      // The catalog product id comes from the first sync variant's
+      // embedded product object (sync_product has no product_id in v1).
+      const catalogProductId = detail.sync_variants?.[0]?.product?.product_id;
+      if (!catalogProductId) {
+        throw new Error(
+          `Printful store product "${storeProduct.name}" (id ${storeProduct.id}) has no sync variants carrying a catalog product_id — cannot build its variant mapping.`,
+        );
+      }
+
       const catalog = await printfulFetch<{ variants: CatalogVariant[] }>(
-        `/products/${detail.sync_product.product_id}`,
+        `/products/${catalogProductId}`,
       );
       const catalogVariants = new Map(catalog.variants.map((v) => [v.id, v] as const));
 
