@@ -57,24 +57,8 @@ export const SFH_LOGO_URL =
 
 const APPAREL_SIZES = ['S', 'M', 'L', 'XL', '2XL'];
 
-/** Youth sizes, exactly as Printful names them for the youth hoodie. */
-const YOUTH_SIZES = ['8', '10', '12', '14', '16', '18', '20'];
-
 /** The recycled sweatshirt's full run, 2XS–6XL, as Printful names them. */
 const EXTENDED_SIZES = ['2XS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL'];
-
-/** Framed poster sizes, exactly as Printful names them (″ = U+2033). */
-const POSTER_SIZES = [
-  '8″×10″',
-  '8″×12″',
-  '11″×14″',
-  '12″×12″',
-  '12″×16″',
-  '12″×18″',
-  '16″×16″',
-  '16″×20″',
-  '16″×24″',
-];
 
 export const MERCH_PRODUCTS: MerchProduct[] = [
   {
@@ -118,49 +102,6 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     priceCents: 2400, // $14.02 × 1.69 = $23.69 → $24
   },
   {
-    id: 'clear-case-iphone',
-    image: '/images/merch/clear-case-iphone.png',
-    name: 'SFH Clear Case for iPhone',
-    tagline: 'A clear case that keeps the phone — and the logo — visible.',
-    category: 'Accessories',
-    blank: 'Clear Case for iPhone (Printful)',
-    design: 'apparel-hero.png',
-    colors: [{ name: 'Clear', hex: '#e8ecee' }],
-    baseCostCents: 957, // $9.57
-    priceCents: 1600, // $9.57 × 1.69 = $16.17 → $16
-  },
-  {
-    id: 'tri-blend-tee',
-    image: '/images/merch/tri-blend-tee.png',
-    name: 'SFH Tri-Blend Tee',
-    tagline: 'The soft tri-blend crew — the everyday SFH tee.',
-    category: 'Apparel',
-    blank: 'Unisex Tri-Blend Crew T-Shirt | Next Level 6010 (Printful)',
-    design: 'apparel-hero.png',
-    colors: [
-      { name: 'Black', hex: '#17171c' },
-      { name: 'Navy', hex: '#1f2a44' },
-      { name: 'Heather Grey', hex: '#a7adb3' },
-      { name: 'White', hex: '#f4f4f2' },
-    ],
-    sizes: APPAREL_SIZES,
-    baseCostCents: 1329, // $13.29
-    priceCents: 2200, // $13.29 × 1.69 = $22.46 → $22
-  },
-  {
-    id: 'youth-hoodie',
-    image: '/images/merch/youth-hoodie.png',
-    name: 'SFH All-Over Print Youth Hoodie',
-    tagline: 'The space design, all over — for the youngest builders.',
-    category: 'Apparel',
-    blank: 'All-Over Print Youth Hoodie (Printful)',
-    design: 'apparel-hero.png',
-    colors: [{ name: 'All-Over Print', hex: '#23233a' }],
-    sizes: YOUTH_SIZES,
-    baseCostCents: 3795, // $37.95
-    priceCents: 6400, // $37.95 × 1.69 = $64.14 → $64
-  },
-  {
     id: 'latte-mug-25oz',
     image: '/images/merch/latte-mug-25oz.png',
     name: 'SFH Latte Mug · 25oz',
@@ -187,19 +128,6 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
     ],
     baseCostCents: 1600, // $16.00
     priceCents: 2700, // $16.00 × 1.69 = $27.04 → $27
-  },
-  {
-    id: 'framed-poster',
-    image: '/images/merch/framed-poster.png',
-    name: 'SFH Matte Framed Poster',
-    tagline: 'The SFH space panel, framed — for the office wall.',
-    category: 'Wall Art',
-    blank: 'Matte Colored Frame Posters (Printful)',
-    design: 'apparel-hero.png',
-    colors: [{ name: 'Yellow', hex: '#eab308' }],
-    sizes: POSTER_SIZES,
-    baseCostCents: 3295, // $32.95
-    priceCents: 5600, // $32.95 × 1.69 = $55.69 → $56
   },
   {
     id: 'varsity-bomber-jacket',
