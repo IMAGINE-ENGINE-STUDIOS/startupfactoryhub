@@ -302,3 +302,15 @@ verify_jwt = true
 
 [functions.hackathon-chat-notify]
 verify_jwt = false
+
+[functions.merch-printful-sync]
+verify_jwt = false
+
+[functions.merch-checkout]
+verify_jwt = false
+
+[functions.merch-stripe-webhook]
+verify_jwt = false
+
+[functions.merch-printful-webhook]
+verify_jwt = false
