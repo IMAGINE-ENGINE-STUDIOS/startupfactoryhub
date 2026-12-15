@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type InputHTMLAttributes } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -14,6 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -34,6 +35,7 @@ import {
   BW_GLASS_BUTTON,
   BW_GLASS_CARD,
   BW_GLASS_CHIP,
+  BW_GLASS_INPUT,
   BW_GLASS_PANEL,
 } from '@/components/build-week/glass';
 import {
@@ -50,11 +52,14 @@ import { MerchCartProvider, useMerchCart } from '@/lib/merchCart';
  * merchandise, made to order and shipped by a dropship fulfillment
  * partner (Printful). The catalog lives in src/data/merchProducts.ts.
  *
- * HONEST v1: the store takes NO payment and ships NOTHING yet. A
- * signed-in shopper can save an order (merch_orders, status
- * 'pending_provider'); the page says plainly that checkout opens when
- * the fulfillment partner is connected. Guests keep their cart in
- * localStorage and sign in to save it as an order.
+ * HONEST v1: the store takes NO payment and ships NOTHING yet. ANY
+ * shopper — guest or signed-in, nobody has to sign in to buy (founder
+ * order 2026-12-15) — can save an order (merch_orders, status
+ * 'pending_provider') with their name, email and shipping address;
+ * the page says plainly that checkout opens when the fulfillment
+ * partner is connected. Guests' orders land with user_id null (the
+ * anon insert policy in migration 20261215030000); signed-in shoppers
+ * get their email prefilled and their orders under their own id.
  */
 
 // merch_orders is new (migration 20261215020000) and not yet in the
@@ -270,21 +275,98 @@ function ProductDialog({
   );
 }
 
-/** The cart drawer: line items, quantities, total, honest checkout. */
+interface BuyerDetails {
+  name: string;
+  email: string;
+  street: string;
+  city: string;
+  state: string;
+  zip: string;
+  country: string;
+}
+
+const EMPTY_BUYER: BuyerDetails = {
+  name: '',
+  email: '',
+  street: '',
+  city: '',
+  state: '',
+  zip: '',
+  country: '',
+};
+
+/** One labelled field of the checkout form. */
+function CheckoutField({
+  label,
+  value,
+  onChange,
+  ...inputProps
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  return (
+    <label className="block min-w-0">
+      <span className="mb-1 block font-mono text-[10px] uppercase tracking-[0.25em] text-teal-300">
+        {label}
+      </span>
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`min-w-0 w-full ${BW_GLASS_INPUT}`}
+        {...inputProps}
+      />
+    </label>
+  );
+}
+
+/**
+ * The cart drawer: line items, quantities, total, honest checkout.
+ * Anybody can buy — there is NO sign-in gate (founder order
+ * 2026-12-15). The form collects the name, email and shipping
+ * address fulfillment will need; a signed-in shopper only gets the
+ * courtesy of a prefilled email/name.
+ */
 function CartDrawer() {
   const { items, count, totalCents, setQty, remove, clear } = useMerchCart();
   const { user } = useAuth();
   const { toast } = useToast();
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [buyer, setBuyer] = useState<BuyerDetails>(EMPTY_BUYER);
+
+  // Prefill from the account when there is one — a courtesy, never a
+  // requirement: guests check out with the exact same form.
+  useEffect(() => {
+    if (!user) return;
+    setBuyer((b) => ({
+      ...b,
+      email: b.email || user.email || '',
+      name:
+        b.name ||
+        (typeof user.user_metadata?.full_name === 'string'
+          ? user.user_metadata.full_name
+          : ''),
+    }));
+  }, [user]);
+
+  const setField =
+    (field: keyof BuyerDetails) => (value: string) =>
+      setBuyer((b) => ({ ...b, [field]: value }));
+
+  const formComplete =
+    buyer.name.trim().length > 0 &&
+    /.+@.+\..+/.test(buyer.email.trim()) &&
+    buyer.street.trim().length > 0 &&
+    buyer.city.trim().length > 0 &&
+    buyer.state.trim().length > 0 &&
+    buyer.zip.trim().length > 0 &&
+    buyer.country.trim().length > 0;
 
   const checkout = async () => {
-    if (!user) {
-      navigate('/auth');
-      return;
-    }
+    if (!formComplete) return;
     setSaving(true);
     const orderItems = items.map((i) => {
       const p = merchProductById(i.productId);
@@ -298,10 +380,19 @@ function CartDrawer() {
       };
     });
     const { error } = await db.from('merch_orders').insert({
-      user_id: user.id,
+      user_id: user?.id ?? null,
       items: orderItems,
       total_cents: totalCents,
       status: 'pending_provider',
+      buyer_name: buyer.name.trim(),
+      buyer_email: buyer.email.trim(),
+      shipping_address: {
+        street: buyer.street.trim(),
+        city: buyer.city.trim(),
+        state: buyer.state.trim(),
+        zip: buyer.zip.trim(),
+        country: buyer.country.trim(),
+      },
     });
     setSaving(false);
     if (error) {
@@ -396,6 +487,73 @@ function CartDrawer() {
                   </div>
                 );
               })}
+
+              {/* Checkout details — for EVERY buyer, signed in or not:
+                  name, email and the shipping address fulfillment
+                  will send the order to. */}
+              <div className={`space-y-2 border p-3 ${BW_GLASS_PANEL}`}>
+                <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-teal-300">
+                  Where it goes
+                </p>
+                <CheckoutField
+                  label="Full name"
+                  value={buyer.name}
+                  onChange={setField('name')}
+                  placeholder="Your full name"
+                  autoComplete="name"
+                />
+                <CheckoutField
+                  label="Email"
+                  value={buyer.email}
+                  onChange={setField('email')}
+                  placeholder="you@example.com"
+                  type="email"
+                  autoComplete="email"
+                />
+                <CheckoutField
+                  label="Street address"
+                  value={buyer.street}
+                  onChange={setField('street')}
+                  placeholder="Street and number"
+                  autoComplete="street-address"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <CheckoutField
+                    label="City"
+                    value={buyer.city}
+                    onChange={setField('city')}
+                    placeholder="City"
+                    autoComplete="address-level2"
+                  />
+                  <CheckoutField
+                    label="State / Province"
+                    value={buyer.state}
+                    onChange={setField('state')}
+                    placeholder="State"
+                    autoComplete="address-level1"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <CheckoutField
+                    label="ZIP / Postal code"
+                    value={buyer.zip}
+                    onChange={setField('zip')}
+                    placeholder="ZIP"
+                    autoComplete="postal-code"
+                  />
+                  <CheckoutField
+                    label="Country"
+                    value={buyer.country}
+                    onChange={setField('country')}
+                    placeholder="Country"
+                    autoComplete="country-name"
+                  />
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  No account needed — anybody can buy. We only ask for
+                  what it takes to ship your order to you.
+                </p>
+              </div>
             </div>
             <div className="space-y-3 border-t border-white/10 pt-4">
               <div className="flex items-center justify-between text-base">
@@ -408,12 +566,12 @@ function CartDrawer() {
               <Button
                 className="w-full shadow-[0_0_24px_rgba(45,212,191,0.35)]"
                 onClick={checkout}
-                disabled={saving}
+                disabled={saving || !formComplete}
               >
                 {saving ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : null}
-                {user ? 'Save my order' : 'Sign in to save your order'}
+                Save my order
               </Button>
               <p className="text-center text-[11px] text-muted-foreground">
                 No payment is taken and nothing ships yet — saving records
@@ -428,7 +586,12 @@ function CartDrawer() {
 }
 
 function MerchStorefront() {
-  const [selected, setSelected] = useState<MerchProduct | null>(null);
+  // A ?product=<id> link (the portal home's merch carousel) lands with
+  // that product's panel already open.
+  const [searchParams] = useSearchParams();
+  const [selected, setSelected] = useState<MerchProduct | null>(
+    () => merchProductById(searchParams.get('product') ?? '') ?? null,
+  );
   const categories = [...new Set(MERCH_PRODUCTS.map((p) => p.category))];
   const [category, setCategory] = useState<string>('All');
   const visible =
