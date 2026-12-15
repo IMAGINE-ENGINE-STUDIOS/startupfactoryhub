@@ -5,16 +5,23 @@
  * with the SFH brand, fulfilled on demand (Printful). Every product is
  * edited here — name, line, colors, sizes, price — and nowhere else.
  *
- * PRICING (founder rule, 2026-12-15: "30% margin"): the gain is 30% ON
- * the cost, never a share of the final price:
+ * THE CATALOG (2026-12-15): the founder's own 15 Printful favorites,
+ * picked by her in the Printful dashboard — they replace the starter
+ * nine. `blank` names the exact Printful product each one fulfills as.
  *
- *   listed price = Printful base cost × 1.30, rounded to the nearest $
+ * PRICING (founder rule, final, 2026-12-15): 30% on the cost, then
+ * another 30% on top:
+ *
+ *   listed price = Printful base cost × 1.30 × 1.30 (= × 1.69),
+ *   rounded to the nearest $
  *
  * `baseCostCents` is Printful's published base cost for the blank named
  * in `blank` (US catalog, smallest size, one print/embroidery placement
- * included, before shipping — read from Printful's public catalog
- * pricing, December 2026). `priceCents` is the listed price that rule
- * produces. Change either number here and the whole store follows.
+ * included, before shipping). `priceCents` is the listed price that
+ * rule produces. Change either number here and the whole store follows.
+ *
+ * `design` names the design asset from the SFH merch design set
+ * (~/workspace/merch-designs/) that prints on the product.
  */
 
 export interface MerchColor {
@@ -31,12 +38,14 @@ export interface MerchProduct {
   category: string;
   /** The Printful blank this product is fulfilled as (pricing basis). */
   blank: string;
+  /** Design asset from the SFH merch design set printed on it. */
+  design: string;
   colors: MerchColor[];
   /** Omit for one-size products. */
   sizes?: string[];
   /** Printful published base cost, in cents. */
   baseCostCents: number;
-  /** Listed price, in cents — baseCostCents × 1.30, rounded to the $. */
+  /** Listed price, in cents — baseCostCents × 1.69, rounded to the $. */
   priceCents: number;
 }
 
@@ -48,61 +57,164 @@ const APPAREL_SIZES = ['S', 'M', 'L', 'XL', '2XL'];
 
 export const MERCH_PRODUCTS: MerchProduct[] = [
   {
-    id: 'classic-hoodie',
-    name: 'SFH Classic Hoodie',
-    tagline: 'The heavyweight build-week hoodie, SFH logo on the chest.',
-    category: 'Apparel',
-    blank: 'Gildan 18500 Heavy Blend Hoodie (Printful)',
+    id: 'kiss-cut-stickers',
+    name: 'SFH Kiss-Cut Stickers',
+    tagline: 'Kiss-cut SFH stickers for laptops, notebooks, everything.',
+    category: 'Accessories',
+    blank: 'Kiss-Cut Stickers (Printful)',
+    design: 'sticker.png',
+    colors: [{ name: 'White', hex: '#f4f4f2' }],
+    baseCostCents: 224, // $2.24
+    priceCents: 400, // $2.24 × 1.69 = $3.79 → $4
+  },
+  {
+    id: 'white-glossy-mug',
+    name: 'SFH White Glossy Mug',
+    tagline: '11 oz of founder fuel, SFH logo wrapped around.',
+    category: 'Drinkware',
+    blank: 'White Glossy Mug (Printful)',
+    design: 'mug-wrap.png',
+    colors: [{ name: 'White', hex: '#f4f4f2' }],
+    baseCostCents: 607, // $6.07
+    priceCents: 1000, // $6.07 × 1.69 = $10.26 → $10
+  },
+  {
+    id: 'classic-dad-hat',
+    name: 'SFH Classic Dad Hat',
+    tagline: 'The relaxed Yupoong dad hat with the embroidered SFH mark.',
+    category: 'Headwear',
+    blank: 'Classic Dad Hat | Yupoong 6245CM (Printful)',
+    design: 'cap-mark.png',
     colors: [
       { name: 'Black', hex: '#17171c' },
       { name: 'Navy', hex: '#1f2a44' },
-      { name: 'Sport Grey', hex: '#9aa0a3' },
       { name: 'White', hex: '#f4f4f2' },
-      { name: 'Maroon', hex: '#571c2b' },
     ],
-    sizes: APPAREL_SIZES,
-    baseCostCents: 2263, // $22.63
-    priceCents: 2900, // $22.63 × 1.30 = $29.42 → $29
+    baseCostCents: 1402, // $14.02
+    priceCents: 2400, // $14.02 × 1.69 = $23.69 → $24
   },
   {
-    id: 'logo-tee',
-    name: 'SFH Logo Tee',
-    tagline: 'The everyday tee — soft, light, and unmistakably SFH.',
+    id: 'clear-case-iphone',
+    name: 'SFH Clear Case for iPhone',
+    tagline: 'A clear case that keeps the phone — and the logo — visible.',
+    category: 'Accessories',
+    blank: 'Clear Case for iPhone (Printful)',
+    design: 'apparel-hero.png',
+    colors: [{ name: 'Clear', hex: '#e8ecee' }],
+    baseCostCents: 957, // $9.57
+    priceCents: 1600, // $9.57 × 1.69 = $16.17 → $16
+  },
+  {
+    id: 'tri-blend-tee',
+    name: 'SFH Tri-Blend Tee',
+    tagline: 'The soft tri-blend crew — the everyday SFH tee.',
     category: 'Apparel',
-    blank: 'Bella + Canvas 3001 Unisex Jersey Tee (Printful)',
+    blank: 'Unisex Tri-Blend Crew T-Shirt | Next Level 6010 (Printful)',
+    design: 'apparel-hero.png',
     colors: [
       { name: 'Black', hex: '#17171c' },
       { name: 'Navy', hex: '#1f2a44' },
-      { name: 'Athletic Heather', hex: '#a7adb3' },
+      { name: 'Heather Grey', hex: '#a7adb3' },
       { name: 'White', hex: '#f4f4f2' },
-      { name: 'Army', hex: '#4b4f3a' },
     ],
     sizes: APPAREL_SIZES,
-    baseCostCents: 1192, // $11.92
-    priceCents: 1500, // $11.92 × 1.30 = $15.50 → $15
+    baseCostCents: 1329, // $13.29
+    priceCents: 2200, // $13.29 × 1.69 = $22.46 → $22
   },
   {
-    id: 'crewneck-sweatshirt',
-    name: 'SFH Crewneck Sweatshirt',
-    tagline: 'A clean crewneck for demo days and late build nights.',
+    id: 'youth-hoodie',
+    name: 'SFH All-Over Print Youth Hoodie',
+    tagline: 'The space design, all over — for the youngest builders.',
     category: 'Apparel',
-    blank: 'Gildan 18000 Heavy Blend Crewneck Sweatshirt (Printful)',
+    blank: 'All-Over Print Youth Hoodie (Printful)',
+    design: 'apparel-hero.png',
+    colors: [{ name: 'All-Over Print', hex: '#23233a' }],
+    sizes: APPAREL_SIZES,
+    baseCostCents: 3795, // $37.95
+    priceCents: 6400, // $37.95 × 1.69 = $64.14 → $64
+  },
+  {
+    id: 'latte-mug-25oz',
+    name: 'SFH Latte Mug · 25oz',
+    tagline: 'The big 25 oz latte mug for long build sessions.',
+    category: 'Drinkware',
+    blank: 'White Ceramic Latte Mug, 25oz (Printful)',
+    design: 'mug-wrap.png',
+    colors: [{ name: 'White', hex: '#f4f4f2' }],
+    baseCostCents: 1523, // $15.23
+    priceCents: 2600, // $15.23 × 1.69 = $25.74 → $26
+  },
+  {
+    id: 'peached-dad-cap',
+    name: 'SFH Peached Cotton Dad Cap',
+    tagline: 'Soft peached cotton twill, embroidered SFH mark.',
+    category: 'Headwear',
+    blank: 'Peached Cotton Twill Dad Cap | Yupoong 6245PT (Printful)',
+    design: 'cap-mark.png',
     colors: [
       { name: 'Black', hex: '#17171c' },
       { name: 'Navy', hex: '#1f2a44' },
-      { name: 'Sport Grey', hex: '#9aa0a3' },
       { name: 'White', hex: '#f4f4f2' },
     ],
-    sizes: APPAREL_SIZES,
-    baseCostCents: 1917, // $19.17
-    priceCents: 2500, // $19.17 × 1.30 = $24.92 → $25
+    baseCostCents: 1600, // $16.00
+    priceCents: 2700, // $16.00 × 1.69 = $27.04 → $27
   },
   {
-    id: 'snapback-cap',
-    name: 'SFH Snapback Cap',
+    id: 'framed-poster',
+    name: 'SFH Matte Framed Poster',
+    tagline: 'The SFH space panel, framed — for the office wall.',
+    category: 'Wall Art',
+    blank: 'Matte Colored Frame Posters (Printful)',
+    design: 'apparel-hero.png',
+    colors: [{ name: 'Matte Black Frame', hex: '#17171c' }],
+    baseCostCents: 3295, // $32.95
+    priceCents: 5600, // $32.95 × 1.69 = $55.69 → $56
+  },
+  {
+    id: 'varsity-bomber-jacket',
+    name: 'SFH Varsity Bomber Jacket',
+    tagline: 'The Shaka Wear varsity bomber — demo-day armor.',
+    category: 'Apparel',
+    blank: 'Unisex Varsity Bomber Jacket | Shaka Wear SHVBJ (Printful)',
+    design: 'apparel-hero.png',
+    colors: [{ name: 'Black', hex: '#17171c' }],
+    sizes: APPAREL_SIZES,
+    baseCostCents: 5238, // $52.38
+    priceCents: 8900, // $52.38 × 1.69 = $88.52 → $89
+  },
+  {
+    id: 'retro-trucker-hat',
+    name: 'SFH Retro Trucker Hat',
+    tagline: 'Mesh-back retro trucker with the embroidered SFH mark.',
+    category: 'Headwear',
+    blank: 'Retro Trucker Hat | Yupoong 6606 (Printful)',
+    design: 'cap-mark.png',
+    colors: [
+      { name: 'Black', hex: '#17171c' },
+      { name: 'Black / White', hex: '#3a3a40' },
+    ],
+    baseCostCents: 1356, // $13.56
+    priceCents: 2300, // $13.56 × 1.69 = $22.92 → $23
+  },
+  {
+    id: 'recycled-sweatshirt',
+    name: 'SFH All-Over Print Recycled Sweatshirt',
+    tagline: 'Recycled fabric, the space design all over.',
+    category: 'Apparel',
+    blank: 'All-Over Print Recycled Unisex Sweatshirt (Printful)',
+    design: 'apparel-hero.png',
+    colors: [{ name: 'All-Over Print', hex: '#23233a' }],
+    sizes: APPAREL_SIZES,
+    baseCostCents: 3532, // $35.32
+    priceCents: 6000, // $35.32 × 1.69 = $59.69 → $60
+  },
+  {
+    id: 'classic-snapback',
+    name: 'SFH Classic Snapback',
     tagline: 'Flat brim, structured crown, embroidered SFH mark.',
     category: 'Headwear',
-    blank: 'Yupoong 6089M Snapback, embroidered (Printful)',
+    blank: 'Classic Snapback | Yupoong 6089M (Printful)',
+    design: 'cap-mark.png',
     colors: [
       { name: 'Black', hex: '#17171c' },
       { name: 'Navy', hex: '#1f2a44' },
@@ -110,64 +222,33 @@ export const MERCH_PRODUCTS: MerchProduct[] = [
       { name: 'Red', hex: '#a31621' },
     ],
     baseCostCents: 1723, // $17.23
-    priceCents: 2200, // $17.23 × 1.30 = $22.40 → $22
+    priceCents: 2900, // $17.23 × 1.69 = $29.12 → $29
   },
   {
-    id: 'beanie',
-    name: 'SFH Beanie',
-    tagline: 'Cuffed knit beanie with the embroidered SFH logo.',
-    category: 'Headwear',
-    blank: 'Otto Cap 82-480 Cuffed Beanie, embroidered (Printful)',
+    id: 'packable-anorak',
+    name: 'SFH Champion Packable Anorak',
+    tagline: 'The Champion anorak that packs down to nothing.',
+    category: 'Apparel',
+    blank: 'Unisex Champion Packable Anorak | CO200 (Printful)',
+    design: 'apparel-hero.png',
     colors: [
       { name: 'Black', hex: '#17171c' },
       { name: 'Navy', hex: '#1f2a44' },
-      { name: 'Grey', hex: '#6d7278' },
     ],
-    baseCostCents: 1434, // $14.34
-    priceCents: 1900, // $14.34 × 1.30 = $18.64 → $19
+    sizes: APPAREL_SIZES,
+    baseCostCents: 4342, // $43.42
+    priceCents: 7300, // $43.42 × 1.69 = $73.38 → $73
   },
   {
-    id: 'ceramic-mug',
-    name: 'SFH Ceramic Mug',
-    tagline: '11 oz of founder fuel, SFH logo wrapped around.',
-    category: 'Drinkware',
-    blank: 'White Glossy Mug, 11 oz (Printful)',
-    colors: [{ name: 'White', hex: '#f4f4f2' }],
-    baseCostCents: 607, // $6.07
-    priceCents: 800, // $6.07 × 1.30 = $7.89 → $8
-  },
-  {
-    id: 'sticker-pack',
-    name: 'SFH Sticker Pack',
-    tagline: 'Kiss-cut SFH stickers for laptops, notebooks, everything.',
+    id: 'backpack',
+    name: 'SFH Backpack — Members & Startups',
+    tagline: 'The member & startup bag — the design all over, laptop-ready.',
     category: 'Accessories',
-    blank: 'Kiss Cut Stickers, 3″×3″ (Printful)',
-    colors: [{ name: 'White', hex: '#f4f4f2' }],
-    baseCostCents: 234, // $2.34
-    priceCents: 300, // $2.34 × 1.30 = $3.04 → $3
-  },
-  {
-    id: 'tote-bag',
-    name: 'SFH Tote Bag',
-    tagline: 'The organic cotton carry-all for laptops and library runs.',
-    category: 'Accessories',
-    blank: 'Econscious EC8000 Organic Cotton Tote (Printful)',
-    colors: [
-      { name: 'Natural', hex: '#e5ddc8' },
-      { name: 'Black', hex: '#17171c' },
-    ],
-    baseCostCents: 1587, // $15.87
-    priceCents: 2100, // $15.87 × 1.30 = $20.63 → $21
-  },
-  {
-    id: 'notebook',
-    name: 'SFH Notebook',
-    tagline: 'Hardcover bound notebook — pitch notes, build logs, big plans.',
-    category: 'Stationery',
-    blank: 'Hardcover Bound Notebook (Printful)',
-    colors: [{ name: 'Black', hex: '#17171c' }],
-    baseCostCents: 1350, // $13.50
-    priceCents: 1800, // $13.50 × 1.30 = $17.55 → $18
+    blank: 'All-Over Print Backpack (Printful)',
+    design: 'bag-members.png',
+    colors: [{ name: 'All-Over Print', hex: '#23233a' }],
+    baseCostCents: 3757, // $37.57
+    priceCents: 6300, // $37.57 × 1.69 = $63.49 → $63
   },
 ];
 
