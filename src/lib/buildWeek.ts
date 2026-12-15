@@ -21,6 +21,13 @@ export interface HackathonEvent {
   voting_closes_at: string;
   /** Per-event Lovable discount code (data on the record); null = no code. */
   lovable_code: string | null;
+  /**
+   * Founder-closed event (migration 20261215010000): the portal shows a
+   * VERY neon CLOSED tag/banner for the event and blocks new joins in
+   * the UI. Everything else in the lobby stays live. Absent until the
+   * migration lands — reads treat undefined as false.
+   */
+  is_closed: boolean;
   created_at?: string;
 }
 
