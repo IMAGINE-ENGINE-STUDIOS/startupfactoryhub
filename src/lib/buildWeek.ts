@@ -383,6 +383,31 @@ export interface HackathonLiveActivity {
   created_at: string;
 }
 
+// ---------------------------------------------------------------------------
+// Step 10 — TEAM CHAT + GENIUS BOT (migration 20261215000000). Founder
+// order 2026-12-15: "allow teams to chat in the platform on the team
+// profile. Add a chat bot."
+//
+// Each team has one private chat on its team profile in the lobby.
+// Members only — RLS reads and writes through Step 2's
+// is_hackathon_team_member, and history is append-only (no update or
+// delete policies exist). The bot is Genius: its rows live in the same
+// table with user_id null and is_bot true, written by database
+// triggers — a welcome when the team is created, a note when a member
+// joins, and replies to /help, /schedule, /prize and /code commands.
+// ---------------------------------------------------------------------------
+
+export interface HackathonTeamMessage {
+  id: string;
+  team_id: string;
+  event_id: string;
+  /** The author; null exactly for bot rows (is_bot = true). */
+  user_id: string | null;
+  is_bot: boolean;
+  body: string;
+  created_at: string;
+}
+
 /**
  * Team/project editing (and team creation/joining) locks exactly at the
  * event's submissions_close_at — the same instant the database triggers
