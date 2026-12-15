@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BW_CYBERPUNK_BG_URL } from './PortalBackdrop';
+import { ClosedTag } from './ClosedTag';
 
 /**
  * The big banner — CYBERPUNK RADICAL (founder order 2026-12-14: the old
@@ -11,10 +12,20 @@ import { BW_CYBERPUNK_BG_URL } from './PortalBackdrop';
  *
  * Data-driven as always: it cycles the city names of whatever events
  * exist in hackathon_events, so a future hackathon's cities light up
- * here with no code change. CSS-only transitions; with reduced motion
- * (or a single city) it renders one static line instead of cycling.
+ * here with no code change. A city whose record is closed
+ * (is_closed) carries the VERY neon CLOSED tag under its name while it
+ * is on the sign — and "— CLOSED" in the static line — driven by the
+ * record, never by a hard-coded city. CSS-only transitions; with
+ * reduced motion (or a single city) it renders one static line
+ * instead of cycling.
  * No Matrix rain in here — the rain is the portal-wide fixed layer now.
  */
+
+/** One city on the sign: its display name + the record's closed flag. */
+export interface CityLightCity {
+  name: string;
+  closed?: boolean;
+}
 
 const BULBS = 36;
 
@@ -42,7 +53,7 @@ export default function CityLightBanner({
   cities,
   datesLabel,
 }: {
-  cities: string[];
+  cities: CityLightCity[];
   /** Optional week-dates line, from the event records. */
   datesLabel?: string;
 }) {
@@ -65,9 +76,12 @@ export default function CityLightBanner({
 
   if (cities.length === 0) return null;
 
-  const staticLine = cities.join('  ·  ');
+  const staticLine = cities
+    .map((c) => (c.closed ? `${c.name} — CLOSED` : c.name))
+    .join('  ·  ');
   const cycling = !reduced && cities.length >= 2;
-  const city = cycling ? cities[index] : staticLine;
+  const current = cycling ? cities[index % cities.length] : null;
+  const city = current ? current.name : staticLine;
 
   return (
     <div
@@ -207,6 +221,11 @@ export default function CityLightBanner({
             {city}
           </span>
         </p>
+        {current?.closed && (
+          <div className="mt-3 flex justify-center">
+            <ClosedTag size="lg" />
+          </div>
+        )}
         <p className="mt-3 font-mono text-[10px] sm:text-xs font-semibold uppercase tracking-[0.3em] text-cyan-100/90 [text-shadow:0_0_10px_rgba(2,6,16,0.9)]">
           {datesLabel ? `${datesLabel} · ` : ''}
           {cities.length} {cities.length === 1 ? 'city' : 'cities'} · one build week

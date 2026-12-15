@@ -20,6 +20,7 @@ import {
 import type { UserIdentity } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import PortalBackdrop from '@/components/build-week/PortalBackdrop';
+import { ClosedBanner, ClosedTag } from '@/components/build-week/ClosedTag';
 import TeamsSection from '@/components/build-week/TeamsSection';
 import {
   BW_GLASS_BUTTON,
@@ -271,6 +272,18 @@ const BuildWeekEvent = () => {
     }
     if (!event) return false;
     if (joined) return true;
+    // Closed event (is_closed on the record): new joins are refused —
+    // the Join button is already replaced by the CLOSED tag, and this
+    // is the same refusal on the shared join path (team create/join
+    // flows enter through here too). Members already in are untouched:
+    // the joined check above returns first.
+    if (event.is_closed) {
+      toast({
+        title: 'This event is closed',
+        description: `${eventDisplayName(event)} is not taking new builders.`,
+      });
+      return false;
+    }
     const prevCount = participantCount;
     setJoined(true);
     setParticipantCount((c) => (c === null ? c : c + 1));
@@ -706,6 +719,11 @@ const BuildWeekEvent = () => {
           <ArrowLeft className="h-4 w-4" /> All Build Week events
         </Link>
 
+        {/* Closed event — the VERY neon banner sits at the very top of
+            the lobby (founder order 2026-12-15), driven by the record's
+            is_closed flag. The rest of the lobby renders as always. */}
+        {event.is_closed && <ClosedBanner />}
+
         {/* Hero + countdown — tech grid behind; the Matrix rain is the
             page-wide fixed layer (PortalBackdrop), text on top */}
         <div className={`relative mt-2 min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_HERO} px-3 py-4 sm:px-5 sm:py-5`}>
@@ -897,7 +915,11 @@ const BuildWeekEvent = () => {
               <CardTitle className="flex items-center gap-2 min-w-0">
                 <Users className="h-5 w-5 shrink-0 text-primary" />
                 <span className="min-w-0 break-words">
-                  {joined ? "You're in" : 'Join the Build Week'}
+                  {joined
+                    ? "You're in"
+                    : event.is_closed
+                      ? 'This event is closed'
+                      : 'Join the Build Week'}
                 </span>
               </CardTitle>
             </CardHeader>
@@ -1062,6 +1084,15 @@ const BuildWeekEvent = () => {
                       and deletes the team if you are its last member.
                     </p>
                   </div>
+                </>
+              ) : event.is_closed ? (
+                <>
+                  <div>
+                    <ClosedTag size="lg" />
+                  </div>
+                  <p className="text-sm text-muted-foreground break-words">
+                    This event is closed.
+                  </p>
                 </>
               ) : user ? (
                 <>

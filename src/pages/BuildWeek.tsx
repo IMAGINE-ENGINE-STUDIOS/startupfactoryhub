@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import PortalBackdrop from '@/components/build-week/PortalBackdrop';
 import CityLightBanner from '@/components/build-week/CityLightBanner';
+import { ClosedTag } from '@/components/build-week/ClosedTag';
 import { BW_MODEL_LIBRARY } from '@/lib/modelLibrary';
 import ParticipantGlobe from '@/components/build-week/ParticipantGlobe';
 import PrizeSection from '@/components/build-week/PrizeSection';
@@ -83,13 +84,17 @@ function EventCard({
               {eventDisplayName(ev)}
             </span>
           </span>
-          <Badge
-            variant="secondary"
-            className="shrink-0 border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
-          >
-            {live && <LiveDot />}
-            {PHASE_BADGE[state.phase]}
-          </Badge>
+          {ev.is_closed ? (
+            <ClosedTag />
+          ) : (
+            <Badge
+              variant="secondary"
+              className="shrink-0 border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+            >
+              {live && <LiveDot />}
+              {PHASE_BADGE[state.phase]}
+            </Badge>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -302,7 +307,10 @@ const BuildWeek = () => {
         {/* The cyberpunk banner — cycles the cities of the live events */}
         <div className="mt-2">
           <CityLightBanner
-            cities={events.map((ev) => ev.city ?? ev.name)}
+            cities={events.map((ev) => ({
+              name: ev.city ?? ev.name,
+              closed: !!ev.is_closed,
+            }))}
             datesLabel={weekLabel}
           />
         </div>
