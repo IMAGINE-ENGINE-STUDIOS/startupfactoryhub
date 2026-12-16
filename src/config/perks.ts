@@ -384,4 +384,15 @@ export const PERKS: Perk[] = [
     glow: "hsl(290 80% 60%)",
     domain: "leadfeeder.com",
   },
+  {
+    name: "Gamma",
+    partner: true,
+    description: "You get an AI tool that turns your ideas into presentations, documents and websites.",
+  benefit: "Access — through SFH's partner link",
+    badge: "AI Design",
+    href: "https://try.gamma.app/tj8flieuhbo7",
+    accent: "from-amber-500 to-violet-600",
+    glow: "hsl(270 80% 60%)",
+    domain: "gamma.app",
+  },
 ];
