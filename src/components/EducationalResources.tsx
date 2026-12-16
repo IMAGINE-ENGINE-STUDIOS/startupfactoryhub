@@ -21,6 +21,7 @@ import {
 import { CourseVideoDialog } from './CourseVideoDialog';
 import DatabricksLearn, { DATABRICKS_ITEM_COUNT } from './DatabricksLearn';
 import BusinessLearn, { BUSINESS_ITEM_COUNT } from './BusinessLearn';
+import EmbeddedCourses, { EMBEDDED_ITEM_COUNT } from './EmbeddedCourses';
 import { useCourseCompletion } from '@/hooks/useCourseCompletion';
 import { cn } from '@/lib/utils';
 
@@ -99,7 +100,7 @@ export default function EducationalResources() {
   const featured = filteredCourses[0];
   const rest = filteredCourses.slice(1);
 
-  const totalCatalog = validCourses.length + DATABRICKS_ITEM_COUNT + BUSINESS_ITEM_COUNT;
+  const totalCatalog = validCourses.length + DATABRICKS_ITEM_COUNT + BUSINESS_ITEM_COUNT + EMBEDDED_ITEM_COUNT;
   const completionPct = totalCatalog
     ? Math.min(100, Math.round((stats.totalCompleted / totalCatalog) * 100))
     : 0;
@@ -177,6 +178,13 @@ export default function EducationalResources() {
       </div>
 
       {/* ── Databricks free education section ─────────────────────── */}
+      <EmbeddedCourses
+        isCompleted={isCompleted}
+        onComplete={(id, title) => {
+          markCourseComplete(id, title).then(() => getStats().then(setStats));
+        }}
+      />
+
       <DatabricksLearn
         isCompleted={isCompleted}
         onComplete={(id, title) => {

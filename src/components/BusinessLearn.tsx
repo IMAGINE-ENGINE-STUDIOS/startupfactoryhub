@@ -48,7 +48,6 @@ const groups: LearnGroup[] = [
       { title: 'Harvard — Social Entrepreneurship and Systems Change', description: 'Product, legal form, capital, measuring impact and scaling a venture (HarvardX).', url: EDX, label: AUDIT_EDX },
       { title: 'Harvard — Technology Entrepreneurship: Lab to Market', description: 'Pairing technology with customer needs (edX; verified certificate $149).', url: EDX, label: AUDIT_EDX },
       { title: 'UC Berkeley — Entrepreneurship For All, Parts I & II', description: "Silicon Valley insiders' startup guide (edX).", url: EDX, label: AUDIT_EDX },
-      { title: 'Stanford — How to Start a Startup', description: "Sam Altman's 20-lecture Stanford series: ideas, product, growth, fundraising, company operations. Free videos — Lecture 1 linked, the full series is on YouTube.", url: 'https://www.youtube.com/watch?v=CBYhVcO4WgI', label: 'Free — video lectures · YouTube' },
       { title: 'SBA Learning Platform', description: 'Business planning, how to write a business plan, financing, legal requirements, pricing, marketing, government contracting, cybersecurity, exporting.', url: 'https://www.sba.gov/learning-center', label: 'Free + certificate · U.S. SBA' },
       { title: 'SCORE Learning Academy + Mentoring', description: 'Self-paced courses, workshops and webinars on demand, business plan and financial templates — plus free 1:1 mentoring.', url: 'https://www.score.org/', label: 'Free · SCORE' },
     ],
