@@ -235,6 +235,8 @@ export default function AIFeaturesHub() {
   const orderedPerks = perksOrderHook.order
     .map((name) => PERKS.find((p) => p.name === name))
     .filter(Boolean) as Perk[];
+  const benefitPerks = orderedPerks.filter((p) => !p.apps);
+  const appPerks = orderedPerks.filter((p) => p.apps);
 
   const close = () => setOpenTool(null);
 
@@ -429,7 +431,7 @@ export default function AIFeaturesHub() {
             Founder Perks
           </h3>
           <span className="text-xs text-muted-foreground/70">
-            · {PERKS.length} perks · drag to reorder · click to expand
+            · {benefitPerks.length} perks · drag to reorder · click to expand
           </span>
           <Button
             size="sm"
@@ -444,7 +446,7 @@ export default function AIFeaturesHub() {
           Some perk links are affiliate links — Startup Factory Hub may earn a commission when you buy, at no extra cost to you.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {orderedPerks.map((perk) => (
+          {benefitPerks.map((perk) => (
             <PerkCard
               key={perk.name}
               perk={perk}
@@ -458,6 +460,33 @@ export default function AIFeaturesHub() {
             />
           ))}
         </div>
+        {appPerks.length > 0 && (
+          <>
+            <div className="flex items-center gap-2 mt-8 mb-3 flex-wrap">
+              <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Partner Apps
+              </h3>
+              <span className="text-xs text-muted-foreground/70">
+                · {appPerks.length} apps · more tools from our partner network, through our partner links
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {appPerks.map((perk) => (
+                <PerkCard
+                  key={perk.name}
+                  perk={perk}
+                  expanded={perksExpand.expanded.has(perk.name)}
+                  isDragging={dragPerk === perk.name}
+                  onToggleExpand={() => perksExpand.toggle(perk.name)}
+                  onPinTop={() => perksOrderHook.pinTop(perk.name)}
+                  onDragStart={() => setDragPerk(perk.name)}
+                  onDragEnd={() => setDragPerk(null)}
+                  onDropOn={() => { if (dragPerk) perksOrderHook.move(dragPerk, perk.name); setDragPerk(null); }}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

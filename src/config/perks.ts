@@ -8,6 +8,9 @@
  */
 export interface Perk {
   name: string;
+  /** Access-only partners (no documented member benefit) render in the
+   *  separate Apps section below the real-benefit perks (founder, 2026-12-16). */
+  apps?: boolean;
   description: string;
   /** What the partner gives SFH members — a discount, credits, access or a
    *  free trial — stated on every box (founder, 2026-12-01). Only terms
@@ -36,6 +39,7 @@ export const PERKS: Perk[] = [
   {
     name: "Flippa",
     partner: true,
+    apps: true,
     description: "You get access to buy & sell digital businesses, apps and online assets.",
   benefit: "Access — through SFH's partner link",
     badge: "Marketplace",
@@ -91,6 +95,7 @@ export const PERKS: Perk[] = [
   {
     name: "LivePlan",
     partner: true,
+    apps: true,
     description: "You get business planning, forecasting and pitch tools for your startup.",
   benefit: "Access — SFH accelerator partner program",
     badge: "Planning",
@@ -135,6 +140,7 @@ export const PERKS: Perk[] = [
   {
     name: "Lovable",
     partner: true,
+    apps: true,
     description: "You get an AI builder that creates apps and websites from a chat.",
   benefit: "Access — through SFH's partner link",
     badge: "Builder",
@@ -146,6 +152,7 @@ export const PERKS: Perk[] = [
   {
     name: "Papermark",
     partner: true,
+    apps: true,
     description: "You get page-by-page analytics on the pitch decks and data rooms you share.",
   benefit: "Access — through SFH's partner link",
     badge: "Documents",
@@ -291,6 +298,7 @@ export const PERKS: Perk[] = [
   {
     name: "Abelssoft",
     partner: true,
+    apps: true,
     description: "You get Windows utilities for PC performance, backup and everyday security.",
   benefit: "Access — through SFH's partner link",
     badge: "Software",
@@ -302,6 +310,7 @@ export const PERKS: Perk[] = [
   {
     name: "O&O Software",
     partner: true,
+    apps: true,
     description: "You get disk imaging, backup and data recovery tools for Windows.",
   benefit: "Access — through SFH's partner link",
     badge: "Software",
@@ -343,6 +352,7 @@ export const PERKS: Perk[] = [
   {
     name: "monday.com",
     partner: true,
+    apps: true,
     description: "You get a work platform to manage projects, workflows and your team's work in one place.",
   benefit: "Access — through SFH's partner link",
     badge: "Productivity",
@@ -354,6 +364,7 @@ export const PERKS: Perk[] = [
   {
     name: "Mixpanel",
     partner: true,
+    apps: true,
     description: "You get product analytics to understand how people use your product and where they drop off.",
   benefit: "Access — SFH partner program",
     badge: "Analytics",
@@ -376,6 +387,7 @@ export const PERKS: Perk[] = [
   {
     name: "Leadfeeder",
     partner: true,
+    apps: true,
     description: "You get to see which companies visit your website, so you can turn anonymous visitors into leads.",
   benefit: "Access — through SFH's partner link",
     badge: "Marketing",
@@ -387,6 +399,7 @@ export const PERKS: Perk[] = [
   {
     name: "Gamma",
     partner: true,
+    apps: true,
     description: "You get an AI tool that turns your ideas into presentations, documents and websites.",
   benefit: "Access — through SFH's partner link",
     badge: "AI Design",
@@ -398,6 +411,7 @@ export const PERKS: Perk[] = [
   {
     name: "Keap",
     partner: true,
+    apps: true,
     description: "You get CRM, marketing automation and payments for your small business in one app.",
   benefit: "Access — through SFH's partner link",
     badge: "CRM",
@@ -409,6 +423,7 @@ export const PERKS: Perk[] = [
   {
     name: "Guesty",
     partner: true,
+    apps: true,
     description: "You get property management software for short-term rental businesses.",
   benefit: "Access — through SFH's partner link",
     badge: "Hospitality",
@@ -420,6 +435,7 @@ export const PERKS: Perk[] = [
   {
     name: "Success.co",
     partner: true,
+    apps: true,
     description: "You get goal and OKR tracking software to keep your team on track.",
   benefit: "Access — through SFH's partner link",
     badge: "Productivity",
@@ -431,6 +447,7 @@ export const PERKS: Perk[] = [
   {
     name: "Process Street",
     partner: true,
+    apps: true,
     description: "You get workflow and checklist software to run your team's repeatable processes.",
   benefit: "Access — through SFH's partner link",
     badge: "Productivity",
@@ -442,6 +459,7 @@ export const PERKS: Perk[] = [
   {
     name: "Outgrow",
     partner: true,
+    apps: true,
     description: "You get a builder for interactive quizzes, calculators and surveys that generate leads.",
   benefit: "Access — through SFH's partner link",
     badge: "Marketing",
@@ -453,6 +471,7 @@ export const PERKS: Perk[] = [
   {
     name: "Later",
     partner: true,
+    apps: true,
     description: "You get a social media scheduler to plan and publish your posts.",
   benefit: "Access — through SFH's partner link",
     badge: "Social Media",
@@ -464,6 +483,7 @@ export const PERKS: Perk[] = [
   {
     name: "Breezy HR",
     partner: true,
+    apps: true,
     description: "You get hiring software to post jobs and track applicants.",
   benefit: "Access — through SFH's partner link",
     badge: "Hiring",
@@ -475,6 +495,7 @@ export const PERKS: Perk[] = [
   {
     name: "Bouncer",
     partner: true,
+    apps: true,
     description: "You get email verification to clean your mailing lists and cut bounces.",
   benefit: "Access — through SFH's partner link",
     badge: "Email",
@@ -497,6 +518,7 @@ export const PERKS: Perk[] = [
   {
     name: "Unitel Voice",
     partner: true,
+    apps: true,
     description: "You get a virtual business phone system with a professional number and app.",
   benefit: "Access — through SFH's partner link",
     badge: "Communications",
@@ -519,6 +541,7 @@ export const PERKS: Perk[] = [
   {
     name: "accessiBe",
     partner: true,
+    apps: true,
     description: "You get a web accessibility tool that helps your site meet ADA and WCAG standards.",
   benefit: "Access — through SFH's partner link",
     badge: "Accessibility",
@@ -530,6 +553,7 @@ export const PERKS: Perk[] = [
   {
     name: "CallHippo",
     partner: true,
+    apps: true,
     description: "You get a virtual phone system to make and receive business calls online.",
   benefit: "Access — through SFH's partner link",
     badge: "Communications",
@@ -541,6 +565,7 @@ export const PERKS: Perk[] = [
   {
     name: "Wati",
     partner: true,
+    apps: true,
     description: "You get WhatsApp messaging for your business to chat with customers and send campaigns.",
   benefit: "Access — through SFH's partner link",
     badge: "Messaging",
@@ -563,6 +588,7 @@ export const PERKS: Perk[] = [
   {
     name: "SMTP.com",
     partner: true,
+    apps: true,
     description: "You get a reliable email sending service for your app and marketing mail.",
   benefit: "Access — through SFH's partner link",
     badge: "Email",
@@ -574,6 +600,7 @@ export const PERKS: Perk[] = [
   {
     name: "Leadpages",
     partner: true,
+    apps: true,
     description: "You get a landing page builder to create pages that convert visitors into customers.",
   benefit: "Access — through SFH's partner link",
     badge: "Marketing",
@@ -585,6 +612,7 @@ export const PERKS: Perk[] = [
   {
     name: "ElevenLabs",
     partner: true,
+    apps: true,
     description: "You get AI voice generation to turn text into natural speech.",
   benefit: "Access — through SFH's partner link",
     badge: "AI Voice",
@@ -596,6 +624,7 @@ export const PERKS: Perk[] = [
   {
     name: "Bright Data",
     partner: true,
+    apps: true,
     description: "You get web data tools to collect public data from websites at scale.",
   benefit: "Access — through SFH's partner link",
     badge: "Data",
@@ -607,6 +636,7 @@ export const PERKS: Perk[] = [
   {
     name: "Printify",
     partner: true,
+    apps: true,
     description: "You get print-on-demand to sell custom products without holding inventory.",
   benefit: "Access — through SFH's partner link",
     badge: "E-commerce",
@@ -618,6 +648,7 @@ export const PERKS: Perk[] = [
   {
     name: "AdCreative.ai",
     partner: true,
+    apps: true,
     description: "You get AI-generated ad creatives for your marketing campaigns.",
   benefit: "Access — through SFH's partner link",
     badge: "Marketing",
@@ -629,6 +660,7 @@ export const PERKS: Perk[] = [
   {
     name: "Ownr",
     partner: true,
+    apps: true,
     description: "You get a service to register and manage your business online.",
   benefit: "Access — through SFH's partner link",
     badge: "Business Setup",
@@ -640,6 +672,7 @@ export const PERKS: Perk[] = [
   {
     name: "Reply.io",
     partner: true,
+    apps: true,
     description: "You get a sales outreach tool to send and automate cold email sequences.",
   benefit: "Access — through SFH's partner link",
     badge: "Sales",
@@ -651,6 +684,7 @@ export const PERKS: Perk[] = [
   {
     name: "Emergent",
     partner: true,
+    apps: true,
     description: "You get an AI platform to build apps and websites from a description.",
   benefit: "Access — through SFH's partner link",
     badge: "AI Builder",
@@ -662,6 +696,7 @@ export const PERKS: Perk[] = [
   {
     name: "Tapstitch",
     partner: true,
+    apps: true,
     description: "You get print-on-demand apparel to sell custom clothing without inventory.",
   benefit: "Access — through SFH's partner link",
     badge: "E-commerce",
@@ -673,6 +708,7 @@ export const PERKS: Perk[] = [
   {
     name: "Teachable",
     partner: true,
+    apps: true,
     description: "You get a platform to create and sell your own online courses.",
   benefit: "Access — through SFH's partner link",
     badge: "Courses",
@@ -684,6 +720,7 @@ export const PERKS: Perk[] = [
   {
     name: "SaneBox",
     partner: true,
+    apps: true,
     description: "You get a tool that sorts your inbox so only important email stays.",
   benefit: "Access — through SFH's partner link",
     badge: "Email",
@@ -695,6 +732,7 @@ export const PERKS: Perk[] = [
   {
     name: "Brand24",
     partner: true,
+    apps: true,
     description: "You get media monitoring to track mentions of your brand online.",
   benefit: "Access — through SFH's partner link",
     badge: "Monitoring",
@@ -706,6 +744,7 @@ export const PERKS: Perk[] = [
   {
     name: "airSlate",
     partner: true,
+    apps: true,
     description: "You get e-signatures to sign and send documents online.",
   benefit: "Access — through SFH's partner link",
     badge: "E-Signature",
@@ -717,6 +756,7 @@ export const PERKS: Perk[] = [
   {
     name: "KrispCall",
     partner: true,
+    apps: true,
     description: "You get a cloud phone system for your business calls.",
   benefit: "Access — through SFH's partner link",
     badge: "Communications",
@@ -739,6 +779,7 @@ export const PERKS: Perk[] = [
   {
     name: "Salesflare",
     partner: true,
+    apps: true,
     description: "You get a simple CRM that automates your sales follow-ups.",
   benefit: "Access — through SFH's partner link",
     badge: "CRM",
@@ -750,6 +791,7 @@ export const PERKS: Perk[] = [
   {
     name: "Lusha",
     partner: true,
+    apps: true,
     description: "You get B2B contact data to find emails and phone numbers of prospects.",
   benefit: "Access — through SFH's partner link",
     badge: "Data",
@@ -757,5 +799,41 @@ export const PERKS: Perk[] = [
     accent: "from-lime-500 to-green-600",
     glow: "hsl(95 60% 45%)",
     domain: "lusha.com",
+  },
+  {
+    name: "AiSDR",
+    partner: true,
+    apps: true,
+    description: "You get an AI sales assistant that finds prospects and runs outreach for you.",
+  benefit: "Access — through SFH's partner link",
+    badge: "Sales",
+    href: "https://partner.aisdr.com/40ubwpyf6znk",
+    accent: "from-violet-500 to-indigo-600",
+    glow: "hsl(250 70% 55%)",
+    domain: "aisdr.com",
+  },
+  {
+    name: "Alidrop",
+    partner: true,
+    apps: true,
+    description: "You get a dropshipping platform to sell products online without holding inventory.",
+  benefit: "Access — through SFH's partner link",
+    badge: "E-commerce",
+    href: "https://get.alidrop.co/x86fkzuxvoji",
+    accent: "from-red-500 to-orange-500",
+    glow: "hsl(10 80% 55%)",
+    domain: "alidrop.co",
+  },
+  {
+    name: "Alohi",
+    partner: true,
+    apps: true,
+    description: "You get online fax and e-signature tools for your business documents.",
+  benefit: "Access — through SFH's partner link",
+    badge: "Documents",
+    href: "https://ref.alohi.com/2bdwypl7pfeb",
+    accent: "from-sky-500 to-cyan-600",
+    glow: "hsl(195 85% 50%)",
+    domain: "alohi.com",
   },
 ];
