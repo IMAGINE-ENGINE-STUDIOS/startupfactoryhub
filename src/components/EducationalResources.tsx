@@ -19,7 +19,8 @@ import {
   Layers,
 } from 'lucide-react';
 import { CourseVideoDialog } from './CourseVideoDialog';
-import DatabricksLearn from './DatabricksLearn';
+import DatabricksLearn, { DATABRICKS_ITEM_COUNT } from './DatabricksLearn';
+import BusinessLearn, { BUSINESS_ITEM_COUNT } from './BusinessLearn';
 import { useCourseCompletion } from '@/hooks/useCourseCompletion';
 import { cn } from '@/lib/utils';
 
@@ -64,7 +65,7 @@ export default function EducationalResources() {
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [stats, setStats] = useState({ totalCompleted: 0, totalPoints: 0 });
-  const { isCompleted, getStats } = useCourseCompletion();
+  const { isCompleted, getStats, markCourseComplete } = useCourseCompletion();
 
   useEffect(() => {
     getStats().then(setStats);
@@ -98,8 +99,9 @@ export default function EducationalResources() {
   const featured = filteredCourses[0];
   const rest = filteredCourses.slice(1);
 
-  const completionPct = validCourses.length
-    ? Math.round((stats.totalCompleted / validCourses.length) * 100)
+  const totalCatalog = validCourses.length + DATABRICKS_ITEM_COUNT + BUSINESS_ITEM_COUNT;
+  const completionPct = totalCatalog
+    ? Math.min(100, Math.round((stats.totalCompleted / totalCatalog) * 100))
     : 0;
 
   const handleCourseClick = (course: Course) => {
@@ -135,7 +137,7 @@ export default function EducationalResources() {
           </div>
 
           <div className="grid grid-cols-3 gap-2 lg:gap-3 lg:min-w-[340px]">
-            <StatChip icon={Layers} value={validCourses.length} label="Courses" tone="text-primary" />
+            <StatChip icon={Layers} value={totalCatalog} label="Courses" tone="text-primary" />
             <StatChip icon={CheckCircle2} value={stats.totalCompleted} label="Done" tone="text-emerald-400" />
             <StatChip icon={Trophy} value={stats.totalPoints} label="XP" tone="text-amber-400" />
           </div>
@@ -175,7 +177,20 @@ export default function EducationalResources() {
       </div>
 
       {/* ── Databricks free education section ─────────────────────── */}
-      <DatabricksLearn />
+      <DatabricksLearn
+        isCompleted={isCompleted}
+        onComplete={(id, title) => {
+          markCourseComplete(id, title).then(() => getStats().then(setStats));
+        }}
+      />
+
+      {/* ── Business building free education section ────────────────── */}
+      <BusinessLearn
+        isCompleted={isCompleted}
+        onComplete={(id, title) => {
+          markCourseComplete(id, title).then(() => getStats().then(setStats));
+        }}
+      />
 
       {/* ── Featured course ──────────────────────────────────────────── */}
       {featured && (

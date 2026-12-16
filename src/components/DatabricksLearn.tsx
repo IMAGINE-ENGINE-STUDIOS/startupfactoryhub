@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge';
-import { Clock, ExternalLink, GraduationCap, Sparkles } from 'lucide-react';
+import { CheckCircle2, Clock, ExternalLink, GraduationCap, Sparkles, Trophy } from 'lucide-react';
 
 // ── Databricks free education (verified free 2026-12-16) ────────────────────
 // All self-paced Databricks Academy courses are free. Course cards link to the
@@ -152,7 +152,21 @@ const groups: LearnGroup[] = [
 export const DATABRICKS_ITEM_COUNT =
   1 + groups.reduce((sum, g) => sum + g.items.length, 0);
 
-export default function DatabricksLearn() {
+const slug = (s: string) =>
+  s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+
+export const databricksItemId = (groupHeading: string, itemTitle: string) =>
+  `dbx-${slug(groupHeading)}-${slug(itemTitle)}`;
+
+export const DATABRICKS_TOP_CARD_ID = 'dbx-top-free-edition';
+export const DATABRICKS_POINTS_PER_ITEM = 50;
+
+interface DatabricksLearnProps {
+  isCompleted: (id: string) => boolean;
+  onComplete: (id: string, title: string) => void;
+}
+
+export default function DatabricksLearn({ isCompleted, onComplete }: DatabricksLearnProps) {
   return (
     <section className="space-y-5">
       {/* ── Section header ─────────────────────────────────────────── */}
@@ -201,6 +215,12 @@ export default function DatabricksLearn() {
           </Badge>
         </div>
       </a>
+      <div className="-mt-2 flex justify-end">
+        <CompleteButton
+          done={isCompleted(DATABRICKS_TOP_CARD_ID)}
+          onClick={() => onComplete(DATABRICKS_TOP_CARD_ID, 'Databricks Free Edition')}
+        />
+      </div>
 
       {/* ── Groups ─────────────────────────────────────────────────── */}
       {groups.map(group => (
@@ -215,24 +235,25 @@ export default function DatabricksLearn() {
           </div>
           {group.note && <p className="text-xs text-muted-foreground -mt-1.5">{group.note}</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {group.items.map(item => (
-              <a
+            {group.items.map(item => {
+              const itemId = databricksItemId(group.heading, item.title);
+              return (
+              <div
                 key={item.title}
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="group relative tech-card border-0 rounded-2xl p-4 transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_32px_hsl(var(--primary)/0.25)]"
               >
                 <div className="absolute inset-x-0 top-0 h-1 rounded-t-2xl bg-gradient-to-r from-red-500 to-orange-400 opacity-70" />
-                <div className="flex items-start justify-between gap-2 mb-2.5">
-                  <h5 className="font-semibold text-sm leading-snug group-hover:text-primary transition-colors">
-                    {item.title}
-                  </h5>
-                  <ExternalLink className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-primary transition-colors mt-0.5" />
-                </div>
-                {item.description && (
-                  <p className="text-xs text-muted-foreground line-clamp-2">{item.description}</p>
-                )}
+                <a href={item.url} target="_blank" rel="noopener noreferrer" className="block">
+                  <div className="flex items-start justify-between gap-2 mb-2.5">
+                    <h5 className="font-semibold text-sm leading-snug group-hover:text-primary transition-colors">
+                      {item.title}
+                    </h5>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0 text-muted-foreground group-hover:text-primary transition-colors mt-0.5" />
+                  </div>
+                  {item.description && (
+                    <p className="text-xs text-muted-foreground line-clamp-2">{item.description}</p>
+                  )}
+                </a>
                 <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-border/40">
                   <Badge className="bg-gradient-to-r border from-emerald-500/20 to-teal-500/20 text-emerald-400 border-emerald-500/30 text-[10px] uppercase tracking-wider">
                     {item.label ?? FREE_LABEL}
@@ -243,8 +264,15 @@ export default function DatabricksLearn() {
                     </span>
                   )}
                 </div>
-              </a>
-            ))}
+                <div className="mt-3 flex justify-end">
+                  <CompleteButton
+                    done={isCompleted(itemId)}
+                    onClick={() => onComplete(itemId, item.title)}
+                  />
+                </div>
+              </div>
+              );
+            })}
           </div>
         </div>
       ))}
@@ -254,5 +282,24 @@ export default function DatabricksLearn() {
         subscription and paid instructor-led courses are not free — everything above is.
       </p>
     </section>
+  );
+}
+
+function CompleteButton({ done, onClick }: { done: boolean; onClick: () => void }) {
+  if (done) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+        <CheckCircle2 className="w-3.5 h-3.5" /> Completed · +{DATABRICKS_POINTS_PER_ITEM} XP
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 text-xs font-medium text-primary border border-primary/40 rounded-full px-3 py-1.5 hover:bg-primary/10 transition-colors"
+    >
+      <Trophy className="w-3.5 h-3.5" /> Mark complete · +{DATABRICKS_POINTS_PER_ITEM} XP
+    </button>
   );
 }
