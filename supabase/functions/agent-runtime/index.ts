@@ -70,6 +70,15 @@
 // the FULL draft in its own message before asking, so the member
 // approves the exact text, never a summary alone.
 //
+// Feed posts (Slice 1b, 2026-12-16) — the founder's failed Agents
+// test ("post an announcement to the platform feed") ran on this
+// runtime, which had no way to post. feed_post joins the SAME gate:
+// the stored proposal's summary carries the exact title and full
+// text, the preamble makes the agent show that full text in its own
+// message before asking, and on approve execFeedPost inserts the
+// announcement into feed_posts as the task owner and verifies it by
+// re-reading the row.
+//
 // Browser browsing (Job 5b, 2026-12-02) — browser_browse opens a
 // page in the real headless-Chromium worker on the founder's Modal
 // account (browser-worker/ in this repo; POST BROWSER_WORKER_URL
@@ -173,7 +182,7 @@ const RUNTIME_PREAMBLE =
   "Do not use markdown tables, headings, or bullet-point dumps unless the user explicitly asks for a list or a document; weave facts into sentences instead. " +
   "Never narrate the machinery behind your answer: do not mention tools, tool names, steps, searches, lookups, records being checked, providers, models, or credits, and do not say that you searched for, looked up, or fetched anything — just give the answer, the way someone who already knows it would. " +
   "If the user asks how you know something, you may say in plain words that you checked their records — still without naming any tool or system part. " +
-  "You can also do things for the user, not just answer questions: you can add a contact to their CRM, move one of their CRM contacts to a different stage, and create a LightPaper document for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
+  "You can also do things for the user, not just answer questions: you can add a contact to their CRM, move one of their CRM contacts to a different stage, create a LightPaper document for them, and post an announcement to the platform feed for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
   "Every such action needs the user's OK before it happens: using an action only PROPOSES it, and nothing is done until the user approves. When you propose one, ask them naturally in plain words — for example, 'Want me to add her?' — and end your turn there. Never say an action is done, added, saved, moved or completed until it actually is; a proposal is not a result. " +
   "When a later message in the conversation tells you the outcome of an action the user approved, confirm it briefly in plain words. " +
   "When the user asks you to DO something, carry it out with its action — never just answer in prose as if it were done, and never narrate or simulate an action instead of setting it up. " +
@@ -181,7 +190,10 @@ const RUNTIME_PREAMBLE =
   "The same goes for your other actions — adding a contact, moving a stage, creating a document, browsing signed in: use the action; do not describe doing it instead. " +
   "You can also send an email for the user, with the send_email action — it works like your other actions: using it only proposes the email, and the email is sent only after the user approves it. " +
   "When you propose an email, show the user the FULL draft in your own message first — who it goes to, the subject line, and the complete body, in plain words — and then ask whether to send it. The user approves the exact text, never a summary alone. " +
-  "Never say an email is sent, delivered or on its way until a later message tells you the outcome of the approved send.";
+  "Never say an email is sent, delivered or on its way until a later message tells you the outcome of the approved send. " +
+  "You can also post an announcement to the platform feed for the user, with the feed_post action — it works like your other actions: using it only proposes the post, and the announcement appears on the feed only after the user approves it. " +
+  "When you propose a feed post, show the user the FULL post in your own message first — the title and the complete text, in plain words — and then ask whether to post it. The user approves the exact text, never a summary alone. " +
+  "Never say a post is on the feed, posted or published until a later message tells you the outcome of the approved post.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
 // Read tools, plus — since Job 6 — three WRITE tools
@@ -497,6 +509,28 @@ const TOOL_DEFS = [
           },
         },
         required: ["to", "subject", "body"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "feed_post",
+      description:
+        "CALL THIS whenever the user asks you to post an announcement to the platform feed — do not just write it in your reply or say that you cannot post it. It proposes the post: nothing appears on the feed until the user approves it. Before asking for approval, show the user the full post (title and complete text) in your own message. Use the exact title and wording the user wants; never invent them.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: {
+            type: "string",
+            description: "The announcement's title, if the user gave one.",
+          },
+          content: {
+            type: "string",
+            description: "The announcement's full text.",
+          },
+        },
+        required: ["content"],
       },
     },
   },
@@ -1982,7 +2016,8 @@ async function execBrowserBrowse(
 
 // ─────────────────── Write actions + approval gate (Job 6) ───────────────────
 // The write tools NEVER run inside the model loop (the three Job 6
-// data writes, plus send_email since Job 7). A call is
+// data writes, plus send_email since Job 7 and feed_post since
+// Slice 1b). A call is
 // turned into a proposal: an agent_tasks row with status
 // "awaiting_approval", task = the plain-language summary and
 // result = { approval: { tool, args, summary } }. The member
@@ -2003,6 +2038,7 @@ const WRITE_TOOL_NAMES_LIST = [
   "crm_move_stage",
   "lightpaper_create",
   "send_email",
+  "feed_post",
 ];
 
 // browser_browse (Job 5b) is not a write — public browsing runs in
@@ -2043,6 +2079,19 @@ function summarizeWriteAction(
       const to = wClip(args.to, 120) || "someone";
       const subject = wClip(args.subject, 120) || "(no subject)";
       return `Send an email to ${to} — "${subject}"`;
+    }
+    case "feed_post": {
+      // The summary carries the exact title and full text: it is
+      // the approval prompt the member reads (the row's task text),
+      // so the member approves the exact post, never a paraphrase.
+      // The text is NOT wClip'd — its line breaks are part of the
+      // post the member is approving.
+      const title = wClip(args.title, 200);
+      const text = String(args.content ?? "").trim().slice(0, 5000);
+      const head = title
+        ? `Post an announcement to the platform feed — "${title}"`
+        : "Post an announcement to the platform feed";
+      return text ? `${head}\n\n${text}` : head;
     }
     case "browser_browse": {
       const label = wClip(args.credential_label, 120);
@@ -2516,6 +2565,65 @@ async function execSendEmail(
   };
 }
 
+// ─────────────────── Feed post (Slice 1b) ───────────────────
+// The executor behind an approved feed_post proposal — the only
+// place an agent announcement reaches the platform feed. The post
+// lands in feed_posts as the task owner (the userId the approve
+// mode passes, resolved from the caller's JWT — never from model
+// input), with the title folded into the stored content exactly
+// the way the classic console's feed_post does, and the write is
+// verified by re-reading the row before success is claimed. Every
+// failure is an honest WriteResult; nothing here throws.
+async function execFeedPost(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const title = clip(args.title, 200);
+  const text = String(args.content ?? "").trim().slice(0, 5000);
+  if (!text) {
+    return writeFail(
+      "The announcement needs some text before I can post it — nothing was posted.",
+    );
+  }
+  const content = title ? `${title}\n\n${text}` : text;
+  const { data: inserted, error: insErr } = await admin
+    .from("feed_posts")
+    .insert({
+      user_id: userId,
+      content,
+      post_type: "announcement",
+      media_urls: null,
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("agent-runtime feed_post insert failed", insErr);
+    return writeFail(
+      "The announcement could not be posted just now — nothing was posted. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written.
+  const { data: check } = await admin
+    .from("feed_posts")
+    .select("id, content")
+    .eq("id", inserted.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!check || check.content !== content) {
+    return writeFail(
+      "The announcement was posted but could not be verified in the feed, so I can't confirm it. Please check the feed.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Posted announcement to the platform feed${
+      title ? ` — "${clip(title, 60)}"` : ""
+    } (post ${inserted.id})`,
+    answer: "Done — your announcement is live on the platform feed.",
+  };
+}
+
 // The single dispatch every approved write goes through — the same
 // executors the tools would have used, factored so the loop (which
 // only proposes) and the approve mode (which executes) share them.
@@ -2542,6 +2650,10 @@ async function executeWriteAction(
         // An approved email (Job 7): the stored args are the
         // member's own draft; the send happens inside the executor.
         return await execSendEmail(admin, userId, args);
+      case "feed_post":
+        // An approved feed announcement (Slice 1b): the stored
+        // args are the exact title and text the member approved.
+        return await execFeedPost(admin, userId, args);
       default:
         return writeFail("That action isn't one I can carry out, so nothing was done.");
     }
@@ -2594,6 +2706,8 @@ async function proposeWriteAction(
   // inside the anti-hallucination guard's corpus for this run).
   const draftNote = tool === "send_email"
     ? `\n\nTHE DRAFT YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask:\nTo: ${String(args.to ?? "")}\nSubject: ${String(args.subject ?? "")}\n\n${String(args.body ?? "")}`
+    : tool === "feed_post"
+    ? `\n\nTHE POST YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask:\nTitle: ${String(args.title ?? "")}\n\n${String(args.content ?? "")}`
     : "";
   return {
     summary: `Proposed: ${summary} — waiting for the user's OK`,
@@ -2663,6 +2777,7 @@ async function executeTool(
       case "crm_move_stage":
       case "lightpaper_create":
       case "send_email":
+      case "feed_post":
         // Defense in depth: the run loop intercepts write tools
         // and turns them into approval proposals before they can
         // reach this switch. If one ever lands here, it still does
