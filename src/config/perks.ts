@@ -395,4 +395,15 @@ export const PERKS: Perk[] = [
     glow: "hsl(270 80% 60%)",
     domain: "gamma.app",
   },
+  {
+    name: "Keap",
+    partner: true,
+    description: "You get CRM, marketing automation and payments for your small business in one app.",
+  benefit: "Access — through SFH's partner link",
+    badge: "CRM",
+    href: "https://get.keap.com/484jcls3xflq",
+    accent: "from-green-500 to-emerald-600",
+    glow: "hsl(145 70% 45%)",
+    domain: "keap.com",
+  },
 ];
