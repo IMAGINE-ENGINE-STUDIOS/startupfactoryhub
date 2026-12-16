@@ -138,12 +138,25 @@ interface RunStep {
   output: string;
   prompt_tokens: number;
   completion_tokens: number;
+  // Set on tool/action steps (Job 1b reads + Slice 1 write proposals and
+  // their confirmed executions): the step is a tool call the agent made,
+  // rendered in the step list with its summary like every other step.
+  tool?: string;
+}
+
+// A write an agent proposed during a run (Slice 1). Nothing is executed
+// until the user confirms it on the card rendered from this entry.
+interface PendingAction {
+  tool: string;
+  title: string;
+  content: string;
 }
 
 interface RunResult {
   steps: RunStep[];
   usage: { prompt_tokens: number; completion_tokens: number };
   credits: { charged: number; balance: number | null };
+  pending_actions?: PendingAction[];
 }
 
 // Credential vault list items — metadata only; the server never returns
@@ -341,6 +354,13 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
   const [sendingKey, setSendingKey] = useState<string | null>(null);
+  // Confirmation-card state per pending-action index (Slice 1).
+  const [actionStates, setActionStates] = useState<
+    Record<
+      number,
+      { status: "idle" | "posting" | "posted" | "cancelled" | "error"; error?: string }
+    >
+  >({});
 
   const [fundraiserFocus, setFundraiserFocus] = useState("");
   const [fundraiserRunning, setFundraiserRunning] = useState(false);
@@ -666,6 +686,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
     setRunning(true);
     setError(null);
     setResult(null);
+    setActionStates({});
     try {
       const data = await callAgentsApi({
         action: "run",
@@ -697,6 +718,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
     setFundraiserRunning(true);
     setError(null);
     setResult(null);
+    setActionStates({});
     try {
       const focus = fundraiserFocus.trim();
       const data = await callAgentsApi({
@@ -721,6 +743,60 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
     } finally {
       setFundraiserRunning(false);
     }
+  };
+
+  // Slice 1 — confirmation-card actions. "Post it" executes the proposed
+  // write server-side (execute_action, zero credits); Cancel dismisses
+  // the card and nothing is posted.
+  const handleConfirmAction = async (idx: number, pa: PendingAction) => {
+    setActionStates((prev) => ({ ...prev, [idx]: { status: "posting" } }));
+    try {
+      const data = await callAgentsApi({
+        action: "execute_action",
+        tool: pa.tool,
+        title: pa.title,
+        content: pa.content,
+      });
+      if (!data?.ok) throw new Error("The post could not be published. Please try again.");
+      setActionStates((prev) => ({ ...prev, [idx]: { status: "posted" } }));
+      // The executed action joins the run's step list, so the whole run —
+      // reads, the proposal and the confirmed write — stays visible.
+      setResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              steps: [
+                ...prev.steps,
+                {
+                  agent_id: null,
+                  name: "Action · feed_post",
+                  model: "",
+                  output: `Posted to the feed${pa.title ? ` — "${pa.title}"` : ""}. The post is live in the platform feed.`,
+                  prompt_tokens: 0,
+                  completion_tokens: 0,
+                  tool: "feed_post",
+                },
+              ],
+            }
+          : prev
+      );
+      toast.success("Posted to the feed");
+    } catch (e) {
+      setActionStates((prev) => ({
+        ...prev,
+        [idx]: {
+          status: "error",
+          error:
+            e instanceof Error
+              ? e.message
+              : "The post could not be published. Please try again.",
+        },
+      }));
+    }
+  };
+
+  const handleCancelAction = (idx: number) => {
+    setActionStates((prev) => ({ ...prev, [idx]: { status: "cancelled" } }));
   };
 
   // Send one step's output into another SFH app (client-side, the user's own
@@ -2019,6 +2095,70 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           </div>
                         )}
                       </div>
+                      );
+                    })}
+                    {(result.pending_actions ?? []).map((pa, idx) => {
+                      const st = actionStates[idx]?.status ?? "idle";
+                      const stErr = actionStates[idx]?.error;
+                      return (
+                        <div
+                          key={`pending-action-${idx}`}
+                          className="ca-fadeup rounded-3xl border border-emerald-500/40 bg-emerald-500/5 p-4 shadow-[0_8px_24px_rgba(6,78,59,0.06)] backdrop-blur"
+                        >
+                          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                            <Share2 className="h-3.5 w-3.5" />
+                            Post to the platform feed
+                          </p>
+                          {pa.title ? (
+                            <p className="mt-2 text-sm font-semibold text-foreground">
+                              {pa.title}
+                            </p>
+                          ) : null}
+                          <p className="mt-1 whitespace-pre-wrap text-sm text-foreground/90">
+                            {pa.content}
+                          </p>
+                          {st === "posted" ? (
+                            <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                              <Check className="h-4 w-4" />
+                              Posted to the feed ✓
+                            </p>
+                          ) : st === "cancelled" ? (
+                            <p className="mt-3 text-sm text-muted-foreground">
+                              Cancelled — nothing was posted.
+                            </p>
+                          ) : (
+                            <div className="mt-3 space-y-2">
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  disabled={st === "posting"}
+                                  onClick={() => handleConfirmAction(idx, pa)}
+                                  className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-1.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)] transition hover:from-emerald-600 hover:to-teal-600 disabled:opacity-60"
+                                >
+                                  {st === "posting" ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <Share2 className="h-3.5 w-3.5" />
+                                  )}
+                                  {st === "posting" ? "Posting…" : "Post it"}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={st === "posting"}
+                                  onClick={() => handleCancelAction(idx)}
+                                  className="rounded-full border border-border bg-card/60 px-4 py-1.5 text-xs font-semibold text-muted-foreground backdrop-blur transition hover:text-foreground disabled:opacity-60"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                              {st === "error" && stErr ? (
+                                <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                                  {stErr}
+                                </p>
+                              ) : null}
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                     <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">

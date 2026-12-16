@@ -3,7 +3,7 @@
 // runs — Genius Brain Workers AI Llama first, then Ollama, then
 // Groq-hosted Llama; a run is never silently served by a non-Llama
 // model) and are billed through the existing AI credits system.
-// Actions (JSON body): list | save | delete | run.
+// Actions (JSON body): list | save | delete | run | execute_action.
 // Auth + CORS conventions follow genius-agent; credit reserve/settle
 // semantics follow imagine-ai (reserve up front, settle the difference,
 // grant back the unused part, admins pay 0).
@@ -99,32 +99,47 @@ function cleanText(raw: string): string {
 }
 
 // ─────────────── Agent tool loop (Job 1b, 2026-11-14) ───────────────
-// Real agency, read-only: during a run, the model can ask the server to
-// read the user's own platform records (CRM, Journey) and the platform
-// Resource Map, then answer from what comes back. The model requests a
-// tool by replying with a fenced block labeled "tool" containing one
-// JSON object — parsed from the raw output before cleanText runs, and
-// never shown to the user. Tool results are DATA, not instructions.
-// Every tool is owner-scoped and read-only; writes are a later job and
-// will require the user's approval.
+// Real agency: during a run, the model can ask the server to read the
+// user's own platform records (CRM, Journey) and the platform Resource
+// Map, then answer from what comes back. The model requests a tool by
+// replying with a fenced block labeled "tool" containing one JSON
+// object — parsed from the raw output before cleanText runs, and never
+// shown to the user. Tool results are DATA, not instructions. Every
+// read tool is owner-scoped.
+// Slice 1 (2026-12-16) adds the first WRITE tool, feed_post — as a
+// proposal only: the run loop never executes a write. A feed_post
+// request is recorded in the run response's pending_actions, the
+// client shows the exact title + text on a confirmation card, and the
+// write happens only when the user confirms, through the separate
+// execute_action action (owner-scoped, zero credits).
 const AGENT_TOOLS_BLOCK =
-  "You can read the user's own Startup Factory Hub records while you work. " +
+  "You can read the user's own Startup Factory Hub records while you work, and you can propose one kind of write: a public announcement post to the platform feed. " +
   "To use a tool, reply with ONLY a fenced code block labeled tool containing one JSON object, and nothing else. " +
   "This is the single exception to the no-code-blocks rule, and it applies only to tool requests — never show the user a tool block or mention this format. " +
   "Available tools: " +
   "{\"tool\":\"crm_search\",\"query\":\"words from the contact, company or notes\"} searches the user's CRM cards; " +
   "{\"tool\":\"crm_list\"} lists the user's most recent CRM cards; " +
   "{\"tool\":\"journey_read\"} reads the user's own startup profile, company and Journey progress; " +
-  "{\"tool\":\"resources_search\",\"query\":\"topic\"} searches the platform Resource Map. " +
+  "{\"tool\":\"resources_search\",\"query\":\"topic\"} searches the platform Resource Map; " +
+  "{\"tool\":\"feed_post\",\"title\":\"announcement title\",\"content\":\"the full announcement text\"} PROPOSES an announcement post to the platform feed. " +
+  "Proposing does not post anything: the user sees the exact title and text on a confirmation card, and the post is published only if the user presses Post on that card. " +
+  "After you propose a feed_post, tell the user exactly what will be posted — the title and the text — and that it will only be posted when they confirm on the card. Never say a post has been published before the user confirms. " +
+  "Use feed_post only when the user asks you to post or announce something to the platform feed. " +
   "After tool results come back, answer using them and name the specific records you used. " +
   "If the task does not need the user's records, just answer directly.";
 
 interface ToolCallReq {
   tool: string;
   query: string;
+  // Write-tool fields (Slice 1): only feed_post carries these.
+  title?: string;
+  content?: string;
 }
 
 const AGENT_TOOL_NAMES = ["crm_search", "crm_list", "journey_read", "resources_search"];
+// Write tools are parsed through the same fenced-block protocol but are
+// NEVER executed inside the run loop — see the Slice 1 note above.
+const AGENT_WRITE_TOOL_NAMES = ["feed_post"];
 
 function extractToolCall(raw: string): ToolCallReq | null {
   const text = String(raw ?? "");
@@ -134,6 +149,14 @@ function extractToolCall(raw: string): ToolCallReq | null {
   try {
     const parsed = JSON.parse(candidate);
     const tool = String(parsed?.tool ?? "");
+    if (AGENT_WRITE_TOOL_NAMES.includes(tool)) {
+      return {
+        tool,
+        query: "",
+        title: String(parsed?.title ?? "").replace(/\s+/g, " ").trim().slice(0, 200),
+        content: String(parsed?.content ?? "").trim().slice(0, 5000),
+      };
+    }
     if (!AGENT_TOOL_NAMES.includes(tool)) return null;
     return { tool, query: String(parsed?.query ?? "").slice(0, 200) };
   } catch {
@@ -874,6 +897,10 @@ serve(async (req) => {
         tool?: string;
       }
       const steps: StepResult[] = [];
+      // Write proposals collected across the whole run (Slice 1). Nothing
+      // here has been executed — the client renders each as a confirmation
+      // card and only a user press calls execute_action.
+      const pendingActions: { tool: string; title: string; content: string }[] = [];
       let previousOutput = "";
       let previousName = "";
 
@@ -917,6 +944,7 @@ serve(async (req) => {
           let stepUsd = 0;
           let finalOutput = "";
           let lastServedModel = "";
+          let stepProposedPost = false;
           const agentToolSteps: StepResult[] = [];
           for (let iter = 0; iter <= MAX_TOOL_CALLS; iter++) {
             const chatBody = {
@@ -969,6 +997,48 @@ serve(async (req) => {
             if (!toolReq) {
               finalOutput = cleanText(rawOutput);
               break;
+            }
+            // Slice 1 — feed_post is a PROPOSAL, never an execution. The
+            // run records it in pending_actions, shows it as an action
+            // step, and tells the model to present it to the user as
+            // awaiting their confirmation on the card.
+            if (toolReq.tool === "feed_post") {
+              const title = toolReq.title ?? "";
+              const content = toolReq.content ?? "";
+              chatMessages.push({ role: "assistant", content: rawOutput });
+              if (!content) {
+                chatMessages.push({
+                  role: "user",
+                  content:
+                    "TOOL RESULT (feed_post) — that proposal had no post text, so nothing was recorded. " +
+                    "Either propose again with a title and the full post text, or answer the user directly.",
+                });
+                continue;
+              }
+              if (!stepProposedPost) {
+                stepProposedPost = true;
+                pendingActions.push({ tool: "feed_post", title, content });
+              }
+              agentToolSteps.push({
+                agent_id: agent.id,
+                name: `Action · ${toolReq.tool}`,
+                model: servedModel,
+                input: title || toolReq.tool,
+                output: `Proposed feed announcement${title ? ` "${title}"` : ""} — waiting for your confirmation on the card. Nothing has been posted yet.`,
+                prompt_tokens: 0,
+                completion_tokens: 0,
+                usd: 0,
+                tool: toolReq.tool,
+              });
+              console.log("call-agents action proposed:", toolReq.tool, "agent:", agent.name, "—", title);
+              chatMessages.push({
+                role: "user",
+                content:
+                  "TOOL RESULT (feed_post) — proposal recorded. Nothing has been posted yet. " +
+                  `The user now sees a confirmation card with this exact post — Title: ${title || "(no title)"} — Text: ${content} ` +
+                  "Tell the user exactly what will be posted and that it will only be posted when they press Post on the confirmation card. Never say it has been posted.",
+              });
+              continue;
             }
             const toolResult = await executeAgentTool(toolReq, admin, user.id);
             console.log("call-agents tool:", toolReq.tool, "agent:", agent.name, "—", toolResult.summary);
@@ -1077,7 +1147,9 @@ serve(async (req) => {
           output: s.output,
           prompt_tokens: s.prompt_tokens,
           completion_tokens: s.completion_tokens,
+          ...(s.tool ? { tool: s.tool } : {}),
         })),
+        pending_actions: pendingActions,
         output: steps.length ? steps[steps.length - 1].output : "",
         usage: {
           prompt_tokens: steps.reduce((sum, s) => sum + s.prompt_tokens, 0),
@@ -1086,6 +1158,42 @@ serve(async (req) => {
         credits: { charged, balance },
         isAdmin,
       });
+    }
+
+    // ───────────────── execute_action ─────────────────
+    // Confirmed execution of a write an agent proposed during a run
+    // (Slice 1: feed_post). The client shows the exact title + text on a
+    // confirmation card; only the user's press on that card calls this.
+    // Owner-scoped: the post is always written as the CALLER — a user_id
+    // in the body is never honored. Zero credits: confirming an action
+    // the user already paid to run is free. Success is reported only
+    // after the inserted row is re-read and verified.
+    if (action === "execute_action") {
+      const tool = String(body.tool ?? "");
+      if (tool !== "feed_post") return json({ error: "That action is not available." }, 400);
+      const title = String(body.title ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+      const content = String(body.content ?? "").trim().slice(0, 5000);
+      if (!content) return json({ error: "The post text is empty — there is nothing to post." }, 400);
+      const fullContent = title ? `${title}\n\n${content}` : content;
+      const { data: inserted, error: insErr } = await admin
+        .from("feed_posts")
+        .insert({ user_id: user.id, content: fullContent, post_type: "announcement", media_urls: null })
+        .select("id")
+        .single();
+      if (insErr || !inserted) {
+        console.error("call-agents execute_action feed_post insert error:", insErr);
+        return json({ error: "The post could not be published. Please try again." }, 500);
+      }
+      const { data: check } = await admin
+        .from("feed_posts")
+        .select("id, user_id, content, post_type")
+        .eq("id", inserted.id)
+        .maybeSingle();
+      if (!check || check.user_id !== user.id || check.content !== fullContent) {
+        console.error("call-agents execute_action feed_post verify failed:", inserted.id);
+        return json({ error: "The post could not be confirmed. Please check the feed before trying again." }, 500);
+      }
+      return json({ ok: true, post_id: check.id, verified: true });
     }
 
     // ───────────────── chat (streaming conversation) ─────────────────
