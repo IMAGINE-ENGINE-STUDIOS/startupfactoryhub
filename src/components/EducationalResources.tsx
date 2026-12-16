@@ -17,9 +17,13 @@ import {
   TrendingUp,
   Zap,
   Layers,
+  Award,
 } from 'lucide-react';
 import { CourseVideoDialog } from './CourseVideoDialog';
-import EmbeddedCourses, { EMBEDDED_ITEM_COUNT } from './EmbeddedCourses';
+import EmbeddedCourses, { EMBEDDED_ITEM_COUNT, type EmbeddedCourseSummary } from './EmbeddedCourses';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { Link } from 'react-router-dom';
 import { useCourseCompletion } from '@/hooks/useCourseCompletion';
 import { cn } from '@/lib/utils';
 
@@ -69,6 +73,62 @@ export default function EducationalResources() {
   useEffect(() => {
     getStats().then(setStats);
   }, []);
+
+  // ── SFH certificates (founder order 2026-12-16) ──────────────────
+  const { user } = useAuth();
+  const [certificates, setCertificates] = useState<any[]>([]);
+
+  const loadCertificates = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from('course_certificates')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('issued_at', { ascending: false });
+    if (data) setCertificates(data);
+  };
+
+  useEffect(() => {
+    loadCertificates();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const handleCourseComplete = async (course: EmbeddedCourseSummary) => {
+    if (!user) return;
+    const { data: existing } = await supabase
+      .from('course_certificates')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('course_key', course.courseKey)
+      .maybeSingle();
+    if (existing) return;
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', user.id)
+      .maybeSingle();
+    const memberName =
+      profile?.full_name ||
+      (user as any).user_metadata?.full_name ||
+      user.email?.split('@')[0] ||
+      'Member';
+    const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    const rand = Array.from(crypto.getRandomValues(new Uint8Array(6)))
+      .map(b => alphabet[b % alphabet.length])
+      .join('');
+    const { error } = await supabase.from('course_certificates').insert({
+      certificate_id: `SFH-${new Date().getFullYear()}-${rand}`,
+      user_id: user.id,
+      member_name: memberName,
+      course_key: course.courseKey,
+      course_title: course.title,
+      source_name: course.provider,
+      lessons_completed: course.lessonsCount,
+      total_hours: course.totalHours,
+      xp_earned: course.lessonsCount * 50,
+    });
+    if (!error) loadCertificates();
+  };
 
   const validCourses = useMemo(() => {
     const seen = new Set<string>();
@@ -178,10 +238,44 @@ export default function EducationalResources() {
       {/* ── Embedded video courses (Tier 1 — watch inside SFH) ─────── */}
       <EmbeddedCourses
         isCompleted={isCompleted}
+        selectedCategory={selectedCategory}
+        certificates={certificates.map(c => ({ course_key: c.course_key, certificate_id: c.certificate_id }))}
         onComplete={(id, title) => {
           markCourseComplete(id, title).then(() => getStats().then(setStats));
         }}
+        onCourseComplete={handleCourseComplete}
       />
+
+      {/* ── My certificates ──────────────────────────────────────────── */}
+      {certificates.length > 0 && (
+        <section className="space-y-3">
+          <h3 className="text-lg font-bold flex items-center gap-2">
+            <Award className="w-5 h-5 text-amber-500" /> My certificates
+          </h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {certificates.map(cert => (
+              <Link
+                key={cert.id}
+                to={`/verify-certificate/${cert.certificate_id}`}
+                className="tech-card border-0 rounded-2xl p-4 flex items-center gap-3 hover:ring-1 hover:ring-primary/40 transition-shadow"
+              >
+                <Award className="w-8 h-8 text-amber-500 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block font-semibold truncate">{cert.course_title}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {new Date(cert.issued_at).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                    })}{' '}
+                    · {cert.xp_earned} XP · ID {cert.certificate_id}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ── Featured course ──────────────────────────────────────────── */}
       {featured && (

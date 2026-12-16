@@ -93,6 +93,7 @@ const ReferralProgram = lazy(() => import("./pages/ReferralProgram"));
 const ReferralRedirect = lazy(() => import("./pages/ReferralRedirect"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
+const VerifyCertificate = lazy(() => import("./pages/VerifyCertificate"));
 const InstallApp = lazy(() => import("./pages/InstallApp"));
 const OfficialMentorInvite = lazy(() => import("./pages/OfficialMentorInvite"));
 const OfficialProgram = lazy(() => import("./pages/OfficialProgram"));
@@ -196,6 +197,7 @@ const App = () => (
                     <Route path="/auth" element={<Auth />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/verify-certificate/:certificateId" element={<VerifyCertificate />} />
                     <Route path="/profile-setup" element={<ProfileSetup />} />
                     <Route path="/dashboard" element={<DashboardRouter />} />
                     <Route path="/tools" element={<Tools />} />
