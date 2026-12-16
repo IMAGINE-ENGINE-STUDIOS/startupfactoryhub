@@ -118,6 +118,26 @@
 // start and end never gets stored — the model is told to ask
 // the member instead.
 //
+// Contract drafts (Phase 0.2, 2026-12-16) — contract_draft joins
+// the SAME gate, with the hardest boundary of any write so far:
+// it creates a contract DRAFT and can never send anything. The
+// platform's contract system is the Sign suite's sign_documents
+// table (status defaults to 'draft'; live statuses are draft /
+// sent / signed), and its own creation paths keep drafting and
+// sending fully separate — EquityContractsManager inserts with
+// status 'draft' and only a separate explicit send step flips
+// it to 'sent' and emails the signer. execContractDraft mirrors
+// the draft-only path exactly: owner_id = the task owner,
+// content_html = the member's own text (never model-invented
+// terms) converted by the pure contractTextToHtml builder,
+// recipient name/email as given, access_mode 'sign',
+// source_type 'html' (the column default), status 'draft' —
+// and nothing else happens: no email, no share, no send. The
+// proposal summary carries the FULL contract text, so the
+// member approves the exact draft that will be stored. A
+// proposal without the member's own contract text is never
+// stored — the model is told to ask for the text instead.
+//
 // Browser browsing (Job 5b, 2026-12-02) — browser_browse opens a
 // page in the real headless-Chromium worker on the founder's Modal
 // account (browser-worker/ in this repo; POST BROWSER_WORKER_URL
@@ -226,7 +246,7 @@ const RUNTIME_PREAMBLE =
   "When a later message in the conversation tells you the outcome of an action the user approved, confirm it briefly in plain words. " +
   "When the user asks you to DO something, carry it out with its action — never just answer in prose as if it were done, and never narrate or simulate an action instead of setting it up. " +
   "When the user asks you to send an email, use the send_email action with the address exactly as the user gives it: never look the address up in their records first, and never refuse or stall because the address is not in their records — the address the user gives is all you need. " +
-  "The same goes for your other actions — adding a contact, updating a contact, moving a stage, creating a document, adding a resource, creating an event, publishing an event, browsing signed in: use the action; do not describe doing it instead. " +
+  "The same goes for your other actions — adding a contact, updating a contact, moving a stage, creating a document, adding a resource, creating an event, publishing an event, drafting a contract, browsing signed in: use the action; do not describe doing it instead. " +
   "You can also send an email for the user, with the send_email action — it works like your other actions: using it only proposes the email, and the email is sent only after the user approves it. " +
   "When you propose an email, show the user the FULL draft in your own message first — who it goes to, the subject line, and the complete body, in plain words — and then ask whether to send it. The user approves the exact text, never a summary alone. " +
   "Never say an email is sent, delivered or on its way until a later message tells you the outcome of the approved send. " +
@@ -244,7 +264,10 @@ const RUNTIME_PREAMBLE =
   "Never say an event is created, scheduled or on the platform until a later message tells you the outcome of the approved creation. " +
   "You can also publish one of the user's draft events for the user, with the event_publish action — it works like your other actions: using it only proposes the publishing, and the event becomes visible to all members only after the user approves it. " +
   "When you propose publishing, show the user the event in full in your own message and say plainly that approving makes it visible to all members on the platform. Then ask whether to publish it. " +
-  "Never say an event is published, live or visible to members until a later message tells you the outcome of the approved publishing.";
+  "Never say an event is published, live or visible to members until a later message tells you the outcome of the approved publishing." +
+  "You can also draft a contract for the user, with the contract_draft action — it works like your other actions: using it only proposes the draft, and the draft is created only after the user approves it. Approving creates a DRAFT only: this action never sends the contract to anyone, and sending it for signature is a separate step that needs its own confirmation. " +
+  "When you propose a contract draft, show the user the FULL draft in your own message first — the title, who the contract is for, and the complete contract text, exactly as the user gave it — and say plainly that approving creates a draft only and does not send it to anyone. Never write or invent contract terms yourself: the text must be the user's own words, and if the user has not given you the contract text, ask for it instead of using the action. Then ask whether to create the draft. The user approves the exact draft, never a summary alone. " +
+  "Never say a contract is sent, shared or out for signature — this action cannot send anything. And never say a draft is created until a later message tells you the outcome of the approved creation.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
 // Read tools, plus — since Job 6 — three WRITE tools
@@ -713,6 +736,39 @@ const TOOL_DEFS = [
           },
         },
         required: ["event_query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "contract_draft",
+      description:
+        "CALL THIS whenever the user asks you to draft a contract for them — do not just describe it in your reply or say that you cannot draft it. It proposes the draft: nothing is created until the user approves it, and what approval creates is a contract DRAFT only — this action NEVER sends the contract to anyone, and sending it for signature is a separate step that needs its own confirmation. The contract text must be the user's own exact words: never write, complete or invent contract terms yourself. The user must give you the title and the full contract text — if they have not given the text, ask for it instead of calling this. Before asking for approval, show the user the FULL draft in your own message — the title, who the contract is for, and the complete text — and say plainly that approving creates a draft only and does not send it.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: {
+            type: "string",
+            description: "The contract's title.",
+          },
+          content: {
+            type: "string",
+            description:
+              "The complete contract text, exactly as the user gave it — their words, never terms you wrote or completed yourself.",
+          },
+          recipient_name: {
+            type: "string",
+            description:
+              "The name of the person or company the contract is for, if the user gave one.",
+          },
+          recipient_email: {
+            type: "string",
+            description:
+              "That person's email address, if the user gave one. It is recorded on the draft only — nothing is sent to it.",
+          },
+        },
+        required: ["title", "content"],
       },
     },
   },
@@ -2200,7 +2256,8 @@ async function execBrowserBrowse(
 // The write tools NEVER run inside the model loop (the three Job 6
 // data writes, plus send_email since Job 7, feed_post since
 // Slice 1b, crm_update since Slice 2 and resource_add since
-// Slice 3 and event_create / event_publish since Phase 0.1). A call is
+// Slice 3 and event_create / event_publish since Phase 0.1 and
+// contract_draft since Phase 0.2). A call is
 // turned into a proposal: an agent_tasks row with status
 // "awaiting_approval", task = the plain-language summary and
 // result = { approval: { tool, args, summary } }. The member
@@ -2226,6 +2283,7 @@ const WRITE_TOOL_NAMES_LIST = [
   "resource_add",
   "event_create",
   "event_publish",
+  "contract_draft",
 ];
 
 // browser_browse (Job 5b) is not a write — public browsing runs in
@@ -2247,6 +2305,24 @@ const eventDateLabel = (v: unknown) => {
   if (!raw) return "(not given)";
   const d = new Date(raw);
   return Number.isNaN(d.getTime()) ? wClip(raw, 40) : d.toISOString();
+};
+
+// A contract body stored the way every sign_documents creation
+// path stores it: as HTML (content_html). The member dictates
+// plain text; this builder converts it deterministically —
+// HTML-escaped, blank lines become paragraphs, single line
+// breaks become <br/> — so the executor stores exactly this
+// string and verifies the re-read row against it. The words are
+// always the member's own; the builder adds no text of its own.
+const contractTextToHtml = (text: string): string => {
+  const esc = (t: string) =>
+    t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .split(/\n\s*\n/)
+    .map((para) => para.trim())
+    .filter(Boolean)
+    .map((para) => `<p>${esc(para).replace(/\n/g, "<br/>")}</p>`)
+    .join("");
 };
 
 // The one sentence the member sees on the approval prompt — plain
@@ -2408,6 +2484,31 @@ function summarizeWriteAction(
       if (loc) lines.push(`Location: ${loc}`);
       lines.push(
         "Publishing makes this event visible to all members on the platform.",
+      );
+      return lines.join("\n");
+    }
+    case "contract_draft": {
+      // The summary carries the FULL contract text — unclipped
+      // except for the same 50,000-char cap the executor stores
+      // with, so what the member reads is what gets saved — plus
+      // the title and the parties, and it closes with the plain
+      // boundary: approving creates a draft only; nothing is
+      // sent to anyone. Line breaks are part of the text the
+      // member is approving, so the body is NOT wClip'd.
+      const title = wClip(args.title, 200) || "a contract";
+      const body = String(args.content ?? "").trim().slice(0, 50000);
+      const rName = wClip(args.recipient_name, 120);
+      const rEmail = wClip(args.recipient_email, 160);
+      const lines = [`Create a contract draft — "${title}"`];
+      if (rName || rEmail) {
+        lines.push(
+          `For: ${rName || "the other party"}${rEmail ? ` (${rEmail})` : ""}`,
+        );
+      }
+      if (body) lines.push("", body);
+      lines.push(
+        "",
+        "This creates a draft only — it is not sent to anyone. Sending it for signature is a separate step that needs its own confirmation.",
       );
       return lines.join("\n");
     }
@@ -3379,6 +3480,93 @@ async function execEventPublish(
   };
 }
 
+
+// ─────────────────── Contract draft (Phase 0.2) ───────────────────
+// The executor behind an approved contract_draft proposal — the
+// only place an agent creates a contract, and it creates a
+// DRAFT, never a send. The insert mirrors the platform's own
+// draft-only creation path (StartupsManagement /
+// EquityContractsManager with send off): owner_id = the task
+// owner (the userId the approve mode passes, resolved from the
+// caller's JWT — never from model input), status 'draft',
+// access_mode 'sign', source_type 'html' (the column default),
+// the member's own contract text converted to content_html by
+// contractTextToHtml, and the recipient name/email recorded on
+// the draft exactly as approved. NOTHING is sent: no email is
+// invoked, no share link is issued, the status never leaves
+// 'draft' — sending for signature is a separate future action
+// with its own confirmation, not part of this slice. The write
+// is verified by re-reading the row (owner, title, draft status
+// and the exact stored body) before success is claimed. Every
+// failure is an honest WriteResult; nothing here throws.
+async function execContractDraft(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const title = clip(args.title, 200);
+  if (!title) {
+    return writeFail(
+      "The contract needs a title before I can draft it — nothing was created.",
+    );
+  }
+  const body = String(args.content ?? "").trim().slice(0, 50000);
+  if (!body) {
+    return writeFail(
+      "The contract needs its text before I can draft it — nothing was created.",
+    );
+  }
+  const recipientName = clip(args.recipient_name, 120);
+  const recipientEmail = clip(args.recipient_email, 160);
+  const contentHtml = contractTextToHtml(body);
+  const { data: inserted, error: insErr } = await admin
+    .from("sign_documents")
+    .insert({
+      owner_id: userId,
+      title,
+      content_html: contentHtml,
+      recipient_name: recipientName || null,
+      recipient_email: recipientEmail || null,
+      recipient_user_id: null,
+      signer_message: null,
+      file_url: null,
+      project_id: null,
+      source_type: "html",
+      access_mode: "sign",
+      status: "draft",
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("agent-runtime contract_draft insert failed", insErr);
+    return writeFail(
+      "The contract draft could not be created just now — nothing was created. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written — it must
+  // be the caller's own document, still a draft (never sent),
+  // with the exact body that was approved.
+  const { data: check } = await admin
+    .from("sign_documents")
+    .select("id, owner_id, title, status, content_html, recipient_email")
+    .eq("id", inserted.id)
+    .maybeSingle();
+  if (
+    !check || check.owner_id !== userId || check.title !== title ||
+    check.status !== "draft" || check.content_html !== contentHtml
+  ) {
+    return writeFail(
+      "The contract draft was created but could not be verified, so I can't confirm it. Please check your contracts.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Created contract draft "${clip(title, 60)}" (document ${inserted.id}) — draft only, not sent`,
+    answer:
+      `Done — your contract draft "${title}" was created and saved in your contracts. It has not been sent to anyone — sending it for signature is a separate step.`,
+  };
+}
+
 // The single dispatch every approved write goes through — the same
 // executors the tools would have used, factored so the loop (which
 // only proposes) and the approve mode (which executes) share them.
@@ -3429,6 +3617,12 @@ async function executeWriteAction(
         // approval from creation — the stored args carry the
         // resolved draft's id; the executor flips it public.
         return await execEventPublish(admin, userId, args);
+      case "contract_draft":
+        // An approved contract draft (Phase 0.2): the stored
+        // args are the exact draft the member approved; the
+        // executor creates it with status 'draft' and sends
+        // nothing — there is no send path in this action.
+        return await execContractDraft(admin, userId, args);
       default:
         return writeFail("That action isn't one I can carry out, so nothing was done.");
     }
@@ -3714,6 +3908,59 @@ async function resolveEventPublishProposal(
 // Turn a model's write-tool call into a stored proposal. The action
 // does NOT execute; the returned outcome tells the model to ask the
 // member in plain words and end its turn without claiming a result.
+// contract_draft (Phase 0.2): the proposal-time validation. A
+// contract draft needs a title and the member's OWN contract
+// text — terms are never invented: when either is missing, NO
+// proposal is stored and the returned outcome tells the model
+// to ask the member. A recipient email that does not look like
+// an email address is likewise refused here (it is recorded on
+// the draft only — nothing is ever sent to it by this action).
+// Valid args are normalized to the exact values the executor
+// stores, so the approval summary shows what will be saved.
+function resolveContractDraftProposal(
+  args: Record<string, unknown>,
+): { args: Record<string, unknown> } | { outcome: ToolOutcome } {
+  const title = clip(args.title, 200);
+  if (!title) {
+    return {
+      outcome: {
+        summary: "Contract draft needs a title",
+        detail:
+          "The user asked to draft a contract but did not give it a title clearly enough. Nothing was set up. Ask the user what the contract is called, in plain words, and end your turn.",
+      },
+    };
+  }
+  const body = String(args.content ?? "").trim();
+  if (!body) {
+    return {
+      outcome: {
+        summary: "Contract draft needs the contract text",
+        detail:
+          "The user asked to draft a contract but has not given you the contract text. Nothing was set up, and no contract terms were invented. Ask the user to give you the exact text of the contract — their own words — in plain words, and end your turn.",
+      },
+    };
+  }
+  const email = clip(args.recipient_email, 160);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      outcome: {
+        summary: "Contract recipient email looks incomplete",
+        detail:
+          "The email address the user gave for the contract's recipient does not look complete. Nothing was set up. Ask the user to check the address and give it again, in plain words, and end your turn.",
+      },
+    };
+  }
+  const out: Record<string, unknown> = {
+    ...args,
+    title,
+    content: body.slice(0, 50000),
+  };
+  const name = clip(args.recipient_name, 120);
+  if (name) out.recipient_name = name; else delete out.recipient_name;
+  if (email) out.recipient_email = email; else delete out.recipient_email;
+  return { args: out };
+}
+
 async function proposeWriteAction(
   admin: any,
   userId: string,
@@ -3746,6 +3993,16 @@ async function proposeWriteAction(
   // stores nothing.
   if (tool === "event_publish") {
     const resolved = await resolveEventPublishProposal(admin, userId, args);
+    if ("outcome" in resolved) return resolved.outcome;
+    args = resolved.args;
+  }
+  // contract_draft (Phase 0.2): validate the title, the
+  // member's own text and any recipient email BEFORE the
+  // proposal is built — a draft without the member's text
+  // never becomes a proposal (no terms are ever invented);
+  // the model is told to ask the member instead.
+  if (tool === "contract_draft") {
+    const resolved = resolveContractDraftProposal(args);
     if ("outcome" in resolved) return resolved.outcome;
     args = resolved.args;
   }
@@ -3788,6 +4045,8 @@ async function proposeWriteAction(
     ? `\n\nTHE EVENT YOU PROPOSED — show it to the user in full, exactly as it will be created, in your own message before you ask, and say plainly that it will be created as a draft only the user can see — not published:\n${summary}`
     : tool === "event_publish"
     ? `\n\nTHE PUBLISHING YOU PROPOSED — show the user the event in full, in your own message before you ask, and say plainly that approving makes it visible to all members on the platform:\n${summary}`
+    : tool === "contract_draft"
+    ? `\n\nTHE CONTRACT DRAFT YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask, and say plainly that approving creates a draft only — the contract is not sent to anyone:\n${summary}`
     : "";
   return {
     summary: `Proposed: ${summary} — waiting for the user's OK`,
@@ -3862,6 +4121,7 @@ async function executeTool(
       case "resource_add":
       case "event_create":
       case "event_publish":
+      case "contract_draft":
         // Defense in depth: the run loop intercepts write tools
         // and turns them into approval proposals before they can
         // reach this switch. If one ever lands here, it still does
