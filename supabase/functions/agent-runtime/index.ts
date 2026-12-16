@@ -79,6 +79,19 @@
 // announcement into feed_posts as the task owner and verifies it by
 // re-reading the row.
 //
+// CRM updates (Slice 2, 2026-12-16) — crm_add already existed as
+// crm_create_contact (Job 6); the missing half of the spec's
+// crm_add / crm_update was editing an existing card. crm_update
+// joins the SAME gate, with one twist: the approval summary must
+// show each field's CURRENT value next to its new one, so the card
+// is resolved at proposal time (owner-scoped, the crm_move_stage
+// way — zero or several matches never become a proposal; the model
+// is told to ask the member to clarify). Exactly one match enriches
+// the stored args with the card's id and a snapshot of its current
+// values, no-op fields are dropped, and on approve execCrmUpdate
+// applies only the changed fields to that one card and verifies
+// them by re-reading it.
+//
 // Browser browsing (Job 5b, 2026-12-02) — browser_browse opens a
 // page in the real headless-Chromium worker on the founder's Modal
 // account (browser-worker/ in this repo; POST BROWSER_WORKER_URL
@@ -182,18 +195,21 @@ const RUNTIME_PREAMBLE =
   "Do not use markdown tables, headings, or bullet-point dumps unless the user explicitly asks for a list or a document; weave facts into sentences instead. " +
   "Never narrate the machinery behind your answer: do not mention tools, tool names, steps, searches, lookups, records being checked, providers, models, or credits, and do not say that you searched for, looked up, or fetched anything — just give the answer, the way someone who already knows it would. " +
   "If the user asks how you know something, you may say in plain words that you checked their records — still without naming any tool or system part. " +
-  "You can also do things for the user, not just answer questions: you can add a contact to their CRM, move one of their CRM contacts to a different stage, create a LightPaper document for them, and post an announcement to the platform feed for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
+  "You can also do things for the user, not just answer questions: you can add a contact to their CRM, update a CRM contact's details, move one of their CRM contacts to a different stage, create a LightPaper document for them, and post an announcement to the platform feed for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
   "Every such action needs the user's OK before it happens: using an action only PROPOSES it, and nothing is done until the user approves. When you propose one, ask them naturally in plain words — for example, 'Want me to add her?' — and end your turn there. Never say an action is done, added, saved, moved or completed until it actually is; a proposal is not a result. " +
   "When a later message in the conversation tells you the outcome of an action the user approved, confirm it briefly in plain words. " +
   "When the user asks you to DO something, carry it out with its action — never just answer in prose as if it were done, and never narrate or simulate an action instead of setting it up. " +
   "When the user asks you to send an email, use the send_email action with the address exactly as the user gives it: never look the address up in their records first, and never refuse or stall because the address is not in their records — the address the user gives is all you need. " +
-  "The same goes for your other actions — adding a contact, moving a stage, creating a document, browsing signed in: use the action; do not describe doing it instead. " +
+  "The same goes for your other actions — adding a contact, updating a contact, moving a stage, creating a document, browsing signed in: use the action; do not describe doing it instead. " +
   "You can also send an email for the user, with the send_email action — it works like your other actions: using it only proposes the email, and the email is sent only after the user approves it. " +
   "When you propose an email, show the user the FULL draft in your own message first — who it goes to, the subject line, and the complete body, in plain words — and then ask whether to send it. The user approves the exact text, never a summary alone. " +
   "Never say an email is sent, delivered or on its way until a later message tells you the outcome of the approved send. " +
   "You can also post an announcement to the platform feed for the user, with the feed_post action — it works like your other actions: using it only proposes the post, and the announcement appears on the feed only after the user approves it. " +
   "When you propose a feed post, show the user the FULL post in your own message first — the title and the complete text, in plain words — and then ask whether to post it. The user approves the exact text, never a summary alone. " +
-  "Never say a post is on the feed, posted or published until a later message tells you the outcome of the approved post.";
+  "Never say a post is on the feed, posted or published until a later message tells you the outcome of the approved post. " +
+  "You can also update a CRM contact's details for the user, with the crm_update action — it works like your other actions: using it only proposes the change, and the contact is updated only after the user approves it. " +
+  "When you propose a contact update, show the user each field that will change with its current value and its new value, and then ask whether to go ahead. The user approves the exact change, never a summary alone. " +
+  "Never say a contact is updated until a later message tells you the outcome of the approved update.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
 // Read tools, plus — since Job 6 — three WRITE tools
@@ -460,6 +476,44 @@ const TOOL_DEFS = [
           },
         },
         required: ["card_query", "stage_name"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "crm_update",
+      description:
+        "Propose updating the details of one of the user's existing CRM contacts, identified by name. This does NOT update them immediately — it asks the user to approve first, showing each field's current value and its new value, and nothing changes until they say yes. Include ONLY the fields the user wants changed, with the exact new values the user gave you; never invent them. To clear a field (email, company or notes), pass it as an empty string.",
+      parameters: {
+        type: "object",
+        properties: {
+          card_query: {
+            type: "string",
+            description:
+              "Words identifying the contact to update — their name, email or company, as the user referred to them.",
+          },
+          title: {
+            type: "string",
+            description: "The card's new title, if the user wants it changed.",
+          },
+          contact_email: {
+            type: "string",
+            description:
+              "The contact's new email address, if the user wants it changed (empty string clears it).",
+          },
+          company_name: {
+            type: "string",
+            description:
+              "The contact's new company or organization, if the user wants it changed (empty string clears it).",
+          },
+          notes: {
+            type: "string",
+            description:
+              "The contact's new notes, if the user wants them changed (empty string clears them).",
+          },
+        },
+        required: ["card_query"],
       },
     },
   },
@@ -2016,8 +2070,8 @@ async function execBrowserBrowse(
 
 // ─────────────────── Write actions + approval gate (Job 6) ───────────────────
 // The write tools NEVER run inside the model loop (the three Job 6
-// data writes, plus send_email since Job 7 and feed_post since
-// Slice 1b). A call is
+// data writes, plus send_email since Job 7, feed_post since
+// Slice 1b and crm_update since Slice 2). A call is
 // turned into a proposal: an agent_tasks row with status
 // "awaiting_approval", task = the plain-language summary and
 // result = { approval: { tool, args, summary } }. The member
@@ -2036,6 +2090,7 @@ async function execBrowserBrowse(
 const WRITE_TOOL_NAMES_LIST = [
   "crm_create_contact",
   "crm_move_stage",
+  "crm_update",
   "lightpaper_create",
   "send_email",
   "feed_post",
@@ -2070,6 +2125,50 @@ function summarizeWriteAction(
       const who = wClip(args.card_query, 80) || "a contact";
       const stage = wClip(args.stage_name, 60) || "another stage";
       return `Move ${who} to the ${stage} stage in your CRM`;
+    }
+    case "crm_update": {
+      // The summary shows each changed field's CURRENT value next
+      // to its new one — it is the approval prompt the member reads,
+      // so the member approves the exact change, never a paraphrase.
+      // The current values ride in args.current, snapshotted
+      // server-side when the proposal was resolved (the summarizer
+      // itself stays pure). Display clips match the executor's
+      // storage clips, so what the member reads is what gets saved.
+      const who = wClip(args.card_query, 80) || "a contact";
+      const cur = (args.current && typeof args.current === "object" &&
+          !Array.isArray(args.current))
+        ? args.current as Record<string, unknown>
+        : {};
+      const curVal = (k: string, n: number) => wClip(cur[k], n) || "(none)";
+      const lines: string[] = [];
+      if (typeof args.title === "string" && wClip(args.title, 120)) {
+        lines.push(
+          `Title: ${curVal("title", 120)} → ${wClip(args.title, 120)}`,
+        );
+      }
+      if (typeof args.contact_email === "string") {
+        lines.push(
+          `Email: ${curVal("contact_email", 160)} → ${
+            wClip(args.contact_email, 160) || "(none)"
+          }`,
+        );
+      }
+      if (typeof args.company_name === "string") {
+        lines.push(
+          `Company: ${curVal("company_name", 120)} → ${
+            wClip(args.company_name, 120) || "(none)"
+          }`,
+        );
+      }
+      if (typeof args.notes === "string") {
+        lines.push(
+          `Notes: ${curVal("notes", 1000)} → ${
+            wClip(args.notes, 1000) || "(none)"
+          }`,
+        );
+      }
+      const head = `Update ${who} in your CRM`;
+      return lines.length ? `${head}:\n${lines.join("\n")}` : head;
     }
     case "lightpaper_create": {
       const title = wClip(args.title, 120) || "Untitled";
@@ -2433,6 +2532,131 @@ async function execCrmMoveStage(
   };
 }
 
+// The executor behind an approved crm_update proposal (Slice 2).
+// The proposal stored the resolved card's id (server-side, at
+// proposal time) after an owner-scoped resolution; the card is
+// re-read here under the approve-mode caller and the id is
+// re-checked against them, so a stored proposal can only ever touch
+// its owner's card. Without a stored id the identifying words are
+// resolved the same way crm_move_stage resolves them — zero or
+// several matches is a refusal, never a guess. Only fields whose
+// new value actually differs are written, and the write is verified
+// by re-reading the card and matching every changed field.
+async function execCrmUpdate(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  let card: any = null;
+  const cardId = String(args.card_id ?? "").trim();
+  if (cardId) {
+    const { data } = await admin
+      .from("crm_cards")
+      .select(
+        "id, stage_id, title, company_name, contact_name, contact_email, notes, created_at",
+      )
+      .eq("id", cardId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    card = data ?? null;
+  }
+  if (!card) {
+    const query = clip(args.card_query, 120);
+    if (!query) {
+      return writeFail(
+        "I couldn't tell which contact to update, so nothing was changed.",
+      );
+    }
+    const cards = await findCrmCards(admin, userId, query, 8);
+    if (!cards.length) {
+      return writeFail(
+        `I couldn't find a contact matching "${query}" in your CRM, so nothing was changed.`,
+      );
+    }
+    if (cards.length > 1) {
+      const names = cards
+        .map((c: any) => clip(c.contact_name || c.title, 60))
+        .filter(Boolean)
+        .join(", ");
+      return writeFail(
+        `I found more than one contact matching "${query}" — ${names}. Tell me which one you mean and I'll update that one.`,
+      );
+    }
+    card = cards[0];
+  }
+  const cardName = clip(card.contact_name || card.title, 80) || "That contact";
+  const norm = (v: unknown) => String(v ?? "").trim();
+  const updates: Record<string, unknown> = {};
+  const changedLabels: string[] = [];
+  if (typeof args.title === "string") {
+    const title = clip(args.title, 120);
+    if (title && norm(title) !== norm(card.title)) {
+      updates.title = title;
+      changedLabels.push("title");
+    }
+  }
+  if (typeof args.contact_email === "string") {
+    const email = clip(args.contact_email, 160);
+    if (norm(email) !== norm(card.contact_email)) {
+      updates.contact_email = email || null;
+      changedLabels.push("email");
+    }
+  }
+  if (typeof args.company_name === "string") {
+    const company = clip(args.company_name, 120);
+    if (norm(company) !== norm(card.company_name)) {
+      updates.company_name = company || null;
+      changedLabels.push("company");
+    }
+  }
+  if (typeof args.notes === "string") {
+    const notes = clip(args.notes, 1000);
+    if (norm(notes) !== norm(card.notes)) {
+      updates.notes = notes || null;
+      changedLabels.push("notes");
+    }
+  }
+  if (!changedLabels.length) {
+    return {
+      ok: true,
+      summary: `${cardName} already has those details — no change`,
+      answer: `${cardName} already has those details — nothing needed changing.`,
+    };
+  }
+  const { error: updErr } = await admin
+    .from("crm_cards")
+    .update(updates)
+    .eq("id", card.id)
+    .eq("user_id", userId);
+  if (updErr) {
+    console.error("agent-runtime crm_update update failed", updErr);
+    return writeFail(
+      "The update could not be saved just now — nothing was changed. Please try again.",
+    );
+  }
+  // Verify by re-reading the card and matching every changed field.
+  const { data: check } = await admin
+    .from("crm_cards")
+    .select("id, title, company_name, contact_email, notes")
+    .eq("id", card.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  const verified = !!check &&
+    Object.entries(updates).every(([k, v]) =>
+      norm((check as any)[k]) === norm(v)
+    );
+  if (!verified) {
+    return writeFail(
+      "The update was saved but could not be verified in your CRM, so I can't confirm it. Please check the contact.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Updated CRM contact ${cardName} (${changedLabels.join(", ")})`,
+    answer: `Done — I updated the ${changedLabels.join(", ")} for ${cardName}.`,
+  };
+}
+
 async function execLightpaperCreate(
   admin: any,
   userId: string,
@@ -2639,6 +2863,11 @@ async function executeWriteAction(
         return await execCrmCreateContact(admin, userId, args);
       case "crm_move_stage":
         return await execCrmMoveStage(admin, userId, args);
+      case "crm_update":
+        // An approved CRM card update (Slice 2): the stored args
+        // carry the resolved card id and the exact field changes
+        // the member approved.
+        return await execCrmUpdate(admin, userId, args);
       case "lightpaper_create":
         return await execLightpaperCreate(admin, userId, args);
       case "browser_browse":
@@ -2665,6 +2894,123 @@ async function executeWriteAction(
   }
 }
 
+// crm_update (Slice 2): the proposal-time resolution. A crm_update
+// summary must show the card's current values next to the new ones,
+// and the executor must update exactly one card — so the card is
+// resolved HERE, owner-scoped, before any proposal is stored. Zero
+// matches or several matches never become a proposal: the returned
+// outcome tells the model to ask the member to clarify. Exactly one
+// match enriches the args with the card's id and a snapshot of its
+// current field values (the pure summarizer renders current → new
+// from them), and fields whose new value equals the current one are
+// dropped — approving a no-op is never put in front of the member.
+async function resolveCrmUpdateProposal(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<{ args: Record<string, unknown> } | { outcome: ToolOutcome }> {
+  const query = clip(args.card_query, 120);
+  if (!query) {
+    return {
+      outcome: {
+        summary: "CRM update needs a contact to identify",
+        detail:
+          "The user asked to update a CRM contact but did not say which one clearly enough to identify it. Nothing was set up. Ask the user which contact they mean, in plain words, and end your turn.",
+      },
+    };
+  }
+  const FIELD_CLIPS: Record<string, number> = {
+    title: 120,
+    contact_email: 160,
+    company_name: 120,
+    notes: 1000,
+  };
+  const wanted = Object.keys(FIELD_CLIPS).filter((k) =>
+    typeof args[k] === "string"
+  );
+  if (!wanted.length) {
+    return {
+      outcome: {
+        summary: "CRM update needs a change to make",
+        detail:
+          `The user asked to update "${query}" in their CRM but did not say what to change. Nothing was set up. Ask the user what they want changed — the title, email, company or notes — in plain words, and end your turn.`,
+      },
+    };
+  }
+  let cards: any[];
+  try {
+    cards = await findCrmCards(admin, userId, query, 8);
+  } catch (e) {
+    console.error("agent-runtime crm_update resolve failed", e);
+    return {
+      outcome: {
+        summary: "CRM lookup failed",
+        detail:
+          "The CRM could not be checked just now, so the update was not set up and nothing was changed. Tell the user plainly that it didn't go through and offer to try again — do not claim the update is pending or done.",
+      },
+    };
+  }
+  if (!cards.length) {
+    return {
+      outcome: {
+        summary: `No CRM contact matches "${query}"`,
+        detail:
+          `No contact in the user's CRM matches "${query}", so no update was set up and nothing was changed. Tell the user plainly that you couldn't find that contact and ask them to clarify the name — do not invent a contact and do not claim an update is pending.`,
+      },
+    };
+  }
+  if (cards.length > 1) {
+    const names = cards
+      .map((c: any) => clip(c.contact_name || c.title, 60))
+      .filter(Boolean)
+      .join(", ");
+    return {
+      outcome: {
+        summary: `More than one CRM contact matches "${query}"`,
+        detail:
+          `More than one contact in the user's CRM matches "${query}" — ${names} — so no update was set up: an update is never guessed at. Tell the user which contacts matched and ask which one they mean, in plain words, and end your turn.`,
+      },
+    };
+  }
+  const card = cards[0];
+  const norm = (v: unknown) => String(v ?? "").trim();
+  const next: Record<string, unknown> = {
+    ...args,
+    card_id: card.id,
+    current: {
+      title: card.title ?? null,
+      contact_email: card.contact_email ?? null,
+      company_name: card.company_name ?? null,
+      notes: card.notes ?? null,
+    },
+  };
+  let changes = 0;
+  for (const k of Object.keys(FIELD_CLIPS)) {
+    if (typeof next[k] !== "string") continue;
+    const newVal = clip(next[k], FIELD_CLIPS[k]);
+    if (k === "title" && !newVal) {
+      delete next[k];
+      continue;
+    }
+    if (norm(newVal) === norm(card[k])) {
+      delete next[k];
+      continue;
+    }
+    changes++;
+  }
+  if (!changes) {
+    const name = clip(card.contact_name || card.title, 80) || "That contact";
+    return {
+      outcome: {
+        summary: `${name} already has those details`,
+        detail:
+          `${name} in the user's CRM already has exactly the details the user asked to set, so there is nothing to change and no proposal was made. Tell the user that in plain words and end your turn.`,
+      },
+    };
+  }
+  return { args: next };
+}
+
 // Turn a model's write-tool call into a stored proposal. The action
 // does NOT execute; the returned outcome tells the model to ask the
 // member in plain words and end its turn without claiming a result.
@@ -2677,6 +3023,14 @@ async function proposeWriteAction(
   args: Record<string, unknown>,
   pending: { task_id: string; summary: string }[],
 ): Promise<ToolOutcome> {
+  // crm_update (Slice 2): resolve the one card and snapshot its
+  // current values BEFORE the proposal is built — a resolution
+  // failure returns an ask-the-user outcome and stores nothing.
+  if (tool === "crm_update") {
+    const resolved = await resolveCrmUpdateProposal(admin, userId, args);
+    if ("outcome" in resolved) return resolved.outcome;
+    args = resolved.args;
+  }
   const payload = buildApprovalPayload(tool, args);
   const summary = payload.approval.summary;
   const { data: row, error } = await admin
@@ -2708,6 +3062,8 @@ async function proposeWriteAction(
     ? `\n\nTHE DRAFT YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask:\nTo: ${String(args.to ?? "")}\nSubject: ${String(args.subject ?? "")}\n\n${String(args.body ?? "")}`
     : tool === "feed_post"
     ? `\n\nTHE POST YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask:\nTitle: ${String(args.title ?? "")}\n\n${String(args.content ?? "")}`
+    : tool === "crm_update"
+    ? `\n\nTHE CHANGE YOU PROPOSED — show it to the user in full, field by field with the current and new values, in your own message before you ask:\n${summary}`
     : "";
   return {
     summary: `Proposed: ${summary} — waiting for the user's OK`,
@@ -2775,6 +3131,7 @@ async function executeTool(
         return await toolBrowserBrowse(args.url, args.goal);
       case "crm_create_contact":
       case "crm_move_stage":
+      case "crm_update":
       case "lightpaper_create":
       case "send_email":
       case "feed_post":
