@@ -103,6 +103,21 @@
 // it appears on the map, and the proposal summary says so plainly
 // and shows every field that will be stored.
 //
+// Event creation + publishing (Phase 0.1, 2026-12-16) —
+// event_create and event_publish join the SAME gate as TWO
+// separate actions, on purpose: approving a creation can never
+// publish. The events table has no status column; its draft
+// state is is_public — RLS lets members read an event only when
+// is_public = true (or it is an external import), while the
+// organizer can always read their own. So execEventCreate
+// inserts with is_public false (a draft only the organizer can
+// see, mirroring CreateEventDialog's field set) and
+// execEventPublish flips is_public to true, each behind its own
+// proposal + approval, each verified by re-reading the row.
+// Dates are never invented: a create proposal without a usable
+// start and end never gets stored — the model is told to ask
+// the member instead.
+//
 // Browser browsing (Job 5b, 2026-12-02) — browser_browse opens a
 // page in the real headless-Chromium worker on the founder's Modal
 // account (browser-worker/ in this repo; POST BROWSER_WORKER_URL
@@ -206,12 +221,12 @@ const RUNTIME_PREAMBLE =
   "Do not use markdown tables, headings, or bullet-point dumps unless the user explicitly asks for a list or a document; weave facts into sentences instead. " +
   "Never narrate the machinery behind your answer: do not mention tools, tool names, steps, searches, lookups, records being checked, providers, models, or credits, and do not say that you searched for, looked up, or fetched anything — just give the answer, the way someone who already knows it would. " +
   "If the user asks how you know something, you may say in plain words that you checked their records — still without naming any tool or system part. " +
-  "You can also do things for the user, not just answer questions: you can add a contact to their CRM, update a CRM contact's details, move one of their CRM contacts to a different stage, create a LightPaper document for them, post an announcement to the platform feed for them, and add a resource to the platform Resource Map for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
+  "You can also do things for the user, not just answer questions: you can add a contact to their CRM, update a CRM contact's details, move one of their CRM contacts to a different stage, create a LightPaper document for them, post an announcement to the platform feed for them, add a resource to the platform Resource Map for them, create an event for them (as a draft first), and publish one of their draft events for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
   "Every such action needs the user's OK before it happens: using an action only PROPOSES it, and nothing is done until the user approves. When you propose one, ask them naturally in plain words — for example, 'Want me to add her?' — and end your turn there. Never say an action is done, added, saved, moved or completed until it actually is; a proposal is not a result. " +
   "When a later message in the conversation tells you the outcome of an action the user approved, confirm it briefly in plain words. " +
   "When the user asks you to DO something, carry it out with its action — never just answer in prose as if it were done, and never narrate or simulate an action instead of setting it up. " +
   "When the user asks you to send an email, use the send_email action with the address exactly as the user gives it: never look the address up in their records first, and never refuse or stall because the address is not in their records — the address the user gives is all you need. " +
-  "The same goes for your other actions — adding a contact, updating a contact, moving a stage, creating a document, adding a resource, browsing signed in: use the action; do not describe doing it instead. " +
+  "The same goes for your other actions — adding a contact, updating a contact, moving a stage, creating a document, adding a resource, creating an event, publishing an event, browsing signed in: use the action; do not describe doing it instead. " +
   "You can also send an email for the user, with the send_email action — it works like your other actions: using it only proposes the email, and the email is sent only after the user approves it. " +
   "When you propose an email, show the user the FULL draft in your own message first — who it goes to, the subject line, and the complete body, in plain words — and then ask whether to send it. The user approves the exact text, never a summary alone. " +
   "Never say an email is sent, delivered or on its way until a later message tells you the outcome of the approved send. " +
@@ -223,7 +238,13 @@ const RUNTIME_PREAMBLE =
   "Never say a contact is updated until a later message tells you the outcome of the approved update. " +
   "You can also add a resource to the platform Resource Map for the user, with the resource_add action — it works like your other actions: using it only proposes the addition, and the resource is submitted only after the user approves it. " +
   "When you propose a resource, show the user the full resource in your own message first — its name, description, website and category — and say plainly that it goes onto the platform-wide Resource Map as a pending submission, which a platform admin approves before it appears on the map for everyone. Then ask whether to add it. The user approves the exact resource, never a summary alone. " +
-  "Never say a resource is on the map, added or published until a later message tells you the outcome of the approved submission.";
+  "Never say a resource is on the map, added or published until a later message tells you the outcome of the approved submission." +
+  "You can also create an event for the user, with the event_create action — it works like your other actions: using it only proposes the event, and the event is created only after the user approves it. An event created this way starts as a DRAFT that only the user can see — creating it never publishes it. " +
+  "When you propose an event, show the user the full event in your own message first — its title, description, start and end times, and location — and say plainly that it will be created as a draft only they can see. Never invent a date or time for an event: if the user has not given the start and end, ask for them instead of using the action. Then ask whether to create it. The user approves the exact event, never a summary alone. " +
+  "Never say an event is created, scheduled or on the platform until a later message tells you the outcome of the approved creation. " +
+  "You can also publish one of the user's draft events for the user, with the event_publish action — it works like your other actions: using it only proposes the publishing, and the event becomes visible to all members only after the user approves it. " +
+  "When you propose publishing, show the user the event in full in your own message and say plainly that approving makes it visible to all members on the platform. Then ask whether to publish it. " +
+  "Never say an event is published, live or visible to members until a later message tells you the outcome of the approved publishing.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
 // Read tools, plus — since Job 6 — three WRITE tools
@@ -630,6 +651,68 @@ const TOOL_DEFS = [
           },
         },
         required: ["name"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "event_create",
+      description:
+        "CALL THIS whenever the user asks you to create an event for them — do not just describe it in your reply or say that you cannot create it. It proposes the event: nothing is created until the user approves it, and what approval creates is a DRAFT event that only the user can see — creating an event never publishes it; publishing is the separate event_publish action. The user must give you the start and end date and time — NEVER invent a date or time; if they have not given them, ask for them instead of calling this. Before asking for approval, show the user the full event (title, description, start and end times, location) in your own message, and say plainly that it will be created as a draft. Use the exact title, wording and times the user wants; never invent them.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: {
+            type: "string",
+            description: "The event's title.",
+          },
+          description: {
+            type: "string",
+            description: "What the event is about.",
+          },
+          start_date: {
+            type: "string",
+            description:
+              "The event's start date and time as an ISO 8601 date-time, exactly as the user gave it.",
+          },
+          end_date: {
+            type: "string",
+            description:
+              "The event's end date and time as an ISO 8601 date-time, exactly as the user gave it — after the start.",
+          },
+          location: {
+            type: "string",
+            description: "Where the event happens, if the user gave a place.",
+          },
+          is_virtual: {
+            type: "boolean",
+            description: "True when the event is held online.",
+          },
+          max_attendees: {
+            type: "number",
+            description: "The attendee limit, if the user gave one.",
+          },
+        },
+        required: ["title", "start_date", "end_date"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "event_publish",
+      description:
+        "CALL THIS whenever the user asks you to publish one of their draft events — do not just say it is published in your reply. It proposes the publishing: the event stays a draft only the user can see until the user approves it, and approving makes the event visible to all members on the platform. Identify the event by its title (event_query). Before asking for approval, show the user the event in full in your own message and say plainly that publishing makes it visible to everyone.",
+      parameters: {
+        type: "object",
+        properties: {
+          event_query: {
+            type: "string",
+            description: "The title of the draft event to publish.",
+          },
+        },
+        required: ["event_query"],
       },
     },
   },
@@ -2117,7 +2200,7 @@ async function execBrowserBrowse(
 // The write tools NEVER run inside the model loop (the three Job 6
 // data writes, plus send_email since Job 7, feed_post since
 // Slice 1b, crm_update since Slice 2 and resource_add since
-// Slice 3). A call is
+// Slice 3 and event_create / event_publish since Phase 0.1). A call is
 // turned into a proposal: an agent_tasks row with status
 // "awaiting_approval", task = the plain-language summary and
 // result = { approval: { tool, args, summary } }. The member
@@ -2141,6 +2224,8 @@ const WRITE_TOOL_NAMES_LIST = [
   "send_email",
   "feed_post",
   "resource_add",
+  "event_create",
+  "event_publish",
 ];
 
 // browser_browse (Job 5b) is not a write — public browsing runs in
@@ -2152,6 +2237,17 @@ const APPROVAL_TOOL_NAMES_LIST = [...WRITE_TOOL_NAMES_LIST, BROWSER_TOOL_NAME];
 
 const wClip = (v: unknown, n: number) =>
   String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+
+// An event date rendered as the exact ISO string the executor
+// stores, so the member approves the exact value that will be
+// saved. An unparseable value renders clipped, as given — the
+// summary never invents a date (the executor refuses it later).
+const eventDateLabel = (v: unknown) => {
+  const raw = String(v ?? "").trim();
+  if (!raw) return "(not given)";
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? wClip(raw, 40) : d.toISOString();
+};
 
 // The one sentence the member sees on the approval prompt — plain
 // language, no tool names, no machinery.
@@ -2258,6 +2354,60 @@ function summarizeWriteAction(
       if (category) lines.push(`Category: ${category}`);
       lines.push(
         "It goes in as a pending submission — a platform admin approves it before it appears on the map for everyone.",
+      );
+      return lines.join("\n");
+    }
+    case "event_create": {
+      // The summary shows the event exactly as it will be
+      // created — every stored field — because it is the
+      // approval prompt the member reads, and it says plainly
+      // that approval creates a DRAFT only the member can see:
+      // creating never publishes. Dates render as the exact
+      // normalized ISO strings the executor stores. Display
+      // clips match the executor's storage clips, so what the
+      // member reads is what gets saved.
+      const title = wClip(args.title, 200) || "an event";
+      const desc = String(args.description ?? "").trim().slice(0, 2000);
+      const loc = wClip(args.location, 300);
+      const cap = Number(args.max_attendees);
+      const lines = [`Create a new event — "${title}"`];
+      if (desc) lines.push(`Description: ${desc}`);
+      lines.push(`Starts: ${eventDateLabel(args.start_date)}`);
+      lines.push(`Ends: ${eventDateLabel(args.end_date)}`);
+      if (args.is_virtual === true) lines.push("Held online");
+      if (loc) lines.push(`Location: ${loc}`);
+      if (Number.isFinite(cap) && cap > 0) {
+        lines.push(`Capacity: ${Math.floor(cap)} attendees`);
+      }
+      lines.push(
+        "It will be created as a draft — only you can see it. It does not appear on the platform for members until you approve publishing it in a separate step.",
+      );
+      return lines.join("\n");
+    }
+    case "event_publish": {
+      // The summary shows the draft event in full — from the
+      // snapshot the proposal-time resolution stored in
+      // args.current (the summarizer itself stays pure) — and
+      // says plainly what publishing does: the event becomes
+      // visible to all members.
+      const cur = (args.current && typeof args.current === "object" &&
+          !Array.isArray(args.current))
+        ? args.current as Record<string, unknown>
+        : {};
+      const title = wClip(cur.title, 200) ||
+        wClip(args.event_query, 200) || "your event";
+      const desc = String(cur.description ?? "").trim().slice(0, 2000);
+      const loc = wClip(cur.location, 300);
+      const lines = [`Publish your event "${title}" so members can see it`];
+      if (desc) lines.push(`Description: ${desc}`);
+      if (cur.start_date) {
+        lines.push(`Starts: ${eventDateLabel(cur.start_date)}`);
+      }
+      if (cur.end_date) lines.push(`Ends: ${eventDateLabel(cur.end_date)}`);
+      if (cur.is_virtual === true) lines.push("Held online");
+      if (loc) lines.push(`Location: ${loc}`);
+      lines.push(
+        "Publishing makes this event visible to all members on the platform.",
       );
       return lines.join("\n");
     }
@@ -2396,6 +2546,33 @@ async function findCrmCards(
     .or(
       `title.ilike.${pat},company_name.ilike.${pat},contact_name.ilike.${pat},contact_email.ilike.${pat},notes.ilike.${pat}`,
     )
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data ?? [];
+}
+
+// The caller's OWN events matching a title query — the write-side
+// lookup for event_publish. Drafts (is_public false) are the
+// publishable ones; the organizer scoping is what makes a draft
+// the caller's to publish (RLS lets members read an event only
+// when it is public or their own — see the header note).
+async function findOwnEvents(
+  admin: any,
+  userId: string,
+  query: string,
+  isPublic: boolean,
+  limit = 8,
+): Promise<any[]> {
+  const pat = `%${query.replace(/[%_,()]/g, " ").trim()}%`;
+  const { data, error } = await admin
+    .from("events")
+    .select(
+      "id, title, description, start_date, end_date, location, is_virtual, is_public, created_at",
+    )
+    .eq("organizer_id", userId)
+    .eq("is_public", isPublic)
+    .ilike("title", pat)
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw error;
@@ -2983,6 +3160,225 @@ async function execResourceAdd(
   };
 }
 
+// ─────────────────── Event creation (Phase 0.1) ───────────────────
+// The executor behind an approved event_create proposal — the
+// only place an agent creates an event. The insert mirrors the
+// platform's own creation path (CreateEventDialog): organizer
+// and host are the task owner (the userId the approve mode
+// passes, resolved from the caller's JWT — never from model
+// input), the event is free (ticket_price_cents 0, is_paid
+// false), and — the draft state — is_public FALSE: RLS shows an
+// event to members only when is_public = true (or it is an
+// external import), so a fresh agent event is visible only to
+// its organizer until a separate approved event_publish flips
+// it. An online event gets the platform's generated live-video
+// room as its location, exactly like the dialog. Dates are
+// re-validated here — an unusable or backwards date range
+// creates nothing. The write is verified by re-reading the row
+// before success is claimed. Every failure is an honest
+// WriteResult; nothing here throws.
+async function execEventCreate(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const title = clip(args.title, 200);
+  if (!title) {
+    return writeFail(
+      "The event needs a title before I can create it — nothing was created.",
+    );
+  }
+  const start = new Date(String(args.start_date ?? ""));
+  const end = new Date(String(args.end_date ?? ""));
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return writeFail(
+      "The event needs a clear start and end date and time before I can create it — nothing was created.",
+    );
+  }
+  if (end.getTime() <= start.getTime()) {
+    return writeFail(
+      "The event's end time is not after its start time, so it wasn't created. Please check the times and try again.",
+    );
+  }
+  const description = String(args.description ?? "").trim().slice(0, 2000);
+  const isVirtual = args.is_virtual === true;
+  let location = clip(args.location, 300) || null;
+  let meetingRoomUrl: string | null = null;
+  if (isVirtual) {
+    // Mirror CreateEventDialog: an online event's location is a
+    // generated Startup Factory Hub live-video room.
+    const slug = title.substring(0, 20).replace(/\s+/g, "-")
+      .toLowerCase().replace(/[^a-z0-9-]/g, "") || "event";
+    meetingRoomUrl =
+      `https://startupfactoryhub.com/live-video?room=evt-${slug}-${
+        crypto.randomUUID().slice(0, 8)
+      }&host=${userId}`;
+    location = meetingRoomUrl;
+  }
+  const capRaw = Number(args.max_attendees);
+  const maxAttendees = Number.isFinite(capRaw) && capRaw > 0
+    ? Math.floor(capRaw)
+    : null;
+  const { data: inserted, error: insErr } = await admin
+    .from("events")
+    .insert({
+      title,
+      description: description || null,
+      location,
+      meeting_room_url: meetingRoomUrl,
+      start_date: start.toISOString(),
+      end_date: end.toISOString(),
+      max_attendees: maxAttendees,
+      banner_url: null,
+      organizer_id: userId,
+      host_id: userId,
+      is_virtual: isVirtual,
+      latitude: null,
+      longitude: null,
+      city: null,
+      country: null,
+      external_registration_url: null,
+      ticket_price_cents: 0,
+      is_paid: false,
+      is_public: false,
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("agent-runtime event_create insert failed", insErr);
+    return writeFail(
+      "The event could not be created just now — nothing was created. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written — it must
+  // be the caller's own event and still a draft.
+  const { data: check } = await admin
+    .from("events")
+    .select("id, title, organizer_id, is_public")
+    .eq("id", inserted.id)
+    .maybeSingle();
+  if (
+    !check || check.organizer_id !== userId || check.title !== title ||
+    check.is_public !== false
+  ) {
+    return writeFail(
+      "The event was created but could not be verified as your draft, so I can't confirm it. Please check your events.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Created draft event "${clip(title, 60)}" (event ${inserted.id})`,
+    answer:
+      `Done — your event "${title}" was created as a draft. Only you can see it for now; it is not on the platform for members until you approve publishing it.`,
+  };
+}
+
+// ─────────────────── Event publishing (Phase 0.1) ───────────────────
+// The executor behind an approved event_publish proposal — the
+// only place an agent publishes an event, and a SEPARATE
+// approval from creation: approving a create can never publish.
+// The event is re-read by the stored id with the owner
+// re-checked (a stored proposal can only publish its owner's
+// event); without a stored id it falls back to resolving the
+// title among the caller's drafts, the crm_update way — zero or
+// several matches is a clean refusal, never a guess. Publishing
+// is the one flip: is_public false → true. The write is
+// verified by re-reading the row before success is claimed.
+// Every failure is an honest WriteResult; nothing here throws.
+async function execEventPublish(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  let event: any = null;
+  const eventId = String(args.event_id ?? "").trim();
+  if (eventId) {
+    const { data } = await admin
+      .from("events")
+      .select(
+        "id, title, description, start_date, end_date, location, is_virtual, is_public",
+      )
+      .eq("id", eventId)
+      .eq("organizer_id", userId)
+      .maybeSingle();
+    event = data ?? null;
+    if (!event) {
+      return writeFail(
+        "I couldn't find that event among your events, so nothing was published.",
+      );
+    }
+  } else {
+    const query = clip(args.event_query, 120);
+    if (!query) {
+      return writeFail(
+        "I need to know which event to publish — nothing was published.",
+      );
+    }
+    let drafts: any[];
+    try {
+      drafts = await findOwnEvents(admin, userId, query, false, 8);
+    } catch (e) {
+      console.error("agent-runtime event_publish resolve failed", e);
+      return writeFail(
+        "Your events could not be checked just now, so nothing was published. Please try again.",
+      );
+    }
+    if (!drafts.length) {
+      return writeFail(
+        `None of your draft events matches "${query}", so nothing was published.`,
+      );
+    }
+    if (drafts.length > 1) {
+      const names = drafts
+        .map((e: any) => clip(e.title, 60))
+        .filter(Boolean)
+        .join(", ");
+      return writeFail(
+        `More than one of your draft events matches "${query}" — ${names} — so nothing was published. Please say which one you mean.`,
+      );
+    }
+    event = drafts[0];
+  }
+  const title = clip(event.title, 200) || "your event";
+  if (event.is_public === true) {
+    return {
+      ok: true,
+      summary: `Event "${clip(title, 60)}" was already published`,
+      answer:
+        `Your event "${title}" is already published — members can see it on the platform.`,
+    };
+  }
+  const { error: updErr } = await admin
+    .from("events")
+    .update({ is_public: true })
+    .eq("id", event.id)
+    .eq("organizer_id", userId);
+  if (updErr) {
+    console.error("agent-runtime event_publish update failed", updErr);
+    return writeFail(
+      "The event could not be published just now — it is still a draft. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just changed.
+  const { data: check } = await admin
+    .from("events")
+    .select("id, is_public")
+    .eq("id", event.id)
+    .eq("organizer_id", userId)
+    .maybeSingle();
+  if (!check || check.is_public !== true) {
+    return writeFail(
+      "The event was published but could not be verified, so I can't confirm it. Please check your events.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Published event "${clip(title, 60)}" (event ${event.id})`,
+    answer:
+      `Done — your event "${title}" is published. Members can now see it on the platform.`,
+  };
+}
+
 // The single dispatch every approved write goes through — the same
 // executors the tools would have used, factored so the loop (which
 // only proposes) and the approve mode (which executes) share them.
@@ -3023,6 +3419,16 @@ async function executeWriteAction(
         // args are the exact resource the member approved; the
         // executor submits it as a pending map submission.
         return await execResourceAdd(admin, userId, args);
+      case "event_create":
+        // An approved event creation (Phase 0.1): the stored
+        // args are the exact event the member approved; the
+        // executor creates it as a draft (is_public false).
+        return await execEventCreate(admin, userId, args);
+      case "event_publish":
+        // An approved event publishing (Phase 0.1): a separate
+        // approval from creation — the stored args carry the
+        // resolved draft's id; the executor flips it public.
+        return await execEventPublish(admin, userId, args);
       default:
         return writeFail("That action isn't one I can carry out, so nothing was done.");
     }
@@ -3151,6 +3557,160 @@ async function resolveCrmUpdateProposal(
   return { args: next };
 }
 
+// event_create (Phase 0.1): the proposal-time validation. An
+// event needs a title and a usable start AND end — and a date
+// is never invented: when either is missing or unusable, NO
+// proposal is stored and the returned outcome tells the model
+// to ask the member. Valid dates are normalized to the exact
+// ISO strings the executor will store, so the approval summary
+// shows the exact values that will be saved.
+function resolveEventCreateProposal(
+  args: Record<string, unknown>,
+): { args: Record<string, unknown> } | { outcome: ToolOutcome } {
+  const title = clip(args.title, 200);
+  if (!title) {
+    return {
+      outcome: {
+        summary: "Event creation needs a title",
+        detail:
+          "The user asked to create an event but did not give it a title clearly enough. Nothing was set up. Ask the user what the event is called, in plain words, and end your turn.",
+      },
+    };
+  }
+  const startRaw = String(args.start_date ?? "").trim();
+  const endRaw = String(args.end_date ?? "").trim();
+  const start = new Date(startRaw);
+  const end = new Date(endRaw);
+  if (
+    !startRaw || !endRaw || Number.isNaN(start.getTime()) ||
+    Number.isNaN(end.getTime())
+  ) {
+    return {
+      outcome: {
+        summary: "Event creation needs a start and end date and time",
+        detail:
+          "The user asked to create an event but did not give a clear start and end date and time. Nothing was set up, and no date was invented. Ask the user for the event's start and end date and time, in plain words, and end your turn.",
+      },
+    };
+  }
+  if (end.getTime() <= start.getTime()) {
+    return {
+      outcome: {
+        summary: "Event end is not after its start",
+        detail:
+          `The event's end (${end.toISOString()}) is not after its start (${start.toISOString()}), so nothing was set up. Tell the user the times don't line up and ask them for the right end time, in plain words, and end your turn.`,
+      },
+    };
+  }
+  const next: Record<string, unknown> = {
+    ...args,
+    title,
+    start_date: start.toISOString(),
+    end_date: end.toISOString(),
+  };
+  const cap = Number(args.max_attendees);
+  if (Number.isFinite(cap) && cap > 0) {
+    next.max_attendees = Math.floor(cap);
+  } else {
+    delete next.max_attendees;
+  }
+  return { args: next };
+}
+
+// event_publish (Phase 0.1): the proposal-time resolution. A
+// publish summary must show the event in full, and the executor
+// must publish exactly one event — so the draft is resolved
+// HERE, among the caller's OWN draft events (is_public false),
+// before any proposal is stored. Zero matches or several
+// matches never become a proposal: the returned outcome tells
+// the model to ask the member to clarify. (A title that matches
+// only an already-published event gets an honest "already
+// published" outcome, not a proposal.) Exactly one match
+// enriches the args with the event's id and a snapshot of its
+// details, which the pure summarizer renders.
+async function resolveEventPublishProposal(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<{ args: Record<string, unknown> } | { outcome: ToolOutcome }> {
+  const query = clip(args.event_query, 120);
+  if (!query) {
+    return {
+      outcome: {
+        summary: "Event publishing needs an event to identify",
+        detail:
+          "The user asked to publish an event but did not say which one clearly enough to identify it. Nothing was set up. Ask the user which event they mean, in plain words, and end your turn.",
+      },
+    };
+  }
+  let drafts: any[];
+  try {
+    drafts = await findOwnEvents(admin, userId, query, false, 8);
+  } catch (e) {
+    console.error("agent-runtime event_publish resolve failed", e);
+    return {
+      outcome: {
+        summary: "Event lookup failed",
+        detail:
+          "The user's events could not be checked just now, so the publishing was not set up and nothing was changed. Tell the user plainly that it didn't go through and offer to try again — do not claim the publishing is pending or done.",
+      },
+    };
+  }
+  if (!drafts.length) {
+    let published: any[] = [];
+    try {
+      published = await findOwnEvents(admin, userId, query, true, 8);
+    } catch {
+      published = [];
+    }
+    if (published.length) {
+      const name = clip(published[0].title, 80) || "That event";
+      return {
+        outcome: {
+          summary: `${name} is already published`,
+          detail:
+            `${name} is already published — members can already see it on the platform — so there is nothing to publish and no proposal was made. Tell the user that in plain words and end your turn.`,
+        },
+      };
+    }
+    return {
+      outcome: {
+        summary: `No draft event matches "${query}"`,
+        detail:
+          `None of the user's draft events matches "${query}", so no publishing was set up and nothing was changed. Tell the user plainly that you couldn't find a draft event with that name — only draft events can be published — and ask them to clarify the title, in plain words. Do not invent an event and do not claim a publishing is pending.`,
+      },
+    };
+  }
+  if (drafts.length > 1) {
+    const names = drafts
+      .map((e: any) => clip(e.title, 60))
+      .filter(Boolean)
+      .join(", ");
+    return {
+      outcome: {
+        summary: `More than one draft event matches "${query}"`,
+        detail:
+          `More than one of the user's draft events matches "${query}" — ${names} — so no publishing was set up: a publishing is never guessed at. Tell the user which events matched and ask which one they mean, in plain words, and end your turn.`,
+      },
+    };
+  }
+  const event = drafts[0];
+  return {
+    args: {
+      ...args,
+      event_id: event.id,
+      current: {
+        title: event.title ?? null,
+        description: event.description ?? null,
+        start_date: event.start_date ?? null,
+        end_date: event.end_date ?? null,
+        location: event.location ?? null,
+        is_virtual: event.is_virtual ?? null,
+      },
+    },
+  };
+}
+
 // Turn a model's write-tool call into a stored proposal. The action
 // does NOT execute; the returned outcome tells the model to ask the
 // member in plain words and end its turn without claiming a result.
@@ -3168,6 +3728,24 @@ async function proposeWriteAction(
   // failure returns an ask-the-user outcome and stores nothing.
   if (tool === "crm_update") {
     const resolved = await resolveCrmUpdateProposal(admin, userId, args);
+    if ("outcome" in resolved) return resolved.outcome;
+    args = resolved.args;
+  }
+  // event_create (Phase 0.1): validate and normalize the dates
+  // BEFORE the proposal is built — a create without a usable
+  // start and end never becomes a proposal (no date is ever
+  // invented); the model is told to ask the member instead.
+  if (tool === "event_create") {
+    const resolved = resolveEventCreateProposal(args);
+    if ("outcome" in resolved) return resolved.outcome;
+    args = resolved.args;
+  }
+  // event_publish (Phase 0.1): resolve the one draft event and
+  // snapshot its details BEFORE the proposal is built — a
+  // resolution failure returns an ask-the-user outcome and
+  // stores nothing.
+  if (tool === "event_publish") {
+    const resolved = await resolveEventPublishProposal(admin, userId, args);
     if ("outcome" in resolved) return resolved.outcome;
     args = resolved.args;
   }
@@ -3206,6 +3784,10 @@ async function proposeWriteAction(
     ? `\n\nTHE CHANGE YOU PROPOSED — show it to the user in full, field by field with the current and new values, in your own message before you ask:\n${summary}`
     : tool === "resource_add"
     ? `\n\nTHE RESOURCE YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask, and say plainly that it goes onto the platform-wide Resource Map as a pending submission:\n${summary}`
+    : tool === "event_create"
+    ? `\n\nTHE EVENT YOU PROPOSED — show it to the user in full, exactly as it will be created, in your own message before you ask, and say plainly that it will be created as a draft only the user can see — not published:\n${summary}`
+    : tool === "event_publish"
+    ? `\n\nTHE PUBLISHING YOU PROPOSED — show the user the event in full, in your own message before you ask, and say plainly that approving makes it visible to all members on the platform:\n${summary}`
     : "";
   return {
     summary: `Proposed: ${summary} — waiting for the user's OK`,
@@ -3278,6 +3860,8 @@ async function executeTool(
       case "send_email":
       case "feed_post":
       case "resource_add":
+      case "event_create":
+      case "event_publish":
         // Defense in depth: the run loop intercepts write tools
         // and turns them into approval proposals before they can
         // reach this switch. If one ever lands here, it still does
