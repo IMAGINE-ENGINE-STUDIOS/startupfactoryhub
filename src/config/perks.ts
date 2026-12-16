@@ -340,4 +340,15 @@ export const PERKS: Perk[] = [
     domain: "every.io",
     logo: "https://cdn.prod.website-files.com/67bd8516c05e6b61bc3f959f/67e19528a335b3cc27964ae1_dark.png",
   },
+  {
+    name: "monday.com",
+    partner: true,
+    description: "You get a work platform to manage projects, workflows and your team's work in one place.",
+  benefit: "Access — through SFH's partner link",
+    badge: "Productivity",
+    href: "https://try.monday.com/n0sut2503zmc",
+    accent: "from-red-500 to-pink-600",
+    glow: "hsl(350 80% 55%)",
+    domain: "monday.com",
+  },
 ];
