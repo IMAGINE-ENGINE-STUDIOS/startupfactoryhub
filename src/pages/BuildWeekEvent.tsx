@@ -802,7 +802,7 @@ const BuildWeekEvent = () => {
               <CardTitle className="flex items-center gap-2 min-w-0">
                 <Sparkles className="h-5 w-5 shrink-0 text-cyan-300" />
                 <span className="min-w-0 break-words">
-                  Lovable — your build weapon
+                  Lovable
                 </span>
               </CardTitle>
             </CardHeader>
