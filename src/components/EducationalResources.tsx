@@ -19,6 +19,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { CourseVideoDialog } from './CourseVideoDialog';
+import DatabricksLearn from './DatabricksLearn';
 import { useCourseCompletion } from '@/hooks/useCourseCompletion';
 import { cn } from '@/lib/utils';
 
@@ -172,6 +173,9 @@ export default function EducationalResources() {
           })}
         </div>
       </div>
+
+      {/* ── Databricks free education section ─────────────────────── */}
+      <DatabricksLearn />
 
       {/* ── Featured course ──────────────────────────────────────────── */}
       {featured && (
