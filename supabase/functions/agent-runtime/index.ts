@@ -92,6 +92,17 @@
 // applies only the changed fields to that one card and verifies
 // them by re-reading it.
 //
+// Resource Map additions (Slice 3, 2026-12-16) — resource_add
+// joins the SAME gate. One difference from the other writes: the
+// resources table is the platform-wide Resource Map (no user_id;
+// author_id records the submitter), so an approved addition is a
+// submission to a map every member sees. The executor mirrors the
+// member "send to Resource Map" path exactly — resource_type
+// "other", location_type "online", is_verified false — so the row
+// lands as a pending submission a platform admin approves before
+// it appears on the map, and the proposal summary says so plainly
+// and shows every field that will be stored.
+//
 // Browser browsing (Job 5b, 2026-12-02) — browser_browse opens a
 // page in the real headless-Chromium worker on the founder's Modal
 // account (browser-worker/ in this repo; POST BROWSER_WORKER_URL
@@ -195,12 +206,12 @@ const RUNTIME_PREAMBLE =
   "Do not use markdown tables, headings, or bullet-point dumps unless the user explicitly asks for a list or a document; weave facts into sentences instead. " +
   "Never narrate the machinery behind your answer: do not mention tools, tool names, steps, searches, lookups, records being checked, providers, models, or credits, and do not say that you searched for, looked up, or fetched anything — just give the answer, the way someone who already knows it would. " +
   "If the user asks how you know something, you may say in plain words that you checked their records — still without naming any tool or system part. " +
-  "You can also do things for the user, not just answer questions: you can add a contact to their CRM, update a CRM contact's details, move one of their CRM contacts to a different stage, create a LightPaper document for them, and post an announcement to the platform feed for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
+  "You can also do things for the user, not just answer questions: you can add a contact to their CRM, update a CRM contact's details, move one of their CRM contacts to a different stage, create a LightPaper document for them, post an announcement to the platform feed for them, and add a resource to the platform Resource Map for them. When the user asks you to do one of these — or when it is clearly the helpful next step — set it up with the matching action. " +
   "Every such action needs the user's OK before it happens: using an action only PROPOSES it, and nothing is done until the user approves. When you propose one, ask them naturally in plain words — for example, 'Want me to add her?' — and end your turn there. Never say an action is done, added, saved, moved or completed until it actually is; a proposal is not a result. " +
   "When a later message in the conversation tells you the outcome of an action the user approved, confirm it briefly in plain words. " +
   "When the user asks you to DO something, carry it out with its action — never just answer in prose as if it were done, and never narrate or simulate an action instead of setting it up. " +
   "When the user asks you to send an email, use the send_email action with the address exactly as the user gives it: never look the address up in their records first, and never refuse or stall because the address is not in their records — the address the user gives is all you need. " +
-  "The same goes for your other actions — adding a contact, updating a contact, moving a stage, creating a document, browsing signed in: use the action; do not describe doing it instead. " +
+  "The same goes for your other actions — adding a contact, updating a contact, moving a stage, creating a document, adding a resource, browsing signed in: use the action; do not describe doing it instead. " +
   "You can also send an email for the user, with the send_email action — it works like your other actions: using it only proposes the email, and the email is sent only after the user approves it. " +
   "When you propose an email, show the user the FULL draft in your own message first — who it goes to, the subject line, and the complete body, in plain words — and then ask whether to send it. The user approves the exact text, never a summary alone. " +
   "Never say an email is sent, delivered or on its way until a later message tells you the outcome of the approved send. " +
@@ -209,7 +220,10 @@ const RUNTIME_PREAMBLE =
   "Never say a post is on the feed, posted or published until a later message tells you the outcome of the approved post. " +
   "You can also update a CRM contact's details for the user, with the crm_update action — it works like your other actions: using it only proposes the change, and the contact is updated only after the user approves it. " +
   "When you propose a contact update, show the user each field that will change with its current value and its new value, and then ask whether to go ahead. The user approves the exact change, never a summary alone. " +
-  "Never say a contact is updated until a later message tells you the outcome of the approved update.";
+  "Never say a contact is updated until a later message tells you the outcome of the approved update. " +
+  "You can also add a resource to the platform Resource Map for the user, with the resource_add action — it works like your other actions: using it only proposes the addition, and the resource is submitted only after the user approves it. " +
+  "When you propose a resource, show the user the full resource in your own message first — its name, description, website and category — and say plainly that it goes onto the platform-wide Resource Map as a pending submission, which a platform admin approves before it appears on the map for everyone. Then ask whether to add it. The user approves the exact resource, never a summary alone. " +
+  "Never say a resource is on the map, added or published until a later message tells you the outcome of the approved submission.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
 // Read tools, plus — since Job 6 — three WRITE tools
@@ -585,6 +599,37 @@ const TOOL_DEFS = [
           },
         },
         required: ["content"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "resource_add",
+      description:
+        "CALL THIS whenever the user asks you to add a resource to the platform Resource Map — do not just describe it in your reply or say that you cannot add it. It proposes the addition: nothing is submitted until the user approves it, and what approval submits is a PENDING submission to the platform-wide map — a platform admin still has to approve the submission before the resource appears on the map for everyone. Before asking for approval, show the user the full resource (name, description, website and category) in your own message, and say plainly that it goes in as a pending submission. Use the exact name and wording the user wants; never invent them.",
+      parameters: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "The resource's name.",
+          },
+          description: {
+            type: "string",
+            description: "What the resource is and who it helps.",
+          },
+          url: {
+            type: "string",
+            description: "The resource's website, if the user gave one.",
+          },
+          category: {
+            type: "string",
+            description:
+              "A short category label for the resource, if the user gave one.",
+          },
+        },
+        required: ["name"],
       },
     },
   },
@@ -2071,7 +2116,8 @@ async function execBrowserBrowse(
 // ─────────────────── Write actions + approval gate (Job 6) ───────────────────
 // The write tools NEVER run inside the model loop (the three Job 6
 // data writes, plus send_email since Job 7, feed_post since
-// Slice 1b and crm_update since Slice 2). A call is
+// Slice 1b, crm_update since Slice 2 and resource_add since
+// Slice 3). A call is
 // turned into a proposal: an agent_tasks row with status
 // "awaiting_approval", task = the plain-language summary and
 // result = { approval: { tool, args, summary } }. The member
@@ -2094,6 +2140,7 @@ const WRITE_TOOL_NAMES_LIST = [
   "lightpaper_create",
   "send_email",
   "feed_post",
+  "resource_add",
 ];
 
 // browser_browse (Job 5b) is not a write — public browsing runs in
@@ -2191,6 +2238,28 @@ function summarizeWriteAction(
         ? `Post an announcement to the platform feed — "${title}"`
         : "Post an announcement to the platform feed";
       return text ? `${head}\n\n${text}` : head;
+    }
+    case "resource_add": {
+      // The summary shows the resource exactly as it will be
+      // submitted — every stored field — because it is the
+      // approval prompt the member reads. It also says plainly
+      // where the resource goes: the platform-wide Resource Map,
+      // as a pending submission an admin approves before it
+      // appears on the map for everyone. Display clips match the
+      // executor's storage clips, so what the member reads is
+      // what gets saved.
+      const name = wClip(args.name, 160) || "a resource";
+      const desc = String(args.description ?? "").trim().slice(0, 1000);
+      const url = wClip(args.url, 300);
+      const category = wClip(args.category, 80);
+      const lines = [`Add "${name}" to the platform Resource Map`];
+      if (desc) lines.push(`Description: ${desc}`);
+      if (url) lines.push(`Website: ${url}`);
+      if (category) lines.push(`Category: ${category}`);
+      lines.push(
+        "It goes in as a pending submission — a platform admin approves it before it appears on the map for everyone.",
+      );
+      return lines.join("\n");
     }
     case "browser_browse": {
       const label = wClip(args.credential_label, 120);
@@ -2848,6 +2917,72 @@ async function execFeedPost(
   };
 }
 
+// ─────────────────── Resource Map addition (Slice 3) ───────────────────
+// The executor behind an approved resource_add proposal — the only
+// place an agent adds to the Resource Map. Resources are the
+// platform-wide map (there is no user_id on the table), so the
+// insert mirrors the member "send to Resource Map" submission
+// exactly: author_id = the task owner (the userId the approve mode
+// passes, resolved from the caller's JWT — never from model
+// input), resource_type "other", location_type "online" and
+// is_verified false, so the row lands as a pending submission a
+// platform admin approves before it appears on the map for
+// everyone. The write is verified by re-reading the row before
+// success is claimed. Every failure is an honest WriteResult;
+// nothing here throws.
+async function execResourceAdd(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const title = clip(args.name, 160);
+  if (!title) {
+    return writeFail(
+      "The resource needs a name before I can add it — nothing was added.",
+    );
+  }
+  const description = String(args.description ?? "").trim().slice(0, 1000);
+  const website = clip(args.url, 300);
+  const category = clip(args.category, 80);
+  const { data: inserted, error: insErr } = await admin
+    .from("resources")
+    .insert({
+      author_id: userId,
+      title,
+      description: description || null,
+      website_url: website || null,
+      category: category || null,
+      resource_type: "other",
+      location_type: "online",
+      is_verified: false,
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("agent-runtime resource_add insert failed", insErr);
+    return writeFail(
+      "The resource could not be added just now — nothing was added. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written.
+  const { data: check } = await admin
+    .from("resources")
+    .select("id, title, author_id, is_verified")
+    .eq("id", inserted.id)
+    .maybeSingle();
+  if (!check || check.title !== title || check.author_id !== userId) {
+    return writeFail(
+      "The resource was submitted but could not be verified, so I can't confirm it. Please check with a platform admin.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Submitted resource "${clip(title, 60)}" to the platform Resource Map (resource ${inserted.id})`,
+    answer:
+      "Done — your resource was submitted to the platform Resource Map. It will appear on the map once a platform admin approves it.",
+  };
+}
+
 // The single dispatch every approved write goes through — the same
 // executors the tools would have used, factored so the loop (which
 // only proposes) and the approve mode (which executes) share them.
@@ -2883,6 +3018,11 @@ async function executeWriteAction(
         // An approved feed announcement (Slice 1b): the stored
         // args are the exact title and text the member approved.
         return await execFeedPost(admin, userId, args);
+      case "resource_add":
+        // An approved Resource Map addition (Slice 3): the stored
+        // args are the exact resource the member approved; the
+        // executor submits it as a pending map submission.
+        return await execResourceAdd(admin, userId, args);
       default:
         return writeFail("That action isn't one I can carry out, so nothing was done.");
     }
@@ -3064,6 +3204,8 @@ async function proposeWriteAction(
     ? `\n\nTHE POST YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask:\nTitle: ${String(args.title ?? "")}\n\n${String(args.content ?? "")}`
     : tool === "crm_update"
     ? `\n\nTHE CHANGE YOU PROPOSED — show it to the user in full, field by field with the current and new values, in your own message before you ask:\n${summary}`
+    : tool === "resource_add"
+    ? `\n\nTHE RESOURCE YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask, and say plainly that it goes onto the platform-wide Resource Map as a pending submission:\n${summary}`
     : "";
   return {
     summary: `Proposed: ${summary} — waiting for the user's OK`,
@@ -3135,6 +3277,7 @@ async function executeTool(
       case "lightpaper_create":
       case "send_email":
       case "feed_post":
+      case "resource_add":
         // Defense in depth: the run loop intercepts write tools
         // and turns them into approval proposals before they can
         // reach this switch. If one ever lands here, it still does
