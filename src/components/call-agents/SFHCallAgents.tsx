@@ -148,9 +148,38 @@ interface RunStep {
 // until the user confirms it on the card rendered from this entry.
 interface PendingAction {
   tool: string;
-  title: string;
-  content: string;
+  // feed_post (Slice 1 shape): the exact title + text of the post.
+  title?: string;
+  content?: string;
+  // Phase 1.1 write proposals: the exact summary the card shows (the
+  // same summary text the default console produces) and the
+  // server-resolved args the confirm press sends back to
+  // execute_action.
+  summary?: string;
+  args?: Record<string, unknown>;
 }
+
+// Phase 1.1 — card wording for the write actions beyond feed_post.
+// The card body itself is the server-computed summary (the exact
+// action the user is approving); these are just the labels.
+const PENDING_ACTION_META: Record<
+  string,
+  {
+    label: string;
+    confirmLabel: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  crm_create_contact: { label: "Add a contact to your CRM", confirmLabel: "Add contact", icon: KanbanSquare },
+  crm_move_stage: { label: "Move a CRM contact", confirmLabel: "Move contact", icon: KanbanSquare },
+  crm_update: { label: "Update a CRM contact", confirmLabel: "Save changes", icon: KanbanSquare },
+  resource_add: { label: "Add a resource to the Resource Map", confirmLabel: "Submit resource", icon: Globe },
+  event_create: { label: "Create an event — draft", confirmLabel: "Create draft", icon: Sparkles },
+  event_publish: { label: "Publish an event", confirmLabel: "Publish event", icon: Sparkles },
+  contract_draft: { label: "Create a contract draft", confirmLabel: "Create draft", icon: FileText },
+  lightpaper_create: { label: "Create a LightPaper document", confirmLabel: "Create document", icon: BookOpen },
+  send_email: { label: "Send an email", confirmLabel: "Send email", icon: Share2 },
+};
 
 interface RunResult {
   steps: RunStep[];
@@ -358,7 +387,13 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
   const [actionStates, setActionStates] = useState<
     Record<
       number,
-      { status: "idle" | "posting" | "posted" | "cancelled" | "error"; error?: string }
+      {
+        status: "idle" | "posting" | "posted" | "done" | "cancelled" | "error";
+        error?: string;
+        // Phase 1.1: the server's plain-language outcome for a
+        // confirmed write, shown on the card when it is done.
+        answer?: string;
+      }
     >
   >({});
 
@@ -749,6 +784,12 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
   // write server-side (execute_action, zero credits); Cancel dismisses
   // the card and nothing is posted.
   const handleConfirmAction = async (idx: number, pa: PendingAction) => {
+    // Phase 1.1 writes confirm through the generic path below;
+    // feed_post keeps its Slice 1 flow.
+    if (pa.tool !== "feed_post") {
+      await handleConfirmWriteAction(idx, pa);
+      return;
+    }
     setActionStates((prev) => ({ ...prev, [idx]: { status: "posting" } }));
     try {
       const data = await callAgentsApi({
@@ -790,6 +831,58 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
             e instanceof Error
               ? e.message
               : "The post could not be published. Please try again.",
+        },
+      }));
+    }
+  };
+
+  // Phase 1.1 — confirmation for the parity write actions. The press
+  // sends back the exact args the server proposed with; the server
+  // executes as the signed-in user (zero credits) and answers in
+  // plain language, which becomes the card's done line and a step in
+  // the run's step list — reads, the proposal and the confirmed
+  // write all stay visible.
+  const handleConfirmWriteAction = async (idx: number, pa: PendingAction) => {
+    setActionStates((prev) => ({ ...prev, [idx]: { status: "posting" } }));
+    try {
+      const data = await callAgentsApi({
+        action: "execute_action",
+        tool: pa.tool,
+        args: pa.args ?? {},
+      });
+      if (!data?.ok) throw new Error("That action could not be completed. Please try again.");
+      const answer =
+        typeof data.answer === "string" && data.answer ? data.answer : "Done.";
+      setActionStates((prev) => ({ ...prev, [idx]: { status: "done", answer } }));
+      setResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              steps: [
+                ...prev.steps,
+                {
+                  agent_id: null,
+                  name: `Action · ${pa.tool}`,
+                  model: "",
+                  output: answer,
+                  prompt_tokens: 0,
+                  completion_tokens: 0,
+                  tool: pa.tool,
+                },
+              ],
+            }
+          : prev
+      );
+      toast.success("Done");
+    } catch (e) {
+      setActionStates((prev) => ({
+        ...prev,
+        [idx]: {
+          status: "error",
+          error:
+            e instanceof Error
+              ? e.message
+              : "That action could not be completed. Please try again.",
         },
       }));
     }
@@ -2100,24 +2193,86 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                     {(result.pending_actions ?? []).map((pa, idx) => {
                       const st = actionStates[idx]?.status ?? "idle";
                       const stErr = actionStates[idx]?.error;
+                      const stAnswer = actionStates[idx]?.answer;
+                      const meta = PENDING_ACTION_META[pa.tool];
+                      const MetaIcon = meta?.icon ?? Sparkles;
                       return (
                         <div
                           key={`pending-action-${idx}`}
                           className="ca-fadeup rounded-3xl border border-emerald-500/40 bg-emerald-500/5 p-4 shadow-[0_8px_24px_rgba(6,78,59,0.06)] backdrop-blur"
                         >
                           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                            <Share2 className="h-3.5 w-3.5" />
-                            Post to the platform feed
+                            {pa.tool === "feed_post" ? (
+                              <>
+                                <Share2 className="h-3.5 w-3.5" />
+                                Post to the platform feed
+                              </>
+                            ) : (
+                              <>
+                                <MetaIcon className="h-3.5 w-3.5" />
+                                {meta?.label ?? "Confirm this action"}
+                              </>
+                            )}
                           </p>
-                          {pa.title ? (
-                            <p className="mt-2 text-sm font-semibold text-foreground">
-                              {pa.title}
+                          {pa.tool === "feed_post" ? (
+                            <>
+                              {pa.title ? (
+                                <p className="mt-2 text-sm font-semibold text-foreground">
+                                  {pa.title}
+                                </p>
+                              ) : null}
+                              <p className="mt-1 whitespace-pre-wrap text-sm text-foreground/90">
+                                {pa.content}
+                              </p>
+                            </>
+                          ) : (
+                            <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">
+                              {pa.summary}
                             </p>
-                          ) : null}
-                          <p className="mt-1 whitespace-pre-wrap text-sm text-foreground/90">
-                            {pa.content}
-                          </p>
-                          {st === "posted" ? (
+                          )}
+                          {pa.tool !== "feed_post" ? (
+                            st === "done" ? (
+                              <p className="mt-3 flex items-start gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                                <Check className="mt-0.5 h-4 w-4 shrink-0" />
+                                {stAnswer ?? "Done."}
+                              </p>
+                            ) : st === "cancelled" ? (
+                              <p className="mt-3 text-sm text-muted-foreground">
+                                Cancelled — nothing was done.
+                              </p>
+                            ) : (
+                              <div className="mt-3 space-y-2">
+                                <div className="flex flex-wrap gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={st === "posting"}
+                                    onClick={() => handleConfirmAction(idx, pa)}
+                                    className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-1.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)] transition hover:from-emerald-600 hover:to-teal-600 disabled:opacity-60"
+                                  >
+                                    {st === "posting" ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                      <Check className="h-3.5 w-3.5" />
+                                    )}
+                                    {st === "posting" ? "Working…" : meta?.confirmLabel ?? "Confirm"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={st === "posting"}
+                                    onClick={() => handleCancelAction(idx)}
+                                    className="rounded-full border border-border bg-card/60 px-4 py-1.5 text-xs font-semibold text-muted-foreground backdrop-blur transition hover:text-foreground disabled:opacity-60"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                                {st === "error" && stErr ? (
+                                  <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                                    {stErr}
+                                  </p>
+                                ) : null}
+                              </div>
+                            )
+                          ) : st === "posted" ? (
                             <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                               <Check className="h-4 w-4" />
                               Posted to the feed ✓

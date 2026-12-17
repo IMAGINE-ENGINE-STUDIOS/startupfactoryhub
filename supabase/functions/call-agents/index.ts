@@ -112,8 +112,20 @@ function cleanText(raw: string): string {
 // client shows the exact title + text on a confirmation card, and the
 // write happens only when the user confirms, through the separate
 // execute_action action (owner-scoped, zero credits).
+// Phase 1.1 (2026-12-16) brings the classic console's WRITE actions
+// to parity with the default console (agent-runtime): crm_create_contact,
+// crm_move_stage, crm_update, lightpaper_create, send_email,
+// resource_add, event_create, event_publish and contract_draft join
+// feed_post under the SAME proposal model — the loop resolves and
+// validates each proposal server-side (owner-scoped; zero or several
+// matches never becomes a proposal), records it in pending_actions
+// with the exact summary the default console shows, and the write
+// executes only through execute_action after the user's press, with
+// the caller's identity and a re-read verification. The semantics
+// (fields, clips, draft states, answers) mirror agent-runtime's
+// executors one for one; contract_draft has NO send path.
 const AGENT_TOOLS_BLOCK =
-  "You can read the user's own Startup Factory Hub records while you work, and you can propose one kind of write: a public announcement post to the platform feed. " +
+  "You can read the user's own Startup Factory Hub records while you work, and you can propose writes: a public announcement post to the platform feed, adding a contact to the user's CRM, moving a CRM contact to another pipeline stage, updating a CRM contact's details, adding a resource to the platform Resource Map, creating an event (as a draft), publishing one of the user's draft events, drafting a contract, creating a LightPaper document, and sending an email. " +
   "To use a tool, reply with ONLY a fenced code block labeled tool containing one JSON object, and nothing else. " +
   "This is the single exception to the no-code-blocks rule, and it applies only to tool requests — never show the user a tool block or mention this format. " +
   "Available tools: " +
@@ -125,6 +137,18 @@ const AGENT_TOOLS_BLOCK =
   "Proposing does not post anything: the user sees the exact title and text on a confirmation card, and the post is published only if the user presses Post on that card. " +
   "After you propose a feed_post, tell the user exactly what will be posted — the title and the text — and that it will only be posted when they confirm on the card. Never say a post has been published before the user confirms. " +
   "Use feed_post only when the user asks you to post or announce something to the platform feed. " +
+  "{\"tool\":\"crm_create_contact\",\"contact_name\":\"the person's full name\",\"contact_email\":\"their email, if the user gave one\",\"company_name\":\"their company, if known\",\"notes\":\"notes the user mentioned\"} PROPOSES adding a new contact to the user's CRM. " +
+  "{\"tool\":\"crm_move_stage\",\"card_query\":\"words identifying the contact — their name, email or company\",\"stage_name\":\"the exact name of the destination stage\"} PROPOSES moving one of the user's CRM contacts to another pipeline stage. " +
+  "{\"tool\":\"crm_update\",\"card_query\":\"words identifying the contact\",\"title\":\"new title, only if changing it\",\"contact_email\":\"new email, only if changing it\",\"company_name\":\"new company, only if changing it\",\"notes\":\"new notes, only if changing them\"} PROPOSES updating an existing CRM contact — include ONLY the fields the user wants changed, with the exact new values; an empty string clears the email, company or notes. " +
+  "{\"tool\":\"resource_add\",\"name\":\"the resource's name\",\"description\":\"what it is and who it helps\",\"url\":\"its website, if the user gave one\",\"category\":\"a short category label, if the user gave one\"} PROPOSES adding a resource to the platform Resource Map — it goes in as a pending submission that a platform admin approves before it appears on the map for everyone. " +
+  "{\"tool\":\"event_create\",\"title\":\"the event's title\",\"description\":\"what the event is about\",\"start_date\":\"start date and time as an ISO 8601 date-time, exactly as the user gave it\",\"end_date\":\"end date and time as an ISO 8601 date-time, after the start\",\"location\":\"where it happens, if the user gave a place\",\"is_virtual\":true,\"max_attendees\":50} PROPOSES creating an event as a DRAFT only the user can see — creating never publishes it; publishing is the separate event_publish proposal. The user must give the start and end date and time: never invent a date or time — if they have not given them, ask instead of proposing. " +
+  "{\"tool\":\"event_publish\",\"event_query\":\"the title of the draft event to publish\"} PROPOSES publishing one of the user's draft events so all members can see it on the platform. " +
+  "{\"tool\":\"contract_draft\",\"title\":\"the contract's title\",\"content\":\"the complete contract text, exactly as the user gave it\",\"recipient_name\":\"who the contract is for, if the user gave a name\",\"recipient_email\":\"their email, if the user gave one — it is recorded on the draft only\"} PROPOSES creating a contract draft. This NEVER sends anything to anyone — sending a contract for signature is a separate step that needs its own confirmation. The contract text must be the user's own exact words: never write, complete or invent contract terms yourself; if the user has not given the full text, ask for it instead of proposing. " +
+  "{\"tool\":\"lightpaper_create\",\"title\":\"the document's title\",\"content_text\":\"the document's text — blank lines separate paragraphs\"} PROPOSES creating a LightPaper document for the user. " +
+  "{\"tool\":\"send_email\",\"to\":\"the recipient's email address, exactly as the user gave it\",\"subject\":\"the subject line\",\"body\":\"the full email text\"} PROPOSES sending an email from the platform address. The address does not need to exist in the user's records — never look it up there first and never refuse because it is not in the records. " +
+  "Proposing NEVER performs a write: for every write above, the user sees the exact action on a confirmation card, and it happens only if the user presses the confirm button on that card. " +
+  "After you propose any write, tell the user exactly what will happen — the full content, and for an update each field's current value and its new value — and that it will only happen when they confirm on the card. Never say a write has been done, added, moved, sent, published or saved before the user confirms. " +
+  "Use each write only when the user asks for that action. Use the exact names, addresses, wording, dates and text the user gave you — never invent them; if the user has not given something a write needs, ask them instead of proposing. " +
   "After tool results come back, answer using them and name the specific records you used. " +
   "If the task does not need the user's records, just answer directly.";
 
@@ -134,12 +158,28 @@ interface ToolCallReq {
   // Write-tool fields (Slice 1): only feed_post carries these.
   title?: string;
   content?: string;
+  // Write-tool fields (Phase 1.1): every other write tool carries its
+  // raw fields here; buildWriteProposal clips, validates and (where
+  // the default console resolves first) owner-resolves them before
+  // anything becomes a proposal.
+  args?: Record<string, unknown>;
 }
 
 const AGENT_TOOL_NAMES = ["crm_search", "crm_list", "journey_read", "resources_search"];
 // Write tools are parsed through the same fenced-block protocol but are
 // NEVER executed inside the run loop — see the Slice 1 note above.
-const AGENT_WRITE_TOOL_NAMES = ["feed_post"];
+const AGENT_WRITE_TOOL_NAMES = [
+  "feed_post",
+  "crm_create_contact",
+  "crm_move_stage",
+  "crm_update",
+  "lightpaper_create",
+  "send_email",
+  "resource_add",
+  "event_create",
+  "event_publish",
+  "contract_draft",
+];
 
 function extractToolCall(raw: string): ToolCallReq | null {
   const text = String(raw ?? "");
@@ -150,12 +190,25 @@ function extractToolCall(raw: string): ToolCallReq | null {
     const parsed = JSON.parse(candidate);
     const tool = String(parsed?.tool ?? "");
     if (AGENT_WRITE_TOOL_NAMES.includes(tool)) {
-      return {
-        tool,
-        query: "",
-        title: String(parsed?.title ?? "").replace(/\s+/g, " ").trim().slice(0, 200),
-        content: String(parsed?.content ?? "").trim().slice(0, 5000),
-      };
+      if (tool === "feed_post") {
+        return {
+          tool,
+          query: "",
+          title: String(parsed?.title ?? "").replace(/\s+/g, " ").trim().slice(0, 200),
+          content: String(parsed?.content ?? "").trim().slice(0, 5000),
+        };
+      }
+      // Phase 1.1: carry the write's fields through as data. Strings
+      // are capped at the largest field any write stores (a contract
+      // body, 50,000) — per-field clips happen in the proposal
+      // builders and again in the executors.
+      const args: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(parsed ?? {})) {
+        if (k === "tool") continue;
+        if (typeof v === "string") args[k] = v.slice(0, 50000);
+        else if (typeof v === "number" || typeof v === "boolean") args[k] = v;
+      }
+      return { tool, query: "", args };
     }
     if (!AGENT_TOOL_NAMES.includes(tool)) return null;
     return { tool, query: String(parsed?.query ?? "").slice(0, 200) };
@@ -262,6 +315,1746 @@ async function executeAgentTool(
   } catch (e) {
     console.error("call-agents tool failed", req.tool, e);
     return { summary: "Tool failed", detail: "That read failed. Tell the user plainly and answer with what you have." };
+  }
+}
+
+// ─────────────── Write-action parity (Phase 1.1, 2026-12-16) ───────────────
+// The classic console's write actions, mirroring the default console
+// (agent-runtime) one for one: same fields, same clips, same
+// proposal-time resolution, same stored shapes, same re-read
+// verification, same plain-language answers. A write is only ever a
+// PROPOSAL inside the run loop: buildWriteProposal validates and
+// owner-resolves the model's request and returns the exact summary
+// the confirmation card shows (the same summary text the default
+// console's summarizeWriteAction produces); the write itself runs
+// only in execute_action, through executeWriteAction below, with the
+// caller's identity — never model input — and zero credits.
+
+const wClip = (v: unknown, n: number) =>
+  String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+
+interface WriteResult {
+  ok: boolean;
+  summary: string; // one line for logs / step lists
+  answer: string; // the plain-language outcome the user reads
+}
+
+const writeFail = (answer: string): WriteResult => ({
+  ok: false,
+  summary: answer,
+  answer,
+});
+
+// An event date rendered as the exact ISO string the executor
+// stores, so the user approves the exact value that will be saved.
+// An unparseable value renders clipped, as given — the summary
+// never invents a date (the resolver refuses it before this).
+const eventDateLabel = (v: unknown) => {
+  const raw = String(v ?? "").trim();
+  if (!raw) return "(not given)";
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? wClip(raw, 40) : d.toISOString();
+};
+
+// A contract body stored the way every sign_documents creation
+// path stores it: as HTML (content_html). The user dictates plain
+// text; this builder converts it deterministically — HTML-escaped,
+// blank lines become paragraphs, single line breaks become <br/> —
+// so the executor stores exactly this string and verifies the
+// re-read row against it. The words are always the user's own; the
+// builder adds no text of its own.
+const contractTextToHtml = (text: string): string => {
+  const esc = (t: string) =>
+    t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .split(/\n\s*\n/)
+    .map((para) => para.trim())
+    .filter(Boolean)
+    .map((para) => `<p>${esc(para).replace(/\n/g, "<br/>")}</p>`)
+    .join("");
+};
+
+function escapeHtmlText(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Plain text → the { html } document shape LightPaper stores:
+// blank lines split paragraphs, single newlines become line breaks,
+// everything escaped first.
+function buildLightpaperHtml(text: string): string {
+  return String(text ?? "")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escapeHtmlText(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+
+// send_email: the draft checks the executor runs BEFORE any send,
+// and the HTML twin of the plain-text body. Error strings are
+// user-ready: the executor returns them as the plain-language
+// outcome.
+const EMAIL_ADDRESS_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function validateEmailDraft(
+  args: Record<string, unknown>,
+): { to: string; subject: string; body: string } | { error: string } {
+  const to = String(args.to ?? "").trim().slice(0, 320);
+  const subject = String(args.subject ?? "").trim().slice(0, 300);
+  const body = String(args.body ?? "").trim().slice(0, 20000);
+  if (!EMAIL_ADDRESS_RE.test(to)) {
+    return {
+      error:
+        "The address that email was headed to doesn't look like a complete email address, so it wasn't sent.",
+    };
+  }
+  if (!subject) {
+    return { error: "That email had no subject line, so it wasn't sent." };
+  }
+  if (!body) {
+    return { error: "That email had no message in it, so it wasn't sent." };
+  }
+  return { to, subject, body };
+}
+
+// The HTML twin of the plain-text body: escaped, line breaks kept.
+function buildEmailHtml(body: string): string {
+  return escapeHtmlText(body).replace(/\n/g, "<br>");
+}
+
+// The one summary the user sees on the confirmation card — plain
+// language, no tool names, no machinery. Ported from agent-runtime's
+// summarizeWriteAction: the card shows the EXACT content the user is
+// approving (full post text, field-by-field current → new values,
+// the full contract text), never a paraphrase.
+function summarizeWriteAction(
+  tool: string,
+  args: Record<string, unknown>,
+): string {
+  switch (tool) {
+    case "crm_create_contact": {
+      const name = wClip(args.contact_name, 80) || "a new contact";
+      const email = wClip(args.contact_email, 120);
+      const company = wClip(args.company_name, 80);
+      return `Add ${name}${email ? ` (${email})` : ""}${
+        company ? ` from ${company}` : ""
+      } to your CRM`;
+    }
+    case "crm_move_stage": {
+      const who = wClip(args.card_query, 80) || "a contact";
+      const stage = wClip(args.stage_name, 60) || "another stage";
+      return `Move ${who} to the ${stage} stage in your CRM`;
+    }
+    case "crm_update": {
+      // Each changed field's CURRENT value next to its new one —
+      // the current values ride in args.current, snapshotted
+      // server-side when the proposal was resolved. Display clips
+      // match the executor's storage clips.
+      const who = wClip(args.card_query, 80) || "a contact";
+      const cur = (args.current && typeof args.current === "object" &&
+          !Array.isArray(args.current))
+        ? args.current as Record<string, unknown>
+        : {};
+      const curVal = (k: string, n: number) => wClip(cur[k], n) || "(none)";
+      const lines: string[] = [];
+      if (typeof args.title === "string" && wClip(args.title, 120)) {
+        lines.push(
+          `Title: ${curVal("title", 120)} → ${wClip(args.title, 120)}`,
+        );
+      }
+      if (typeof args.contact_email === "string") {
+        lines.push(
+          `Email: ${curVal("contact_email", 160)} → ${
+            wClip(args.contact_email, 160) || "(none)"
+          }`,
+        );
+      }
+      if (typeof args.company_name === "string") {
+        lines.push(
+          `Company: ${curVal("company_name", 120)} → ${
+            wClip(args.company_name, 120) || "(none)"
+          }`,
+        );
+      }
+      if (typeof args.notes === "string") {
+        lines.push(
+          `Notes: ${curVal("notes", 1000)} → ${
+            wClip(args.notes, 1000) || "(none)"
+          }`,
+        );
+      }
+      const head = `Update ${who} in your CRM`;
+      return lines.length ? `${head}:\n${lines.join("\n")}` : head;
+    }
+    case "lightpaper_create": {
+      const title = wClip(args.title, 120) || "Untitled";
+      return `Create a LightPaper document called "${title}"`;
+    }
+    case "send_email": {
+      const to = wClip(args.to, 120) || "someone";
+      const subject = wClip(args.subject, 120) || "(no subject)";
+      return `Send an email to ${to} — "${subject}"`;
+    }
+    case "resource_add": {
+      // Every stored field, plus the plain fact of where the
+      // resource goes: the platform-wide Resource Map, as a pending
+      // submission an admin approves before it appears for everyone.
+      const name = wClip(args.name, 160) || "a resource";
+      const desc = String(args.description ?? "").trim().slice(0, 1000);
+      const url = wClip(args.url, 300);
+      const category = wClip(args.category, 80);
+      const lines = [`Add "${name}" to the platform Resource Map`];
+      if (desc) lines.push(`Description: ${desc}`);
+      if (url) lines.push(`Website: ${url}`);
+      if (category) lines.push(`Category: ${category}`);
+      lines.push(
+        "It goes in as a pending submission — a platform admin approves it before it appears on the map for everyone.",
+      );
+      return lines.join("\n");
+    }
+    case "event_create": {
+      // Every stored field, and the plain fact that approval
+      // creates a DRAFT only the user can see: creating never
+      // publishes. Dates render as the exact normalized ISO
+      // strings the executor stores.
+      const title = wClip(args.title, 200) || "an event";
+      const desc = String(args.description ?? "").trim().slice(0, 2000);
+      const loc = wClip(args.location, 300);
+      const cap = Number(args.max_attendees);
+      const lines = [`Create a new event — "${title}"`];
+      if (desc) lines.push(`Description: ${desc}`);
+      lines.push(`Starts: ${eventDateLabel(args.start_date)}`);
+      lines.push(`Ends: ${eventDateLabel(args.end_date)}`);
+      if (args.is_virtual === true) lines.push("Held online");
+      if (loc) lines.push(`Location: ${loc}`);
+      if (Number.isFinite(cap) && cap > 0) {
+        lines.push(`Capacity: ${Math.floor(cap)} attendees`);
+      }
+      lines.push(
+        "It will be created as a draft — only you can see it. It does not appear on the platform for members until you approve publishing it in a separate step.",
+      );
+      return lines.join("\n");
+    }
+    case "event_publish": {
+      // The draft event in full, from the snapshot the
+      // proposal-time resolution stored in args.current, plus the
+      // plain fact: publishing makes it visible to all members.
+      const cur = (args.current && typeof args.current === "object" &&
+          !Array.isArray(args.current))
+        ? args.current as Record<string, unknown>
+        : {};
+      const title = wClip(cur.title, 200) ||
+        wClip(args.event_query, 200) || "your event";
+      const desc = String(cur.description ?? "").trim().slice(0, 2000);
+      const loc = wClip(cur.location, 300);
+      const lines = [`Publish your event "${title}" so members can see it`];
+      if (desc) lines.push(`Description: ${desc}`);
+      if (cur.start_date) {
+        lines.push(`Starts: ${eventDateLabel(cur.start_date)}`);
+      }
+      if (cur.end_date) lines.push(`Ends: ${eventDateLabel(cur.end_date)}`);
+      if (cur.is_virtual === true) lines.push("Held online");
+      if (loc) lines.push(`Location: ${loc}`);
+      lines.push(
+        "Publishing makes this event visible to all members on the platform.",
+      );
+      return lines.join("\n");
+    }
+    case "contract_draft": {
+      // The FULL contract text — unclipped except for the same
+      // 50,000-char cap the executor stores with — plus the title
+      // and the parties, closing with the plain boundary:
+      // approving creates a draft only; nothing is sent to anyone.
+      const title = wClip(args.title, 200) || "a contract";
+      const body = String(args.content ?? "").trim().slice(0, 50000);
+      const rName = wClip(args.recipient_name, 120);
+      const rEmail = wClip(args.recipient_email, 160);
+      const lines = [`Create a contract draft — "${title}"`];
+      if (rName || rEmail) {
+        lines.push(
+          `For: ${rName || "the other party"}${rEmail ? ` (${rEmail})` : ""}`,
+        );
+      }
+      if (body) lines.push("", body);
+      lines.push(
+        "",
+        "This creates a draft only — it is not sent to anyone. Sending it for signature is a separate step that needs its own confirmation.",
+      );
+      return lines.join("\n");
+    }
+    default:
+      return "Make a change for you";
+  }
+}
+
+// The caller's CRM cards matching a free-text query — the same
+// ilike matching crm_search uses (title / company / contact name /
+// email / notes), returning rows for the write resolvers/executors.
+async function findCrmCards(
+  admin: any,
+  userId: string,
+  query: string,
+  limit = 8,
+): Promise<any[]> {
+  const pat = `%${query.replace(/[%_,()]/g, " ").trim()}%`;
+  const { data, error } = await admin
+    .from("crm_cards")
+    .select(
+      "id, stage_id, title, company_name, contact_name, contact_email, notes, created_at",
+    )
+    .eq("user_id", userId)
+    .or(
+      `title.ilike.${pat},company_name.ilike.${pat},contact_name.ilike.${pat},contact_email.ilike.${pat},notes.ilike.${pat}`,
+    )
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data ?? [];
+}
+
+// The caller's OWN events matching a title query — the write-side
+// lookup for event_publish. Drafts (is_public false) are the
+// publishable ones; the organizer scoping is what makes a draft
+// the caller's to publish.
+async function findOwnEvents(
+  admin: any,
+  userId: string,
+  query: string,
+  isPublic: boolean,
+  limit = 8,
+): Promise<any[]> {
+  const pat = `%${query.replace(/[%_,()]/g, " ").trim()}%`;
+  const { data, error } = await admin
+    .from("events")
+    .select(
+      "id, title, description, start_date, end_date, location, is_virtual, is_public, created_at",
+    )
+    .eq("organizer_id", userId)
+    .eq("is_public", isPublic)
+    .ilike("title", pat)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data ?? [];
+}
+
+// ─── Proposal-time resolution (mirrors agent-runtime) ───
+// A proposal whose target must be exactly one record (a CRM card,
+// a draft event) is resolved HERE, owner-scoped, before anything
+// becomes a proposal. Zero matches or several matches never become
+// a proposal: the returned outcome tells the model to ask the user
+// to clarify. Exactly one match enriches the args with the record's
+// id and a snapshot of its current values, which the pure
+// summarizer renders and the executor re-checks at confirm time.
+
+type ProposalOutcome = { summary: string; detail: string };
+type ProposalResult =
+  | { args: Record<string, unknown> }
+  | { outcome: ProposalOutcome };
+
+// crm_update: resolve the one card and snapshot its current values;
+// fields whose new value equals the current one are dropped —
+// approving a no-op is never put in front of the user.
+async function resolveCrmUpdateProposal(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<ProposalResult> {
+  const query = wClip(args.card_query, 120);
+  if (!query) {
+    return {
+      outcome: {
+        summary: "CRM update needs a contact to identify",
+        detail:
+          "The user asked to update a CRM contact but did not say which one clearly enough to identify it. Nothing was set up. Ask the user which contact they mean, in plain words, and end your turn.",
+      },
+    };
+  }
+  const FIELD_CLIPS: Record<string, number> = {
+    title: 120,
+    contact_email: 160,
+    company_name: 120,
+    notes: 1000,
+  };
+  const wanted = Object.keys(FIELD_CLIPS).filter((k) =>
+    typeof args[k] === "string"
+  );
+  if (!wanted.length) {
+    return {
+      outcome: {
+        summary: "CRM update needs a change to make",
+        detail:
+          `The user asked to update "${query}" in their CRM but did not say what to change. Nothing was set up. Ask the user what they want changed — the title, email, company or notes — in plain words, and end your turn.`,
+      },
+    };
+  }
+  let cards: any[];
+  try {
+    cards = await findCrmCards(admin, userId, query, 8);
+  } catch (e) {
+    console.error("call-agents crm_update resolve failed", e);
+    return {
+      outcome: {
+        summary: "CRM lookup failed",
+        detail:
+          "The CRM could not be checked just now, so the update was not set up and nothing was changed. Tell the user plainly that it didn't go through and offer to try again — do not claim the update is pending or done.",
+      },
+    };
+  }
+  if (!cards.length) {
+    return {
+      outcome: {
+        summary: `No CRM contact matches "${query}"`,
+        detail:
+          `No contact in the user's CRM matches "${query}", so no update was set up and nothing was changed. Tell the user plainly that you couldn't find that contact and ask them to clarify the name — do not invent a contact and do not claim an update is pending.`,
+      },
+    };
+  }
+  if (cards.length > 1) {
+    const names = cards
+      .map((c: any) => wClip(c.contact_name || c.title, 60))
+      .filter(Boolean)
+      .join(", ");
+    return {
+      outcome: {
+        summary: `More than one CRM contact matches "${query}"`,
+        detail:
+          `More than one contact in the user's CRM matches "${query}" — ${names} — so no update was set up: an update is never guessed at. Tell the user which contacts matched and ask which one they mean, in plain words, and end your turn.`,
+      },
+    };
+  }
+  const card = cards[0];
+  const norm = (v: unknown) => String(v ?? "").trim();
+  const next: Record<string, unknown> = {
+    ...args,
+    card_id: card.id,
+    current: {
+      title: card.title ?? null,
+      contact_email: card.contact_email ?? null,
+      company_name: card.company_name ?? null,
+      notes: card.notes ?? null,
+    },
+  };
+  let changes = 0;
+  for (const k of Object.keys(FIELD_CLIPS)) {
+    if (typeof next[k] !== "string") continue;
+    const newVal = wClip(next[k], FIELD_CLIPS[k]);
+    if (k === "title" && !newVal) {
+      delete next[k];
+      continue;
+    }
+    if (norm(newVal) === norm(card[k])) {
+      delete next[k];
+      continue;
+    }
+    changes++;
+  }
+  if (!changes) {
+    const name = wClip(card.contact_name || card.title, 80) || "That contact";
+    return {
+      outcome: {
+        summary: `${name} already has those details`,
+        detail:
+          `${name} in the user's CRM already has exactly the details the user asked to set, so there is nothing to change and no proposal was made. Tell the user that in plain words and end your turn.`,
+      },
+    };
+  }
+  return { args: next };
+}
+
+// crm_move_stage: the same resolver discipline — the card is
+// resolved owner-scoped to exactly one before a proposal exists,
+// so the user never approves a move aimed at a guessed card.
+async function resolveCrmMoveStageProposal(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<ProposalResult> {
+  const query = wClip(args.card_query, 120);
+  const stageName = wClip(args.stage_name, 80);
+  if (!query || !stageName) {
+    return {
+      outcome: {
+        summary: "CRM move needs a contact and a stage",
+        detail:
+          "The user asked to move a CRM contact but did not say clearly which contact or which stage. Nothing was set up. Ask the user which contact they mean and which stage to move them to, in plain words, and end your turn.",
+      },
+    };
+  }
+  let cards: any[];
+  try {
+    cards = await findCrmCards(admin, userId, query, 8);
+  } catch (e) {
+    console.error("call-agents crm_move_stage resolve failed", e);
+    return {
+      outcome: {
+        summary: "CRM lookup failed",
+        detail:
+          "The CRM could not be checked just now, so the move was not set up and nothing was changed. Tell the user plainly that it didn't go through and offer to try again — do not claim the move is pending or done.",
+      },
+    };
+  }
+  if (!cards.length) {
+    return {
+      outcome: {
+        summary: `No CRM contact matches "${query}"`,
+        detail:
+          `No contact in the user's CRM matches "${query}", so no move was set up and nothing was changed. Tell the user plainly that you couldn't find that contact and ask them to clarify the name — do not invent a contact and do not claim a move is pending.`,
+      },
+    };
+  }
+  if (cards.length > 1) {
+    const names = cards
+      .map((c: any) => wClip(c.contact_name || c.title, 60))
+      .filter(Boolean)
+      .join(", ");
+    return {
+      outcome: {
+        summary: `More than one CRM contact matches "${query}"`,
+        detail:
+          `More than one contact in the user's CRM matches "${query}" — ${names} — so no move was set up: a move is never guessed at. Tell the user which contacts matched and ask which one they mean, in plain words, and end your turn.`,
+      },
+    };
+  }
+  return {
+    args: { ...args, card_query: query, stage_name: stageName, card_id: cards[0].id },
+  };
+}
+
+// event_create: an event needs a title and a usable start AND
+// end — and a date is never invented. Valid dates are normalized
+// to the exact ISO strings the executor will store, so the
+// approval summary shows the exact values that will be saved.
+function resolveEventCreateProposal(
+  args: Record<string, unknown>,
+): ProposalResult {
+  const title = wClip(args.title, 200);
+  if (!title) {
+    return {
+      outcome: {
+        summary: "Event creation needs a title",
+        detail:
+          "The user asked to create an event but did not give it a title clearly enough. Nothing was set up. Ask the user what the event is called, in plain words, and end your turn.",
+      },
+    };
+  }
+  const startRaw = String(args.start_date ?? "").trim();
+  const endRaw = String(args.end_date ?? "").trim();
+  const start = new Date(startRaw);
+  const end = new Date(endRaw);
+  if (
+    !startRaw || !endRaw || Number.isNaN(start.getTime()) ||
+    Number.isNaN(end.getTime())
+  ) {
+    return {
+      outcome: {
+        summary: "Event creation needs a start and end date and time",
+        detail:
+          "The user asked to create an event but did not give a clear start and end date and time. Nothing was set up, and no date was invented. Ask the user for the event's start and end date and time, in plain words, and end your turn.",
+      },
+    };
+  }
+  if (end.getTime() <= start.getTime()) {
+    return {
+      outcome: {
+        summary: "Event end is not after its start",
+        detail:
+          `The event's end (${end.toISOString()}) is not after its start (${start.toISOString()}), so nothing was set up. Tell the user the times don't line up and ask them for the right end time, in plain words, and end your turn.`,
+      },
+    };
+  }
+  const next: Record<string, unknown> = {
+    ...args,
+    title,
+    start_date: start.toISOString(),
+    end_date: end.toISOString(),
+  };
+  const cap = Number(args.max_attendees);
+  if (Number.isFinite(cap) && cap > 0) {
+    next.max_attendees = Math.floor(cap);
+  } else {
+    delete next.max_attendees;
+  }
+  return { args: next };
+}
+
+// event_publish: resolve the one draft among the caller's OWN
+// draft events (is_public false) and snapshot its details. (A
+// title that matches only an already-published event gets an
+// honest "already published" outcome, not a proposal.)
+async function resolveEventPublishProposal(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<ProposalResult> {
+  const query = wClip(args.event_query, 120);
+  if (!query) {
+    return {
+      outcome: {
+        summary: "Event publishing needs an event to identify",
+        detail:
+          "The user asked to publish an event but did not say which one clearly enough to identify it. Nothing was set up. Ask the user which event they mean, in plain words, and end your turn.",
+      },
+    };
+  }
+  let drafts: any[];
+  try {
+    drafts = await findOwnEvents(admin, userId, query, false, 8);
+  } catch (e) {
+    console.error("call-agents event_publish resolve failed", e);
+    return {
+      outcome: {
+        summary: "Event lookup failed",
+        detail:
+          "The user's events could not be checked just now, so the publishing was not set up and nothing was changed. Tell the user plainly that it didn't go through and offer to try again — do not claim the publishing is pending or done.",
+      },
+    };
+  }
+  if (!drafts.length) {
+    let published: any[] = [];
+    try {
+      published = await findOwnEvents(admin, userId, query, true, 8);
+    } catch {
+      published = [];
+    }
+    if (published.length) {
+      const name = wClip(published[0].title, 80) || "That event";
+      return {
+        outcome: {
+          summary: `${name} is already published`,
+          detail:
+            `${name} is already published — members can already see it on the platform — so there is nothing to publish and no proposal was made. Tell the user that in plain words and end your turn.`,
+        },
+      };
+    }
+    return {
+      outcome: {
+        summary: `No draft event matches "${query}"`,
+        detail:
+          `None of the user's draft events matches "${query}", so no publishing was set up and nothing was changed. Tell the user plainly that you couldn't find a draft event with that name — only draft events can be published — and ask them to clarify the title, in plain words. Do not invent an event and do not claim a publishing is pending.`,
+      },
+    };
+  }
+  if (drafts.length > 1) {
+    const names = drafts
+      .map((e: any) => wClip(e.title, 60))
+      .filter(Boolean)
+      .join(", ");
+    return {
+      outcome: {
+        summary: `More than one draft event matches "${query}"`,
+        detail:
+          `More than one of the user's draft events matches "${query}" — ${names} — so no publishing was set up: a publishing is never guessed at. Tell the user which events matched and ask which one they mean, in plain words, and end your turn.`,
+      },
+    };
+  }
+  const event = drafts[0];
+  return {
+    args: {
+      ...args,
+      event_id: event.id,
+      current: {
+        title: event.title ?? null,
+        description: event.description ?? null,
+        start_date: event.start_date ?? null,
+        end_date: event.end_date ?? null,
+        location: event.location ?? null,
+        is_virtual: event.is_virtual ?? null,
+      },
+    },
+  };
+}
+
+// contract_draft: a draft needs a title and the user's OWN
+// contract text — terms are never invented. A recipient email
+// that does not look like an email address is refused here (it
+// is recorded on the draft only — nothing is ever sent to it by
+// this action). Valid args are normalized to the exact values
+// the executor stores.
+function resolveContractDraftProposal(
+  args: Record<string, unknown>,
+): ProposalResult {
+  const title = wClip(args.title, 200);
+  if (!title) {
+    return {
+      outcome: {
+        summary: "Contract draft needs a title",
+        detail:
+          "The user asked to draft a contract but did not give it a title clearly enough. Nothing was set up. Ask the user what the contract is called, in plain words, and end your turn.",
+      },
+    };
+  }
+  const body = String(args.content ?? "").trim();
+  if (!body) {
+    return {
+      outcome: {
+        summary: "Contract draft needs the contract text",
+        detail:
+          "The user asked to draft a contract but has not given you the contract text. Nothing was set up, and no contract terms were invented. Ask the user to give you the exact text of the contract — their own words — in plain words, and end your turn.",
+      },
+    };
+  }
+  const email = wClip(args.recipient_email, 160);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      outcome: {
+        summary: "Contract recipient email looks incomplete",
+        detail:
+          "The email address the user gave for the contract's recipient does not look complete. Nothing was set up. Ask the user to check the address and give it again, in plain words, and end your turn.",
+      },
+    };
+  }
+  const out: Record<string, unknown> = {
+    ...args,
+    title,
+    content: body.slice(0, 50000),
+  };
+  const name = wClip(args.recipient_name, 120);
+  if (name) out.recipient_name = name; else delete out.recipient_name;
+  if (email) out.recipient_email = email; else delete out.recipient_email;
+  return { args: out };
+}
+
+// Turn a model's write-tool request into a validated proposal:
+// the exact args the confirmation card approves and execute_action
+// later runs, plus the card's summary. A validation/resolution
+// failure returns an outcome instead — no proposal exists, and the
+// model is told to ask the user.
+async function buildWriteProposal(
+  admin: any,
+  userId: string,
+  tool: string,
+  rawArgs: Record<string, unknown>,
+): Promise<{ args: Record<string, unknown>; summary: string } | { outcome: ProposalOutcome }> {
+  let args = rawArgs;
+  switch (tool) {
+    case "crm_create_contact": {
+      const name = wClip(args.contact_name, 120);
+      if (!name) {
+        return {
+          outcome: {
+            summary: "CRM add needs the person's name",
+            detail:
+              "The user asked to add a contact to their CRM but did not give the person's name clearly enough. Nothing was set up. Ask the user for the person's name, in plain words, and end your turn.",
+          },
+        };
+      }
+      args = {
+        contact_name: name,
+        contact_email: wClip(args.contact_email, 160),
+        company_name: wClip(args.company_name, 120),
+        notes: wClip(args.notes, 1000),
+      };
+      break;
+    }
+    case "crm_move_stage": {
+      const resolved = await resolveCrmMoveStageProposal(admin, userId, args);
+      if ("outcome" in resolved) return resolved;
+      args = resolved.args;
+      break;
+    }
+    case "crm_update": {
+      const resolved = await resolveCrmUpdateProposal(admin, userId, args);
+      if ("outcome" in resolved) return resolved;
+      args = resolved.args;
+      break;
+    }
+    case "lightpaper_create": {
+      const title = wClip(args.title, 200);
+      const text = String(args.content_text ?? "").trim();
+      if (!title || !text) {
+        return {
+          outcome: {
+            summary: "LightPaper create needs a title and text",
+            detail:
+              "The user asked to create a LightPaper document but did not give a title and the document's text clearly enough. Nothing was set up. Ask the user for the missing piece, in plain words, and end your turn.",
+          },
+        };
+      }
+      args = { title, content_text: text.slice(0, 20000) };
+      break;
+    }
+    case "send_email": {
+      const draft = validateEmailDraft(args);
+      if ("error" in draft) {
+        return {
+          outcome: {
+            summary: "Email draft is incomplete",
+            detail:
+              `${draft.error} Nothing was set up. Tell the user plainly what is missing or wrong with the draft and ask them for it, in plain words, and end your turn.`,
+          },
+        };
+      }
+      args = { to: draft.to, subject: draft.subject, body: draft.body };
+      break;
+    }
+    case "resource_add": {
+      const name = wClip(args.name, 160);
+      if (!name) {
+        return {
+          outcome: {
+            summary: "Resource add needs the resource's name",
+            detail:
+              "The user asked to add a resource to the Resource Map but did not give its name clearly enough. Nothing was set up. Ask the user for the resource's name, in plain words, and end your turn.",
+          },
+        };
+      }
+      args = {
+        name,
+        description: String(args.description ?? "").trim().slice(0, 1000),
+        url: wClip(args.url, 300),
+        category: wClip(args.category, 80),
+      };
+      break;
+    }
+    case "event_create": {
+      const resolved = resolveEventCreateProposal(args);
+      if ("outcome" in resolved) return resolved;
+      args = resolved.args;
+      break;
+    }
+    case "event_publish": {
+      const resolved = await resolveEventPublishProposal(admin, userId, args);
+      if ("outcome" in resolved) return resolved;
+      args = resolved.args;
+      break;
+    }
+    case "contract_draft": {
+      const resolved = resolveContractDraftProposal(args);
+      if ("outcome" in resolved) return resolved;
+      args = resolved.args;
+      break;
+    }
+    default:
+      return {
+        outcome: {
+          summary: "That action is not available",
+          detail:
+            "That write is not one you can propose. Answer the user directly with what you have.",
+        },
+      };
+  }
+  return { args, summary: summarizeWriteAction(tool, args) };
+}
+
+// The note appended to a proposal's tool result for the actions
+// whose full content the model must show the user in its own
+// message before asking — mirrors agent-runtime's draft notes.
+function writeDraftNote(
+  tool: string,
+  args: Record<string, unknown>,
+  summary: string,
+): string {
+  switch (tool) {
+    case "send_email":
+      return `\n\nTHE DRAFT YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask:\nTo: ${String(args.to ?? "")}\nSubject: ${String(args.subject ?? "")}\n\n${String(args.body ?? "")}`;
+    case "crm_update":
+      return `\n\nTHE CHANGE YOU PROPOSED — show it to the user in full, field by field with the current and new values, in your own message before you ask:\n${summary}`;
+    case "resource_add":
+      return `\n\nTHE RESOURCE YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask, and say plainly that it goes onto the platform-wide Resource Map as a pending submission:\n${summary}`;
+    case "event_create":
+      return `\n\nTHE EVENT YOU PROPOSED — show it to the user in full, exactly as it will be created, in your own message before you ask, and say plainly that it will be created as a draft only the user can see — not published:\n${summary}`;
+    case "event_publish":
+      return `\n\nTHE PUBLISHING YOU PROPOSED — show the user the event in full, in your own message before you ask, and say plainly that approving makes it visible to all members on the platform:\n${summary}`;
+    case "contract_draft":
+      return `\n\nTHE CONTRACT DRAFT YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask, and say plainly that approving creates a draft only — the contract is not sent to anyone:\n${summary}`;
+    default:
+      return "";
+  }
+}
+
+// ─── Write executors (run ONLY from execute_action) ───
+// Ported from agent-runtime's executors: the same inserts/updates,
+// the same owner scoping (the userId is always the execute_action
+// caller, resolved from their JWT — never model input, never a
+// body field), and success only after the written row is re-read
+// and verified. Every failure is an honest WriteResult; nothing
+// here throws past executeWriteAction's guard.
+
+async function execCrmCreateContact(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const name = wClip(args.contact_name, 120);
+  if (!name) {
+    return writeFail(
+      "I need the person's name before I can add them — ask the user for it and nothing was added.",
+    );
+  }
+  const email = wClip(args.contact_email, 160);
+  const company = wClip(args.company_name, 120);
+  const notes = wClip(args.notes, 1000);
+  // crm_cards.stage_id is NOT NULL: the card lands in the caller's
+  // FIRST pipeline's FIRST stage (created order). No pipeline — or
+  // a pipeline with no stages — is an honest dead end, not a guess.
+  let { data: pipelines, error: pipeErr } = await admin
+    .from("crm_pipelines")
+    .select("id, name")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  if (pipeErr) {
+    ({ data: pipelines } = await admin
+      .from("crm_pipelines")
+      .select("id, name")
+      .eq("user_id", userId)
+      .limit(1));
+  }
+  const pipeline = (pipelines ?? [])[0];
+  if (!pipeline) {
+    return writeFail(
+      "You don't have a CRM pipeline yet, so there's nowhere to add a new contact. Once a pipeline exists, I can add people to it.",
+    );
+  }
+  let { data: stages, error: stageErr } = await admin
+    .from("crm_stages")
+    .select("id, name")
+    .eq("pipeline_id", pipeline.id)
+    .order("position", { ascending: true })
+    .limit(1);
+  if (stageErr) {
+    ({ data: stages } = await admin
+      .from("crm_stages")
+      .select("id, name")
+      .eq("pipeline_id", pipeline.id)
+      .limit(1));
+  }
+  const stage = (stages ?? [])[0];
+  if (!stage) {
+    return writeFail(
+      `Your ${wClip(pipeline.name, 60) || "first"} pipeline doesn't have any stages yet, so I can't place a new contact in it.`,
+    );
+  }
+  const { data: inserted, error: insErr } = await admin
+    .from("crm_cards")
+    .insert({
+      user_id: userId,
+      stage_id: stage.id,
+      title: name,
+      contact_name: name,
+      contact_email: email || null,
+      company_name: company || null,
+      notes: notes || null,
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("call-agents crm_create_contact insert failed", insErr);
+    return writeFail(
+      "The contact could not be added just now — nothing was saved. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written.
+  const { data: check } = await admin
+    .from("crm_cards")
+    .select("id, contact_name")
+    .eq("id", inserted.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!check) {
+    return writeFail(
+      "The contact was added but could not be verified in your CRM, so I can't confirm it. Please check your CRM.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Added CRM contact ${name} (stage: ${wClip(stage.name, 40)})`,
+    answer: `Done — ${name} is in your CRM.`,
+  };
+}
+
+async function execCrmMoveStage(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const query = wClip(args.card_query, 120);
+  const stageName = wClip(args.stage_name, 80);
+  if (!query || !stageName) {
+    return writeFail(
+      "I need to know which contact and which stage to make that move — nothing was moved.",
+    );
+  }
+  // The proposal resolved the card owner-scoped and stored its id;
+  // re-read it under the caller (a stored proposal can only move
+  // its owner's card). Without a stored id — or if that card is
+  // gone — resolve the identifying words the same way: zero or
+  // several matches is a refusal, never a guess.
+  let card: any = null;
+  const cardId = String(args.card_id ?? "").trim();
+  if (cardId) {
+    const { data } = await admin
+      .from("crm_cards")
+      .select(
+        "id, stage_id, title, company_name, contact_name, contact_email, notes, created_at",
+      )
+      .eq("id", cardId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    card = data ?? null;
+  }
+  if (!card) {
+    const cards = await findCrmCards(admin, userId, query, 8);
+    if (!cards.length) {
+      return writeFail(
+        `I couldn't find a contact matching "${query}" in your CRM, so nothing was moved.`,
+      );
+    }
+    if (cards.length > 1) {
+      const names = cards
+        .map((c: any) => wClip(c.contact_name || c.title, 60))
+        .filter(Boolean)
+        .join(", ");
+      return writeFail(
+        `I found more than one contact matching "${query}" — ${names}. Tell me which one you mean and I'll move that one.`,
+      );
+    }
+    card = cards[0];
+  }
+  const cardName = wClip(card.contact_name || card.title, 80) || "That contact";
+  const { data: pipelines } = await admin
+    .from("crm_pipelines")
+    .select("id")
+    .eq("user_id", userId);
+  const pipelineIds = (pipelines ?? []).map((p: any) => p.id);
+  if (!pipelineIds.length) {
+    return writeFail(
+      "You don't have any CRM pipelines, so there's no stage to move the contact to.",
+    );
+  }
+  // Stage resolved by name (case-insensitive exact) across the
+  // caller's own pipelines only.
+  const { data: stageRows } = await admin
+    .from("crm_stages")
+    .select("id, name, pipeline_id")
+    .in("pipeline_id", pipelineIds)
+    .ilike("name", stageName.replace(/[%_\\]/g, ""));
+  let stage = (stageRows ?? [])[0] ?? null;
+  if (stageRows && stageRows.length > 1) {
+    // Same stage name in several pipelines: prefer the one in the
+    // pipeline the card already lives in; otherwise ask.
+    const { data: current } = await admin
+      .from("crm_stages")
+      .select("pipeline_id")
+      .eq("id", card.stage_id)
+      .maybeSingle();
+    stage = (stageRows as any[]).find(
+      (s) => s.pipeline_id === current?.pipeline_id,
+    ) ?? null;
+    if (!stage) {
+      return writeFail(
+        `More than one of your pipelines has a stage called "${stageName}" — tell me which pipeline you mean and I'll move ${cardName} there.`,
+      );
+    }
+  }
+  if (!stage) {
+    return writeFail(
+      `I couldn't find a stage called "${stageName}" in your pipelines, so nothing was moved.`,
+    );
+  }
+  if (card.stage_id === stage.id) {
+    return {
+      ok: true,
+      summary: `${cardName} already in stage ${wClip(stage.name, 40)}`,
+      answer: `${cardName} is already in ${stage.name}.`,
+    };
+  }
+  const { error: updErr } = await admin
+    .from("crm_cards")
+    .update({ stage_id: stage.id })
+    .eq("id", card.id)
+    .eq("user_id", userId);
+  if (updErr) {
+    console.error("call-agents crm_move_stage update failed", updErr);
+    return writeFail(
+      "The move could not be saved just now — nothing was changed. Please try again.",
+    );
+  }
+  // Verify by re-reading the card's stage.
+  const { data: check } = await admin
+    .from("crm_cards")
+    .select("stage_id")
+    .eq("id", card.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!check || check.stage_id !== stage.id) {
+    return writeFail(
+      "The move was saved but could not be verified in your CRM, so I can't confirm it. Please check the contact's stage.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Moved ${cardName} to stage ${wClip(stage.name, 40)}`,
+    answer: `Done — ${cardName} is now in ${stage.name}.`,
+  };
+}
+
+// The executor behind an approved crm_update proposal. The
+// proposal stored the resolved card's id (server-side, at proposal
+// time) after an owner-scoped resolution; the card is re-read here
+// under the execute_action caller and the id is re-checked against
+// them, so a stored proposal can only ever touch its owner's card.
+// Without a stored id the identifying words are resolved the same
+// way crm_move_stage resolves them — zero or several matches is a
+// refusal, never a guess. Only fields whose new value actually
+// differs are written, and the write is verified by re-reading the
+// card and matching every changed field.
+async function execCrmUpdate(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  let card: any = null;
+  const cardId = String(args.card_id ?? "").trim();
+  if (cardId) {
+    const { data } = await admin
+      .from("crm_cards")
+      .select(
+        "id, stage_id, title, company_name, contact_name, contact_email, notes, created_at",
+      )
+      .eq("id", cardId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    card = data ?? null;
+  }
+  if (!card) {
+    const query = wClip(args.card_query, 120);
+    if (!query) {
+      return writeFail(
+        "I couldn't tell which contact to update, so nothing was changed.",
+      );
+    }
+    const cards = await findCrmCards(admin, userId, query, 8);
+    if (!cards.length) {
+      return writeFail(
+        `I couldn't find a contact matching "${query}" in your CRM, so nothing was changed.`,
+      );
+    }
+    if (cards.length > 1) {
+      const names = cards
+        .map((c: any) => wClip(c.contact_name || c.title, 60))
+        .filter(Boolean)
+        .join(", ");
+      return writeFail(
+        `I found more than one contact matching "${query}" — ${names}. Tell me which one you mean and I'll update that one.`,
+      );
+    }
+    card = cards[0];
+  }
+  const cardName = wClip(card.contact_name || card.title, 80) || "That contact";
+  const norm = (v: unknown) => String(v ?? "").trim();
+  const updates: Record<string, unknown> = {};
+  const changedLabels: string[] = [];
+  if (typeof args.title === "string") {
+    const title = wClip(args.title, 120);
+    if (title && norm(title) !== norm(card.title)) {
+      updates.title = title;
+      changedLabels.push("title");
+    }
+  }
+  if (typeof args.contact_email === "string") {
+    const email = wClip(args.contact_email, 160);
+    if (norm(email) !== norm(card.contact_email)) {
+      updates.contact_email = email || null;
+      changedLabels.push("email");
+    }
+  }
+  if (typeof args.company_name === "string") {
+    const company = wClip(args.company_name, 120);
+    if (norm(company) !== norm(card.company_name)) {
+      updates.company_name = company || null;
+      changedLabels.push("company");
+    }
+  }
+  if (typeof args.notes === "string") {
+    const notes = wClip(args.notes, 1000);
+    if (norm(notes) !== norm(card.notes)) {
+      updates.notes = notes || null;
+      changedLabels.push("notes");
+    }
+  }
+  if (!changedLabels.length) {
+    return {
+      ok: true,
+      summary: `${cardName} already has those details — no change`,
+      answer: `${cardName} already has those details — nothing needed changing.`,
+    };
+  }
+  const { error: updErr } = await admin
+    .from("crm_cards")
+    .update(updates)
+    .eq("id", card.id)
+    .eq("user_id", userId);
+  if (updErr) {
+    console.error("call-agents crm_update update failed", updErr);
+    return writeFail(
+      "The update could not be saved just now — nothing was changed. Please try again.",
+    );
+  }
+  // Verify by re-reading the card and matching every changed field.
+  const { data: check } = await admin
+    .from("crm_cards")
+    .select("id, title, company_name, contact_email, notes")
+    .eq("id", card.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  const verified = !!check &&
+    Object.entries(updates).every(([k, v]) =>
+      norm((check as any)[k]) === norm(v)
+    );
+  if (!verified) {
+    return writeFail(
+      "The update was saved but could not be verified in your CRM, so I can't confirm it. Please check the contact.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Updated CRM contact ${cardName} (${changedLabels.join(", ")})`,
+    answer: `Done — I updated the ${changedLabels.join(", ")} for ${cardName}.`,
+  };
+}
+
+async function execLightpaperCreate(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const title = wClip(args.title, 200);
+  const text = String(args.content_text ?? "").trim().slice(0, 20000);
+  if (!title) {
+    return writeFail(
+      "The document needs a title before I can create it — nothing was saved.",
+    );
+  }
+  if (!text) {
+    return writeFail(
+      "The document needs some text before I can create it — nothing was saved.",
+    );
+  }
+  const { data: inserted, error: insErr } = await admin
+    .from("lightpaper_projects")
+    .insert({
+      user_id: userId,
+      title,
+      project_type: "document",
+      content: { html: buildLightpaperHtml(text) },
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("call-agents lightpaper_create insert failed", insErr);
+    return writeFail(
+      "The document could not be created just now — nothing was saved. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written.
+  const { data: check } = await admin
+    .from("lightpaper_projects")
+    .select("id, title")
+    .eq("id", inserted.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!check) {
+    return writeFail(
+      "The document was created but could not be verified in your LightPaper, so I can't confirm it. Please check your files.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Created LightPaper document "${wClip(title, 60)}"`,
+    answer: `Done — "${title}" is saved in your LightPaper.`,
+  };
+}
+
+// ─── Send email ───
+// The executor behind an approved send_email proposal — the only
+// place a classic-console agent email is ever sent. Mirrors the
+// default console's executor exactly: the member's own approved
+// draft, sent through Resend (the provider the platform's
+// notification mail already uses) from the platform address. The
+// API key is read from the environment at execution time and
+// exists only in the request header — never in the proposal, an
+// answer, a step, or a log line. Every failure is an honest
+// WriteResult; nothing here throws.
+
+const RESEND_URL = "https://api.resend.com/emails";
+const RESEND_FROM = "Startup Factory Hub <info@startupfactoryhub.com>";
+const RESEND_TIMEOUT_MS = 20000;
+
+async function execSendEmail(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const draft = validateEmailDraft(args);
+  if ("error" in draft) return writeFail(draft.error);
+  const apiKey = String(Deno.env.get("RESEND_API_KEY") ?? "").trim();
+  if (!apiKey) {
+    return writeFail(
+      "Email isn't set up on this workspace yet, so that email couldn't be sent.",
+    );
+  }
+  let resp: Response;
+  try {
+    resp = await fetchWithTimeout(
+      RESEND_URL,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: RESEND_FROM,
+          to: [draft.to],
+          subject: draft.subject,
+          text: draft.body,
+          html: buildEmailHtml(draft.body),
+        }),
+      },
+      RESEND_TIMEOUT_MS,
+    );
+  } catch {
+    return writeFail(
+      `Your email to ${draft.to} couldn't be sent just now — the mail service didn't answer. Nothing was sent.`,
+    );
+  }
+  if (resp.status !== 200) {
+    // Drain the body so the connection closes cleanly; never
+    // surface it — provider errors can echo request data, and the
+    // user's answer stays plain.
+    try {
+      await resp.text();
+    } catch { /* ignore */ }
+    return writeFail(
+      `Your email to ${draft.to} couldn't be sent — the mail service refused it (HTTP ${resp.status}). Nothing was sent.`,
+    );
+  }
+  let id = "";
+  try {
+    const data: any = await resp.json();
+    id = String(data?.id ?? "");
+  } catch { /* a 200 without a parseable body confirms nothing */ }
+  if (!id) {
+    return writeFail(
+      `Your email to ${draft.to} may not have gone out — the mail service didn't confirm it. Please check before trying again.`,
+    );
+  }
+  return {
+    ok: true,
+    summary: `Sent email to ${draft.to} — "${wClip(draft.subject, 60)}"`,
+    answer: `Done — your email to ${draft.to} is sent.`,
+  };
+}
+
+// ─── Resource Map addition ───
+// The executor behind an approved resource_add proposal — the
+// only place a classic-console agent adds to the Resource Map.
+// Resources are the platform-wide map (there is no user_id on
+// the table), so the insert mirrors the member "send to Resource
+// Map" submission exactly: author_id = the execute_action caller
+// (resolved from their JWT — never from model input),
+// resource_type "other", location_type "online" and is_verified
+// false, so the row lands as a pending submission a platform
+// admin approves before it appears on the map for everyone. The
+// write is verified by re-reading the row before success is
+// claimed.
+async function execResourceAdd(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const title = wClip(args.name, 160);
+  if (!title) {
+    return writeFail(
+      "The resource needs a name before I can add it — nothing was added.",
+    );
+  }
+  const description = String(args.description ?? "").trim().slice(0, 1000);
+  const website = wClip(args.url, 300);
+  const category = wClip(args.category, 80);
+  const { data: inserted, error: insErr } = await admin
+    .from("resources")
+    .insert({
+      author_id: userId,
+      title,
+      description: description || null,
+      website_url: website || null,
+      category: category || null,
+      resource_type: "other",
+      location_type: "online",
+      is_verified: false,
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("call-agents resource_add insert failed", insErr);
+    return writeFail(
+      "The resource could not be added just now — nothing was added. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written.
+  const { data: check } = await admin
+    .from("resources")
+    .select("id, title, author_id, is_verified")
+    .eq("id", inserted.id)
+    .maybeSingle();
+  if (!check || check.title !== title || check.author_id !== userId) {
+    return writeFail(
+      "The resource was submitted but could not be verified, so I can't confirm it. Please check with a platform admin.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Submitted resource "${wClip(title, 60)}" to the platform Resource Map (resource ${inserted.id})`,
+    answer:
+      "Done — your resource was submitted to the platform Resource Map. It will appear on the map once a platform admin approves it.",
+  };
+}
+
+// ─── Event creation ───
+// The executor behind an approved event_create proposal — the
+// only place a classic-console agent creates an event. The
+// insert mirrors the platform's own creation path
+// (CreateEventDialog): organizer and host are the execute_action
+// caller (resolved from their JWT — never from model input), the
+// event is free (ticket_price_cents 0, is_paid false), and — the
+// draft state — is_public FALSE: RLS shows an event to members
+// only when is_public = true (or it is an external import), so a
+// fresh agent event is visible only to its organizer until a
+// separate approved event_publish flips it. An online event
+// gets the platform's generated live-video room as its location,
+// exactly like the dialog. Dates are re-validated here — an
+// unusable or backwards date range creates nothing. The write
+// is verified by re-reading the row before success is claimed.
+async function execEventCreate(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const title = wClip(args.title, 200);
+  if (!title) {
+    return writeFail(
+      "The event needs a title before I can create it — nothing was created.",
+    );
+  }
+  const start = new Date(String(args.start_date ?? ""));
+  const end = new Date(String(args.end_date ?? ""));
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return writeFail(
+      "The event needs a clear start and end date and time before I can create it — nothing was created.",
+    );
+  }
+  if (end.getTime() <= start.getTime()) {
+    return writeFail(
+      "The event's end time is not after its start time, so it wasn't created. Please check the times and try again.",
+    );
+  }
+  const description = String(args.description ?? "").trim().slice(0, 2000);
+  const isVirtual = args.is_virtual === true;
+  let location = wClip(args.location, 300) || null;
+  let meetingRoomUrl: string | null = null;
+  if (isVirtual) {
+    // Mirror CreateEventDialog: an online event's location is a
+    // generated Startup Factory Hub live-video room.
+    const slug = title.substring(0, 20).replace(/\s+/g, "-")
+      .toLowerCase().replace(/[^a-z0-9-]/g, "") || "event";
+    meetingRoomUrl =
+      `https://startupfactoryhub.com/live-video?room=evt-${slug}-${
+        crypto.randomUUID().slice(0, 8)
+      }&host=${userId}`;
+    location = meetingRoomUrl;
+  }
+  const capRaw = Number(args.max_attendees);
+  const maxAttendees = Number.isFinite(capRaw) && capRaw > 0
+    ? Math.floor(capRaw)
+    : null;
+  const { data: inserted, error: insErr } = await admin
+    .from("events")
+    .insert({
+      title,
+      description: description || null,
+      location,
+      meeting_room_url: meetingRoomUrl,
+      start_date: start.toISOString(),
+      end_date: end.toISOString(),
+      max_attendees: maxAttendees,
+      banner_url: null,
+      organizer_id: userId,
+      host_id: userId,
+      is_virtual: isVirtual,
+      latitude: null,
+      longitude: null,
+      city: null,
+      country: null,
+      external_registration_url: null,
+      ticket_price_cents: 0,
+      is_paid: false,
+      is_public: false,
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("call-agents event_create insert failed", insErr);
+    return writeFail(
+      "The event could not be created just now — nothing was created. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written — it must
+  // be the caller's own event and still a draft.
+  const { data: check } = await admin
+    .from("events")
+    .select("id, title, organizer_id, is_public")
+    .eq("id", inserted.id)
+    .maybeSingle();
+  if (
+    !check || check.organizer_id !== userId || check.title !== title ||
+    check.is_public !== false
+  ) {
+    return writeFail(
+      "The event was created but could not be verified as your draft, so I can't confirm it. Please check your events.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Created draft event "${wClip(title, 60)}" (event ${inserted.id})`,
+    answer:
+      `Done — your event "${title}" was created as a draft. Only you can see it for now; it is not on the platform for members until you approve publishing it.`,
+  };
+}
+
+// ─── Event publishing ───
+// The executor behind an approved event_publish proposal — the
+// only place a classic-console agent publishes an event, and a
+// SEPARATE approval from creation: approving a create can never
+// publish. The event is re-read by the stored id with the owner
+// re-checked (a stored proposal can only publish its owner's
+// event); without a stored id it falls back to resolving the
+// title among the caller's drafts, the crm_update way — zero or
+// several matches is a clean refusal, never a guess. Publishing
+// is the one flip: is_public false → true. The write is verified
+// by re-reading the row before success is claimed.
+async function execEventPublish(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  let event: any = null;
+  const eventId = String(args.event_id ?? "").trim();
+  if (eventId) {
+    const { data } = await admin
+      .from("events")
+      .select(
+        "id, title, description, start_date, end_date, location, is_virtual, is_public",
+      )
+      .eq("id", eventId)
+      .eq("organizer_id", userId)
+      .maybeSingle();
+    event = data ?? null;
+    if (!event) {
+      return writeFail(
+        "I couldn't find that event among your events, so nothing was published.",
+      );
+    }
+  } else {
+    const query = wClip(args.event_query, 120);
+    if (!query) {
+      return writeFail(
+        "I need to know which event to publish — nothing was published.",
+      );
+    }
+    let drafts: any[];
+    try {
+      drafts = await findOwnEvents(admin, userId, query, false, 8);
+    } catch (e) {
+      console.error("call-agents event_publish resolve failed", e);
+      return writeFail(
+        "Your events could not be checked just now, so nothing was published. Please try again.",
+      );
+    }
+    if (!drafts.length) {
+      return writeFail(
+        `None of your draft events matches "${query}", so nothing was published.`,
+      );
+    }
+    if (drafts.length > 1) {
+      const names = drafts
+        .map((e: any) => wClip(e.title, 60))
+        .filter(Boolean)
+        .join(", ");
+      return writeFail(
+        `More than one of your draft events matches "${query}" — ${names} — so nothing was published. Please say which one you mean.`,
+      );
+    }
+    event = drafts[0];
+  }
+  const title = wClip(event.title, 200) || "your event";
+  if (event.is_public === true) {
+    return {
+      ok: true,
+      summary: `Event "${wClip(title, 60)}" was already published`,
+      answer:
+        `Your event "${title}" is already published — members can see it on the platform.`,
+    };
+  }
+  const { error: updErr } = await admin
+    .from("events")
+    .update({ is_public: true })
+    .eq("id", event.id)
+    .eq("organizer_id", userId);
+  if (updErr) {
+    console.error("call-agents event_publish update failed", updErr);
+    return writeFail(
+      "The event could not be published just now — it is still a draft. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just changed.
+  const { data: check } = await admin
+    .from("events")
+    .select("id, is_public")
+    .eq("id", event.id)
+    .eq("organizer_id", userId)
+    .maybeSingle();
+  if (!check || check.is_public !== true) {
+    return writeFail(
+      "The event was published but could not be verified, so I can't confirm it. Please check your events.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Published event "${wClip(title, 60)}" (event ${event.id})`,
+    answer:
+      `Done — your event "${title}" is published. Members can now see it on the platform.`,
+  };
+}
+
+// ─── Contract draft ───
+// The executor behind an approved contract_draft proposal — the
+// only place a classic-console agent creates a contract, and it
+// creates a DRAFT, never a send. The insert mirrors the
+// platform's own draft-only creation path (StartupsManagement /
+// EquityContractsManager with send off): owner_id = the
+// execute_action caller (resolved from their JWT — never from
+// model input), status 'draft', access_mode 'sign', source_type
+// 'html' (the column default), the user's own contract text
+// converted to content_html by contractTextToHtml, and the
+// recipient name/email recorded on the draft exactly as
+// approved. NOTHING is sent: no email is invoked, no share link
+// is issued, the status never leaves 'draft' — sending for
+// signature is a separate future action with its own
+// confirmation, not part of this slice. The write is verified by
+// re-reading the row (owner, title, draft status and the exact
+// stored body) before success is claimed.
+async function execContractDraft(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const title = wClip(args.title, 200);
+  if (!title) {
+    return writeFail(
+      "The contract needs a title before I can draft it — nothing was created.",
+    );
+  }
+  const body = String(args.content ?? "").trim().slice(0, 50000);
+  if (!body) {
+    return writeFail(
+      "The contract needs its text before I can draft it — nothing was created.",
+    );
+  }
+  const recipientName = wClip(args.recipient_name, 120);
+  const recipientEmail = wClip(args.recipient_email, 160);
+  const contentHtml = contractTextToHtml(body);
+  const { data: inserted, error: insErr } = await admin
+    .from("sign_documents")
+    .insert({
+      owner_id: userId,
+      title,
+      content_html: contentHtml,
+      recipient_name: recipientName || null,
+      recipient_email: recipientEmail || null,
+      recipient_user_id: null,
+      signer_message: null,
+      file_url: null,
+      project_id: null,
+      source_type: "html",
+      access_mode: "sign",
+      status: "draft",
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("call-agents contract_draft insert failed", insErr);
+    return writeFail(
+      "The contract draft could not be created just now — nothing was created. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written — it must
+  // be the caller's own document, still a draft (never sent),
+  // with the exact body that was approved.
+  const { data: check } = await admin
+    .from("sign_documents")
+    .select("id, owner_id, title, status, content_html, recipient_email")
+    .eq("id", inserted.id)
+    .maybeSingle();
+  if (
+    !check || check.owner_id !== userId || check.title !== title ||
+    check.status !== "draft" || check.content_html !== contentHtml
+  ) {
+    return writeFail(
+      "The contract draft was created but could not be verified, so I can't confirm it. Please check your contracts.",
+    );
+  }
+  return {
+    ok: true,
+    summary: `Created contract draft "${wClip(title, 60)}" (document ${inserted.id}) — draft only, not sent`,
+    answer:
+      `Done — your contract draft "${title}" was created and saved in your contracts. It has not been sent to anyone — sending it for signature is a separate step.`,
+  };
+}
+
+// The single dispatch every confirmed Phase 1.1 write goes
+// through (feed_post keeps its own Slice 1 path in execute_action).
+async function executeWriteAction(
+  admin: any,
+  userId: string,
+  tool: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  try {
+    switch (tool) {
+      case "crm_create_contact":
+        return await execCrmCreateContact(admin, userId, args);
+      case "crm_move_stage":
+        return await execCrmMoveStage(admin, userId, args);
+      case "crm_update":
+        return await execCrmUpdate(admin, userId, args);
+      case "lightpaper_create":
+        return await execLightpaperCreate(admin, userId, args);
+      case "send_email":
+        return await execSendEmail(admin, userId, args);
+      case "resource_add":
+        return await execResourceAdd(admin, userId, args);
+      case "event_create":
+        return await execEventCreate(admin, userId, args);
+      case "event_publish":
+        return await execEventPublish(admin, userId, args);
+      case "contract_draft":
+        return await execContractDraft(admin, userId, args);
+      default:
+        return writeFail("That action isn't one I can carry out, so nothing was done.");
+    }
+  } catch (e) {
+    console.error("call-agents write action failed", tool, e);
+    return writeFail(
+      "That action could not be completed just now — nothing was changed. Please try again.",
+    );
   }
 }
 
@@ -899,8 +2692,16 @@ serve(async (req) => {
       const steps: StepResult[] = [];
       // Write proposals collected across the whole run (Slice 1). Nothing
       // here has been executed — the client renders each as a confirmation
-      // card and only a user press calls execute_action.
-      const pendingActions: { tool: string; title: string; content: string }[] = [];
+      // card and only a user press calls execute_action. feed_post
+      // entries carry title/content (Slice 1 shape); Phase 1.1 entries
+      // carry the card summary + the resolved args.
+      const pendingActions: {
+        tool: string;
+        title?: string;
+        content?: string;
+        summary?: string;
+        args?: Record<string, unknown>;
+      }[] = [];
       let previousOutput = "";
       let previousName = "";
 
@@ -945,6 +2746,7 @@ serve(async (req) => {
           let finalOutput = "";
           let lastServedModel = "";
           let stepProposedPost = false;
+          const stepProposedWrites = new Set<string>();
           const agentToolSteps: StepResult[] = [];
           for (let iter = 0; iter <= MAX_TOOL_CALLS; iter++) {
             const chatBody = {
@@ -997,6 +2799,62 @@ serve(async (req) => {
             if (!toolReq) {
               finalOutput = cleanText(rawOutput);
               break;
+            }
+            // Phase 1.1 — every other write tool is a PROPOSAL too,
+            // never an execution. The request is validated and
+            // owner-resolved server-side (buildWriteProposal); a
+            // refusal outcome is fed back to the model like a read
+            // result so it asks the user to clarify, and a valid
+            // proposal is recorded in pending_actions for the
+            // confirmation card — nothing is written here.
+            if (AGENT_WRITE_TOOL_NAMES.includes(toolReq.tool) && toolReq.tool !== "feed_post") {
+              chatMessages.push({ role: "assistant", content: rawOutput });
+              const proposal = await buildWriteProposal(admin, user.id, toolReq.tool, toolReq.args ?? {});
+              if ("outcome" in proposal) {
+                console.log("call-agents action not proposed:", toolReq.tool, "agent:", agent.name, "—", proposal.outcome.summary);
+                agentToolSteps.push({
+                  agent_id: agent.id,
+                  name: `Tool · ${toolReq.tool}`,
+                  model: servedModel,
+                  input: toolReq.tool,
+                  output: proposal.outcome.summary,
+                  prompt_tokens: 0,
+                  completion_tokens: 0,
+                  usd: 0,
+                  tool: toolReq.tool,
+                });
+                chatMessages.push({
+                  role: "user",
+                  content:
+                    `TOOL RESULT (${toolReq.tool}) — no action was set up:\n${proposal.outcome.detail}`,
+                });
+                continue;
+              }
+              if (!stepProposedWrites.has(toolReq.tool)) {
+                stepProposedWrites.add(toolReq.tool);
+                pendingActions.push({ tool: toolReq.tool, summary: proposal.summary, args: proposal.args });
+              }
+              agentToolSteps.push({
+                agent_id: agent.id,
+                name: `Action · ${toolReq.tool}`,
+                model: servedModel,
+                input: proposal.summary.split("\n")[0].slice(0, 120),
+                output: `Proposed: ${proposal.summary.split("\n")[0]} — waiting for your confirmation on the card. Nothing has been changed yet.`,
+                prompt_tokens: 0,
+                completion_tokens: 0,
+                usd: 0,
+                tool: toolReq.tool,
+              });
+              console.log("call-agents action proposed:", toolReq.tool, "agent:", agent.name);
+              chatMessages.push({
+                role: "user",
+                content:
+                  `TOOL RESULT (${toolReq.tool}) — proposal recorded. Nothing has been changed yet. ` +
+                  `The user now sees a confirmation card with exactly this action:\n${proposal.summary}\n` +
+                  "Tell the user in plain words what will happen and that it will only happen when they press the confirm button on the confirmation card. Never say it has been done." +
+                  writeDraftNote(toolReq.tool, proposal.args, proposal.summary),
+              });
+              continue;
             }
             // Slice 1 — feed_post is a PROPOSAL, never an execution. The
             // run records it in pending_actions, shows it as an action
@@ -1162,15 +3020,34 @@ serve(async (req) => {
 
     // ───────────────── execute_action ─────────────────
     // Confirmed execution of a write an agent proposed during a run
-    // (Slice 1: feed_post). The client shows the exact title + text on a
-    // confirmation card; only the user's press on that card calls this.
-    // Owner-scoped: the post is always written as the CALLER — a user_id
-    // in the body is never honored. Zero credits: confirming an action
-    // the user already paid to run is free. Success is reported only
-    // after the inserted row is re-read and verified.
+    // (Slice 1: feed_post; Phase 1.1: the nine parity writes). The
+    // client shows the exact content on a confirmation card; only
+    // the user's press on that card calls this. Owner-scoped: the
+    // write is always performed as the CALLER — a user_id in the
+    // body is never honored, and the Phase 1.1 executors re-check
+    // ownership on every record they touch. Zero credits:
+    // confirming an action the user already paid to run is free.
+    // Success is reported only after the written row is re-read
+    // and verified.
     if (action === "execute_action") {
       const tool = String(body.tool ?? "");
-      if (tool !== "feed_post") return json({ error: "That action is not available." }, 400);
+      if (!AGENT_WRITE_TOOL_NAMES.includes(tool)) {
+        return json({ error: "That action is not available." }, 400);
+      }
+      if (tool !== "feed_post") {
+        // Phase 1.1: execute from the args the card approved —
+        // validated and owner-resolved at proposal time, and
+        // re-validated inside the executors before any write.
+        const args =
+          body.args && typeof body.args === "object" && !Array.isArray(body.args)
+            ? (body.args as Record<string, unknown>)
+            : null;
+        if (!args) return json({ error: "That action is not available." }, 400);
+        const result = await executeWriteAction(admin, user.id, tool, args);
+        if (!result.ok) return json({ error: result.answer }, 400);
+        console.log("call-agents action executed:", tool, "user:", user.id, "—", result.summary);
+        return json({ ok: true, answer: result.answer, summary: result.summary, verified: true });
+      }
       const title = String(body.title ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
       const content = String(body.content ?? "").trim().slice(0, 5000);
       if (!content) return json({ error: "The post text is empty — there is nothing to post." }, 400);
