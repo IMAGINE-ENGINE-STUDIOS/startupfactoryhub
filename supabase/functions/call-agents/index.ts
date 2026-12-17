@@ -126,7 +126,7 @@ function cleanText(raw: string): string {
 // executors one for one; contract_draft has NO send path.
 const AGENT_TOOLS_BLOCK =
   "You can read the user's own Startup Factory Hub records while you work, and you can propose writes: a public announcement post to the platform feed, adding a contact to the user's CRM, moving a CRM contact to another pipeline stage, updating a CRM contact's details, adding a resource to the platform Resource Map, creating an event (as a draft), publishing one of the user's draft events, drafting a contract, creating a LightPaper document, and sending an email. " +
-  "To use a tool, reply with ONLY a fenced code block labeled tool containing one JSON object, and nothing else. " +
+  "To use a tool, reply with a fenced code block labeled tool containing one JSON object — the tool block must always be there; any explanation for the user goes in your following message, after the tool result comes back, never instead of the tool block. " +
   "This is the single exception to the no-code-blocks rule, and it applies only to tool requests — never show the user a tool block or mention this format. " +
   "Available tools: " +
   "{\"tool\":\"crm_search\",\"query\":\"words from the contact, company or notes\"} searches the user's CRM cards; " +
@@ -181,13 +181,65 @@ const AGENT_WRITE_TOOL_NAMES = [
   "contract_draft",
 ];
 
+// Find the JSON object a model reply carries, tolerating the shapes
+// Llama actually emits (Phase 1.1 fix, 2026-12-16): a fenced block
+// with ANY label (tool, json, or none) whose content is a JSON
+// object, or a reply that starts with "{" — there the balanced-brace
+// JSON prefix is parsed, so prose the model added after the object
+// cannot defeat extraction. Returns the parsed object, or null when
+// the reply holds no JSON object at all. Whether the object names a
+// known tool is decided by extractToolCall below, exactly as before.
+function parseToolCallObject(text: string): Record<string, unknown> | null {
+  const candidates: string[] = [];
+  const fenced = text.match(/```[a-zA-Z0-9_-]*[ \t]*\n?([\s\S]*?)```/);
+  if (fenced) candidates.push(fenced[1].trim());
+  const trimmed = text.trim();
+  if (trimmed.startsWith("{")) {
+    // Balanced-brace prefix: scan to the "}" that closes the first
+    // "{", skipping braces inside string literals.
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    let end = -1;
+    for (let i = 0; i < trimmed.length; i++) {
+      const ch = trimmed[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === "\\") esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') inStr = true;
+      else if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    candidates.push(end >= 0 ? trimmed.slice(0, end + 1) : trimmed);
+  }
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const parsed = JSON.parse(candidate);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Not JSON in this shape — try the next candidate.
+    }
+  }
+  return null;
+}
+
 function extractToolCall(raw: string): ToolCallReq | null {
   const text = String(raw ?? "");
-  const fenced = text.match(/```tool\s*\n?([\s\S]*?)```/);
-  const candidate = fenced ? fenced[1].trim() : text.trim().startsWith("{") ? text.trim() : null;
-  if (!candidate) return null;
+  const parsed = parseToolCallObject(text);
+  if (!parsed) return null;
   try {
-    const parsed = JSON.parse(candidate);
     const tool = String(parsed?.tool ?? "");
     if (AGENT_WRITE_TOOL_NAMES.includes(tool)) {
       if (tool === "feed_post") {

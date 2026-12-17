@@ -181,6 +181,81 @@ const PENDING_ACTION_META: Record<
   send_email: { label: "Send an email", confirmLabel: "Send email", icon: Share2 },
 };
 
+// Every tool name the classic run loop can emit (Job 1b reads +
+// Slice 1 / Phase 1.1 writes) — used only to spot an unparsed
+// tool-call artifact before step output is mirrored into Genius chat.
+const KNOWN_AGENT_TOOL_NAMES = [
+  "crm_search",
+  "crm_list",
+  "journey_read",
+  "resources_search",
+  "feed_post",
+  "crm_create_contact",
+  "crm_move_stage",
+  "crm_update",
+  "lightpaper_create",
+  "send_email",
+  "resource_add",
+  "event_create",
+  "event_publish",
+  "contract_draft",
+];
+
+// Defense-in-depth for the Genius mirror (Phase 1.1 fix, 2026-12-16):
+// if a step's output still contains a raw tool-call JSON object — the
+// server's parser missed the model's reply shape, so the protocol
+// JSON became the visible "answer" — never mirror the raw JSON (it
+// can even promise a confirmation card that does not exist). Mirror
+// a clean line instead. Ordinary answers pass through byte-identical:
+// the fence/brace handling below only DETECTS the artifact; the
+// original text is returned untouched whenever none is found.
+const sanitizeMirroredOutput = (output: string): string => {
+  const text = String(output ?? "");
+  const unfenced = text
+    .replace(/```[a-zA-Z0-9_-]*[ \t]*\n?/g, "")
+    .replace(/```/g, "");
+  const start = unfenced.indexOf("{");
+  if (start < 0) return text;
+  // Balanced-brace scan from the first "{", skipping braces inside
+  // string literals — the same prefix shape the server parser accepts.
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  let end = -1;
+  for (let i = start; i < unfenced.length; i++) {
+    const ch = unfenced[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  if (end <= start) return text;
+  try {
+    const parsed = JSON.parse(unfenced.slice(start, end + 1));
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      KNOWN_AGENT_TOOL_NAMES.includes(String((parsed as { tool?: unknown }).tool ?? ""))
+    ) {
+      return "The agent's reply could not be completed in the expected format, so nothing was changed. Please try the request again.";
+    }
+  } catch {
+    // Not JSON — ordinary text.
+  }
+  return text;
+};
+
 interface RunResult {
   steps: RunStep[];
   usage: { prompt_tokens: number; completion_tokens: number };
@@ -686,7 +761,10 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
           title: `Agent · ${first.agentName} (${first.persona})`,
           messages: [
             { role: "user", content: task },
-            ...runData.steps.map((s) => ({ role: "assistant", content: s.output })),
+            ...runData.steps.map((s) => ({
+              role: "assistant",
+              content: sanitizeMirroredOutput(s.output),
+            })),
           ],
           tool_used: "sfh-agent",
         });
@@ -696,7 +774,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
           agentName: first.agentName,
           persona: first.persona,
           task,
-          steps: busSteps,
+          steps: busSteps.map((s) => ({ ...s, output: sanitizeMirroredOutput(s.output) })),
           at: Date.now(),
         });
       }
