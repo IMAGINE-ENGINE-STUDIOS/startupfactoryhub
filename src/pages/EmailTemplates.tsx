@@ -293,84 +293,64 @@ function generatePartnershipHtml(vars: {
     ctaUrl,
   } = vars;
 
-  const benefitsList = benefitsForStartups
+  const benefitsRows = benefitsForStartups
     .split("\n")
     .filter((b) => b.trim())
-    .map((b) => `<li><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#0ea270;flex-shrink:0;margin-right:10px;margin-top:2px;"></span>${b.trim()}</li>`)
+    .map(
+      (b) =>
+        `<tr><td style="padding:5px 0;color:#dbe7f5;font-size:14px;line-height:1.6;"><span style="color:#22d3ee;font-weight:800;">&#10003;</span>&nbsp;&nbsp;${b.trim()}</td></tr>`
+    )
     .join("");
 
   return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background: #0a0f1e; padding: 20px; }
-    .wrapper { max-width: 600px; margin: 0 auto; }
-    .container { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 40px rgba(16,185,129,0.15); }
-    .header { background: linear-gradient(135deg,#0ea270 0%,#059669 100%); padding: 36px 32px; text-align: center; }
-    .header img.logo { width: 70px; height: 70px; border-radius: 14px; margin-bottom: 12px; object-fit: contain; }
-    .header h1 { color: #fff; font-size: 22px; font-weight: 700; }
-    .header p { color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px; }
-    .partnership-banner { background: linear-gradient(135deg,#1a1f35,#0f1419); padding: 36px 32px; text-align: center; }
-    .partnership-badge { display: inline-block; background: rgba(14,162,112,0.15); border: 1px solid rgba(14,162,112,0.4); color: #0ea270; padding: 6px 20px; border-radius: 50px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 24px; }
-    .logos-row { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 20px 0; }
-    .sfh-logo { width: 64px; height: 64px; border-radius: 12px; object-fit: contain; background: rgba(255,255,255,0.05); padding: 4px; }
-    .plus { font-size: 28px; color: #0ea270; font-weight: 700; }
-    .partner-logo { width: 64px; height: 64px; border-radius: 12px; object-fit: contain; background: rgba(255,255,255,0.05); padding: 4px; }
-    .partner-placeholder { width: 64px; height: 64px; border-radius: 12px; background: rgba(14,162,112,0.2); border: 2px solid rgba(14,162,112,0.4); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: #0ea270; font-family: monospace; }
-    .partnership-banner h2 { color: #f3f4f6; font-size: 24px; font-weight: 800; margin: 16px 0 8px; }
-    .partnership-banner p { color: #9ca3af; font-size: 14px; line-height: 1.6; }
-    .content { padding: 28px 32px; background: #0f1419; }
-    .card { background: #1a1f35; border-radius: 12px; padding: 24px; border: 1px solid rgba(14,162,112,0.2); margin-bottom: 20px; }
-    .card-label { color: #0ea270; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
-    .card p { color: #d1d5db; font-size: 14px; line-height: 1.7; }
-    .benefits-list { list-style: none; }
-    .benefits-list li { color: #d1d5db; font-size: 14px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: flex-start; }
-    .benefits-list li:last-child { border-bottom: none; }
-    .cta-section { text-align: center; padding: 12px 0 8px; }
-    .cta-btn { display: inline-block; background: linear-gradient(135deg,#0ea270,#059669); color: #fff; text-decoration: none; padding: 15px 40px; border-radius: 12px; font-size: 16px; font-weight: 700; box-shadow: 0 6px 24px rgba(14,162,112,0.4); }
-    .footer { background: #0a0f1e; padding: 28px 32px; text-align: center; border-top: 1px solid rgba(14,162,112,0.1); }
-    .footer p { color: #6b7280; font-size: 12px; line-height: 1.6; }
-    .footer a { color: #0ea270; text-decoration: none; }
-  </style>
-</head>
-<body>
-  <div class="wrapper">
-    <div class="container">
-      <div class="header">
-        <img class="logo" src="https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/company-logos/StartupfactoryHubLogo.png" alt="SFH" />
-        <h1>Startup Factory Hub</h1>
-        <p>Platform Announcement</p>
-      </div>
-      <div class="partnership-banner">
-        <div class="partnership-badge">[ + ] New Partnership</div>
-        <div class="logos-row">
-          <img class="sfh-logo" src="https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/company-logos/StartupfactoryHubLogo.png" alt="SFH" />
-          <span class="plus">×</span>
-          ${partnerLogo
-            ? `<img class="partner-logo" src="${partnerLogo}" alt="${partnerName}" />`
-            : `<div class="partner-placeholder">CO</div>`}
-        </div>
-        <h2>SFH × ${partnerName || "Partner Name"}</h2>
-        <p>We're excited to announce a new partnership that brings more value to our community!</p>
-      </div>
-      <div class="content">
-        <div class="card">
-          <div class="card-label">About ${partnerName || "Partner"}</div>
-          <p>${partnerDescription || "Partner description goes here."}</p>
-          ${partnerWebsite ? `<p style="margin-top:12px"><a href="${partnerWebsite}" style="color:#0ea270;text-decoration:none;font-weight:600;">Visit their website &rarr;</a></p>` : ""}
-        </div>
-        ${benefitsList ? `<div class="card"><div class="card-label">Benefits for You</div><ul class="benefits-list">${benefitsList}</ul></div>` : ""}
-        <div class="cta-section"><a href="${ctaUrl || "https://startupfactoryhub.com"}" class="cta-btn">${ctaLabel || "Learn More"}</a></div>
-      </div>
-      <div class="footer">
-        <p>You're receiving this as a valued member of Startup Factory Hub.</p>
-        <p style="margin-top:8px">© 2025 <a href="https://startupfactoryhub.com">Startup Factory Hub</a> · <a href="https://www.linkedin.com/company/startup-factory-hub/?viewAsMember=true" style="color:#0ea270;text-decoration:none;">LinkedIn</a> · All rights reserved</p>
-      </div>
-    </div>
-  </div>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New Partnership: SFH × ${partnerName || "Partner Name"}</title></head>
+<body style="margin:0;padding:0;background:#07060e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#07060e;padding:24px 12px;">
+<tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#0d0a1a;border:1px solid rgba(34,211,238,0.35);border-radius:2px;overflow:hidden;">
+  <tr><td style="height:4px;background:linear-gradient(90deg,#22d3ee 0%,#818cf8 50%,#e879f9 100%);line-height:4px;font-size:0;">&nbsp;</td></tr>
+  <tr><td align="center" style="padding:24px 32px 0;">
+    <img src="https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/company-logos/StartupfactoryHubLogo.png" alt="Startup Factory Hub" width="140" style="display:block;width:140px;max-width:60%;height:auto;border:0;outline:none;" />
+  </td></tr>
+  <tr><td style="padding:28px 32px 8px;">
+    <div style="font-family:'SFMono-Regular',Consolas,monospace;font-size:10px;font-weight:700;letter-spacing:2.4px;color:#22d3ee;text-transform:uppercase;">New Partnership · Startup Factory Hub</div>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;"><tr>
+      ${partnerLogo ? `<td style="padding-right:16px;vertical-align:middle;"><img src="${partnerLogo}" alt="${partnerName}" height="40" style="display:block;height:40px;width:auto;max-width:160px;border:0;outline:none;" /></td>` : ""}
+      <td style="vertical-align:middle;"><div style="color:#f8fafc;font-size:26px;font-weight:800;line-height:1.25;">SFH × ${partnerName || "Partner Name"}</div></td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="padding:12px 32px 0;">
+    <p style="margin:0;color:#a5b4c9;font-size:14px;line-height:1.7;">${partnerDescription || "Partner description goes here."}</p>
+    ${partnerWebsite ? `<p style="margin:12px 0 0;color:#a5b4c9;font-size:14px;line-height:1.7;"><a href="${partnerWebsite}" style="color:#22d3ee;text-decoration:none;font-weight:600;">Visit their website &rarr;</a></p>` : ""}
+  </td></tr>
+  ${benefitsRows ? `
+  <tr><td style="padding:20px 32px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a0817;border:1px solid rgba(34,211,238,0.22);border-radius:2px;">
+      <tr><td style="padding:20px 24px;">
+        <div style="font-family:'SFMono-Regular',Consolas,monospace;font-size:10px;font-weight:700;letter-spacing:2.4px;color:#22d3ee;text-transform:uppercase;">Benefits for you</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">${benefitsRows}</table>
+      </td></tr>
+    </table>
+  </td></tr>` : ""}
+  <tr><td style="padding:24px 32px 6px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:linear-gradient(135deg,rgba(34,211,238,0.14),rgba(232,121,249,0.10));border:1px solid rgba(34,211,238,0.35);border-radius:2px;">
+      <tr><td style="padding:24px;text-align:center;">
+        <a href="${ctaUrl || "https://startupfactoryhub.com"}" style="display:inline-block;background:linear-gradient(135deg,#22d3ee,#818cf8 55%,#e879f9);color:#0b0620;font-size:15px;font-weight:800;text-decoration:none;padding:15px 38px;border-radius:2px;">${ctaLabel || "Learn More"} &rarr;</a>
+        <p style="margin:14px 0 0;color:#64748b;font-size:12px;word-break:break-all;">Or copy this link: <a href="${ctaUrl || "https://startupfactoryhub.com"}" style="color:#22d3ee;text-decoration:none;">${ctaUrl || "https://startupfactoryhub.com"}</a></p>
+      </td></tr>
+    </table>
+  </td></tr>
+  <tr><td style="padding:24px 32px 30px;">
+    <p style="margin:0;color:#64748b;font-size:12px;line-height:1.7;border-top:1px solid rgba(255,255,255,0.06);padding-top:16px;">
+      Startup Factory Hub · Orlando, Florida<br/>
+      <a href="https://startupfactoryhub.com" style="color:#22d3ee;text-decoration:none;">startupfactoryhub.com</a> · Questions? Write to us at
+      <a href="mailto:info@startupfactoryhub.com" style="color:#22d3ee;text-decoration:none;">info@startupfactoryhub.com</a>
+    </p>
+  </td></tr>
+</table>
+</td></tr></table>
 </body>
 </html>`;
 }
