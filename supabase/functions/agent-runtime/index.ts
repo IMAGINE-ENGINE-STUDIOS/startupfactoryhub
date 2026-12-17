@@ -159,6 +159,24 @@
 // If BROWSER_WORKER_URL / BROWSER_WORKER_TOKEN are unset, the tool
 // reports honestly that the browser is not configured yet.
 //
+// Browser acting (Phase 2.1, 2026-12-16) — browser_act is a WRITE
+// action on the same gate: the model proposes an explicit step
+// plan (goto / click / type / select / wait) with every value it
+// intends to type; the proposal summary renders the whole plan,
+// and on approval execBrowserAct sends ONLY that plan to the
+// worker in act mode. The v2 worker executes the steps literally,
+// logs a transcript, and enforces the hard stops itself (roadmap
+// 2.4): payment / purchase / checkout controls are refused, card
+// and one-time-code fields are never typed into, and a run that
+// reaches a payment form or a code prompt stops and reports why.
+// A worker still running v1 ignores the plan and answers as a
+// plain browse WITHOUT the act echo — the executor checks for
+// mode "act" in the reply and reports honestly that acting is
+// not switched on yet, so the capability is never faked. The
+// optional vault login rides the Job 5b flow exactly: label in
+// the proposal, secret decrypted at execution, existing only
+// inside the worker POST body.
+//
 // Models: a direct-provider fallback chain — no gateway. The loop
 // keeps ONE canonical transcript (OpenAI message format) and each
 // provider adapter converts to/from its own wire format:
@@ -267,7 +285,11 @@ const RUNTIME_PREAMBLE =
   "Never say an event is published, live or visible to members until a later message tells you the outcome of the approved publishing." +
   "You can also draft a contract for the user, with the contract_draft action — it works like your other actions: using it only proposes the draft, and the draft is created only after the user approves it. Approving creates a DRAFT only: this action never sends the contract to anyone, and sending it for signature is a separate step that needs its own confirmation. " +
   "When you propose a contract draft, show the user the FULL draft in your own message first — the title, who the contract is for, and the complete contract text, exactly as the user gave it — and say plainly that approving creates a draft only and does not send it to anyone. Never write or invent contract terms yourself: the text must be the user's own words, and if the user has not given you the contract text, ask for it instead of using the action. Then ask whether to create the draft. The user approves the exact draft, never a summary alone. " +
-  "Never say a contract is sent, shared or out for signature — this action cannot send anything. And never say a draft is created until a later message tells you the outcome of the approved creation.";
+  "Never say a contract is sent, shared or out for signature — this action cannot send anything. And never say a draft is created until a later message tells you the outcome of the approved creation. " +
+  "You can also act on a website for the user, with the browser_act action — it works like your other actions: using it only proposes the plan, and the browser runs it only after the user approves it. " +
+  "When you propose a browser plan, show the user the FULL plan in your own message first — the site, the task, and every step with every value the browser will type — and say plainly that the browser follows exactly those steps and stops on its own if the flow reaches a payment or checkout step or the site asks for a sign-in code. The user approves the exact plan, never a summary alone. " +
+  "Never include a step that pays, buys, checks out or enters payment details, and never include a step that types a sign-in or verification code. If a run stops because a site asked for a code, tell the user plainly; a code is only ever typed when the user gives it to you and approves a new plan that contains it. " +
+  "Never say the browser did something on a site until a later message tells you the outcome of the approved run — and then report only what that outcome says the browser did, no more.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
 // Read tools, plus — since Job 6 — three WRITE tools
@@ -481,6 +503,39 @@ const TOOL_DEFS = [
           },
         },
         required: ["url", "goal"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "browser_act",
+      description:
+        "Propose using the browser to DO something on a website for the user, by following an exact list of steps you spell out: open the page, type into fields, choose from dropdowns, click controls. This does NOT act immediately — it asks the user to approve first, showing them the site, the task and every step with every value you will type, and the browser only runs if they say yes. The browser follows your steps literally, on that one site only, and stops on its own if the flow reaches a payment or checkout step or the site asks for a sign-in code. NEVER include a step that pays, buys, checks out or enters payment details, and NEVER include a step that types a sign-in or verification code — if a site turns out to need a code, the browser stops and you ask the user. steps_json is a JSON array of steps; each step is one of: {\"action\":\"goto\",\"url\":\"<full URL on the same site>\"}, {\"action\":\"click\",\"target\":\"<the control's visible text>\"}, {\"action\":\"type\",\"target\":\"<the field's label>\",\"value\":\"<the exact text to type>\"}, {\"action\":\"select\",\"target\":\"<the dropdown's label>\",\"value\":\"<the option to choose>\"}, {\"action\":\"wait\",\"value\":<milliseconds, at most 10000>}. At most 15 steps. Every value must be exactly what the user gave you — never invent a value, a name, an address or any other detail. With credential_label (the exact label of one of the user's saved vault logins) the browser signs in with that login first; leave it out for public sites.",
+      parameters: {
+        type: "object",
+        properties: {
+          url: {
+            type: "string",
+            description: "The full URL of the page to start on, including https://.",
+          },
+          task: {
+            type: "string",
+            description:
+              "What the steps accomplish, in plain words — e.g. \"fill in the application form\" or \"update the profile name\".",
+          },
+          steps_json: {
+            type: "string",
+            description:
+              "The steps as a JSON array string, in the exact format described above. Every value the browser will type must appear here verbatim — the user approves this exact list.",
+          },
+          credential_label: {
+            type: "string",
+            description:
+              "Optional: the exact label of the user's saved vault login to sign in with on that site first, as they named it in their vault. Leave out for public sites.",
+          },
+        },
+        required: ["url", "task", "steps_json"],
       },
     },
   },
@@ -2014,6 +2069,41 @@ function buildBrowserAnswer(summary: unknown, extractedText: unknown): string {
   }
   return s ? `${s}\n\n${capped}` : capped;
 }
+const ACT_ANSWER_STEP_CAP = 12;
+
+// The plain-language report of an approved browser_act run: the
+// worker's summary, then what the browser actually did, step by
+// step, from its transcript — never more than the transcript
+// shows. For a type step the line is rebuilt from the step's own
+// fields so the member sees the value that was typed (their own
+// approved value — never the vault secret, which never travels
+// in a step). Pure.
+function buildActAnswer(
+  summary: unknown,
+  transcript: unknown,
+): string {
+  const s = String(summary ?? "").replace(/\s+/g, " ").trim();
+  const lines: string[] = [];
+  if (Array.isArray(transcript)) {
+    for (const raw of transcript.slice(0, ACT_ANSWER_STEP_CAP)) {
+      const e = (raw ?? {}) as Record<string, unknown>;
+      const action = String(e.action ?? "");
+      if (action === "type" && e.value) {
+        lines.push(
+          `Typed "${String(e.value).slice(0, 80)}" into the ${String(e.target ?? "field")} field.`,
+        );
+        continue;
+      }
+      const detail = String(e.detail ?? "").replace(/\s+/g, " ").trim();
+      if (detail) lines.push(detail);
+    }
+  }
+  const parts: string[] = [];
+  if (s) parts.push(s);
+  if (lines.length) parts.push(lines.join("\n"));
+  return parts.join("\n\n") ||
+    "The browser finished, but it didn't report any steps.";
+}
 // BROWSER_HELPERS_END
 
 function browserWorkerConfig(): { url: string; token: string } | null {
@@ -2030,6 +2120,13 @@ interface BrowserWorkerReply {
   final_url: string;
   title: string;
   pages_visited: number;
+  // Act mode (Phase 2.1): a v2 worker echoes mode "act" and
+  // returns the step transcript + any stop reason. A v1 worker
+  // answers without them — the executor treats that as "acting
+  // isn't switched on yet", never as a completed action.
+  mode: string;
+  transcript: unknown[];
+  stopped_reason: string;
 }
 
 // One call to the worker. A credential, when present, is placed
@@ -2040,6 +2137,7 @@ async function callBrowserWorker(
   url: string,
   goal: string,
   credential: { username: string; secret: string } | null,
+  act?: { steps: unknown[] },
 ): Promise<{ reply: BrowserWorkerReply } | { error: string }> {
   let resp: Response;
   try {
@@ -2056,6 +2154,9 @@ async function callBrowserWorker(
           goal,
           credential,
           max_steps: BROWSER_MAX_STEPS,
+          // Act mode (Phase 2.1): browse calls send exactly the
+          // v1 body; act calls add the mode + the approved plan.
+          ...(act ? { mode: "act", steps: act.steps } : {}),
         }),
       },
       BROWSER_WORKER_TIMEOUT_MS,
@@ -2089,6 +2190,9 @@ async function callBrowserWorker(
       final_url: String(d.final_url ?? ""),
       title: String(d.title ?? ""),
       pages_visited: Number(d.pages_visited ?? 0) || 0,
+      mode: String(d.mode ?? ""),
+      transcript: Array.isArray(d.transcript) ? d.transcript : [],
+      stopped_reason: String(d.stopped_reason ?? ""),
     },
   };
 }
@@ -2252,12 +2356,127 @@ async function execBrowserBrowse(
   };
 }
 
+// The approved browser_act run (Phase 2.1), executed only
+// through the approve mode (via executeWriteAction). The stored
+// args carry the exact step plan the member approved; the
+// executor re-validates it and sends ONLY that plan to the
+// browser worker in act mode. The optional vault login is
+// resolved exactly like execBrowserBrowse: the proposal held
+// the LABEL only, the secret is decrypted here, at execution
+// time, and exists only inside the worker POST body. The
+// worker must answer with mode "act": a worker still running
+// the read-only v1 ignores the plan, browses read-only and
+// answers without the act echo — that is reported honestly as
+// "acting isn't switched on yet", never as a completed action.
+async function execBrowserAct(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const raw = String(args.url ?? "").trim().slice(0, 2000);
+  const first = parsePublicUrl(raw);
+  if ("error" in first) {
+    return writeFail(
+      `That page couldn't be opened: ${first.error}. Nothing was done.`,
+    );
+  }
+  const task = clip(args.task, 500);
+  if (!task) {
+    return writeFail(
+      "That browser task had no description of what to do, so nothing was done.",
+    );
+  }
+  const normalized = normalizeBrowserSteps(args.steps, first.url.toString());
+  if ("error" in normalized) {
+    return writeFail(`${normalized.error} Nothing was done.`);
+  }
+  const cfg = browserWorkerConfig();
+  if (!cfg) {
+    return writeFail(
+      "The browser isn't set up yet on this workspace, so I couldn't carry that out.",
+    );
+  }
+  let credential: { username: string; secret: string } | null = null;
+  const label = clip(args.credential_label, 120);
+  if (label) {
+    const key = await vaultKey();
+    if (!key) {
+      return writeFail(
+        "Your saved logins aren't available right now, so I couldn't sign in. Nothing was done.",
+      );
+    }
+    const creds = await loadCallerCredentials(admin, userId);
+    const cred = creds.find((c) =>
+      String(c.label ?? "").trim().toLowerCase() === label.toLowerCase()
+    );
+    if (!cred) {
+      return writeFail(
+        `You don't have a saved login labeled "${label}", so I couldn't sign in. Nothing was done.`,
+      );
+    }
+    const username = String(cred.username ?? "").trim();
+    if (!username) {
+      return writeFail(
+        `Your saved login "${label}" doesn't include a username, so the sign-in couldn't be completed. Nothing was done.`,
+      );
+    }
+    let secret: string;
+    try {
+      secret = await decryptSecret(
+        String(cred.secret_ciphertext),
+        String(cred.secret_iv),
+        key,
+      );
+    } catch {
+      return writeFail(
+        `Your saved login "${label}" couldn't be read, so I couldn't sign in. Nothing was done.`,
+      );
+    }
+    credential = { username, secret };
+  }
+  const res = await callBrowserWorker(
+    cfg,
+    first.url.toString(),
+    task,
+    credential,
+    { steps: normalized.steps },
+  );
+  if ("error" in res) {
+    return writeFail(
+      `I couldn't carry that out in the browser just now (${res.error}). Nothing was changed on the site.`,
+    );
+  }
+  const r = res.reply;
+  if (r.mode !== "act") {
+    return writeFail(
+      "The browser on this workspace can only look at pages right now — acting on a site isn't switched on yet, so nothing was changed on the site.",
+    );
+  }
+  const answer = buildActAnswer(r.summary, r.transcript);
+  if (r.status === "done") {
+    return {
+      ok: true,
+      summary: `Acted on ${first.url.hostname}: ${task}`,
+      answer,
+    };
+  }
+  if (r.status === "stopped") {
+    // A stopped run reports exactly what the transcript shows —
+    // the steps that did happen and the stop that ended it.
+    return writeFail(answer);
+  }
+  return writeFail(
+    `The browser couldn't finish that: ${r.summary || "it didn't say why"}.`,
+  );
+}
+
 // ─────────────────── Write actions + approval gate (Job 6) ───────────────────
 // The write tools NEVER run inside the model loop (the three Job 6
 // data writes, plus send_email since Job 7, feed_post since
 // Slice 1b, crm_update since Slice 2 and resource_add since
 // Slice 3 and event_create / event_publish since Phase 0.1 and
-// contract_draft since Phase 0.2). A call is
+// contract_draft since Phase 0.2 and browser_act since
+// Phase 2.1). A call is
 // turned into a proposal: an agent_tasks row with status
 // "awaiting_approval", task = the plain-language summary and
 // result = { approval: { tool, args, summary } }. The member
@@ -2284,6 +2503,7 @@ const WRITE_TOOL_NAMES_LIST = [
   "event_create",
   "event_publish",
   "contract_draft",
+  "browser_act",
 ];
 
 // browser_browse (Job 5b) is not a write — public browsing runs in
@@ -2512,6 +2732,41 @@ function summarizeWriteAction(
       );
       return lines.join("\n");
     }
+    case "browser_act": {
+      // The summary carries the WHOLE plan — the site, the task
+      // and every step with every value the browser will type —
+      // because the member approves exactly what the browser
+      // will do, and it closes with the hard stops in plain
+      // words. Values are the member's own approved data (never
+      // the vault secret, which is not part of a plan).
+      const task = wClip(args.task, 300);
+      const label = wClip(args.credential_label, 120);
+      let host = "";
+      try {
+        host = new URL(String(args.url ?? "")).hostname;
+      } catch {
+        host = wClip(args.url, 80);
+      }
+      const steps = Array.isArray(args.steps)
+        ? (args.steps as BrowserActStep[])
+        : [];
+      const lines = [
+        `Use the browser on ${host || "a website"}${task ? ` — ${task}` : ""}`,
+      ];
+      if (label) {
+        lines.push(`It signs in first with your saved "${label}" login.`);
+      }
+      if (steps.length) {
+        lines.push(
+          "The browser will follow exactly these steps:",
+          ...browserStepLines(steps),
+        );
+      }
+      lines.push(
+        "The browser stops on its own if the flow reaches a payment or checkout step, or if the site asks for a sign-in code. Nothing is ever paid for or bought.",
+      );
+      return lines.join("\n");
+    }
     case "browser_browse": {
       const label = wClip(args.credential_label, 120);
       const goal = wClip(args.goal, 160);
@@ -2611,6 +2866,179 @@ function validateEmailDraft(
 // The HTML twin of the plain-text body: escaped, line breaks kept.
 function buildEmailHtml(body: string): string {
   return escapeHtmlText(body).replace(/\n/g, "<br>");
+}
+// browser_act (Phase 2.1): the step plan the member approves.
+// Steps arrive from the model as a JSON string (steps_json) and
+// are normalized HERE into the exact array the proposal stores
+// and the executor sends to the browser worker — the member
+// approves this array, rendered line by line, and nothing else
+// can ride along. The vocabulary is the worker's: goto (same
+// site only), click, type, select, wait. Hard stops are applied
+// at proposal time too: a plan carrying a payment / purchase /
+// checkout click, or a type step aimed at a payment-card or
+// sign-in-code field, is refused whole — it never becomes a
+// proposal. (The worker re-checks the ACTUAL controls and
+// fields at run time; this is the first of two walls.)
+const BROWSER_ACT_MAX_STEPS = 15;
+const BROWSER_ACT_PAYMENT_TARGET_PARTS = [
+  "pay",
+  "buy",
+  "purchase",
+  "checkout",
+  "check out",
+  "place order",
+  "complete order",
+  "confirm order",
+  "donate",
+];
+const BROWSER_ACT_PAYMENT_FIELD_PARTS = [
+  "cc-number",
+  "cardnumber",
+  "card-number",
+  "card number",
+  "creditcard",
+  "credit card",
+  "cc-exp",
+  "card expiry",
+  "card expiration",
+  "cvc",
+  "cvv",
+];
+const BROWSER_ACT_CODE_FIELD_PARTS = [
+  "one-time-code",
+  "otp",
+  "verification code",
+  "verify code",
+  "auth code",
+  "authentication code",
+  "confirmation code",
+  "two-factor",
+  "2fa",
+  "passcode",
+];
+
+interface BrowserActStep {
+  action: string;
+  target?: string;
+  value?: string;
+  url?: string;
+}
+
+function browserActFieldRisk(text: string): "payment" | "code" | null {
+  const t = text.toLowerCase();
+  if (BROWSER_ACT_PAYMENT_FIELD_PARTS.some((part) => t.includes(part))) {
+    return "payment";
+  }
+  if (BROWSER_ACT_CODE_FIELD_PARTS.some((part) => t.includes(part))) {
+    return "code";
+  }
+  return null;
+}
+
+function normalizeBrowserSteps(
+  raw: unknown,
+  startUrl: string,
+): { steps: BrowserActStep[] } | { error: string } {
+  let host = "";
+  try {
+    host = new URL(startUrl).hostname.toLowerCase();
+  } catch {
+    host = "";
+  }
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return { error: "The plan had no steps I could read." };
+  }
+  if (raw.length > BROWSER_ACT_MAX_STEPS) {
+    return { error: `The plan had more than ${BROWSER_ACT_MAX_STEPS} steps.` };
+  }
+  const steps: BrowserActStep[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const item = (raw[i] ?? {}) as Record<string, unknown>;
+    const action = String(item.action ?? "").trim().toLowerCase();
+    const target = wClip(item.target, 120);
+    const value = String(item.value ?? "").slice(0, 2000);
+    if (action === "goto") {
+      const u = String(item.url ?? "").trim().slice(0, 2000);
+      let parsed: URL;
+      try {
+        parsed = new URL(u);
+      } catch {
+        return { error: `Step ${i + 1} (go to) doesn't have a usable web address.` };
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return { error: `Step ${i + 1} (go to) doesn't have a usable web address.` };
+      }
+      if (!host || parsed.hostname.toLowerCase() !== host) {
+        return {
+          error: `Step ${i + 1} leaves the site the plan starts on — a plan stays on one site.`,
+        };
+      }
+      steps.push({ action, url: parsed.toString() });
+    } else if (action === "click") {
+      if (!target) {
+        return { error: `Step ${i + 1} (click) doesn't say which control to click.` };
+      }
+      const low = target.toLowerCase();
+      if (BROWSER_ACT_PAYMENT_TARGET_PARTS.some((part) => low.includes(part))) {
+        return {
+          error:
+            "A step asks to click a payment or purchase control — those are never automated.",
+        };
+      }
+      steps.push({ action, target });
+    } else if (action === "type" || action === "select") {
+      if (!target || !value.trim()) {
+        return {
+          error: `Step ${i + 1} (${action}) needs both the field and the exact value.`,
+        };
+      }
+      if (action === "type") {
+        const risk = browserActFieldRisk(target);
+        if (risk === "payment") {
+          return {
+            error:
+              "A step would type into a payment-card field — payment details are never entered.",
+          };
+        }
+        if (risk === "code") {
+          return {
+            error:
+              "A step would type a sign-in or verification code — a code is only entered when the member approves it on its own plan.",
+          };
+        }
+      }
+      steps.push({ action, target, value });
+    } else if (action === "wait") {
+      const ms = Math.floor(Number(item.value));
+      steps.push({
+        action,
+        value: String(
+          Number.isFinite(ms) ? Math.max(0, Math.min(ms, 10000)) : 1000,
+        ),
+      });
+    } else {
+      return {
+        error: `Step ${i + 1} uses an action I don't have ("${wClip(item.action, 30)}").`,
+      };
+    }
+  }
+  return { steps };
+}
+
+// The plan rendered line by line for the approval summary —
+// every step, every value, exactly as the executor sends it.
+function browserStepLines(steps: BrowserActStep[]): string[] {
+  return steps.map((st, i) => {
+    if (st.action === "goto") return `${i + 1}. Go to ${st.url}`;
+    if (st.action === "click") return `${i + 1}. Click "${st.target}"`;
+    if (st.action === "type") {
+      return `${i + 1}. Type "${st.value}" into the ${st.target} field`;
+    }
+    if (st.action === "select") {
+      return `${i + 1}. Choose "${st.value}" in the ${st.target} dropdown`;
+    }
+    return `${i + 1}. Wait a moment`;
+  });
 }
 // WRITE_HELPERS_END
 
@@ -3623,6 +4051,13 @@ async function executeWriteAction(
         // executor creates it with status 'draft' and sends
         // nothing — there is no send path in this action.
         return await execContractDraft(admin, userId, args);
+      case "browser_act":
+        // An approved browser plan (Phase 2.1): the stored args
+        // carry the exact step plan the member approved; the
+        // executor sends only that plan to the browser worker
+        // in act mode and reports only what its transcript
+        // shows.
+        return await execBrowserAct(admin, userId, args);
       default:
         return writeFail("That action isn't one I can carry out, so nothing was done.");
     }
@@ -3961,6 +4396,76 @@ function resolveContractDraftProposal(
   return { args: out };
 }
 
+// browser_act (Phase 2.1): the plan is parsed and normalized
+// BEFORE the proposal is built — the member approves the exact
+// step array the executor will send to the browser worker, and
+// a plan that is unreadable, empty, aimed off the start site or
+// carrying a hard-stop step never becomes a proposal: the model
+// is told to fix it or ask the member instead.
+function resolveBrowserActProposal(
+  args: Record<string, unknown>,
+): { args: Record<string, unknown> } | { outcome: ToolOutcome } {
+  const urlRaw = String(args.url ?? "").trim().slice(0, 2000);
+  const first = parsePublicUrl(urlRaw);
+  if ("error" in first) {
+    return {
+      outcome: {
+        summary: "Browser plan needs a usable page",
+        detail:
+          `The user asked you to act on a website, but the address could not be used: ${first.error}. Nothing was set up. Ask the user to check the address, in plain words, and end your turn.`,
+      },
+    };
+  }
+  const task = clip(args.task, 500);
+  if (!task) {
+    return {
+      outcome: {
+        summary: "Browser plan needs a task",
+        detail:
+          "The user asked you to do something in the browser, but the task — what the steps accomplish — is missing. Nothing was set up. Ask the user what they want done on that site, in plain words, and end your turn.",
+      },
+    };
+  }
+  let rawSteps: unknown = args.steps;
+  if (rawSteps === undefined && typeof args.steps_json === "string") {
+    try {
+      rawSteps = JSON.parse(args.steps_json);
+    } catch {
+      rawSteps = undefined;
+    }
+  }
+  if (rawSteps === undefined) {
+    return {
+      outcome: {
+        summary: "Browser plan steps unreadable",
+        detail:
+          "The steps for that browser task could not be read as a JSON list of steps. Nothing was set up. Set the task up again with steps_json as a JSON array of steps in the documented format — or, if the user hasn't spelled out what should happen on the site, ask them in plain words and end your turn.",
+      },
+    };
+  }
+  const normalized = normalizeBrowserSteps(rawSteps, first.url.toString());
+  if ("error" in normalized) {
+    return {
+      outcome: {
+        summary: "Browser plan refused",
+        detail:
+          `${normalized.error} Nothing was set up. Tell the user plainly why that plan can't be proposed, in plain words, and end your turn. Never work around a payment, purchase, checkout or code step — those are hard stops, not obstacles.`,
+      },
+    };
+  }
+  const out: Record<string, unknown> = {
+    ...args,
+    url: first.url.toString(),
+    task,
+    steps: normalized.steps,
+  };
+  delete out.steps_json;
+  const label = clip(args.credential_label, 120);
+  if (label) out.credential_label = label;
+  else delete out.credential_label;
+  return { args: out };
+}
+
 async function proposeWriteAction(
   admin: any,
   userId: string,
@@ -4006,6 +4511,15 @@ async function proposeWriteAction(
     if ("outcome" in resolved) return resolved.outcome;
     args = resolved.args;
   }
+  // browser_act (Phase 2.1): parse + normalize the step plan
+  // BEFORE the proposal is built — a plan that is unreadable,
+  // off-site or carrying a hard-stop step never becomes a
+  // proposal; the model is told to fix it or ask instead.
+  if (tool === "browser_act") {
+    const resolved = resolveBrowserActProposal(args);
+    if ("outcome" in resolved) return resolved.outcome;
+    args = resolved.args;
+  }
   const payload = buildApprovalPayload(tool, args);
   const summary = payload.approval.summary;
   const { data: row, error } = await admin
@@ -4047,6 +4561,8 @@ async function proposeWriteAction(
     ? `\n\nTHE PUBLISHING YOU PROPOSED — show the user the event in full, in your own message before you ask, and say plainly that approving makes it visible to all members on the platform:\n${summary}`
     : tool === "contract_draft"
     ? `\n\nTHE CONTRACT DRAFT YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask, and say plainly that approving creates a draft only — the contract is not sent to anyone:\n${summary}`
+    : tool === "browser_act"
+    ? `\n\nTHE BROWSER PLAN YOU PROPOSED — show it to the user in full in your own message before you ask — the site, the task, and every step with every value the browser will type — and say plainly that the browser follows exactly those steps and stops on its own if the flow reaches a payment step or the site asks for a sign-in code:\n${summary}`
     : "";
   return {
     summary: `Proposed: ${summary} — waiting for the user's OK`,
@@ -4122,6 +4638,7 @@ async function executeTool(
       case "event_create":
       case "event_publish":
       case "contract_draft":
+      case "browser_act":
         // Defense in depth: the run loop intercepts write tools
         // and turns them into approval proposals before they can
         // reach this switch. If one ever lands here, it still does

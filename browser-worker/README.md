@@ -45,6 +45,44 @@ is then dropped. It is never logged, never stored, never echoed in any
 response or error. In production the runtime fills it from the member's
 Vault entry (Job 4) at call time — the worker itself keeps nothing.
 
+## v2 — act mode (Phase 2.1)
+
+With `"mode": "act"`, the caller sends an explicit step plan that a
+member approved on a card in the platform — every step and every
+value exactly as approved:
+
+```json
+{
+  "url": "https://example.com/apply",
+  "goal": "Fill in the application form",
+  "mode": "act",
+  "steps": [
+    { "action": "type", "target": "Email", "value": "member@example.com" },
+    { "action": "select", "target": "Country", "value": "Spain" },
+    { "action": "click", "target": "Continue" }
+  ],
+  "credential": null
+}
+```
+
+Step actions: `goto` (same site only), `click`, `type`, `select`,
+`wait` — at most 15 steps. Each step is resolved against the live
+page by its visible label, executed, and logged into a `transcript`
+that the response returns with a final-page extract. A step that
+cannot be resolved stops the run; the worker never improvises.
+
+Hard stops, enforced in the worker whatever the plan says
+(roadmap 2.4): payment / purchase / checkout controls are never
+clicked; payment-card fields are never typed into; a run that
+reaches a payment form stops; a field or page asking for a
+sign-in / verification code stops the run (`stopped_reason:
+"needs_code"`) — a code is only ever entered when the member
+approves a separate plan that contains it. Act responses carry
+`"mode": "act"` so the caller can tell an acting worker from a
+v1 read-only one; v1 workers ignore `mode`/`steps` and answer as
+a plain browse, which the runtime reports honestly as "acting
+isn't switched on yet".
+
 ## Request / response contract
 
 One endpoint, `POST /`, JSON in, JSON out. Auth is mandatory: the caller
