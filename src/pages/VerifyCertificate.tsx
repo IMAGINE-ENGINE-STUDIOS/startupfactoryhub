@@ -162,8 +162,8 @@ export default function VerifyCertificate() {
               This certificate was issued by Startup Factory Hub to {cert.member_name} for completing
               all {cert.lessons_completed} lessons of “{cert.course_title}” on the Startup Factory
               Hub platform on {issuedDateEn} ({formatHours(cert.total_hours)} course hours,{' '}
-              {cert.xp_earned} XP). Course content by {cert.source_name} — {cert.source_name} did not
-              issue this certificate.
+              {cert.xp_earned} XP). The course content is by {cert.source_name}; the certificate
+              itself is issued by Startup Factory Hub only.
             </p>
             <button
               type="button"
