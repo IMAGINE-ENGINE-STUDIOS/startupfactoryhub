@@ -185,6 +185,29 @@
 // the proposal, secret decrypted at execution, existing only
 // inside the worker POST body.
 //
+// Scheduled agent jobs (Phase 3.2, 2026-12-18) — schedule_job
+// joins the SAME write gate: the agent proposes a repeating job
+// (instruction + daily/weekly schedule at a member-chosen local
+// time), the member approves the exact schedule on the card, and
+// execScheduleJob inserts a row into agent_schedules (migration
+// 20261218010000). A time or day is never invented: a proposal
+// without the member's own time (and, for weekly, day) is never
+// stored — the model is told to ask. The every-minute drain also
+// sweeps agent_schedules: a due schedule spawns a normal queued
+// agent_tasks row (marked as schedule-spawned in its history
+// jsonb) and advances next_run_at in the SAME guarded update, so
+// two overlapping drains can never spawn a run twice. The spawned
+// run is an ordinary background task — same runAgentCore, same
+// credits, writes inside it still become awaiting_approval
+// proposals — and its outcome reports back into the schedule's
+// conversation through the Phase 3.1 report-back, prefixed as a
+// scheduled job's result. next_run_at is computed with real
+// timezone math (Intl): the member's wall-clock time in the
+// schedule's timezone, at creation and at every advance (the
+// advance re-derives the instant from the previous run's local
+// date + the period), so a 9:00 AM job stays at 9:00 AM local
+// across daylight-saving changes.
+//
 // Models: a direct-provider fallback chain — no gateway. The loop
 // keeps ONE canonical transcript (OpenAI message format) and each
 // provider adapter converts to/from its own wire format:
@@ -297,7 +320,12 @@ const RUNTIME_PREAMBLE =
   "You can also act on a website for the user, with the browser_act action — it works like your other actions: using it only proposes the plan, and the browser runs it only after the user approves it. " +
   "When you propose a browser plan, show the user the FULL plan in your own message first — the site, the task, and every step with every value the browser will type — and say plainly that the browser follows exactly those steps and stops on its own if the flow reaches a payment or checkout step or the site asks for a sign-in code. The user approves the exact plan, never a summary alone. " +
   "Never include a step that pays, buys, checks out or enters payment details, and never include a step that types a sign-in or verification code. If a run stops because a site asked for a code, tell the user plainly; a code is only ever typed when the user gives it to you and approves a new plan that contains it. " +
-  "Never say the browser did something on a site until a later message tells you the outcome of the approved run — and then report only what that outcome says the browser did, no more.";
+  "Never say the browser did something on a site until a later message tells you the outcome of the approved run — and then report only what that outcome says the browser did, no more." +
+  "You can also set up a scheduled job for the user, with the schedule_job action — it works like your other actions: using it only proposes the job, and the job is created only after the user approves it. A scheduled job runs the same instruction again on a repeating schedule — every day, or every week on one day — at a local time the user chooses, and each run reports back in the conversation it was created from. " +
+  "When you propose a scheduled job, show the user the full job in your own message first — the instruction exactly as it will run, the schedule in plain words (every day, or every week on which day, at what time, in which timezone), and when the first run will happen — and then ask whether to set it up. The user approves the exact schedule, never a summary alone. " +
+  "Never invent a time or a day for a scheduled job: if the user has not given the time of day — or, for a weekly job, the day of the week — ask for it instead of using the action. The timezone is the user's own unless they name another. " +
+  "Never say a scheduled job is set up, active or running until a later message tells you the outcome of the approved setup. " +
+  "A scheduled job's runs are normal runs: anything a run wants to change still waits for the user's OK as its own proposal, exactly like a run in this chat.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
 // Read tools, plus — since Job 6 — three WRITE tools
@@ -832,6 +860,49 @@ const TOOL_DEFS = [
           },
         },
         required: ["title", "content"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "schedule_job",
+      description:
+        "CALL THIS whenever the user asks you to do something on a repeating schedule — every day, daily, every week, weekly, 'each Monday', 'set up a recurring…' — do not just promise it in your reply or say that you cannot schedule it. It proposes the scheduled job: nothing is set up until the user approves it. Once approved, the job runs the instruction again on that schedule and reports back in this conversation each time. The user must give you the time of day — and, for a weekly job, the day of the week: NEVER invent a time or a day; if they have not given them, ask instead of calling this. Before asking for approval, show the user the full job in your own message — the instruction exactly as it will run, the schedule in plain words, the timezone, and when the first run will happen. Use the exact instruction wording the user wants; never invent it.",
+      parameters: {
+        type: "object",
+        properties: {
+          instruction: {
+            type: "string",
+            description:
+              "The job's instruction — the task the agent will run each time, exactly as the user wants it run (for example 'Check my CRM for contacts I have not followed up with in over a week and list them').",
+          },
+          schedule_kind: {
+            type: "string",
+            description: "\"daily\" for a job that runs every day, \"weekly\" for one that runs once a week on one day.",
+          },
+          hour: {
+            type: "string",
+            description:
+              "The hour of the local time the job runs at, 0-23 exactly as the user gave it (for example \"9\" for 9 AM, \"17\" for 5 PM).",
+          },
+          minute: {
+            type: "string",
+            description:
+              "The minute of the local time the job runs at, 0-59 exactly as the user gave it (for example \"0\" for on the hour, \"30\" for half past).",
+          },
+          weekday: {
+            type: "string",
+            description:
+              "Weekly jobs only: the day of the week the job runs on, as a number where 0 is Sunday, 1 is Monday, 2 is Tuesday, 3 is Wednesday, 4 is Thursday, 5 is Friday and 6 is Saturday.",
+          },
+          timezone: {
+            type: "string",
+            description:
+              "The timezone the time is in, as an IANA name (for example \"America/New_York\"). Only set this when the user names a timezone; otherwise leave it out and the user's default applies.",
+          },
+        },
+        required: ["instruction", "schedule_kind", "hour", "minute"],
       },
     },
   },
@@ -2484,7 +2555,7 @@ async function execBrowserAct(
 // Slice 1b, crm_update since Slice 2 and resource_add since
 // Slice 3 and event_create / event_publish since Phase 0.1 and
 // contract_draft since Phase 0.2 and browser_act since
-// Phase 2.1). A call is
+// Phase 2.1 and schedule_job since Phase 3.2). A call is
 // turned into a proposal: an agent_tasks row with status
 // "awaiting_approval", task = the plain-language summary and
 // result = { approval: { tool, args, summary } }. The member
@@ -2512,6 +2583,7 @@ const WRITE_TOOL_NAMES_LIST = [
   "event_publish",
   "contract_draft",
   "browser_act",
+  "schedule_job",
 ];
 
 // browser_browse (Job 5b) is not a write — public browsing runs in
@@ -2534,6 +2606,272 @@ const eventDateLabel = (v: unknown) => {
   const d = new Date(raw);
   return Number.isNaN(d.getTime()) ? wClip(raw, 40) : d.toISOString();
 };
+
+// ── Scheduled jobs (Phase 3.2): pure schedule helpers ──
+// A scheduled job is a wall-clock promise: "9:00 AM in
+// America/New_York" must stay 9:00 AM local across daylight-
+// saving changes, so next_run_at is always derived from the
+// local calendar in the schedule's timezone with Intl — never
+// by adding a fixed 24h/168h to a UTC instant (that would drift
+// an hour at each DST change). Weekday numbers follow the JS
+// convention: 0 = Sunday … 6 = Saturday.
+const SCHEDULE_WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+const SCHEDULE_DEFAULT_TIMEZONE = "America/New_York";
+
+// "9:00 AM" / "12:30 PM" from a 24h hour + minute pair.
+const scheduleTimeLabel = (hour: number, minute: number): string => {
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  const ap = hour < 12 ? "AM" : "PM";
+  return `${h12}:${String(minute).padStart(2, "0")} ${ap}`;
+};
+
+// The schedule in plain words — the wording the member approves
+// on the card and sees again in the console's Scheduled jobs
+// list: "Every day at 9:00 AM" / "Every Monday at 9:00 AM".
+// Accepts the loose stored-arg shapes (numbers or numeric
+// strings) so the summarizer, the executor and the spawned
+// task's label all render identically.
+function schedulePlainWords(args: Record<string, unknown>): string {
+  const hour = Math.floor(Number(args.hour));
+  const minute = Math.floor(Number(args.minute));
+  const time = scheduleTimeLabel(
+    Number.isFinite(hour) ? hour : 0,
+    Number.isFinite(minute) ? minute : 0,
+  );
+  if (String(args.schedule_kind ?? "") === "weekly") {
+    const wd = Math.floor(Number(args.weekday));
+    const day = SCHEDULE_WEEKDAY_NAMES[wd] ?? "weekday";
+    return `Every ${day} at ${time}`;
+  }
+  return `Every day at ${time}`;
+}
+
+// The wall-clock parts (in tz) of an instant — the calendar
+// date and time a person in that timezone would read off a
+// clock. Second precision is included so zonedTimeToUtc can
+// converge exactly.
+function wallPartsInTz(
+  tz: string,
+  date: Date,
+): {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+} {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const p: Record<string, string> = {};
+  for (const part of parts) p[part.type] = part.value;
+  return {
+    year: Number(p.year),
+    month: Number(p.month),
+    day: Number(p.day),
+    hour: Number(p.hour) % 24,
+    minute: Number(p.minute),
+    second: Number(p.second),
+  };
+}
+
+// The UTC instant of a wall-clock time in tz. Starts from the
+// naive guess (the wall time read as UTC) and corrects by the
+// difference between the target wall time and the wall time
+// the guess actually lands on, until they agree — the standard
+// iterative offset resolution; converges in 1–2 passes, and a
+// wall time inside a DST spring-forward gap settles on the
+// nearest real instant instead of failing.
+function zonedTimeToUtc(
+  tz: string,
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+): Date {
+  const target = Date.UTC(year, month - 1, day, hour, minute, 0);
+  let guess = target;
+  for (let i = 0; i < 4; i++) {
+    const p = wallPartsInTz(tz, new Date(guess));
+    const asUtc = Date.UTC(
+      p.year,
+      p.month - 1,
+      p.day,
+      p.hour,
+      p.minute,
+      p.second,
+    );
+    const diff = target - asUtc;
+    if (diff === 0) break;
+    guess += diff;
+  }
+  return new Date(guess);
+}
+
+interface ScheduleParams {
+  schedule_kind: string;
+  hour: number;
+  minute: number;
+  weekday: number | null;
+  timezone: string;
+}
+
+// The first instant strictly after `from` at which the schedule
+// fires: today's local date at the chosen time when that is
+// still ahead, otherwise the next matching local date (tomorrow
+// for daily; the next matching weekday, up to a week out, for
+// weekly).
+function computeNextRunAt(params: ScheduleParams, from: Date): Date {
+  const today = wallPartsInTz(params.timezone, from);
+  for (let offset = 0; offset < 8; offset++) {
+    const base = new Date(
+      Date.UTC(today.year, today.month - 1, today.day + offset),
+    );
+    if (
+      params.schedule_kind === "weekly" &&
+      base.getUTCDay() !== params.weekday
+    ) {
+      continue;
+    }
+    const candidate = zonedTimeToUtc(
+      params.timezone,
+      base.getUTCFullYear(),
+      base.getUTCMonth() + 1,
+      base.getUTCDate(),
+      params.hour,
+      params.minute,
+    );
+    if (candidate.getTime() > from.getTime()) return candidate;
+  }
+  // Unreachable for valid params (a weekly schedule matches
+  // within 7 days); fall back to the same wall time 8 days out
+  // rather than ever returning a past instant.
+  const base = new Date(
+    Date.UTC(today.year, today.month - 1, today.day + 8),
+  );
+  return zonedTimeToUtc(
+    params.timezone,
+    base.getUTCFullYear(),
+    base.getUTCMonth() + 1,
+    base.getUTCDate(),
+    params.hour,
+    params.minute,
+  );
+}
+
+// The run after a given scheduled instant: the same wall-clock
+// time on the local date one period later (tomorrow / the same
+// weekday next week), re-derived in the timezone — so the local
+// time survives DST changes in both directions. If the platform
+// was down past a run, the result can still be in the past; the
+// next drain tick then fires the missed run and advances again
+// (catch-up, at most one run per minute), rather than silently
+// skipping it.
+function advanceScheduleNextRun(
+  params: ScheduleParams,
+  prevNextRunAt: Date,
+): Date {
+  const prev = wallPartsInTz(params.timezone, prevNextRunAt);
+  const days = params.schedule_kind === "weekly" ? 7 : 1;
+  const base = new Date(
+    Date.UTC(prev.year, prev.month - 1, prev.day + days),
+  );
+  return zonedTimeToUtc(
+    params.timezone,
+    base.getUTCFullYear(),
+    base.getUTCMonth() + 1,
+    base.getUTCDate(),
+    params.hour,
+    params.minute,
+  );
+}
+
+// A stored next_run_at rendered for the member, in the
+// schedule's own timezone: "Monday, January 5 at 9:00 AM".
+function scheduleRunLabel(nextRunAtIso: unknown, tz: string): string {
+  const d = new Date(String(nextRunAtIso ?? ""));
+  if (Number.isNaN(d.getTime())) return "(to be set)";
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(d);
+  } catch {
+    return d.toISOString();
+  }
+}
+
+// Validate + normalize the model's schedule_job args into the
+// exact stored shape, or name what the member never gave — a
+// time or a day is NEVER invented: when one is missing or
+// unusable the caller stores no proposal and the model is told
+// to ask. Shared by the proposal-time resolver and (as a
+// defense) the executor, so the two can never disagree about
+// what a valid schedule is.
+function normalizeScheduleJobArgs(
+  args: Record<string, unknown>,
+):
+  | { ok: true; value: ScheduleParams & { instruction: string } }
+  | { ok: false; missing: "instruction" | "kind" | "time" | "weekday" | "timezone" } {
+  const instruction = String(args.instruction ?? "").trim().slice(0, 2000);
+  if (!instruction) return { ok: false, missing: "instruction" };
+  const kind = String(args.schedule_kind ?? "").trim().toLowerCase();
+  if (kind !== "daily" && kind !== "weekly") {
+    return { ok: false, missing: "kind" };
+  }
+  const hourRaw = String(args.hour ?? "").trim();
+  const minuteRaw = String(args.minute ?? "").trim();
+  const hour = Number(hourRaw);
+  const minute = Number(minuteRaw);
+  if (
+    hourRaw === "" || minuteRaw === "" ||
+    !Number.isInteger(hour) || hour < 0 || hour > 23 ||
+    !Number.isInteger(minute) || minute < 0 || minute > 59
+  ) {
+    return { ok: false, missing: "time" };
+  }
+  let weekday: number | null = null;
+  if (kind === "weekly") {
+    const wdRaw = String(args.weekday ?? "").trim();
+    const wd = Number(wdRaw);
+    if (wdRaw === "" || !Number.isInteger(wd) || wd < 0 || wd > 6) {
+      return { ok: false, missing: "weekday" };
+    }
+    weekday = wd;
+  }
+  const timezone = String(args.timezone ?? "").trim() ||
+    SCHEDULE_DEFAULT_TIMEZONE;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+  } catch {
+    return { ok: false, missing: "timezone" };
+  }
+  return {
+    ok: true,
+    value: { instruction, schedule_kind: kind, hour, minute, weekday, timezone },
+  };
+}
 
 // A contract body stored the way every sign_documents creation
 // path stores it: as HTML (content_html). The member dictates
@@ -2773,6 +3111,29 @@ function summarizeWriteAction(
       lines.push(
         "The browser stops on its own if the flow reaches a payment or checkout step, or if the site asks for a sign-in code. Nothing is ever paid for or bought.",
       );
+      return lines.join("\n");
+    }
+    case "schedule_job": {
+      // The summary shows the job exactly as it will be set
+      // up — the agent, the instruction word for word, the
+      // schedule in plain words with its timezone, and when
+      // the first run happens — because it is the approval
+      // prompt the member reads. The agent's name and the
+      // first run were resolved server-side at proposal time
+      // (the summarizer itself stays pure); a time or day is
+      // never invented — a proposal missing one is never
+      // stored (see the resolver).
+      const agentName = wClip(args.agent_name, 80) || "Your agent";
+      const instruction = String(args.instruction ?? "").trim()
+        .slice(0, 2000);
+      const tz = wClip(args.timezone, 60) || SCHEDULE_DEFAULT_TIMEZONE;
+      const lines = [
+        `Set up a scheduled job for ${agentName}`,
+        `Job: ${instruction}`,
+        `When: ${schedulePlainWords(args)} (${tz})`,
+        `First run: ${scheduleRunLabel(args.next_run_at, tz)}`,
+        "Each run reports back in this conversation. Anything a run wants to change still waits for your OK as its own proposal, exactly like a normal run. You can pause or delete the job any time in the Scheduled jobs list.",
+      ];
       return lines.join("\n");
     }
     case "browser_browse": {
@@ -4003,6 +4364,96 @@ async function execContractDraft(
   };
 }
 
+// ─────────────────── Scheduled jobs (Phase 3.2) ───────────────────
+// The executor behind an approved schedule_job proposal — the
+// only place an agent schedule is created. The row lands in
+// agent_schedules with user_id = the task owner (the userId the
+// approve mode passes, resolved from the caller's JWT — never
+// from model input) and the agent/conversation resolved at
+// proposal time and carried in the stored args (the approve
+// path hands executors no agent id). The schedule is
+// re-validated here and the first run is recomputed at
+// execution time from the approved schedule — the member
+// approved the recurrence and the local time, and a first run
+// computed at proposal time could already be past by the time
+// they approve. The write is verified by re-reading the row
+// before success is claimed. Every failure is an honest
+// WriteResult; nothing here throws.
+async function execScheduleJob(
+  admin: any,
+  userId: string,
+  args: Record<string, unknown>,
+): Promise<WriteResult> {
+  const norm = normalizeScheduleJobArgs(args);
+  if (!norm.ok) {
+    return writeFail(
+      "That scheduled job's details weren't complete, so nothing was set up. Please ask for it again with the instruction, the schedule and the time.",
+    );
+  }
+  const v = norm.value;
+  const agentId = String(args.agent_id ?? "");
+  if (!/^[0-9a-fA-F-]{36}$/.test(agentId)) {
+    return writeFail(
+      "That scheduled job didn't name the agent that should run it, so nothing was set up.",
+    );
+  }
+  const conversationId =
+    typeof args.conversation_id === "string" &&
+      /^[0-9a-fA-F-]{36}$/.test(args.conversation_id)
+      ? args.conversation_id
+      : null;
+  const nextRunAt = computeNextRunAt(v, new Date());
+  const { data: inserted, error: insErr } = await admin
+    .from("agent_schedules")
+    .insert({
+      user_id: userId,
+      agent_id: agentId,
+      conversation_id: conversationId,
+      instruction: v.instruction,
+      schedule_kind: v.schedule_kind,
+      hour: v.hour,
+      minute: v.minute,
+      weekday: v.weekday,
+      timezone: v.timezone,
+      next_run_at: nextRunAt.toISOString(),
+      is_active: true,
+    })
+    .select("id")
+    .single();
+  if (insErr || !inserted) {
+    console.error("agent-runtime schedule_job insert failed", insErr);
+    return writeFail(
+      "The scheduled job could not be set up just now — nothing was scheduled. Please try again.",
+    );
+  }
+  // Verify by re-reading the row that was just written.
+  const { data: check } = await admin
+    .from("agent_schedules")
+    .select("id, user_id, instruction, schedule_kind, next_run_at, is_active")
+    .eq("id", inserted.id)
+    .maybeSingle();
+  if (
+    !check || check.user_id !== userId ||
+    check.instruction !== v.instruction ||
+    check.schedule_kind !== v.schedule_kind ||
+    check.is_active !== true ||
+    new Date(check.next_run_at).getTime() !== nextRunAt.getTime()
+  ) {
+    return writeFail(
+      "The scheduled job was created but could not be verified, so I can't confirm it. Please check your Scheduled jobs list.",
+    );
+  }
+  const agentName = wClip(args.agent_name, 80) || "Your agent";
+  const plain = schedulePlainWords(v);
+  const plainLower = plain.charAt(0).toLowerCase() + plain.slice(1);
+  return {
+    ok: true,
+    summary: `Scheduled job for ${agentName} — ${plain} (${v.timezone}) (schedule ${inserted.id})`,
+    answer:
+      `Done — your scheduled job is set. ${agentName} will run it ${plainLower} (${v.timezone}), starting ${scheduleRunLabel(nextRunAt.toISOString(), v.timezone)}. Each run reports back in this conversation.`,
+  };
+}
+
 // The single dispatch every approved write goes through — the same
 // executors the tools would have used, factored so the loop (which
 // only proposes) and the approve mode (which executes) share them.
@@ -4066,6 +4517,12 @@ async function executeWriteAction(
         // in act mode and reports only what its transcript
         // shows.
         return await execBrowserAct(admin, userId, args);
+      case "schedule_job":
+        // An approved scheduled job (Phase 3.2): the stored
+        // args carry the exact schedule the member approved;
+        // the executor inserts the agent_schedules row the
+        // drain sweeps.
+        return await execScheduleJob(admin, userId, args);
       default:
         return writeFail("That action isn't one I can carry out, so nothing was done.");
     }
@@ -4474,6 +4931,87 @@ function resolveBrowserActProposal(
   return { args: out };
 }
 
+// schedule_job (Phase 3.2): the proposal-time resolution. A
+// scheduled job needs the member's own instruction, schedule
+// kind, time of day — and, for a weekly job, day of the week —
+// and none of them is ever invented: when one is missing or
+// unusable, NO proposal is stored and the returned outcome
+// tells the model to ask the member for exactly that piece.
+// Valid args are normalized to the exact values the executor
+// stores, enriched with the resolved agent (id + name, so the
+// summary can name the agent that will run the job and the
+// executor — which receives no agent id — can store it), the
+// conversation the job reports back into, and the computed
+// first run, so the approval summary shows the exact schedule
+// that will be saved.
+async function resolveScheduleJobProposal(
+  admin: any,
+  userId: string,
+  agentId: string,
+  conversationId: string | null,
+  args: Record<string, unknown>,
+): Promise<{ args: Record<string, unknown> } | { outcome: ToolOutcome }> {
+  const norm = normalizeScheduleJobArgs(args);
+  if (!norm.ok) {
+    const ask: Record<string, { summary: string; detail: string }> = {
+      instruction: {
+        summary: "Scheduled job needs an instruction",
+        detail:
+          "The user asked to set up a scheduled job but did not say what the job should do each time it runs. Nothing was set up. Ask the user what the job should do, in plain words, and end your turn.",
+      },
+      kind: {
+        summary: "Scheduled job needs a schedule kind",
+        detail:
+          "The user asked to set up a scheduled job but it is not clear whether it should run every day or once a week. Nothing was set up. Ask the user whether the job should run daily or weekly, in plain words, and end your turn.",
+      },
+      time: {
+        summary: "Scheduled job needs a time of day",
+        detail:
+          "The user asked to set up a scheduled job but did not give a clear time of day for it to run. Nothing was set up, and no time was invented. Ask the user what time the job should run at, in plain words, and end your turn.",
+      },
+      weekday: {
+        summary: "Weekly job needs a day of the week",
+        detail:
+          "The user asked to set up a weekly job but did not say which day of the week it should run on. Nothing was set up, and no day was invented. Ask the user which day of the week the job should run on, in plain words, and end your turn.",
+      },
+      timezone: {
+        summary: "Scheduled job timezone not recognized",
+        detail:
+          "The timezone the user named for the scheduled job could not be recognized. Nothing was set up. Ask the user to name the timezone again — for example America/New_York — in plain words, and end your turn.",
+      },
+    };
+    return { outcome: ask[norm.missing] };
+  }
+  let agentName = "";
+  try {
+    const { data } = await admin
+      .from("call_agents")
+      .select("name")
+      .eq("id", agentId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    agentName = clip((data as any)?.name, 80);
+  } catch {
+    /* the name is decoration for the card — the id is what matters */
+  }
+  const v = norm.value;
+  const nextRunAt = computeNextRunAt(v, new Date());
+  return {
+    args: {
+      instruction: v.instruction,
+      schedule_kind: v.schedule_kind,
+      hour: v.hour,
+      minute: v.minute,
+      weekday: v.weekday,
+      timezone: v.timezone,
+      next_run_at: nextRunAt.toISOString(),
+      agent_id: agentId,
+      agent_name: agentName,
+      conversation_id: conversationId,
+    },
+  };
+}
+
 async function proposeWriteAction(
   admin: any,
   userId: string,
@@ -4528,6 +5066,22 @@ async function proposeWriteAction(
     if ("outcome" in resolved) return resolved.outcome;
     args = resolved.args;
   }
+  // schedule_job (Phase 3.2): validate the schedule and resolve
+  // the agent BEFORE the proposal is built — a job without the
+  // member's own time (or, weekly, day) never becomes a
+  // proposal (no time is ever invented); the model is told to
+  // ask the member instead.
+  if (tool === "schedule_job") {
+    const resolved = await resolveScheduleJobProposal(
+      admin,
+      userId,
+      agentId,
+      conversationId,
+      args,
+    );
+    if ("outcome" in resolved) return resolved.outcome;
+    args = resolved.args;
+  }
   const payload = buildApprovalPayload(tool, args);
   const summary = payload.approval.summary;
   const { data: row, error } = await admin
@@ -4571,6 +5125,8 @@ async function proposeWriteAction(
     ? `\n\nTHE CONTRACT DRAFT YOU PROPOSED — show it to the user in full, exactly as written, in your own message before you ask, and say plainly that approving creates a draft only — the contract is not sent to anyone:\n${summary}`
     : tool === "browser_act"
     ? `\n\nTHE BROWSER PLAN YOU PROPOSED — show it to the user in full in your own message before you ask — the site, the task, and every step with every value the browser will type — and say plainly that the browser follows exactly those steps and stops on its own if the flow reaches a payment step or the site asks for a sign-in code:\n${summary}`
+    : tool === "schedule_job"
+    ? `\n\nTHE SCHEDULED JOB YOU PROPOSED — show it to the user in full in your own message before you ask — the instruction exactly as it will run, the schedule in plain words with its timezone, and when the first run will happen:\n${summary}`
     : "";
   return {
     summary: `Proposed: ${summary} — waiting for the user's OK`,
@@ -4647,6 +5203,7 @@ async function executeTool(
       case "event_publish":
       case "contract_draft":
       case "browser_act":
+      case "schedule_job":
         // Defense in depth: the run loop intercepts write tools
         // and turns them into approval proposals before they can
         // reach this switch. If one ever lands here, it still does
@@ -5689,6 +6246,17 @@ async function runClaimedTask(
   taskRow: any,
 ): Promise<string> {
   try {
+    // A schedule-spawned run (Phase 3.2) carries its marker in
+    // the row's history jsonb — an object, not the usual message
+    // array (parseHistory reads only arrays, so the run still
+    // starts fresh). Its outcome is labelled as a scheduled
+    // job's result everywhere the member reads it: the stored
+    // result, the chat report-back and the console's delivery
+    // all read the same text.
+    const sched = scheduleSpawnOf(taskRow);
+    const schedPrefix = sched
+      ? `From your scheduled job (${sched.label}):\n\n`
+      : "";
     // The run is executed AS the task's owner: their credits, their
     // data scope, their admin exemption — identical rules to a live
     // synchronous run by that user.
@@ -5698,7 +6266,7 @@ async function runClaimedTask(
     if (ownerErr || !owner) {
       const error = "The task's owner account no longer exists.";
       const settled = await finishTask(admin, taskRow.id, "error", { error });
-      await reportTaskOutcomeToChat(admin, taskRow, error, [], null);
+      await reportTaskOutcomeToChat(admin, taskRow, schedPrefix + error, [], null);
       return settled;
     }
     let agent: any = null;
@@ -5716,7 +6284,7 @@ async function runClaimedTask(
     if (!agent) {
       const error = "The agent for this task no longer exists.";
       const settled = await finishTask(admin, taskRow.id, "error", { error });
-      await reportTaskOutcomeToChat(admin, taskRow, error, [], null);
+      await reportTaskOutcomeToChat(admin, taskRow, schedPrefix + error, [], null);
       return settled;
     }
     const core = await runAgentCore(
@@ -5731,6 +6299,15 @@ async function runClaimedTask(
         : null,
     );
     const payload = core.payload;
+    // Label a scheduled job's answer once, here — the stored
+    // result, the chat report-back below and the console's own
+    // delivery (which reads result.answer) then all show the
+    // same text, and the prefix is added after the core's
+    // anti-hallucination guard has already run, so it can never
+    // smuggle an unverified value into the answer.
+    if (sched && typeof payload.answer === "string" && payload.answer) {
+      payload.answer = schedPrefix + payload.answer;
+    }
     const steps = Array.isArray(payload.steps) ? payload.steps : [];
     if (steps.length) {
       const { error: stepErr } = await admin.from("agent_task_steps").insert(
@@ -5761,6 +6338,11 @@ async function runClaimedTask(
         pending_approvals: Array.isArray(payload.pending_approvals)
           ? payload.pending_approvals
           : [],
+        // A schedule-spawned run (Phase 3.2) stays identifiable
+        // in its stored result.
+        ...(sched
+          ? { schedule_id: sched.id, schedule_label: sched.label }
+          : {}),
       },
       error: status === "error"
         ? String(payload.answer ?? payload.error ?? "The run failed.")
@@ -5796,7 +6378,7 @@ async function runClaimedTask(
       await reportTaskOutcomeToChat(
         admin,
         taskRow,
-        "The background run failed.",
+        schedPrefix + "The background run failed.",
         [],
         null,
       );
@@ -5807,10 +6389,128 @@ async function runClaimedTask(
   }
 }
 
+// ── Scheduled jobs (Phase 3.2): the drain's scheduler sweep ──
+// The marker a schedule-spawned task row carries in its history
+// jsonb: { schedule_id, schedule_label }. Null for every normal
+// background task (whose history is a message array or null).
+function scheduleSpawnOf(
+  taskRow: any,
+): { id: string; label: string } | null {
+  const h = taskRow?.history;
+  if (!h || typeof h !== "object" || Array.isArray(h)) return null;
+  const id = typeof h.schedule_id === "string" ? h.schedule_id : "";
+  if (!id) return null;
+  const label = typeof h.schedule_label === "string" && h.schedule_label
+    ? h.schedule_label
+    : "a scheduled job";
+  return { id, label };
+}
+
+// How many due schedules one drain tick may spawn. The drain
+// fires every minute and each spawned run is an ordinary queued
+// task (claimed by this or the next ticks, DRAIN_BATCH at a
+// time), so a small cap keeps a tick short without delaying
+// anyone's job by more than a minute or two.
+const SCHEDULE_SPAWN_BATCH = 10;
+
+// Fire every active schedule whose next_run_at has arrived:
+// advance the schedule and spawn its run as one guarded step.
+// The advance is a check-and-set on the exact next_run_at this
+// sweep read — a concurrent drain's identical update matches 0
+// rows and moves on — so a schedule can never spawn twice for
+// the same slot, and the spawn happens only for the drain that
+// won the advance. The spawned row is an ordinary queued
+// agent_tasks row (same shape enqueue stores), marked as
+// schedule-spawned in its history; the claim loop below — this
+// tick or the next — runs it through the unchanged core.
+async function spawnDueScheduleRuns(admin: any): Promise<number> {
+  const nowIso = new Date().toISOString();
+  const { data: due, error: dueErr } = await admin
+    .from("agent_schedules")
+    .select("*")
+    .eq("is_active", true)
+    .lte("next_run_at", nowIso)
+    .order("next_run_at", { ascending: true })
+    .limit(SCHEDULE_SPAWN_BATCH);
+  if (dueErr) {
+    // The schedules table may not exist yet in an environment
+    // where the migration has not run — that must never break
+    // the task drain itself.
+    console.error("agent-runtime schedule sweep failed", dueErr);
+    return 0;
+  }
+  let spawned = 0;
+  for (const s of due ?? []) {
+    try {
+      const params: ScheduleParams = {
+        schedule_kind: String(s.schedule_kind ?? ""),
+        hour: Number(s.hour),
+        minute: Number(s.minute),
+        weekday: s.weekday === null || s.weekday === undefined
+          ? null
+          : Number(s.weekday),
+        timezone: String(s.timezone ?? SCHEDULE_DEFAULT_TIMEZONE),
+      };
+      const prevNext = String(s.next_run_at ?? "");
+      const next = advanceScheduleNextRun(params, new Date(prevNext));
+      const stamp = new Date().toISOString();
+      const { data: claimed } = await admin
+        .from("agent_schedules")
+        .update({
+          next_run_at: next.toISOString(),
+          last_run_at: stamp,
+          updated_at: stamp,
+        })
+        .eq("id", s.id)
+        .eq("is_active", true)
+        .eq("next_run_at", prevNext)
+        .select("id");
+      if (!claimed?.length) continue; // another drain won this slot
+      const { error: insErr } = await admin.from("agent_tasks").insert({
+        user_id: s.user_id,
+        agent_id: s.agent_id,
+        conversation_id: s.conversation_id,
+        task: s.instruction,
+        history: {
+          schedule_id: s.id,
+          schedule_label: schedulePlainWords(params),
+        },
+        status: "queued",
+      });
+      if (insErr) {
+        // The schedule already advanced (claim-first, the same
+        // order the drain and approve paths use); the missed
+        // run is logged loudly rather than silently retried into
+        // a possible double-run.
+        console.error(
+          "agent-runtime schedule spawn insert failed",
+          s.id,
+          insErr,
+        );
+        continue;
+      }
+      spawned++;
+    } catch (e) {
+      console.error("agent-runtime schedule spawn failed", s?.id, e);
+    }
+  }
+  return spawned;
+}
+
 async function drainTasks(
   admin: any,
   providers: ProviderDef[],
-): Promise<{ processed: number; results: { task_id: string; status: string }[] }> {
+): Promise<
+  {
+    processed: number;
+    results: { task_id: string; status: string }[];
+    scheduled_spawned: number;
+  }
+> {
+  // Scheduled jobs first (Phase 3.2): due schedules spawn their
+  // queued runs, which the claim loop below can pick up in this
+  // same tick.
+  const scheduledSpawned = await spawnDueScheduleRuns(admin);
   // Fetch a few more candidates than the batch size so rows lost to
   // a concurrent claim don't shrink this drain's batch.
   const { data: candidates, error: candErr } = await admin
@@ -5841,7 +6541,7 @@ async function drainTasks(
       status: await runClaimedTask(admin, providers, taskRow),
     });
   }
-  return { processed: claimed.length, results };
+  return { processed: claimed.length, results, scheduled_spawned: scheduledSpawned };
 }
 
 // Builds the set of service credentials accepted for drain mode.

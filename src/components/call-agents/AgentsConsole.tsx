@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  CalendarClock,
   Check,
   Layers,
   ListChecks,
   Loader2,
   PanelLeft,
+  Pause,
+  Play,
   Plus,
   Search,
   Send,
   Settings2,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -52,6 +56,16 @@ import type { CallAgent } from "./agentShared";
 // answer lands back in the thread as a normal assistant message.
 // Unresolved proposals re-render on thread load from agent_tasks,
 // and the rail's Background section offers the same two buttons.
+//
+// Scheduled jobs (Phase 3.2) are created the same way — the agent
+// proposes a repeating job with the schedule_job action and the
+// member approves it — and land on agent_schedules (migration
+// 20261218010000). The rail's Scheduled jobs section lists them
+// with their next run and offers pause / resume and delete
+// (two-step, in-app: window.confirm does not fire in the app
+// webview). The runtime's every-minute drain fires due schedules
+// as ordinary background tasks, and each run reports back into
+// the conversation the job was created from.
 
 const GLASS_PANEL =
   "rounded-[2rem] border border-border bg-card/70 shadow-[0_10px_40px_rgba(6,78,59,0.08)] backdrop-blur-xl";
@@ -135,6 +149,72 @@ interface BgTask {
   created_at: string;
   finished_at: string | null;
 }
+
+// A scheduled agent job (agent_schedules, migration
+// 20261218010000). Created only through the runtime's approval
+// gate (the schedule_job action); the drain fires a due job as
+// an ordinary background task and advances next_run_at.
+interface AgentSchedule {
+  id: string;
+  agent_id: string | null;
+  conversation_id: string | null;
+  instruction: string;
+  schedule_kind: string; // daily | weekly
+  hour: number;
+  minute: number;
+  weekday: number | null; // weekly only: 0 = Sunday … 6 = Saturday
+  timezone: string;
+  next_run_at: string;
+  last_run_at: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+const SCHEDULE_WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+// The schedule in plain words — the same wording the runtime's
+// approval card uses: "Every day at 9:00 AM" /
+// "Every Monday at 9:00 AM".
+const schedulePlainWords = (s: AgentSchedule): string => {
+  const h12 = s.hour % 12 === 0 ? 12 : s.hour % 12;
+  const ap = s.hour < 12 ? "AM" : "PM";
+  const time = `${h12}:${String(s.minute).padStart(2, "0")} ${ap}`;
+  if (s.schedule_kind === "weekly") {
+    const day =
+      s.weekday !== null
+        ? (SCHEDULE_WEEKDAY_NAMES[s.weekday] ?? "weekday")
+        : "weekday";
+    return `Every ${day} at ${time}`;
+  }
+  return `Every day at ${time}`;
+};
+
+// A schedule's next run rendered in its own timezone:
+// "Monday, January 5 at 9:00 AM".
+const scheduleRunLabel = (s: AgentSchedule): string => {
+  const d = new Date(s.next_run_at);
+  if (Number.isNaN(d.getTime())) return "to be set";
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: s.timezone,
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(d);
+  } catch {
+    return d.toLocaleString();
+  }
+};
 
 // One write proposal waiting on the member (Job 6), as carried by a
 // sync run's pending_approvals or re-read from agent_tasks on thread
@@ -450,8 +530,23 @@ export default function AgentsConsole({
     Record<string, boolean>
   >({});
 
+  // Scheduled jobs (Phase 3.2): the member's agent_schedules rows,
+  // managed from the rail. Delete is two-step in-app (an armed
+  // "Tap again to delete" state) — window.confirm never fires in
+  // the app webview.
+  const [schedules, setSchedules] = useState<AgentSchedule[]>([]);
+  const [schedulesAvailable, setSchedulesAvailable] = useState(false);
+  const [scheduleBusy, setScheduleBusy] = useState<
+    Record<string, boolean>
+  >({});
+  const [scheduleDeleteArm, setScheduleDeleteArm] = useState<
+    string | null
+  >(null);
+  const [scheduleNote, setScheduleNote] = useState("");
+
   const serverRef = useRef<boolean | null>(null);
   const bgServerRef = useRef<boolean | null>(null);
+  const schedulesServerRef = useRef<boolean | null>(null);
   const deliveredBgRef = useRef<Set<string>>(new Set());
   const threadRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1023,6 +1118,113 @@ export default function AgentsConsole({
       clearInterval(iv);
     };
   }, [user, probeBgTasks, deliverBgResults, registerApprovals]);
+
+  /* ── scheduled jobs (agent_schedules; best-effort like tasks) ── */
+  const probeSchedules = useCallback(async (): Promise<boolean> => {
+    if (schedulesServerRef.current !== null) {
+      return schedulesServerRef.current;
+    }
+    try {
+      const { error } = await db
+        .from("agent_schedules")
+        .select("id")
+        .limit(1);
+      schedulesServerRef.current = !error;
+    } catch {
+      schedulesServerRef.current = false;
+    }
+    return schedulesServerRef.current;
+  }, []);
+
+  const loadSchedules = useCallback(async () => {
+    if (!(await probeSchedules())) {
+      setSchedulesAvailable(false);
+      return;
+    }
+    try {
+      const { data, error } = await db
+        .from("agent_schedules")
+        .select(
+          "id, agent_id, conversation_id, instruction, schedule_kind, hour, minute, weekday, timezone, next_run_at, last_run_at, is_active, created_at",
+        )
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      setSchedules((data ?? []) as AgentSchedule[]);
+      setSchedulesAvailable(true);
+    } catch {
+      schedulesServerRef.current = false;
+      setSchedulesAvailable(false);
+    }
+  }, [probeSchedules]);
+
+  useEffect(() => {
+    if (!user) {
+      setSchedules([]);
+      setSchedulesAvailable(false);
+      return;
+    }
+    void loadSchedules();
+    const iv = setInterval(() => void loadSchedules(), 15000);
+    return () => clearInterval(iv);
+  }, [user, loadSchedules]);
+
+  const toggleScheduleActive = useCallback(
+    async (s: AgentSchedule) => {
+      if (scheduleBusy[s.id]) return;
+      setScheduleBusy((prev) => ({ ...prev, [s.id]: true }));
+      setScheduleNote("");
+      try {
+        const { error } = await db
+          .from("agent_schedules")
+          .update({
+            is_active: !s.is_active,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", s.id);
+        if (error) throw error;
+        setSchedules((prev) =>
+          prev.map((x) =>
+            x.id === s.id ? { ...x, is_active: !x.is_active } : x,
+          ),
+        );
+      } catch {
+        setScheduleNote("That change didn't go through — please try again.");
+      } finally {
+        setScheduleBusy((prev) => ({ ...prev, [s.id]: false }));
+      }
+    },
+    [scheduleBusy],
+  );
+
+  const deleteSchedule = useCallback(
+    async (s: AgentSchedule) => {
+      if (scheduleBusy[s.id]) return;
+      // Two-step in-app confirm: the first tap arms the button,
+      // the second deletes — window.confirm never fires in the
+      // app webview.
+      if (scheduleDeleteArm !== s.id) {
+        setScheduleDeleteArm(s.id);
+        return;
+      }
+      setScheduleBusy((prev) => ({ ...prev, [s.id]: true }));
+      setScheduleNote("");
+      try {
+        const { error } = await db
+          .from("agent_schedules")
+          .delete()
+          .eq("id", s.id);
+        if (error) throw error;
+        setSchedules((prev) => prev.filter((x) => x.id !== s.id));
+        setScheduleDeleteArm(null);
+      } catch {
+        setScheduleNote("That delete didn't go through — please try again.");
+      } finally {
+        setScheduleBusy((prev) => ({ ...prev, [s.id]: false }));
+      }
+    },
+    [scheduleBusy, scheduleDeleteArm],
+  );
 
   // Remember which background answers a loaded thread already holds,
   // so the poller never delivers them a second time.
@@ -1624,6 +1826,104 @@ export default function AgentsConsole({
                     );
                   })}
                 </div>
+              </>
+            )}
+
+            {/* Scheduled jobs — renders only when agent_schedules exists */}
+            {schedulesAvailable && (
+              <>
+                <div className="mt-5 flex items-center gap-2">
+                  <CalendarClock className="h-3.5 w-3.5 text-primary" />
+                  <p className={FIELD_LABEL}>Scheduled jobs</p>
+                </div>
+                <div className="mt-2 space-y-1">
+                  {schedules.length === 0 && (
+                    <div className="px-1 py-1 text-[11px] leading-snug text-muted-foreground">
+                      No scheduled jobs yet. Ask an agent to do something
+                      every day or every week, approve it, and it runs
+                      here on schedule.
+                    </div>
+                  )}
+                  {schedules.slice(0, 12).map((s) => {
+                    const agentName =
+                      agents.find((a) => a.id === s.agent_id)?.name ??
+                      "Agent";
+                    const snippet =
+                      s.instruction.length > 42
+                        ? `${s.instruction.slice(0, 42)}…`
+                        : s.instruction;
+                    const armed = scheduleDeleteArm === s.id;
+                    const busy = !!scheduleBusy[s.id];
+                    return (
+                      <div
+                        key={s.id}
+                        className="rounded-xl px-2 py-1.5"
+                        title={s.instruction}
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <span
+                            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                              s.is_active
+                                ? "bg-emerald-500"
+                                : "bg-muted-foreground/40"
+                            }`}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-medium text-foreground">
+                              {snippet}
+                            </span>
+                            <span className="block text-[10px] text-muted-foreground">
+                              {agentName} · {schedulePlainWords(s)} (
+                              {s.timezone})
+                            </span>
+                            <span className="block text-[10px] text-muted-foreground">
+                              {s.is_active
+                                ? `Next run: ${scheduleRunLabel(s)}`
+                                : "Paused"}
+                            </span>
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex items-center gap-1.5 pl-[18px]">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void toggleScheduleActive(s)}
+                            className="flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-foreground ring-1 ring-border transition hover:bg-muted disabled:opacity-50"
+                          >
+                            {s.is_active ? (
+                              <>
+                                <Pause className="h-3 w-3" /> Pause
+                              </>
+                            ) : (
+                              <>
+                                <Play className="h-3 w-3" /> Resume
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void deleteSchedule(s)}
+                            className={armed
+                              ? "flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-[11px] font-semibold text-destructive-foreground transition hover:opacity-90 disabled:opacity-50"
+                              : "flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-foreground ring-1 ring-border transition hover:bg-muted disabled:opacity-50"}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            {armed ? "Tap again to delete" : "Delete"}
+                          </button>
+                          {busy && (
+                            <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {scheduleNote && (
+                  <div className="mt-1.5 px-1 text-xs text-destructive">
+                    {scheduleNote}
+                  </div>
+                )}
               </>
             )}
           </div>
