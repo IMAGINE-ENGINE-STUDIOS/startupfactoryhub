@@ -18,6 +18,7 @@ import { motion } from 'framer-motion';
 import "@google/model-viewer";
 import CONAEHeadquartersMap from '@/components/CONAEHeadquartersMap';
 import { PARTNERS, type Partner } from '@/config/partners';
+import { VC_NETWORKS } from '@/config/vc-networks';
 const NASA_BASE = "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models";
 const ROVER_GLB = `${NASA_BASE}/Mars%202020%20Perseverance%20Rover/Mars%202020%20Perseverance%20Rover.glb`;
 import HTMLFlipBook from 'react-pageflip';
@@ -892,12 +893,89 @@ const PartnerRosterTile = ({ partner }: { partner: Partner }) => (
   </div>
 );
 
+/* =========================================================================
+   VENTURE PARTNERS — the investment firms Startup Factory Hub works with
+   as venture scout (founder order, 2026-12-18). Roster derived from the
+   platform's source of truth, src/config/vc-networks.ts (VC_NETWORKS):
+   only the ACTIVE networks — the six pending applications (Village Global,
+   Legendary Ventures, Ada Ventures, Hesperian Ventures, Brinc Scout
+   Network, Grishin Robotics) are not firms SFH works with yet, so they
+   are not shown. UK Venture Partners comes from src/config/partners.ts
+   (PARTNERS), the repo's UK venture entry. Real logos exist in the repo
+   only for Advantary, Deep Checks, UK Venture Partners and Decahedron
+   Ventures — every other firm renders as a name tile; no logo is
+   invented. Decahedron Ventures — SFH's own firm — opens the page as a
+   highlight banner, not a tile.
+   ========================================================================= */
+const partnerByName = (name: string) => PARTNERS.find((p) => p.name === name);
+const DECAHEDRON_PARTNER = partnerByName('Decahedron Ventures');
+const UK_VENTURE_PARTNER = partnerByName('UK Venture Partners');
+
+const VENTURE_DEEP_TECH_IDS = ['7bc', 'deep-checks', 'ventioneers'];
+const VENTURE_TAG_BY_ID: Record<string, string> = {
+  '7bc': 'Deep Tech · Venture Scout',
+  'deep-checks': 'Deep Tech · Venture Scout',
+  'ventioneers': 'Deep Tech · IA · Robótica',
+  'advantary': 'Venture Scout',
+  'levelup': 'Venture Scout · Early Stage',
+  'lvlup': 'Venture Scout · Early Stage',
+  'ganas': 'Deal Partner · Pre-Seed / Seed',
+  'flashpoint': 'Venture Scout · Europa / Israel',
+  'mana': 'Canal de Deals',
+  'the-syndicate': 'Canal de Deals · Sindicato Ángel',
+  'allied': 'Canal de Deals',
+  'proof-vc': 'Canal de Deals',
+  'shl-capital': 'Canal de Deals · SaaS',
+  'laconia': 'Canal de Deals · B2B Software',
+};
+const VENTURE_LOGO_NAME_BY_ID: Record<string, string> = {
+  'advantary': 'Advantary Capital Partners',
+  'deep-checks': 'Deep Checks',
+};
+
+interface VenturePartnerEntry { name: string; tag: string; logo?: string; logoPlate?: boolean }
+const ventureEntry = (name: string, tag: string, logoName?: string): VenturePartnerEntry => {
+  const p = logoName ? partnerByName(logoName) : undefined;
+  return { name, tag, logo: p?.logo, logoPlate: p?.logoPlate };
+};
+const ACTIVE_VC_NETWORKS = VC_NETWORKS.filter((n) => n.status === 'active');
+const VENTURE_PARTNERS: VenturePartnerEntry[] = [
+  ...VENTURE_DEEP_TECH_IDS
+    .map((id) => ACTIVE_VC_NETWORKS.find((n) => n.id === id))
+    .filter((n): n is NonNullable<typeof n> => !!n)
+    .map((n) => ventureEntry(n.name, VENTURE_TAG_BY_ID[n.id] ?? 'Venture Scout', VENTURE_LOGO_NAME_BY_ID[n.id])),
+  ...(UK_VENTURE_PARTNER ? [ventureEntry(UK_VENTURE_PARTNER.name, 'Reino Unido · Inversión', UK_VENTURE_PARTNER.name)] : []),
+  ...ACTIVE_VC_NETWORKS
+    .filter((n) => !VENTURE_DEEP_TECH_IDS.includes(n.id))
+    .map((n) => ventureEntry(n.name, VENTURE_TAG_BY_ID[n.id] ?? 'Venture Scout', VENTURE_LOGO_NAME_BY_ID[n.id])),
+];
+
+const VentureRosterTile = ({ firm }: { firm: VenturePartnerEntry }) => (
+  <div className="rounded-xl flex flex-col items-center justify-center gap-1.5 px-2 py-2 min-h-0"
+    style={{ background: 'rgba(255,255,255,0.75)', border: '1px solid rgba(15,23,42,0.08)', boxShadow: '0 8px 20px -12px rgba(15,23,42,0.25)' }}>
+    {firm.logo ? (
+      <>
+        <div className={`flex items-center justify-center w-full flex-1 min-h-0 rounded-lg ${firm.logoPlate ? 'bg-neutral-100' : ''}`}>
+          <img src={firm.logo} alt={firm.name} className="max-h-11 max-w-[85%] object-contain" loading="lazy" />
+        </div>
+        <div className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-slate-500 text-center leading-tight">{firm.name}</div>
+        <div className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-400 text-center leading-tight">{firm.tag}</div>
+      </>
+    ) : (
+      <>
+        <div className="font-futuristic font-black text-slate-900 text-center leading-tight" style={{ fontSize: '15px' }}>{firm.name}</div>
+        <div className="font-mono text-[8.5px] uppercase tracking-[0.18em] text-slate-500 text-center">{firm.tag}</div>
+      </>
+    )}
+  </div>
+);
+
 export default function CONAEBrochure() {
   const navigate = useNavigate();
   const bookRef = useRef<any>(null);
   useNoFlipGuard();
   const [currentPage, setCurrentPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(14);
+  const [totalPages, setTotalPages] = useState(15);
   const compact = useCompactBrochure();
 
 
@@ -2212,12 +2290,47 @@ export default function CONAEBrochure() {
               </BookPage>
 
               {/* ====================================================
-                   PAGE 13 — CTA · CONTRATA EL PROGRAMA (QR + FORMULARIO)
+                   PAGE 13 — VENTURE PARTNERS
+                  ==================================================== */}
+              <BookPage>
+                <A4Wrapper>
+                  <PageFrame accent={NEON.magenta} code="13" label="VENTURE PARTNERS" pageNum={13}>
+                    <PageTitle kicker="13 · Venture Partners" title="Venture Partners" accent={NEON.magenta} />
+                    <p className="text-[15px] leading-snug text-slate-600 max-w-[600px] mb-4">
+                      Las firmas de inversión con las que trabajamos como venture scout: deep tech de frontera, venture del Reino Unido y nuestra red global de scouts y canales de deals.
+                    </p>
+
+                    {/* Decahedron Ventures — nuestra firma, en destacado */}
+                    <div className="rounded-2xl px-5 py-4 mb-4 flex items-center gap-5"
+                      style={{ background: 'rgba(255,255,255,0.9)', border: `1px solid ${NEON.magenta}45`, boxShadow: `0 0 30px ${NEON.magenta}20` }}>
+                      {DECAHEDRON_PARTNER && (
+                        <div className="shrink-0 flex items-center justify-center rounded-xl bg-white px-3 py-2" style={{ border: '1px solid rgba(15,23,42,0.08)' }}>
+                          <img src={DECAHEDRON_PARTNER.logo} alt="Decahedron Ventures" className="max-h-14 max-w-[150px] object-contain" loading="lazy" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-mono text-[9px] uppercase tracking-[0.3em] mb-1" style={{ color: NEON.magenta }}>// NUESTRA FIRMA · EL FONDO DE LA CASA</div>
+                        <div className="font-futuristic font-black text-slate-900 leading-tight" style={{ fontSize: '22px' }}>Decahedron Ventures</div>
+                        <p className="text-[13.5px] leading-snug text-slate-600 mt-1">
+                          El fondo y brazo de inversión detrás de Startup Factory Hub: capital de riesgo para deep tech de frontera — aeroespacio, cuántica, energía e infraestructura inteligente. Managing Partners: Khalia Padilla y Ricardo Font.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-5 gap-2.5 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
+                      {VENTURE_PARTNERS.map((f) => <VentureRosterTile key={f.name} firm={f} />)}
+                    </div>
+                  </PageFrame>
+                </A4Wrapper>
+              </BookPage>
+
+              {/* ====================================================
+                   PAGE 14 — CTA · CONTRATA EL PROGRAMA (QR + FORMULARIO)
                   ==================================================== */}
 
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.cyan} code="13" label="CONTRATA EL PROGRAMA" pageNum={13}>
+                  <PageFrame accent={NEON.cyan} code="14" label="CONTRATA EL PROGRAMA" pageNum={14}>
                     <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(circle at 15% 10%, ${NEON.cyan}22, transparent 55%), radial-gradient(circle at 85% 90%, ${NEON.magenta}20, transparent 55%)` }} />
 
                     <div className="relative z-10 h-full flex flex-col px-10 pt-6 pb-8">
@@ -2276,7 +2389,7 @@ export default function CONAEBrochure() {
 
 
               {/* ====================================================
-                   PAGE 14 — CLOSING
+                   PAGE 15 — CLOSING
                   ==================================================== */}
 
               <BookPage>
@@ -2395,7 +2508,7 @@ export default function CONAEBrochure() {
                 flippingTime={spread ? 650 : 450}
                 maxShadowOpacity={spread ? 0.45 : 0.2}
                 usePortrait={!spread}
-                startPage={Math.min(currentPage, 14)}
+                startPage={Math.min(currentPage, 15)}
                 startZIndex={0}
                 autoSize={false}
                 clickEventForward={true}
