@@ -2977,13 +2977,13 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                                   </div>
                                 )}
                                 <div className="flex-1 min-w-0">
-                                  <h4 className="font-medium text-sm truncate">{resource.title}</h4>
+                                  <h4 className="font-medium text-sm [overflow-wrap:anywhere]">{resource.title}</h4>
                                   <span className="text-[11px] font-medium" style={{ color: config.color }}>{config.label}</span>
                                   {resource.is_official_partner && (
                                     <span className="text-[10px] text-amber-400 ml-1">⭐ Partner</span>
                                   )}
                                   {resource.description && (
-                                    <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{resource.description}</p>
+                                    <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 [overflow-wrap:anywhere]">{resource.description}</p>
                                   )}
                                   {resource.website_url && (
                                     <a
