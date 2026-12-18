@@ -851,27 +851,29 @@ BatchRequestForm.displayName = 'BatchRequestForm';
 /* =========================================================================
    PARTNER ROSTER — the full "Networks, partners and collaborators" set from
    src/config/partners.ts (PARTNERS), split into the founder's two groups
-   (2026-12-18). Benefit = the founder-named space/defense partners (NASA,
-   UK Space Agency, Lockheed Martin, UCF, SpaceWERX) + every partner that
-   also carries a perk in src/config/perks.ts (descuentos, créditos y
-   herramientas gratuitas) + the IWG/Regus workspace family behind the
-   "Regus Office Spaces" perk. Everything else is a Network Partner.
+   (2026-12-18). The group lives on each partner entry in partners.ts
+   (group: "benefit" | "network"): Benefit = partners that give founders
+   tangible benefits (descuentos, créditos y herramientas gratuitas) — the
+   founder-named space/defense partners (NASA, UK Space Agency, Lockheed
+   Martin, UCF, DIU, SpaceWERX), the perk partners from src/config/perks.ts,
+   the IWG/Regus workspace family, and her explicit moves (HSBC, Datadog,
+   NVIDIA Inception, APEX). Network = the referral partners. The roster is
+   the reconciled PartnerStack set: 141 partners (58 Benefit, 83 Network).
    The PARTNERS entry named "Startup Factory Hub" is SFH itself, not a
-   partner, so the roster is 56. Entries whose only "logo" in the repo is a
-   Google favicon render as name tiles — no logo is invented for them.
+   partner. Entries whose real logo could not be sourced from any official
+   channel keep a Google favicon URL and render as name tiles — no logo is
+   invented for them. White-on-transparent logos carry logoChip and render
+   on a dark slate chip so the artwork stays visible.
    ========================================================================= */
-const BENEFIT_PARTNER_NAMES = new Set([
-  'NASA', 'NASA Technology Transfer Program (T2)', 'UK Space Agency',
-  'Lockheed Martin', 'SpaceWERX', 'University of Central Florida',
-  'TradingView', 'LivePlan', 'Flippa', 'Notion', 'Papermark', 'Airtable',
-  'WorkingAdvantage', 'GitHub', 'HubSpot', 'MongoDB', 'Lovable', 'Sucuri',
-  'NordVPN', 'NordPass', 'Surfshark', '24-7PressRelease', 'Corel',
-  'Abelssoft', 'O&O Software', 'Carta', 'Every.io',
-  'IWG', 'HQ', 'Signature by Regus', 'Spaces',
-]);
 const PARTNER_ROSTER = PARTNERS.filter((p) => p.name !== 'Startup Factory Hub');
-const BENEFIT_PARTNERS = PARTNER_ROSTER.filter((p) => BENEFIT_PARTNER_NAMES.has(p.name));
-const NETWORK_PARTNERS = PARTNER_ROSTER.filter((p) => !BENEFIT_PARTNER_NAMES.has(p.name));
+const BENEFIT_PARTNERS = PARTNER_ROSTER.filter((p) => p.group === 'benefit');
+const NETWORK_PARTNERS = PARTNER_ROSTER.filter((p) => p.group !== 'benefit');
+const BENEFIT_PAGES: Partner[][] = [BENEFIT_PARTNERS.slice(0, 29), BENEFIT_PARTNERS.slice(29)];
+const NETWORK_PAGES: Partner[][] = [
+  NETWORK_PARTNERS.slice(0, 28),
+  NETWORK_PARTNERS.slice(28, 56),
+  NETWORK_PARTNERS.slice(56),
+];
 const isFaviconLogo = (p: Partner) => p.logo.includes('google.com/s2/favicons');
 
 const PartnerRosterTile = ({ partner }: { partner: Partner }) => (
@@ -884,7 +886,8 @@ const PartnerRosterTile = ({ partner }: { partner: Partner }) => (
       </>
     ) : (
       <>
-        <div className={`flex items-center justify-center w-full flex-1 min-h-0 rounded-lg ${partner.logoPlate ? 'bg-neutral-100' : ''}`}>
+        <div className={`flex items-center justify-center w-full flex-1 min-h-0 rounded-lg ${partner.logoChip ? '' : partner.logoPlate ? 'bg-neutral-100' : ''}`}
+          style={partner.logoChip ? { background: '#0F172A' } : undefined}>
           <img src={partner.logo} alt={partner.name} className="max-h-11 max-w-[85%] object-contain" loading="lazy" />
         </div>
         <div className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-slate-500 text-center leading-tight">{partner.name}</div>
@@ -903,9 +906,13 @@ const PartnerRosterTile = ({ partner }: { partner: Partner }) => (
    are not shown. UK Venture Partners comes from src/config/partners.ts
    (PARTNERS), the repo's UK venture entry. Real logos exist in the repo
    only for Advantary, Deep Checks, UK Venture Partners and Decahedron
-   Ventures — every other firm renders as a name tile; no logo is
-   invented. Decahedron Ventures — SFH's own firm — opens the page as a
-   highlight banner, not a tile.
+   Ventures. Real logos for the remaining firms were sourced from official
+   channels on 2026-12-18 (VENTURE_LOGO_BY_ID below); LevelUp and SHL
+   Capital could not be sourced anywhere official, so they still render
+   as name tiles — no logo is invented. White-on-transparent marks
+   (Flashpoint, Proof VC, Mana Ventures) render on a dark slate chip.
+   Decahedron Ventures — SFH's own firm — opens the page as a highlight
+   banner, not a tile.
    ========================================================================= */
 const partnerByName = (name: string) => PARTNERS.find((p) => p.name === name);
 const DECAHEDRON_PARTNER = partnerByName('Decahedron Ventures');
@@ -933,8 +940,25 @@ const VENTURE_LOGO_NAME_BY_ID: Record<string, string> = {
   'deep-checks': 'Deep Checks',
 };
 
-interface VenturePartnerEntry { name: string; tag: string; logo?: string; logoPlate?: boolean }
-const ventureEntry = (name: string, tag: string, logoName?: string): VenturePartnerEntry => {
+interface VenturePartnerEntry { name: string; tag: string; logo?: string; logoPlate?: boolean; logoChip?: boolean }
+/** Real firm logos sourced from official channels (2026-12-18), keyed by
+ *  VC_NETWORKS id. LevelUp and SHL Capital are absent on purpose: no logo
+ *  could be sourced for them from any official channel. */
+const VENTURE_LOGO_BY_ID: Record<string, { logo: string; logoChip?: boolean }> = {
+  '7bc': { logo: '/partners/7bc-logo.svg' },
+  'flashpoint': { logo: '/partners/flashpoint-logo.svg', logoChip: true },
+  'proof-vc': { logo: '/partners/proof-vc-logo.svg', logoChip: true },
+  'mana': { logo: '/partners/mana-ventures-logo.svg', logoChip: true },
+  'laconia': { logo: '/partners/laconia-logo.svg' },
+  'allied': { logo: '/partners/allied-logo.svg' },
+  'ganas': { logo: '/partners/ganas-logo.svg' },
+  'lvlup': { logo: '/partners/lvlup-logo.svg' },
+  'ventioneers': { logo: '/partners/ventioneers-logo.svg' },
+  'the-syndicate': { logo: '/partners/the-syndicate-logo.svg' },
+};
+const ventureEntry = (name: string, tag: string, logoName?: string, vcId?: string): VenturePartnerEntry => {
+  const sourced = vcId ? VENTURE_LOGO_BY_ID[vcId] : undefined;
+  if (sourced) return { name, tag, logo: sourced.logo, logoChip: sourced.logoChip };
   const p = logoName ? partnerByName(logoName) : undefined;
   return { name, tag, logo: p?.logo, logoPlate: p?.logoPlate };
 };
@@ -943,11 +967,11 @@ const VENTURE_PARTNERS: VenturePartnerEntry[] = [
   ...VENTURE_DEEP_TECH_IDS
     .map((id) => ACTIVE_VC_NETWORKS.find((n) => n.id === id))
     .filter((n): n is NonNullable<typeof n> => !!n)
-    .map((n) => ventureEntry(n.name, VENTURE_TAG_BY_ID[n.id] ?? 'Venture Scout', VENTURE_LOGO_NAME_BY_ID[n.id])),
+    .map((n) => ventureEntry(n.name, VENTURE_TAG_BY_ID[n.id] ?? 'Venture Scout', VENTURE_LOGO_NAME_BY_ID[n.id], n.id)),
   ...(UK_VENTURE_PARTNER ? [ventureEntry(UK_VENTURE_PARTNER.name, 'Reino Unido · Inversión', UK_VENTURE_PARTNER.name)] : []),
   ...ACTIVE_VC_NETWORKS
     .filter((n) => !VENTURE_DEEP_TECH_IDS.includes(n.id))
-    .map((n) => ventureEntry(n.name, VENTURE_TAG_BY_ID[n.id] ?? 'Venture Scout', VENTURE_LOGO_NAME_BY_ID[n.id])),
+    .map((n) => ventureEntry(n.name, VENTURE_TAG_BY_ID[n.id] ?? 'Venture Scout', VENTURE_LOGO_NAME_BY_ID[n.id], n.id)),
 ];
 
 const VentureRosterTile = ({ firm }: { firm: VenturePartnerEntry }) => (
@@ -955,7 +979,8 @@ const VentureRosterTile = ({ firm }: { firm: VenturePartnerEntry }) => (
     style={{ background: 'rgba(255,255,255,0.75)', border: '1px solid rgba(15,23,42,0.08)', boxShadow: '0 8px 20px -12px rgba(15,23,42,0.25)' }}>
     {firm.logo ? (
       <>
-        <div className={`flex items-center justify-center w-full flex-1 min-h-0 rounded-lg ${firm.logoPlate ? 'bg-neutral-100' : ''}`}>
+        <div className={`flex items-center justify-center w-full flex-1 min-h-0 rounded-lg ${firm.logoChip ? '' : firm.logoPlate ? 'bg-neutral-100' : ''}`}
+          style={firm.logoChip ? { background: '#0F172A' } : undefined}>
           <img src={firm.logo} alt={firm.name} className="max-h-11 max-w-[85%] object-contain" loading="lazy" />
         </div>
         <div className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-slate-500 text-center leading-tight">{firm.name}</div>
@@ -975,7 +1000,7 @@ export default function CONAEBrochure() {
   const bookRef = useRef<any>(null);
   useNoFlipGuard();
   const [currentPage, setCurrentPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(15);
+  const [totalPages, setTotalPages] = useState(18);
   const compact = useCompactBrochure();
 
 
@@ -1439,9 +1464,9 @@ export default function CONAEBrochure() {
                               </div>
                               <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                                 {[
-                                  { v: '200+', l: 'Miembros en la Plataforma', c: NEON.lime },
-                                  { v: '40+', l: 'Startups Aceleradas', c: NEON.cyan },
-                                  { v: '350+', l: 'Miembros de la Red', c: NEON.magenta },
+                                  { v: '300+', l: 'Miembros en la Plataforma', c: NEON.lime },
+                                  { v: '69', l: 'Startups Aceleradas', c: NEON.cyan },
+                                  { v: '56', l: 'Socios y Colaboradores', c: NEON.magenta },
                                   { v: '04', l: 'Hubs Globales', c: NEON.amber },
                                 ].map((s, i) => (
                                   <div key={i} className="min-w-0">
@@ -1594,7 +1619,7 @@ export default function CONAEBrochure() {
                                 <div className="absolute inset-y-0 w-1/2 bdv-sweep pointer-events-none" style={{ background: `linear-gradient(90deg, transparent, ${q.c}1f, transparent)`, animationDelay: `${i * 0.6}s` }} />
                                 <div className="relative z-10 flex flex-col items-center justify-center shrink-0" style={{ width: 62 }}>
                                   <q.i className="h-3.5 w-3.5 mb-0.5" style={{ color: q.c, filter: `drop-shadow(0 0 8px ${q.c})` }} />
-                                  <div className="font-futuristic font-black leading-none" style={{ fontSize: '26px', color: q.c, textShadow: `0 0 20px ${q.c}` }}>{q.v}</div>
+                                  <div className="font-futuristic font-black leading-none whitespace-nowrap" style={{ fontSize: q.v.length > 4 ? '13px' : '26px', color: q.c, textShadow: `0 0 20px ${q.c}` }}>{q.v}</div>
                                 </div>
                                 <div className="relative z-10 min-w-0 flex-1">
                                   <div className="text-white font-bold leading-tight" style={{ fontSize: '12.5px' }}>{q.t}</div>
@@ -1708,7 +1733,7 @@ export default function CONAEBrochure() {
                         <div className={`flex items-center shrink-0 ${compact ? 'gap-8' : 'gap-5'}`}>
                           <div className={compact ? 'text-left' : 'text-right'}>
                             <div className="font-mono uppercase" style={{ color: '#6ee7b7', ...ct(compact).eyebrow }}>Duración</div>
-                            <div className="text-white" style={{ ...ct(compact).title }}>4 MESES</div>
+                            <div className="text-white" style={{ ...ct(compact).title }}>3 MESES</div>
                           </div>
                           <div className={compact ? 'h-14 w-[1px]' : 'h-10 w-[1px]'} style={{ background: `${NEON.lime}40` }} />
                           <div className={compact ? 'text-left' : 'text-right'}>
@@ -1735,8 +1760,8 @@ export default function CONAEBrochure() {
                             t: 'Batch de Aceleración',
                             price: '$3,500',
                             unit: 'por startup',
-                            note: 'Mínimo 10 startups · programa de 4 meses',
-                            desc: 'Programa completo de 4 meses con mentoría semanal, preparación para inversión y Demo Day con la red CONAE.',
+                            note: 'Mínimo 10 startups · programa de 3 meses',
+                            desc: 'Programa completo de 3 meses con mentoría semanal, preparación para inversión y Demo Day con la red CONAE.',
                             c: NEON.cyan,
                           },
                           {
@@ -1747,6 +1772,24 @@ export default function CONAEBrochure() {
                             note: 'Acceso ilimitado a oficinas y espacios de trabajo',
                             desc: 'Oficina ilimitada para las startups del programa en la red global de hubs y espacios de trabajo de Startup Factory Hub.',
                             c: NEON.lime,
+                          },
+                          {
+                            code: 'LÍNEA · 04',
+                            t: 'Certificaciones Expert',
+                            price: '$20',
+                            unit: 'por persona',
+                            note: 'New Space Expert · Deep Technology Expert',
+                            desc: 'Certificaciones para los equipos y profesionales del ecosistema espacial: New Space Expert y Deep Technology Expert, con el sello de Startup Factory Hub.',
+                            c: NEON.amber,
+                          },
+                          {
+                            code: 'LÍNEA · 05',
+                            t: 'Eventos',
+                            price: '$25,000',
+                            unit: 'hasta 50 eventos al año',
+                            note: 'En línea o híbridos',
+                            desc: 'Producción de eventos del ecosistema espacial con la red de Startup Factory Hub: hasta 50 eventos al año, en línea o híbridos. Componente aparte del programa.',
+                            c: '#38bdf8',
                           },
                         ].map((p, idx) => (
                           <motion.div
@@ -1794,7 +1837,7 @@ export default function CONAEBrochure() {
                           </div>
                           <div className="min-w-0">
                             <div className="font-mono uppercase" style={{ color: NEON.lime, ...ct(compact).eyebrow }}>Modelo por componentes</div>
-                            <div className={`text-white ${compact ? '' : 'truncate'}`} style={{ ...ct(compact).meta }}>Programa, batch por startup y oficina ilimitada — cada componente se contrata según el alcance acordado.</div>
+                            <div className={`text-white ${compact ? '' : 'truncate'}`} style={{ ...ct(compact).meta }}>Programa, batch por startup, oficina ilimitada, certificaciones y eventos — cada componente se contrata según el alcance acordado.</div>
                           </div>
                         </div>
                       </div>
@@ -2256,7 +2299,7 @@ export default function CONAEBrochure() {
               </BookPage>
 
               {/* ====================================================
-                   PAGE 11 — BENEFIT PARTNERS AND COLLABORATORS
+                   PAGE 11 — BENEFIT PARTNERS AND COLLABORATORS (1 DE 2)
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
@@ -2266,36 +2309,87 @@ export default function CONAEBrochure() {
                       Partners que aportan beneficios tangibles a nuestros fundadores: descuentos, créditos y herramientas gratuitas.
                     </p>
                     <div className="grid grid-cols-5 gap-2.5 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
-                      {BENEFIT_PARTNERS.map((p) => <PartnerRosterTile key={p.name} partner={p} />)}
+                      {BENEFIT_PAGES[0].map((p) => <PartnerRosterTile key={p.name} partner={p} />)}
                     </div>
                   </PageFrame>
                 </A4Wrapper>
               </BookPage>
 
               {/* ====================================================
-                   PAGE 12 — NETWORK PARTNERS
+                   PAGE 12 — BENEFIT PARTNERS AND COLLABORATORS (2 DE 2)
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.cyan} code="12" label="NETWORK PARTNERS" pageNum={12}>
-                    <PageTitle kicker="12 · Partners de Red" title="Network Partners" />
+                  <PageFrame accent={NEON.lime} code="12" label="PARTNERS · BENEFICIOS" pageNum={12}>
+                    <PageTitle kicker="12 · Partners y Colaboradores" title="Benefit Partners and collaborators" accent={NEON.lime} />
+                    <p className="text-[15px] leading-snug text-slate-600 max-w-[600px] mb-4">
+                      Benefit Partners and collaborators — continuación.
+                    </p>
+                    <div className="grid grid-cols-5 gap-2.5 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
+                      {BENEFIT_PAGES[1].map((p) => <PartnerRosterTile key={p.name} partner={p} />)}
+                    </div>
+                  </PageFrame>
+                </A4Wrapper>
+              </BookPage>
+
+              {/* ====================================================
+                   PAGE 13 — NETWORK PARTNERS (1 DE 3)
+                  ==================================================== */}
+              <BookPage>
+                <A4Wrapper>
+                  <PageFrame accent={NEON.cyan} code="13" label="NETWORK PARTNERS" pageNum={13}>
+                    <PageTitle kicker="13 · Partners de Red" title="Network Partners" />
                     <p className="text-[15px] leading-snug text-slate-600 max-w-[600px] mb-4">
                       Partners de red y referidos: capital, mercados, comunidad y conocimiento que conectan a cada startup con su siguiente etapa.
                     </p>
                     <div className="grid grid-cols-5 gap-2.5 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
-                      {NETWORK_PARTNERS.map((p) => <PartnerRosterTile key={p.name} partner={p} />)}
+                      {NETWORK_PAGES[0].map((p) => <PartnerRosterTile key={p.name} partner={p} />)}
                     </div>
                   </PageFrame>
                 </A4Wrapper>
               </BookPage>
 
               {/* ====================================================
-                   PAGE 13 — VENTURE PARTNERS
+                   PAGE 14 — NETWORK PARTNERS (2 DE 3)
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.magenta} code="13" label="VENTURE PARTNERS" pageNum={13}>
-                    <PageTitle kicker="13 · Venture Partners" title="Venture Partners" accent={NEON.magenta} />
+                  <PageFrame accent={NEON.cyan} code="14" label="NETWORK PARTNERS" pageNum={14}>
+                    <PageTitle kicker="14 · Partners de Red" title="Network Partners" />
+                    <p className="text-[15px] leading-snug text-slate-600 max-w-[600px] mb-4">
+                      Network Partners — continuación.
+                    </p>
+                    <div className="grid grid-cols-5 gap-2.5 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
+                      {NETWORK_PAGES[1].map((p) => <PartnerRosterTile key={p.name} partner={p} />)}
+                    </div>
+                  </PageFrame>
+                </A4Wrapper>
+              </BookPage>
+
+              {/* ====================================================
+                   PAGE 15 — NETWORK PARTNERS (3 DE 3)
+                  ==================================================== */}
+              <BookPage>
+                <A4Wrapper>
+                  <PageFrame accent={NEON.cyan} code="15" label="NETWORK PARTNERS" pageNum={15}>
+                    <PageTitle kicker="15 · Partners de Red" title="Network Partners" />
+                    <p className="text-[15px] leading-snug text-slate-600 max-w-[600px] mb-4">
+                      Network Partners — continuación.
+                    </p>
+                    <div className="grid grid-cols-5 gap-2.5 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
+                      {NETWORK_PAGES[2].map((p) => <PartnerRosterTile key={p.name} partner={p} />)}
+                    </div>
+                  </PageFrame>
+                </A4Wrapper>
+              </BookPage>
+
+              {/* ====================================================
+                   PAGE 16 — VENTURE PARTNERS
+                  ==================================================== */}
+              <BookPage>
+                <A4Wrapper>
+                  <PageFrame accent={NEON.magenta} code="16" label="VENTURE PARTNERS" pageNum={16}>
+                    <PageTitle kicker="16 · Venture Partners" title="Venture Partners" accent={NEON.magenta} />
                     <p className="text-[15px] leading-snug text-slate-600 max-w-[600px] mb-4">
                       Las firmas de inversión con las que trabajamos como venture scout: deep tech de frontera, venture del Reino Unido y nuestra red global de scouts y canales de deals.
                     </p>
@@ -2325,19 +2419,19 @@ export default function CONAEBrochure() {
               </BookPage>
 
               {/* ====================================================
-                   PAGE 14 — CTA · CONTRATA EL PROGRAMA (QR + FORMULARIO)
+                   PAGE 17 — CTA · CONTRATA EL PROGRAMA (QR + FORMULARIO)
                   ==================================================== */}
 
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.cyan} code="14" label="CONTRATA EL PROGRAMA" pageNum={14}>
+                  <PageFrame accent={NEON.cyan} code="17" label="CONTRATA EL PROGRAMA" pageNum={17}>
                     <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(circle at 15% 10%, ${NEON.cyan}22, transparent 55%), radial-gradient(circle at 85% 90%, ${NEON.magenta}20, transparent 55%)` }} />
 
                     <div className="relative z-10 h-full flex flex-col px-10 pt-6 pb-8">
                       <PageTitle kicker="LLAMADO A LA ACCIÓN" title={<>CONTRATA EL<br />PROGRAMA CONAE × SFH</>} accent={NEON.cyan} />
 
                       <p className="mt-3 text-[17px] leading-snug text-slate-700 max-w-[430px]">
-                        CONAE puede contratar a Startup Factory Hub para operar el programa de innovación espacial y venture building del ecosistema argentino: <strong>4 meses</strong>, mínimo <strong>10 startups</strong> y toda la plataforma de eventos, tecnología, mentoría e inversión lista para ejecutar.
+                        CONAE puede contratar a Startup Factory Hub para operar el programa de innovación espacial y venture building del ecosistema argentino: <strong>3 meses</strong>, mínimo <strong>10 startups</strong> y toda la plataforma de tecnología, mentoría e inversión lista para ejecutar. Los eventos se contratan como componente aparte: <strong>$25,000</strong> por hasta <strong>50 eventos al año</strong>, en línea o híbridos.
                       </p>
 
                       <div className="mt-4 grid grid-cols-[190px_1fr] gap-4 flex-1 min-h-0">
@@ -2351,7 +2445,7 @@ export default function CONAEBrochure() {
                           <div className="mt-3 font-mono text-[16px] tracking-[0.14em] text-slate-600 break-all leading-tight">info@startupfactoryhub.com</div>
                           <div className="mt-3 w-full h-[2px]" style={{ background: `linear-gradient(90deg, transparent, ${NEON.cyan}, transparent)` }} />
                           <div className="mt-3 font-futuristic font-black text-[16px]" style={{ color: NEON.magenta }}>$3,500 / STARTUP</div>
-                          <div className="font-mono text-[16px] uppercase tracking-[0.16em] text-slate-500 mt-1">4 MESES · MÍN. 10 STARTUPS</div>
+                          <div className="font-mono text-[16px] uppercase tracking-[0.16em] text-slate-500 mt-1">3 MESES · MÍN. 10 STARTUPS</div>
                           <div className="font-mono text-[16px] uppercase tracking-[0.16em] text-slate-500 mt-1">+ $500 · OFICINA ILIMITADA</div>
                         </div>
 
@@ -2367,7 +2461,7 @@ export default function CONAEBrochure() {
                             {[
                               { n: '01', t: 'Contactas', d: 'QR o formulario' },
                               { n: '02', t: 'Propuesta', d: 'En 48 horas' },
-                              { n: '03', t: 'Ejecutas', d: 'Batch de 4 meses' },
+                              { n: '03', t: 'Ejecutas', d: 'Batch de 3 meses' },
                             ].map((s) => (
                               <div key={s.n} className="rounded-lg px-2 py-2" style={{ background: `${NEON.cyan}0f`, border: `1px solid ${NEON.cyan}30` }}>
                                 <div className="font-futuristic font-black text-[17px]" style={{ color: NEON.cyan }}>{s.n}</div>
@@ -2389,7 +2483,7 @@ export default function CONAEBrochure() {
 
 
               {/* ====================================================
-                   PAGE 15 — CLOSING
+                   PAGE 18 — CLOSING
                   ==================================================== */}
 
               <BookPage>
