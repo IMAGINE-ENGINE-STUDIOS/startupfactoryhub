@@ -27,12 +27,20 @@
 //     with the caller's JWT — validates agent ownership exactly like
 //     the sync path, stores an agent_tasks row (status "queued") and
 //     returns { task_id, status: "queued" }. No credit moves here.
-//   { mode: "drain" } — authorized ONLY by the service-role key
-//     (Authorization bearer or apikey header); claims up to 3 queued
-//     tasks and runs each through runAgentCore as its owner, writing
-//     steps to agent_task_steps and the outcome back to agent_tasks.
+//   { mode: "drain" } — authorized ONLY by a service credential
+//     (the service-role key, a SUPABASE_SECRET_KEYS entry, or the
+//     dedicated AGENT_DRAIN_TOKEN — see drainAcceptedKeys; a user
+//     JWT can never drain), presented as the Authorization bearer
+//     or the apikey header; claims up to 3 queued tasks and runs
+//     each through runAgentCore as its owner, writing steps to
+//     agent_task_steps and the outcome back to agent_tasks.
 //     Invoked every minute by pg_cron via pg_net (migration
-//     20261201030000), with the key read from Vault at fire time.
+//     20261201030000), with the token read from Vault at fire time.
+//     Phase 3.1 (2026-12-18): a finished task also reports back
+//     into its conversation — the drain inserts the outcome as an
+//     assistant message in agent_messages (id derived from the
+//     task id, see bgResultMessageId), so the result is in the
+//     chat even if the member never reopens the console.
 // Response: { status: "done" | "unverified" | "error", answer,
 //             steps: [{ tool, args, result_summary }],
 //             usage: { input_tokens, output_tokens }, credits_charged,
@@ -5611,6 +5619,70 @@ async function finishTask(
   return status;
 }
 
+// ── Phase 3.1: report-back into the chat ──
+// The deterministic agent_messages id for a background task's
+// outcome: the task id with its uuid version nibble flipped
+// 4 → 5. Task ids are gen_random_uuid() (v4), so the derived id
+// is a valid uuid, unique per task, and the Agents console
+// derives the SAME id when it delivers a result itself —
+// whichever side writes first wins, the other's insert is
+// ignored on conflict, and the outcome lands in the chat exactly
+// once. (The console previously delivered with the literal id
+// `bgtask-<task id>`, which is not a uuid: the insert into
+// agent_messages always failed and the answer only ever lived in
+// that one browser's localStorage — the 2026-12-01 background
+// task's answer never reached its conversation.)
+function bgResultMessageId(taskId: string): string {
+  return taskId.slice(0, 14) + "5" + taskId.slice(15);
+}
+
+// Insert a finished task's outcome into its conversation as an
+// assistant message, so the result is in the chat when the member
+// returns — the roadmap's "report back in the chat when done".
+// Best-effort by design: a report-back failure is logged and
+// never changes the task's own outcome. The content mirrors the
+// console's delivery rules exactly (plain language, no raw
+// errors, no tool JSON); steps and provider ride along for the
+// normal thread rendering.
+async function reportTaskOutcomeToChat(
+  admin: any,
+  taskRow: any,
+  answer: string,
+  steps: any[],
+  provider: string | null,
+): Promise<void> {
+  const conversationId = taskRow.conversation_id;
+  if (typeof conversationId !== "string" || !conversationId) return;
+  try {
+    const { error } = await admin.from("agent_messages").upsert(
+      {
+        id: bgResultMessageId(String(taskRow.id)),
+        conversation_id: conversationId,
+        user_id: taskRow.user_id,
+        role: "assistant",
+        content: answer,
+        steps: steps.length ? steps : null,
+        provider: provider ?? null,
+      },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
+    if (error) {
+      console.error(
+        "agent-runtime report-back write failed",
+        taskRow.id,
+        error,
+      );
+      return;
+    }
+    await admin
+      .from("agent_conversations")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", conversationId);
+  } catch (e) {
+    console.error("agent-runtime report-back failed", taskRow.id, e);
+  }
+}
+
 async function runClaimedTask(
   admin: any,
   providers: ProviderDef[],
@@ -5624,9 +5696,10 @@ async function runClaimedTask(
       .getUserById(taskRow.user_id);
     const owner = ownerData?.user;
     if (ownerErr || !owner) {
-      return await finishTask(admin, taskRow.id, "error", {
-        error: "The task's owner account no longer exists.",
-      });
+      const error = "The task's owner account no longer exists.";
+      const settled = await finishTask(admin, taskRow.id, "error", { error });
+      await reportTaskOutcomeToChat(admin, taskRow, error, [], null);
+      return settled;
     }
     let agent: any = null;
     if (taskRow.agent_id) {
@@ -5641,9 +5714,10 @@ async function runClaimedTask(
       if (data && (data as any).user_id === taskRow.user_id) agent = data;
     }
     if (!agent) {
-      return await finishTask(admin, taskRow.id, "error", {
-        error: "The agent for this task no longer exists.",
-      });
+      const error = "The agent for this task no longer exists.";
+      const settled = await finishTask(admin, taskRow.id, "error", { error });
+      await reportTaskOutcomeToChat(admin, taskRow, error, [], null);
+      return settled;
     }
     const core = await runAgentCore(
       admin,
@@ -5677,7 +5751,7 @@ async function runClaimedTask(
       : payload.status === "unverified"
       ? "unverified"
       : "error";
-    return await finishTask(admin, taskRow.id, status, {
+    const settled = await finishTask(admin, taskRow.id, status, {
       result: {
         answer: payload.answer ?? payload.error ?? "",
         provider: payload.provider ?? null,
@@ -5693,14 +5767,40 @@ async function runClaimedTask(
         : null,
       credits_charged: payload.credits_charged ?? 0,
     });
+    // Report back in the chat (Phase 3.1): the same text the
+    // console's own delivery would show — the run's answer, or the
+    // clean error line stored on the row — with the run's steps.
+    await reportTaskOutcomeToChat(
+      admin,
+      taskRow,
+      status === "error"
+        ? String(payload.answer ?? payload.error ?? "The run failed.")
+        : (payload.answer ?? "The background run finished without an answer."),
+      steps.map((s: any) => ({
+        tool: s.tool,
+        args: s.args ?? undefined,
+        result_summary: s.result_summary,
+      })),
+      payload.provider ?? null,
+    );
+    return settled;
   } catch (e) {
     // A core-level failure still finishes the row as an error —
     // a task is never left sitting in 'running'.
     console.error("agent-runtime drain task failed", taskRow.id, e);
     try {
-      return await finishTask(admin, taskRow.id, "error", {
+      const settled = await finishTask(admin, taskRow.id, "error", {
         error: e instanceof Error ? e.message : "The run failed.",
       });
+      // The chat gets a clean line, never a raw exception message.
+      await reportTaskOutcomeToChat(
+        admin,
+        taskRow,
+        "The background run failed.",
+        [],
+        null,
+      );
+      return settled;
     } catch {
       return "error";
     }

@@ -156,6 +156,29 @@ const newId = () =>
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+// The deterministic agent_messages id for a background task's
+// outcome: the task id with its uuid version nibble flipped
+// 4 → 5 (task ids are gen_random_uuid() v4). The runtime's drain
+// derives the SAME id when it reports a finished task into the
+// conversation server-side (Phase 3.1), so whichever side writes
+// first wins and the other side detects the existing row — the
+// outcome lands in the chat exactly once. This replaces the old
+// literal `bgtask-<task id>` message id, which is not a uuid:
+// the insert into agent_messages (id is a uuid column) always
+// failed, so delivered answers only ever lived in one browser's
+// localStorage and never reached the stored conversation.
+const bgResultMessageId = (taskId: string): string =>
+  taskId.slice(0, 14) + "5" + taskId.slice(15);
+
+// The inverse of bgResultMessageId, for recognising a stored
+// report-back message's task: a v5-shaped id whose version
+// nibble flips back to 4. Random message ids are v4, so a stored
+// message with version nibble 5 is a background report-back.
+const bgTaskIdFromMessageId = (messageId: string): string | null =>
+  /^[0-9a-fA-F-]{36}$/.test(messageId) && messageId.charAt(14) === "5"
+    ? messageId.slice(0, 14) + "4" + messageId.slice(15)
+    : null;
+
 const LS_CONVS = (uid: string) => `agents-console:v1:${uid}:conversations`;
 const LS_MSGS = (uid: string) => `agents-console:v1:${uid}:messages`;
 
@@ -710,9 +733,12 @@ export default function AgentsConsole({
   }, []);
 
   // Append a finished task's answer to its conversation — once. The
-  // delivered message carries id `bgtask-<task id>` through the normal
-  // persistence path, so a reopened thread re-seeds the delivered set
-  // from its own messages and nothing is ever appended twice.
+  // delivered message carries the deterministic id bgResultMessageId
+  // (task id) through the normal persistence path; the runtime's
+  // drain writes the same row server-side when it finishes the task
+  // (Phase 3.1), so before persisting we check whether that row is
+  // already stored — and a reopened thread re-seeds the delivered
+  // set from its own messages — so nothing is ever appended twice.
   const deliverBgResults = useCallback(async (tasks: BgTask[]) => {
     const { activeConversationId: convId, conversations: convs } =
       stateRef.current;
@@ -748,7 +774,7 @@ export default function AgentsConsole({
       const declinedBg =
         t.status === "error" && t.error === "Declined by the member";
       const msg: ChatMessage = {
-        id: `bgtask-${t.id}`,
+        id: bgResultMessageId(t.id),
         role: "assistant",
         content: declinedBg
           ? (t.result?.answer ?? "No problem — I didn't do it.")
@@ -772,7 +798,24 @@ export default function AgentsConsole({
       setMessages((prev) =>
         prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
       );
-      void appendMessageRef.current(conv, msg);
+      // The drain may already have stored this exact message
+      // server-side (same deterministic id) — then there is
+      // nothing to persist, only to render.
+      void (async () => {
+        if (!conv.local) {
+          try {
+            const { data } = await db
+              .from("agent_messages")
+              .select("id")
+              .eq("id", msg.id)
+              .maybeSingle();
+            if (data) return;
+          } catch {
+            /* fall through to the normal persistence path */
+          }
+        }
+        await appendMessageRef.current(conv, msg);
+      })();
     }
   }, []);
 
@@ -840,9 +883,10 @@ export default function AgentsConsole({
 
   // Settle one proposal. The runtime's answer lands back in the
   // proposal's conversation as a normal assistant message (id
-  // `bgtask-<task id>`, so the background poller never delivers it
-  // a second time), the prompt resolves inline, and the rail row
-  // flips to its final state immediately.
+  // bgResultMessageId(task id) — a real uuid, so it persists, and
+  // the background poller never delivers it a second time), the
+  // prompt resolves inline, and the rail row flips to its final
+  // state immediately.
   const handleApprovalDecision = useCallback(
     async (taskId: string, decision: "approve" | "decline") => {
       if (approvalBusy[taskId] || approvalOutcomes[taskId]) return;
@@ -894,7 +938,7 @@ export default function AgentsConsole({
         if (conv) {
           deliveredBgRef.current.add(taskId);
           const msg: ChatMessage = {
-            id: `bgtask-${taskId}`,
+            id: bgResultMessageId(taskId),
             role: "assistant",
             content: answer,
             status: ok || declined ? "done" : "error",
@@ -985,8 +1029,12 @@ export default function AgentsConsole({
   const seedDelivered = useCallback((msgs: ChatMessage[]) => {
     for (const m of msgs) {
       if (m.id.startsWith("bgtask-")) {
+        // Legacy local-only deliveries (never persisted server-side).
         deliveredBgRef.current.add(m.id.slice("bgtask-".length));
+        continue;
       }
+      const taskId = bgTaskIdFromMessageId(m.id);
+      if (taskId) deliveredBgRef.current.add(taskId);
     }
   }, []);
 
