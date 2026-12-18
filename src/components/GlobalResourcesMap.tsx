@@ -233,6 +233,12 @@ export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligenc
   const { user } = useAuth();
   const { role } = useUserRole();
   const isMobile = useIsMobile();
+  // Mobile light mode — computed ONCE at mount. Phones get a flat, light map
+  // (see map creation below); desktop behavior is completely unchanged.
+  const [isMobileMap] = useState(() =>
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768)
+  );
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<mapboxgl.Marker[]>([]);
@@ -251,10 +257,9 @@ export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligenc
   const [acceleratorLocation, setAcceleratorLocation] = useState<{lat: number; lng: number; name: string; logo?: string} | null>(null);
   const [isRotating, setIsRotating] = useState(false);
   const isRotatingRef = useRef(false);
-  const [mapStyle, setMapStyle] = useState<MapStyleType>('satelliteStreets');
+  const [mapStyle, setMapStyle] = useState<MapStyleType>(() => (isMobileMap ? 'default' : 'satelliteStreets'));
   const [mapReady, setMapReady] = useState(false);
   
-  const [isOnlineResourcesExpanded, setIsOnlineResourcesExpanded] = useState(false);
   const [showEarthLayers, setShowEarthLayers] = useState(false);
   const [showResourceMarkers, setShowResourceMarkers] = useState(true);
   const [hiddenTypes, setHiddenTypes] = useState<Set<ResourceType>>(new Set());
@@ -267,8 +272,8 @@ export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligenc
   const [isUpdatingRsvp, setIsUpdatingRsvp] = useState(false);
   
   // 3D Buildings, Traffic, and CCTV toggles
-  const [show3DBuildings, setShow3DBuildings] = useState(true);
-  const [showTraffic, setShowTraffic] = useState(true);
+  const [show3DBuildings, setShow3DBuildings] = useState(!isMobileMap);
+  const [showTraffic, setShowTraffic] = useState(!isMobileMap);
   const [showCCTV, setShowCCTV] = useState(false);
   const [showTransitVehicles, setShowTransitVehicles] = useState(false);
   const [showTrafficSensors, setShowTrafficSensors] = useState(false);
@@ -339,7 +344,10 @@ export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligenc
     if (!map.current || !mapReady) return;
     try {
       // Always keep the 3D globe projection. GIBS WMS layers render correctly on globe too.
-      map.current.setProjection({ name: 'globe' });
+      // Mobile light mode stays on flat mercator — never force the globe there.
+      if (!isMobileMap) {
+        map.current.setProjection({ name: 'globe' });
+      }
     } catch {}
   }, [earthDatasets, mapReady]);
 
@@ -971,7 +979,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       hasAutoCentered.current = true;
       return;
     }
-    const points = (resources || []).filter(r => r.latitude && r.longitude);
+    const points = (resources || []).filter(r => r.latitude && r.longitude && r.location_type !== 'online');
     if (points.length === 0) return;
     hasAutoCentered.current = true;
     const bounds = new mapboxgl.LngLatBounds();
@@ -988,13 +996,14 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
 
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
-      style: MAP_STYLES.satelliteStreets.url,
-      projection: { name: 'globe' },
+      style: isMobileMap ? MAP_STYLES.default.url : MAP_STYLES.satelliteStreets.url,
+      projection: { name: isMobileMap ? 'mercator' : 'globe' },
       zoom: savedView?.zoom ?? 2.5,
       center: savedView ? [savedView.lng, savedView.lat] : [-122.4, 37.8],
-      pitch: savedView?.pitch ?? 45,
+      // On mobile a saved desktop view must not restore its pitch — flat only.
+      pitch: isMobileMap ? 0 : (savedView?.pitch ?? 45),
       bearing: savedView?.bearing ?? 0,
-      antialias: true,
+      antialias: !isMobileMap,
     });
 
     detachViewPersistence.current = attachMapViewPersistence(map.current as any, 'resources');
@@ -1004,7 +1013,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     map.current.on('style.load', () => {
       if (!map.current) return;
       
-      map.current.setFog({
+      if (!isMobileMap) map.current.setFog({
         color: '#0f172a',
         'high-color': '#1e293b',
         'horizon-blend': 0.02,
@@ -1014,7 +1023,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       
       // ── 3D Buildings Layer ──
       // Uses Mapbox composite source 'building' layer with fill-extrusion
-      if (!map.current.getLayer('3d-buildings')) {
+      if (!isMobileMap && !map.current.getLayer('3d-buildings')) {
         map.current.addLayer({
           id: '3d-buildings',
           source: 'composite',
@@ -1042,7 +1051,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       
       // ── Real-Time Traffic Layer ──
       // Uses Mapbox Traffic v1 vector tiles
-      if (!map.current.getSource('mapbox-traffic')) {
+      if (!isMobileMap && !map.current.getSource('mapbox-traffic')) {
         map.current.addSource('mapbox-traffic', {
           type: 'vector',
           url: 'mapbox://mapbox.mapbox-traffic-v1',
@@ -1147,7 +1156,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     // Auto-rotate globe
     let userInteracting = false;
     const spinGlobe = () => {
-      if (!map.current || userInteracting || !isRotatingRef.current) return;
+      if (!map.current || userInteracting || !isRotatingRef.current || isMobileMap) return;
       const center = map.current.getCenter();
       center.lng -= 0.15;
       map.current.easeTo({ center, duration: 1000, easing: (n) => n });
@@ -1188,7 +1197,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     map.current.once('style.load', () => {
       if (!map.current) return;
       
-      map.current.setFog({
+      if (!isMobileMap) map.current.setFog({
         color: '#0f172a',
         'high-color': '#1e293b',
         'horizon-blend': 0.02,
@@ -1229,7 +1238,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       }
       
       // Re-add 3D buildings layer
-      if (!map.current.getLayer('3d-buildings')) {
+      if (!isMobileMap && !map.current.getLayer('3d-buildings')) {
         map.current.addLayer({
           id: '3d-buildings',
           source: 'composite',
@@ -1256,7 +1265,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       }
       
       // Re-add traffic layer
-      if (!map.current.getSource('mapbox-traffic')) {
+      if (!isMobileMap && !map.current.getSource('mapbox-traffic')) {
         map.current.addSource('mapbox-traffic', {
           type: 'vector',
           url: 'mapbox://mapbox.mapbox-traffic-v1',
@@ -1367,7 +1376,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     async function updateResourceMarkers() {
       if (!map.current || cancelled) return;
 
-      const physicalResources = resources!.filter(r => r.latitude && r.longitude && !hiddenTypes.has(r.resource_type));
+      const physicalResources = resources!.filter(r => r.latitude && r.longitude && r.location_type !== 'online' && !hiddenTypes.has(r.resource_type));
 
       const source = map.current!.getSource('resources') as mapboxgl.GeoJSONSource;
       if (!source) return;
@@ -2927,6 +2936,76 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   );
                 })}
               </div>
+
+              {/* Online Resources — they have no physical location, so they are
+                  presented here as cards instead of map pins. `resources` already
+                  carries the panel's search + category filters (useResources),
+                  so this list follows both automatically. */}
+              {(() => {
+                const onlineResources = (resources || []).filter(r => r.location_type === 'online');
+                if (onlineResources.length === 0) return null;
+                return (
+                  <div className="mt-3 pt-3 border-t border-white/20 pr-2">
+                    <div className="flex items-center gap-2 mb-2 px-1">
+                      <Globe2 className="w-4 h-4 text-blue-400" />
+                      <h3 className="text-sm font-semibold">Online Resources</h3>
+                      <Badge variant="outline" className="ml-auto text-[11px] bg-blue-500/20 border-blue-500/50 text-blue-400">
+                        {onlineResources.length} available
+                      </Badge>
+                    </div>
+                    <div className="space-y-2">
+                      {onlineResources.map((resource) => {
+                        const config = RESOURCE_CONFIG[resource.resource_type];
+                        const Icon = config.icon;
+                        return (
+                          <Card
+                            key={resource.id}
+                            className="tech-card border-0 w-full cursor-pointer hover:ring-1"
+                            style={{ '--tw-ring-color': config.color } as any}
+                            onClick={() => setSelectedResource(resource)}
+                          >
+                            <CardContent className="p-3">
+                              <div className="flex items-start gap-2">
+                                {resource.logo_url ? (
+                                  <img src={resource.logo_url} alt="" className="w-8 h-8 rounded-md object-cover shrink-0" />
+                                ) : (
+                                  <div
+                                    className="w-8 h-8 rounded-md flex items-center justify-center shrink-0"
+                                    style={{ backgroundColor: config.color }}
+                                  >
+                                    <Icon className="w-4 h-4 text-white" />
+                                  </div>
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="font-medium text-sm truncate">{resource.title}</h4>
+                                  <span className="text-[11px] font-medium" style={{ color: config.color }}>{config.label}</span>
+                                  {resource.is_official_partner && (
+                                    <span className="text-[10px] text-amber-400 ml-1">⭐ Partner</span>
+                                  )}
+                                  {resource.description && (
+                                    <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{resource.description}</p>
+                                  )}
+                                  {resource.website_url && (
+                                    <a
+                                      href={resource.website_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:underline mt-1"
+                                    >
+                                      Visit website <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
               
               </ScrollArea>
             </div>
@@ -2947,118 +3026,6 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
           </div>
         </div>
       </div>
-
-      {/* Online Resources Section - Collapsible */}
-      {resources && (() => {
-        const onlineResources = resources.filter(r => r.location_type === 'online' && r.resource_type !== 'perk');
-        if (onlineResources.length === 0) return null;
-        
-        // Group by resource type
-        const groupedByType = onlineResources.reduce((acc, resource) => {
-          const type = resource.resource_type;
-          if (!acc[type]) acc[type] = [];
-          acc[type].push(resource);
-          return acc;
-        }, {} as Record<ResourceType, Resource[]>);
-        
-        // Collapsed state - pill on the right
-        if (!isOnlineResourcesExpanded) {
-          return (
-            <div className="absolute bottom-36 right-4 z-10 pointer-events-auto">
-              <Button
-                onClick={() => setIsOnlineResourcesExpanded(true)}
-                className="tech-card border-0 backdrop-blur-3xl bg-white/10 dark:bg-black/20 rounded-2xl px-3 py-6 flex flex-col items-center gap-2 hover:ring-1 hover:ring-blue-500/50"
-                variant="ghost"
-              >
-                <ChevronLeft className="w-4 h-4 text-blue-400" />
-                <Globe2 className="w-5 h-5 text-blue-400" />
-                <span className="text-xs font-semibold text-blue-400 [writing-mode:vertical-rl]">{onlineResources.length}</span>
-              </Button>
-            </div>
-          );
-        }
-        
-        // Expanded state
-        return (
-          <div className={cn(
-            "absolute bottom-36 right-4 z-10 pointer-events-auto transition-all duration-300 max-w-[600px]",
-            isLeftPanelOpen ? "left-[348px]" : "left-4"
-          )}>
-            <div className="tech-card border-0 backdrop-blur-3xl bg-white/10 dark:bg-black/20 rounded-2xl p-4 overflow-hidden">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2">
-                  <Globe2 className="w-4 h-4 text-blue-400" />
-                  <h3 className="text-sm font-semibold">Online Resources</h3>
-                  <Badge variant="outline" className="text-xs bg-blue-500/20 border-blue-500/50 text-blue-400">
-                    {onlineResources.length} available
-                  </Badge>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsOnlineResourcesExpanded(false)}
-                  className="h-6 w-6 rounded-lg backdrop-blur-xl bg-white/10 dark:bg-black/20 hover:bg-white/20"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
-              
-              <ScrollArea className="max-h-48">
-                <div className="space-y-3">
-                  {Object.entries(groupedByType).map(([type, typeResources]) => {
-                    const config = RESOURCE_CONFIG[type as ResourceType];
-                    const Icon = config.icon;
-                    return (
-                      <div key={type}>
-                        <div className="flex items-center gap-2 mb-2">
-                          <Icon className="w-3 h-3" style={{ color: config.color }} />
-                          <span className="text-xs text-muted-foreground font-medium">{config.label} ({typeResources.length})</span>
-                        </div>
-                        <div className="flex gap-2 flex-wrap">
-                          {typeResources.slice(0, 5).map((resource) => (
-                            <Card
-                              key={resource.id}
-                              className="tech-card border-0 min-w-[180px] max-w-[180px] cursor-pointer hover:ring-1 flex-shrink-0"
-                              style={{ '--tw-ring-color': config.color } as any}
-                              onClick={() => setSelectedResource(resource)}
-                            >
-                              <CardContent className="p-2">
-                                <div className="flex items-center gap-2">
-                                  {resource.logo_url ? (
-                                    <img src={resource.logo_url} alt="" className="w-6 h-6 rounded-md object-cover" />
-                                  ) : (
-                                    <div 
-                                      className="w-6 h-6 rounded-md flex items-center justify-center"
-                                      style={{ backgroundColor: config.color }}
-                                    >
-                                      <Icon className="w-3 h-3 text-white" />
-                                    </div>
-                                  )}
-                                  <div className="flex-1 min-w-0">
-                                    <h4 className="font-medium text-xs truncate">{resource.title}</h4>
-                                    {resource.is_official_partner && (
-                                      <span className="text-[10px] text-amber-400">⭐ Partner</span>
-                                    )}
-                                  </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          ))}
-                          {typeResources.length > 5 && (
-                            <div className="text-xs text-muted-foreground flex items-center">
-                              +{typeResources.length - 5} more
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </ScrollArea>
-            </div>
-          </div>
-        );
-      })()}
 
       {/* Route Selection Sheet (bottom slide-up) */}
       {showDirections && !isNavigating && (
