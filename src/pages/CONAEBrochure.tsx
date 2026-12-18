@@ -77,15 +77,17 @@ const NEON = {
 ------------------------------------------------------------- */
 const ct = (compact: boolean) => ({
   // etiquetas mono en mayúsculas (códigos, kickers, unidades)
-  eyebrow: { fontSize: compact ? 20 : 14, fontWeight: 700, letterSpacing: '0.28em', lineHeight: 1.35 },
+  // Escala única para ambos modos: la lámina 04 usa siempre el layout horizontal
+  // (3 columnas) y estos tamaños dejan aire para las 5 líneas sin recortes.
+  eyebrow: { fontSize: 12.5, fontWeight: 700, letterSpacing: '0.28em', lineHeight: 1.35 },
   // títulos de fila / header
-  title: { fontSize: compact ? 28 : 19, fontWeight: 900, lineHeight: 1.2, letterSpacing: '-0.01em' },
+  title: { fontSize: 17, fontWeight: 900, lineHeight: 1.2, letterSpacing: '-0.01em' },
   // texto descriptivo
-  body: { fontSize: compact ? 22 : 15.5, fontWeight: 500, lineHeight: 1.55 },
+  body: { fontSize: 14, fontWeight: 500, lineHeight: 1.5 },
   // notas y datos secundarios
-  meta: { fontSize: compact ? 20 : 14, fontWeight: 600, lineHeight: 1.45 },
+  meta: { fontSize: 12.5, fontWeight: 600, lineHeight: 1.45 },
   // cifras de línea
-  price: { fontSize: compact ? 44 : 32, fontWeight: 900, lineHeight: 1, letterSpacing: '-0.02em' },
+  price: { fontSize: 28, fontWeight: 900, lineHeight: 1, letterSpacing: '-0.02em' },
   // chip de total por línea
   chip: { fontSize: compact ? 19 : 13.5, fontWeight: 800, letterSpacing: '0.12em', lineHeight: 1.25 },
   // gran total
@@ -1462,7 +1464,7 @@ export default function CONAEBrochure() {
                               <div className="text-[12px] sm:text-[13px] font-bold tracking-[0.25em] uppercase text-slate-400 mb-3">
                                 La Plataforma en Números
                               </div>
-                              <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                              <div className="grid grid-cols-2 gap-x-6 gap-y-4">
                                 {[
                                   { v: '300+', l: 'Miembros en la Plataforma', c: NEON.lime },
                                   { v: '69', l: 'Startups Aceleradas', c: NEON.cyan },
@@ -1474,7 +1476,7 @@ export default function CONAEBrochure() {
                                       {s.v}
                                     </div>
                                     <div className="h-[2px] w-6 mb-1.5" style={{ background: s.c }} />
-                                    <div className="text-[11px] sm:text-[12px] uppercase tracking-[0.12em] text-slate-400 font-bold leading-tight">{s.l}</div>
+                                    <div className="text-[11px] sm:text-[12px] uppercase tracking-[0.08em] text-slate-400 font-bold leading-snug break-words">{s.l}</div>
                                   </div>
                                 ))}
                               </div>
@@ -1686,7 +1688,7 @@ export default function CONAEBrochure() {
                     <PageTitle kicker="04 · Modelo Comercial" title={<>La agencia impulsa la innovación espacial. Nosotros <span style={{ color: NEON.cyan }}>aceleramos el impacto</span>.</>} />
 
                     {/* ---------- FACTURA DE BATCH ---------- */}
-                    <div className="relative flex-1 flex flex-col min-h-0 gap-4 rounded-3xl overflow-hidden p-5"
+                    <div className="relative flex-1 flex flex-col min-h-0 gap-3 rounded-3xl overflow-hidden p-4"
                       style={{
                         background: `linear-gradient(135deg, #064e3b 0%, #065f46 25%, #10b981 50%, #059669 75%, #022c22 100%)`,
                         border: `1px solid rgba(255,255,255,0.35)`,
@@ -1719,24 +1721,24 @@ export default function CONAEBrochure() {
                       />
 
                       {/* ---------- INVOICE HEADER ---------- */}
-                      <div className={`relative z-10 shrink-0 rounded-2xl ${compact ? 'flex flex-col gap-4 px-6 py-5' : 'flex items-center justify-between px-6 py-4'}`}
+                      <div className="relative z-10 shrink-0 rounded-2xl flex items-center justify-between px-6 py-3"
                         style={{ background: 'rgba(2,44,34,0.72)', border: `1px solid rgba(255,255,255,0.35)`, backdropFilter: 'blur(10px)' }}>
                         <div className="flex items-center gap-5 min-w-0">
-                          <div className={`flex shrink-0 items-center justify-center rounded-xl ${compact ? 'h-20 w-20' : 'h-14 w-14'}`} style={{ background: `${NEON.lime}22`, border: `1px solid ${NEON.lime}` }}>
-                            <Handshake className={compact ? 'w-10 h-10' : 'w-7 h-7'} style={{ color: NEON.lime, filter: `drop-shadow(0 0 8px ${NEON.lime})` }} />
+                          <div className="flex shrink-0 items-center justify-center rounded-xl h-14 w-14" style={{ background: `${NEON.lime}22`, border: `1px solid ${NEON.lime}` }}>
+                            <Handshake className="w-7 h-7" style={{ color: NEON.lime, filter: `drop-shadow(0 0 8px ${NEON.lime})` }} />
                           </div>
                           <div className="min-w-0">
                             <div className="font-mono uppercase" style={{ color: NEON.lime, ...ct(compact).eyebrow }}>Joint Venture por contrato</div>
                             <div className="text-white" style={{ ...ct(compact).title }}>Batch CONAE × Startup Factory Hub</div>
                           </div>
                         </div>
-                        <div className={`flex items-center shrink-0 ${compact ? 'gap-8' : 'gap-5'}`}>
-                          <div className={compact ? 'text-left' : 'text-right'}>
+                        <div className="flex items-center shrink-0 gap-5">
+                          <div className="text-right">
                             <div className="font-mono uppercase" style={{ color: '#6ee7b7', ...ct(compact).eyebrow }}>Duración</div>
                             <div className="text-white" style={{ ...ct(compact).title }}>3 MESES</div>
                           </div>
-                          <div className={compact ? 'h-14 w-[1px]' : 'h-10 w-[1px]'} style={{ background: `${NEON.lime}40` }} />
-                          <div className={compact ? 'text-left' : 'text-right'}>
+                          <div className="h-10 w-[1px]" style={{ background: `${NEON.lime}40` }} />
+                          <div className="text-right">
                             <div className="font-mono uppercase" style={{ color: '#6ee7b7', ...ct(compact).eyebrow }}>Mínimo</div>
                             <div className="text-white" style={{ ...ct(compact).title }}>10 STARTUPS</div>
                           </div>
@@ -1744,7 +1746,7 @@ export default function CONAEBrochure() {
                       </div>
 
                       {/* ---------- INVOICE LINE ITEMS ---------- */}
-                      <div className="relative z-10 flex-1 flex flex-col gap-3 min-h-0">
+                      <div className="relative z-10 flex-1 flex flex-col justify-center gap-2 min-h-0">
                         {[
                           {
                             code: 'LÍNEA · 01',
@@ -1752,8 +1754,9 @@ export default function CONAEBrochure() {
                             price: '$5,000',
                             unit: 'al mes',
                             note: 'Por el programa · operación integral',
-                            desc: 'Operación del programa de innovación y venture building para el ecosistema espacial argentino: plataforma, eventos, mentoría y red de inversión, con co-branding CONAE.',
+                            desc: 'Operación del programa de innovación y venture building para el ecosistema espacial argentino: plataforma, mentoría y red de inversión, con co-branding CONAE.',
                             c: NEON.magenta,
+                            cl: '#f0abfc',
                           },
                           {
                             code: 'LÍNEA · 02',
@@ -1763,6 +1766,7 @@ export default function CONAEBrochure() {
                             note: 'Mínimo 10 startups · programa de 3 meses',
                             desc: 'Programa completo de 3 meses con mentoría semanal, preparación para inversión y Demo Day con la red CONAE.',
                             c: NEON.cyan,
+                            cl: '#67e8f9',
                           },
                           {
                             code: 'LÍNEA · 03',
@@ -1772,6 +1776,7 @@ export default function CONAEBrochure() {
                             note: 'Acceso ilimitado a oficinas y espacios de trabajo',
                             desc: 'Oficina ilimitada para las startups del programa en la red global de hubs y espacios de trabajo de Startup Factory Hub.',
                             c: NEON.lime,
+                            cl: '#6ee7b7',
                           },
                           {
                             code: 'LÍNEA · 04',
@@ -1781,6 +1786,7 @@ export default function CONAEBrochure() {
                             note: 'New Space Expert · Deep Technology Expert',
                             desc: 'Certificaciones para los equipos y profesionales del ecosistema espacial: New Space Expert y Deep Technology Expert, con el sello de Startup Factory Hub.',
                             c: NEON.amber,
+                            cl: '#fcd34d',
                           },
                           {
                             code: 'LÍNEA · 05',
@@ -1790,6 +1796,7 @@ export default function CONAEBrochure() {
                             note: 'En línea o híbridos',
                             desc: 'Producción de eventos del ecosistema espacial con la red de Startup Factory Hub: hasta 50 eventos al año, en línea o híbridos. Componente aparte del programa.',
                             c: '#38bdf8',
+                            cl: '#7dd3fc',
                           },
                         ].map((p, idx) => (
                           <motion.div
@@ -1797,29 +1804,29 @@ export default function CONAEBrochure() {
                             initial={{ opacity: 0, x: -30 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ duration: 0.5, delay: 0.1 * idx }}
-                            className={`relative rounded-2xl overflow-hidden flex-1 ${compact ? 'flex flex-col gap-2 px-6 py-4' : 'flex items-center gap-6 px-6 py-4'}`}
+                            className="relative rounded-2xl flex items-start gap-5 px-5 py-3"
                             style={{
-                              borderBottom: `1px solid ${p.c}40`,
+                              borderBottom: `1px solid ${p.cl}40`,
                               background: 'transparent',
                             }}
                           >
                             {/* left: code + title + note */}
-                            <div className={`min-w-0 ${compact ? 'w-full' : 'w-[190px] shrink-0'}`}>
-                              <div className="font-mono uppercase" style={{ color: p.c, ...ct(compact).eyebrow }}>{p.code}</div>
+                            <div className="min-w-0 w-[176px] shrink-0">
+                              <div className="font-mono uppercase" style={{ color: p.cl, ...ct(compact).eyebrow }}>{p.code}</div>
                               <div className="text-white" style={{ ...ct(compact).title }}>{p.t}</div>
                               <div className="mt-0.5" style={{ color: '#ffffff', ...ct(compact).meta }}>{p.note}</div>
                             </div>
 
                             {/* middle: description text only */}
-                            <div className={`min-w-0 ${compact ? 'w-full' : 'flex-1 px-4'}`}>
+                            <div className="min-w-0 flex-1 px-2">
                               <p className="text-white" style={{ ...ct(compact).body }}>{p.desc}</p>
                             </div>
 
                             {/* right: price + total */}
-                            <div className={compact ? 'w-full flex items-end justify-between gap-4 flex-wrap' : 'w-[150px] shrink-0 text-right'}>
+                            <div className="w-[128px] shrink-0 text-right">
                               <div>
-                                <div className="font-futuristic" style={{ ...ct(compact).price, color: '#ffffff', textShadow: `0 0 20px ${p.c}` }}>{p.price}</div>
-                                <div className="font-mono uppercase" style={{ color: p.c, ...ct(compact).eyebrow }}>{p.unit}</div>
+                                <div className="font-futuristic" style={{ ...ct(compact).price, color: '#ffffff', textShadow: `0 0 20px ${p.cl}` }}>{p.price}</div>
+                                <div className="font-mono uppercase" style={{ color: p.cl, ...ct(compact).eyebrow }}>{p.unit}</div>
                               </div>
                             </div>
                           </motion.div>
@@ -1828,16 +1835,16 @@ export default function CONAEBrochure() {
 
                       {/* ---------- COMPONENTES · SIN TOTAL ---------- */}
                       <div
-                        className={`relative z-10 shrink-0 rounded-2xl overflow-hidden ${compact ? 'flex flex-col gap-3 px-6 py-5' : 'flex items-center justify-between px-6 py-4'}`}
+                        className="relative z-10 shrink-0 rounded-2xl flex items-center px-6 py-3"
                         style={{ border: `1.5px solid rgba(255,255,255,0.45)`, background: `linear-gradient(90deg, rgba(16,185,129,0.25), rgba(14,165,183,0.20))` }}
                       >
                         <div className="flex items-center gap-5 min-w-0">
-                          <div className={`flex shrink-0 items-center justify-center rounded-xl ${compact ? 'h-16 w-16' : 'h-12 w-12'}`} style={{ background: `${NEON.lime}22`, border: `1px solid ${NEON.lime}` }}>
-                            <CircleDollarSign className={compact ? 'w-8 h-8' : 'w-6 h-6'} style={{ color: NEON.lime, filter: `drop-shadow(0 0 8px ${NEON.lime})` }} />
+                          <div className="flex shrink-0 items-center justify-center rounded-xl h-12 w-12" style={{ background: `${NEON.lime}22`, border: `1px solid ${NEON.lime}` }}>
+                            <CircleDollarSign className="w-6 h-6" style={{ color: NEON.lime, filter: `drop-shadow(0 0 8px ${NEON.lime})` }} />
                           </div>
                           <div className="min-w-0">
-                            <div className="font-mono uppercase" style={{ color: NEON.lime, ...ct(compact).eyebrow }}>Modelo por componentes</div>
-                            <div className={`text-white ${compact ? '' : 'truncate'}`} style={{ ...ct(compact).meta }}>Programa, batch por startup, oficina ilimitada, certificaciones y eventos — cada componente se contrata según el alcance acordado.</div>
+                            <div className="font-mono uppercase" style={{ color: '#6ee7b7', ...ct(compact).eyebrow }}>Modelo por componentes</div>
+                            <div className="text-white" style={{ ...ct(compact).meta }}>Programa, batch por startup, oficina ilimitada, certificaciones y eventos — cada componente se contrata según el alcance acordado.</div>
                           </div>
                         </div>
                       </div>
