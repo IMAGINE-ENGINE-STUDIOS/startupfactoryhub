@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback, forwardRef, Children, memo } from 'react';
+import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 
@@ -467,7 +468,7 @@ const DemoCredentialGrid = ({ onSelect, activeRole }: { onSelect?: (role: string
   };
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
       {DEMO_CREDS.map((c) => {
         const isActive = activeRole === c.id;
         return (
@@ -475,7 +476,7 @@ const DemoCredentialGrid = ({ onSelect, activeRole }: { onSelect?: (role: string
           type="button"
           key={c.id}
           onClick={() => onSelect?.(c.id)}
-          className="relative rounded-xl p-4 flex flex-col gap-2 group text-left cursor-pointer transition-transform hover:-translate-y-0.5"
+          className="relative rounded-xl p-2.5 flex flex-col gap-1 group text-left cursor-pointer transition-transform hover:-translate-y-0.5"
           style={{
             background: 'linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.55) 100%)',
             border: `1px solid ${c.color}${isActive ? 'cc' : '45'}`,
@@ -549,6 +550,7 @@ const DemoCredentialGrid = ({ onSelect, activeRole }: { onSelect?: (role: string
    ========================================================================= */
 const DigitalPlatformDemo = () => {
   const [role, setRole] = useState<string>('startup');
+  const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
   const src = `/auth?demo=${role}&redirect=${encodeURIComponent('/dashboard?tab=social')}`;
   const [started, setStarted] = useState(false);
@@ -565,7 +567,7 @@ const DigitalPlatformDemo = () => {
         <div className="absolute top-0 left-0 right-0 h-px pointer-events-none" style={{
           background: `linear-gradient(90deg, transparent, ${NEON.cyan}, transparent)`,
         }} />
-        <div className="px-5 py-4 flex items-center justify-between border-b" style={{ borderColor: `${NEON.cyan}25` }}>
+        <div className="px-5 py-2.5 flex items-center justify-between border-b" style={{ borderColor: `${NEON.cyan}25` }}>
           <div className="flex items-center gap-3">
             <div className="w-2.5 h-2.5 rounded-full animate-pulse" style={{ background: NEON.cyan, boxShadow: `0 0 14px ${NEON.cyan}` }} />
             <span className="font-mono text-sm uppercase tracking-[0.22em] font-bold text-slate-900">Demo Access Terminal</span>
@@ -574,7 +576,7 @@ const DigitalPlatformDemo = () => {
             <span className="font-mono text-[16px] uppercase tracking-[0.2em]" style={{ color: NEON.cyan }}>● CLICK A ROLE TO SIGN IN</span>
           </div>
         </div>
-        <div className="p-5">
+        <div className="p-3">
           <DemoCredentialGrid activeRole={role} onSelect={selectRole} />
         </div>
       </div>
@@ -583,6 +585,7 @@ const DigitalPlatformDemo = () => {
         <div className="absolute top-3 left-4 right-4 z-10 flex items-center justify-between font-mono text-[16px] uppercase tracking-[0.3em] pointer-events-none">
           <span style={{ color: NEON.cyan }}>● LIVE EMULATOR · SESSION {role.toUpperCase()}</span>
           <span className="text-slate-500">startupfactoryhub.com</span>
+          <button type="button" onClick={() => { setStarted(true); setExpanded(true); }} className="pointer-events-auto font-mono text-[11px] uppercase tracking-[0.2em] px-2.5 py-1 rounded border cursor-pointer" style={{ color: NEON.cyan, borderColor: `${NEON.cyan}66`, background: 'rgba(255,255,255,0.8)' }}>Expand</button>
         </div>
         <div className="absolute inset-0 pt-8 p-2">
           <div className="relative w-full h-full">
@@ -660,6 +663,23 @@ const DigitalPlatformDemo = () => {
           </div>
         </div>
       </GlassCard>
+      {expanded && createPortal(
+        <div className="fixed inset-0 z-[9999] flex flex-col" style={{ background: '#0b1220' }}>
+          <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 shrink-0">
+            <span className="font-mono text-xs uppercase tracking-[0.25em] text-white">Live demo · full screen · {role}</span>
+            <button type="button" onClick={() => setExpanded(false)} className="font-mono text-xs uppercase tracking-[0.2em] px-3 py-1.5 rounded-md border border-white/25 text-white cursor-pointer">✕ Close</button>
+          </div>
+          <div className="flex gap-2 px-4 py-2.5 overflow-x-auto shrink-0">
+            {DEMO_CREDS.map((c) => (
+              <button key={c.id} type="button" onClick={() => selectRole(c.id)} className="font-mono text-[11px] uppercase tracking-[0.14em] px-3 py-1.5 rounded-full whitespace-nowrap cursor-pointer" style={{ background: role === c.id ? c.color : 'rgba(255,255,255,0.08)', color: '#ffffff', border: `1px solid ${c.color}` }}>{c.label}</button>
+            ))}
+          </div>
+          <div className="flex-1 min-h-0 p-2 sm:p-4">
+            <iframe key={role} src={src} title={`Startup Factory Hub — live demo full screen (${role})`} className="w-full h-full rounded-xl bg-white" />
+          </div>
+        </div>,
+        document.body
+      )}
     </>
   );
 };
