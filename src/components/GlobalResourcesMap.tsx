@@ -233,8 +233,9 @@ export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligenc
   const { user } = useAuth();
   const { role } = useUserRole();
   const isMobile = useIsMobile();
-  // Mobile light mode — computed ONCE at mount. Phones get a flat, light map
-  // (see map creation below); desktop behavior is completely unchanged.
+  // Mobile light mode — computed ONCE at mount. Phones get a light map
+  // (lighter style/layers, see map creation below) but keep the 3D globe;
+  // desktop behavior is completely unchanged.
   const [isMobileMap] = useState(() =>
     typeof window !== 'undefined' &&
     (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768)
@@ -343,11 +344,10 @@ export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligenc
   useEffect(() => {
     if (!map.current || !mapReady) return;
     try {
-      // Always keep the 3D globe projection. GIBS WMS layers render correctly on globe too.
-      // Mobile light mode stays on flat mercator — never force the globe there.
-      if (!isMobileMap) {
-        map.current.setProjection({ name: 'globe' });
-      }
+      // Always keep the 3D globe projection — on mobile too (founder order
+      // 2026-12-19: the Resources planet is 3D on phones again). GIBS WMS
+      // layers render correctly on globe too.
+      map.current.setProjection({ name: 'globe' });
     } catch {}
   }, [earthDatasets, mapReady]);
 
@@ -997,7 +997,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
       style: isMobileMap ? MAP_STYLES.default.url : MAP_STYLES.satelliteStreets.url,
-      projection: { name: isMobileMap ? 'mercator' : 'globe' },
+      projection: { name: 'globe' },
       zoom: savedView?.zoom ?? 2.5,
       center: savedView ? [savedView.lng, savedView.lat] : [-122.4, 37.8],
       // On mobile a saved desktop view must not restore its pitch — flat only.
@@ -1012,8 +1012,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
 
     map.current.on('style.load', () => {
       if (!map.current) return;
-      
-      if (!isMobileMap) map.current.setFog({
+
+      map.current.setFog({
         color: '#0f172a',
         'high-color': '#1e293b',
         'horizon-blend': 0.02,
@@ -1196,8 +1196,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     // Re-apply fog and sources after style loads
     map.current.once('style.load', () => {
       if (!map.current) return;
-      
-      if (!isMobileMap) map.current.setFog({
+
+      map.current.setFog({
         color: '#0f172a',
         'high-color': '#1e293b',
         'horizon-blend': 0.02,
