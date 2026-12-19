@@ -1476,7 +1476,7 @@ export default function CONAEBrochure() {
                                       {s.v}
                                     </div>
                                     <div className="h-[2px] w-6 mb-1.5" style={{ background: s.c }} />
-                                    <div className="text-[11px] sm:text-[12px] uppercase tracking-[0.08em] text-slate-400 font-bold leading-snug break-words">{s.l}</div>
+                                    <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.05em] text-slate-400 font-bold leading-snug">{s.l}</div>
                                   </div>
                                 ))}
                               </div>
