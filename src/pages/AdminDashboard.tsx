@@ -87,21 +87,57 @@ import LiveSessionLogs from '@/components/admin/LiveSessionLogs';
 import Invoice from '@/pages/Invoice';
 
 
+// The dashboard's real tab ids. useRememberedTab MUST validate against
+// this list: without it, any foreign ?tab= value (other pages link to
+// /dashboard?tab=membership, ?tab=profile, ?tab=social — none of them admin
+// tabs) or a stale remembered value is trusted verbatim, the Tabs root then
+// matches NO TabsContent, and the whole content area renders empty while
+// the bad value is persisted for an hour (proven live 2026-12-20: the
+// MATRIX tab sat black on first load and every reload, SuperAdminCommand
+// never mounted). With the list, a foreign value falls back to "command".
+const ADMIN_TABS = [
+  'command', 'overview', 'users', 'network', 'crm', 'investors',
+  'vc-networks', 'startups', 'accelerators', 'partners', 'hub-leads',
+  'resources', 'events', 'jobs', 'moderation', 'analytics', 'api-usage',
+  'settings', 'sfh-program', 'marketing', 'emails', 'districts',
+  'subscriptions', 'sales', 'live-guests', 'referral-partners',
+  'workspace-bookings', 'flights', 'soft-landing', 'official-program',
+  'vc-intros', 'hot-deals-feedback', 'proposals', 'legacy-import',
+  'legacy-startups', 'interns', 'invoices', 'equity-contracts',
+  'membership-grants',
+];
+
 const AdminDashboard = () => {
   const { user, loading: authLoading } = useAuth();
   const { role, loading: roleLoading } = useUserRole();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useRememberedTab('admin', searchParams.get('tab'), "command");
+  const [activeTab, setActiveTab] = useRememberedTab('admin', searchParams.get('tab'), "command", ADMIN_TABS);
   // People can hold several roles (e.g. startup + admin); check admin directly.
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  // The has_role RPC shares the auth-lock stall that held the MATRIX data
+  // queries (see useSuperAdminData): supabase-js awaits getSession() before
+  // the request and getSession() takes the per-origin auth lock with no
+  // timeout, so this RPC can NEVER settle — and with no deadline the gate
+  // below would show "Verifying admin access..." forever. After 8s we stop
+  // waiting and let the role from useUserRole decide (it runs its own
+  // server-backed get_user_role check with a 15s timeout): the deny branch
+  // still requires a positive admin signal, and a late has_role result
+  // still applies when it lands. No check is removed; only the wait ends.
+  const [adminCheckStalled, setAdminCheckStalled] = useState(false);
   useEffect(() => {
-    if (!user) { setIsAdmin(null); return; }
-    supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' } as any).then(({ data }) => setIsAdmin(!!data));
+    if (!user) { setIsAdmin(null); setAdminCheckStalled(false); return; }
+    let alive = true;
+    const stallTimer = setTimeout(() => { if (alive) setAdminCheckStalled(true); }, 8000);
+    supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' } as any).then(
+      ({ data }) => { if (alive) { clearTimeout(stallTimer); setIsAdmin(!!data); } },
+      () => { if (alive) { clearTimeout(stallTimer); setAdminCheckStalled(true); } },
+    );
+    return () => { alive = false; clearTimeout(stallTimer); };
   }, [user]);
 
   // Show loading while checking auth and role
-  if (authLoading || roleLoading || (user && isAdmin === null)) {
+  if (authLoading || roleLoading || (user && isAdmin === null && !adminCheckStalled)) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
