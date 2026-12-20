@@ -69,14 +69,26 @@ const EMPTY_RAW: RawSources = {
   genius: [], sales: [], roles: [],
 };
 
+// Hard deadline per source query. Every supabase REST call first waits on
+// auth.getSession() (fetchWithAuth), and getSession() takes the shared
+// per-origin auth lock with NO timeout (auth-js _acquireLock(-1)); a token
+// refresh stalled inside that lock — another tab mid-refresh, a hung
+// connection — then blocks ALL seven queries before they reach the network,
+// so none of them ever settles and the tab stays on the loading state
+// forever (proven live 2026-12-20: the per-query-settle build still sat
+// black 60+s while the same seven queries answer in ~1s server-side). A
+// query that misses the deadline counts as settled with its empty state;
+// if it lands later, its rows still apply.
+const QUERY_DEADLINE_MS = 10000;
+
 export function useSuperAdminData(): SuperAdminData {
   const [raw, setRaw] = useState<RawSources>(EMPTY_RAW);
-  // How many of the independent source queries have settled (data or
-  // degraded-to-empty). The panel paints as soon as the FIRST source lands
-  // and the rest fill in as they arrive: one slow or stuck query (the
-  // 50k-row ledger scan is the heaviest) must not hold the whole tab on
-  // the loading state — that all-or-nothing Promise.all gate is what left
-  // MATRIX black on first load until a tab switch remounted the hook.
+  // How many of the independent source queries have settled (data,
+  // degraded-to-empty, or past their deadline — see QUERY_DEADLINE_MS).
+  // The panel paints as soon as the FIRST source settles and the rest fill
+  // in as they arrive: one slow or stuck query must not hold the whole tab
+  // on the loading state — that all-or-nothing Promise.all gate is what
+  // left MATRIX black on first load until a tab switch remounted the hook.
   const [settled, setSettled] = useState(0);
 
   useEffect(() => {
@@ -87,10 +99,16 @@ export function useSuperAdminData(): SuperAdminData {
       try { const { data, error } = await p; return error ? [] : (data || []); } catch { return []; }
     };
     const apply = (key: keyof RawSources, rows: Promise<any[]>) => {
+      let counted = false;
+      const countSettled = () => {
+        if (!counted) { counted = true; setSettled((n) => n + 1); }
+      };
+      const deadline = setTimeout(() => { if (!cancelled) countSettled(); }, QUERY_DEADLINE_MS);
       rows.then((data) => {
+        clearTimeout(deadline);
         if (cancelled) return;
         setRaw((prev) => ({ ...prev, [key]: data }));
-        setSettled((n) => n + 1);
+        countSettled();
       });
     };
     apply('profiles', q(supabase.from('profiles').select('user_id,email,created_at,industry,location,is_online,is_official_mentor').not('email', 'ilike', 'demo-%@startupfactoryhub.com').limit(20000) as any));
