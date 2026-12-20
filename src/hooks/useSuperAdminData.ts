@@ -46,18 +46,6 @@ export interface SuperAdminData {
   insights: Insight[];
 }
 
-const EMPTY: SuperAdminData = {
-  loading: true,
-  totalUsers: 0, onlineNow: 0, signups7d: 0, signups30d: 0, signupsPrev7d: 0,
-  totalCompanies: 0, newCompanies30d: 0, payingUsers: 0, conversionPct: 0,
-  creditBalances: 0, aiCreditsUsed30d: 0, geniusTurnsMonth: 0, geniusUsersMonth: 0,
-  salesRevenue30d: 0, salesFees30d: 0, series: [],
-  usersByIndustry: [], usersByRole: [], topLocations: [],
-  companiesByIndustry: [], companiesByStage: [], fundingByIndustry: [],
-  aiByTier: [], aiByModel: [], llamaSharePct: 0, insights: [],
-  pipeline: [], activity: [], mentors: 0, investors: 0, seekingCapital: 0,
-};
-
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 const daysAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d; };
 
@@ -71,36 +59,51 @@ function countBy<T>(rows: T[], pick: (r: T) => string | null | undefined, limit 
   return [...map.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, limit);
 }
 
+interface RawSources {
+  profiles: any[]; companies: any[]; credits: any[]; ledger: any[];
+  genius: any[]; sales: any[]; roles: any[];
+}
+
+const EMPTY_RAW: RawSources = {
+  profiles: [], companies: [], credits: [], ledger: [],
+  genius: [], sales: [], roles: [],
+};
+
 export function useSuperAdminData(): SuperAdminData {
-  const [raw, setRaw] = useState<{
-    profiles: any[]; companies: any[]; credits: any[]; ledger: any[];
-    genius: any[]; sales: any[]; roles: any[];
-  } | null>(null);
+  const [raw, setRaw] = useState<RawSources>(EMPTY_RAW);
+  // How many of the independent source queries have settled (data or
+  // degraded-to-empty). The panel paints as soon as the FIRST source lands
+  // and the rest fill in as they arrive: one slow or stuck query (the
+  // 50k-row ledger scan is the heaviest) must not hold the whole tab on
+  // the loading state — that all-or-nothing Promise.all gate is what left
+  // MATRIX black on first load until a tab switch remounted the hook.
+  const [settled, setSettled] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const since90 = daysAgo(90).toISOString();
-      const monthStart = new Date(); monthStart.setDate(1);
-      const q = async (p: PromiseLike<{ data: any; error: any }>) => {
-        try { const { data, error } = await p; return error ? [] : (data || []); } catch { return []; }
-      };
-      const [profiles, companies, credits, ledger, genius, sales, roles] = await Promise.all([
-        q(supabase.from('profiles').select('user_id,email,created_at,industry,location,is_online,is_official_mentor').not('email', 'ilike', 'demo-%@startupfactoryhub.com').limit(20000) as any),
-        q(supabase.from('companies').select('name,created_at,industry,stage,location,funding_amount,looking_for').limit(20000) as any),
-        q(supabase.from('user_ai_credits').select('plan,balance').limit(20000) as any),
-        q(supabase.from('ai_credit_ledger').select('created_at,delta,reason').gte('created_at', since90).order('created_at', { ascending: true }).limit(50000) as any),
-        q(supabase.from('genius_ai_usage').select('user_id,turns_used,input_tokens,output_tokens,period_start').gte('period_start', dayKey(monthStart)).limit(20000) as any),
-        q(supabase.from('profile_sales').select('amount_cents,platform_fee_cents,created_at,status').gte('created_at', daysAgo(90).toISOString()).limit(20000) as any),
-        q(supabase.from('user_roles').select('role').limit(20000) as any),
-      ]);
-      if (!cancelled) setRaw({ profiles, companies, credits, ledger, genius, sales, roles });
-    })();
+    const since90 = daysAgo(90).toISOString();
+    const monthStart = new Date(); monthStart.setDate(1);
+    const q = async (p: PromiseLike<{ data: any; error: any }>) => {
+      try { const { data, error } = await p; return error ? [] : (data || []); } catch { return []; }
+    };
+    const apply = (key: keyof RawSources, rows: Promise<any[]>) => {
+      rows.then((data) => {
+        if (cancelled) return;
+        setRaw((prev) => ({ ...prev, [key]: data }));
+        setSettled((n) => n + 1);
+      });
+    };
+    apply('profiles', q(supabase.from('profiles').select('user_id,email,created_at,industry,location,is_online,is_official_mentor').not('email', 'ilike', 'demo-%@startupfactoryhub.com').limit(20000) as any));
+    apply('companies', q(supabase.from('companies').select('name,created_at,industry,stage,location,funding_amount,looking_for').limit(20000) as any));
+    apply('credits', q(supabase.from('user_ai_credits').select('plan,balance').limit(20000) as any));
+    apply('ledger', q(supabase.from('ai_credit_ledger').select('created_at,delta,reason').gte('created_at', since90).order('created_at', { ascending: true }).limit(50000) as any));
+    apply('genius', q(supabase.from('genius_ai_usage').select('user_id,turns_used,input_tokens,output_tokens,period_start').gte('period_start', dayKey(monthStart)).limit(20000) as any));
+    apply('sales', q(supabase.from('profile_sales').select('amount_cents,platform_fee_cents,created_at,status').gte('created_at', daysAgo(90).toISOString()).limit(20000) as any));
+    apply('roles', q(supabase.from('user_roles').select('role').limit(20000) as any));
     return () => { cancelled = true; };
   }, []);
 
   return useMemo<SuperAdminData>(() => {
-    if (!raw) return EMPTY;
     const { profiles, companies, credits, ledger, genius, sales, roles } = raw;
     const now = Date.now();
     const inDays = (iso: string, n: number) => now - new Date(iso).getTime() <= n * 86400000;
@@ -216,7 +219,7 @@ export function useSuperAdminData(): SuperAdminData {
     if (newCompanies30d > 0) insights.push({ kind: 'market', text: `${newCompanies30d} new companies joined in the last 30 days.` });
 
     return {
-      loading: false,
+      loading: settled === 0,
       totalUsers, onlineNow, signups7d, signups30d, signupsPrev7d,
       totalCompanies, newCompanies30d, payingUsers, conversionPct,
       creditBalances, aiCreditsUsed30d, geniusTurnsMonth, geniusUsersMonth,
@@ -226,5 +229,5 @@ export function useSuperAdminData(): SuperAdminData {
       aiByTier, aiByModel, llamaSharePct, insights,
       pipeline, activity, mentors, investors, seekingCapital,
     };
-  }, [raw]);
+  }, [raw, settled]);
 }
