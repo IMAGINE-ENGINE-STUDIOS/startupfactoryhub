@@ -642,6 +642,23 @@ export const NEWS_ARTICLES: NewsArticle[] = [
   // ------------------------------------------------- Partner network
   // Partners whose partnership carries no date on record (roster order).
   {
+    slug: "build-week-startup-holiday-build-2026",
+    dateLabel: "December 2026",
+    sortDate: "2026-12-21",
+    category: "EVENT",
+    title: "Build Week — The Startup Holiday Build, Five Cities",
+    image:
+      "https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/event-banners/holiday-build-central-florida-v2.png",
+    imageFit: "cover",
+    summary:
+      "From 14 to 21 December 2026, Startup Factory Hub ran Build Week — the Startup Holiday Build: one hackathon portal across five cities — New York, Tokyo, London, Santiago and Central Florida.",
+    body: [
+      "From 14 to 21 December 2026, Startup Factory Hub ran Build Week — the Startup Holiday Build: one hackathon portal, five cities — New York, Tokyo, London, Santiago and Central Florida — run with zero gatekeepers: one click and participants were in, no application and no approval.",
+      "Inside the portal, participants formed teams, created their project pages and built through the week, with a Lovable perk for participants in every city. Voting closed on 20 December, and every city finished the week.",
+      "The portal stays open at startupfactoryhub.com/build-week, where the five city events and their teams and projects remain on record.",
+    ],
+  },
+  {
     slug: "partner-f6s",
     dateLabel: "Partner",
     sortDate: "9999",
