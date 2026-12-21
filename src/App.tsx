@@ -187,7 +187,7 @@ const App = () => (
                         event week the home page IS the Build Week portal. The
                         landing page is preserved untouched at /home — moving it
                         back to / after the event is a one-line revert. */}
-                    <Route path="/" element={<BuildWeek />} />
+                    <Route path="/" element={<Index />} />
                     <Route path="/home" element={<Index />} />
                     <Route path="/imagine-studio" element={<ImagineEngineStudioPage />} />
               <Route path="/imagine-studio/rig-room" element={<ImagineEngineStudioPage />} />
