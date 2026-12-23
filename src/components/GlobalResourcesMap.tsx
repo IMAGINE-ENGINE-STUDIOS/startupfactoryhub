@@ -260,7 +260,15 @@ export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligenc
   const isRotatingRef = useRef(false);
   const [mapStyle, setMapStyle] = useState<MapStyleType>(() => (isMobileMap ? 'default' : 'satelliteStreets'));
   const [mapReady, setMapReady] = useState(false);
-  
+  // Hard cap for the full-screen loading overlay: it may only cover the map
+  // while the map itself is not ready, and it must NEVER sit forever — after
+  // 8s it is gone for good, whatever state the data queries are in.
+  const [loadingOverlayExpired, setLoadingOverlayExpired] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLoadingOverlayExpired(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+
   const [showEarthLayers, setShowEarthLayers] = useState(false);
   const [showResourceMarkers, setShowResourceMarkers] = useState(true);
   const [hiddenTypes, setHiddenTypes] = useState<Set<ResourceType>>(new Set());
@@ -1356,20 +1364,25 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     markers.current.forEach(marker => marker.remove());
     markers.current = [];
 
-    // Wait until the style AND the 'resources' source are actually available.
-    // On a second visit the map instance re-initializes while cached resources are
-    // already present, so a single attempt can fire too early and leave the globe empty.
+    // Wait until the 'resources' source actually exists — it is added by the
+    // style.load handler, so its presence proves the style is ready for
+    // setData/addImage. Do NOT gate on isStyleLoaded(): with the globe +
+    // satellite + fog scene some source is effectively always loading, so
+    // isStyleLoaded() can stay false far beyond any retry window — and the
+    // old ~20s give-up then left the map with zero markers for the whole
+    // session. Keep retrying (slower after ~20s) until the source appears
+    // or the effect is cleaned up; never give up permanently.
     let cancelled = false;
     let attempts = 0;
     const tryRender = () => {
       if (cancelled || !map.current) return;
-      const ready = map.current.isStyleLoaded() && !!map.current.getSource('resources');
+      const ready = !!map.current.getSource('resources');
       if (ready) {
         updateResourceMarkers();
         return;
       }
-      if (attempts++ > 100) return; // ~20s safety cap
-      setTimeout(tryRender, 200);
+      attempts++;
+      setTimeout(tryRender, attempts > 100 ? 1000 : 200);
     };
     tryRender();
 
@@ -3501,8 +3514,11 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
         </div>
       </div>
 
-      {/* Loading Overlay */}
-      {(isLoading || isLoadingEvents) && (
+      {/* Loading Overlay — shown only while the MAP itself is not ready.
+          It is NOT gated on the resources/events data queries: a stalled
+          query used to hold the rendered map behind this blur indefinitely.
+          The 8s hard cap above guarantees it can never sit forever. */}
+      {!mapReady && !loadingOverlayExpired && (
         <div className="absolute inset-0 bg-background/30 backdrop-blur-sm flex items-center justify-center z-30 pointer-events-none">
           <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full" />
         </div>
