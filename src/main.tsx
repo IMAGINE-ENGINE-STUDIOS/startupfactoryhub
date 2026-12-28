@@ -83,13 +83,10 @@ async function unregisterServiceWorkersAndClearCaches() {
 
 function noteBuildVersion() {
   if (typeof window === 'undefined') return;
-  // NO-RELOAD RULE (founder directive 2026-10-26): the site never
-  // reloads itself. This used to clear caches and force a reload
-  // whenever the booted build differed from the stored one — a
-  // surprise reload on the user's first visit after every deploy.
-  // Now it only records the version: the build that booted IS the
-  // current build, and open tabs learn about newer builds from the
-  // UpdateAvailableBubble, which waits for the user's click.
+  // Records the booted build's version. Open tabs learn about newer
+  // builds from the UpdateAvailableBubble's version poll, and since
+  // the founder directive of 2026-12-27 the update signal applies
+  // the new build itself (see updateSignal.ts).
   if (!import.meta.env.PROD) return;
   setLocalStorageItem(BUILD_VERSION_KEY, BUILD_VERSION);
 }
@@ -114,12 +111,13 @@ async function clearDevPreviewCaches() {
 function installRuntimeRecoveryHandlers() {
   if (typeof window === 'undefined') return;
 
-  // NO-RELOAD RULE (founder directive 2026-10-26): an asset failure
-  // means a newer build replaced this tab's chunks. The old code
-  // purged caches and reloaded the page on its own. Now the failure
-  // is swallowed (no crash surfaces) and the update offer is raised —
-  // the user clicks Refresh when ready and lands back in their exact
-  // place. Nothing ever reloads itself.
+  // An asset failure means a newer build replaced this tab's
+  // chunks. The failure is swallowed (no crash surfaces) and the
+  // update signal is raised — since the founder directive of
+  // 2026-12-27 (superseding the 2026-10-26 click-to-update rule)
+  // the signal applies the update itself: caches purged, exact
+  // place snapshotted, one guarded reload, restore on the other
+  // side.
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
     notifyUpdateAvailable();

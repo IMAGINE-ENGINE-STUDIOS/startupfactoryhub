@@ -1,11 +1,14 @@
 /**
- * Update-available signal (founder directive 2026-10-26): the site
- * NEVER reloads itself. When a newer build is detected — by the
- * version poll in UpdateAvailableBubble, by a dead lazy chunk, or by
- * the runtime recovery handlers — the signal raises a flag and the
- * bubble offers the update. The reload happens ONLY when the user
- * clicks Refresh, and only after their exact place (URL, scroll,
- * open panels, drafts) has been snapshotted for restore.
+ * Update-available signal. Founder directive 2026-12-27 (supersedes
+ * 2026-10-26): the site updates ITSELF. When a newer build is
+ * detected — by the version poll in UpdateAvailableBubble, by a dead
+ * lazy chunk, or by the runtime recovery handlers — the update is
+ * applied automatically through reloadForUpdate(): the user's exact
+ * place (URL, scroll, open panels, drafts) is snapshotted first and
+ * restored on the other side, so the refresh is invisible. A
+ * once-a-minute guard stops an update loop on a genuinely broken
+ * build; if the automatic attempt already ran, the bubble remains
+ * as the manual path.
  */
 import { saveRestorePoint } from "./sessionRestore";
 
@@ -35,6 +38,29 @@ export function notifyUpdateAvailable() {
   if (!was && typeof window !== "undefined") {
     window.dispatchEvent(new Event(EVENT_NAME));
   }
+  applyUpdateAutomatically();
+}
+
+const AUTO_KEY = "sfh.autoUpdateAttemptAt";
+
+/**
+ * Founder directive 2026-12-27: the site updates itself — no click
+ * waited on. Applies the pending update through the same
+ * snapshot/clear/reload path as the manual Refresh, at most once a
+ * minute so a broken build cannot loop the tab; a second detection
+ * inside the window leaves the bubble as the manual fallback.
+ */
+function applyUpdateAutomatically() {
+  if (typeof window === "undefined") return;
+  if (!import.meta.env.PROD) return;
+  try {
+    const last = Number(sessionStorage.getItem(AUTO_KEY) ?? 0);
+    if (Date.now() - last < 60_000) return;
+    sessionStorage.setItem(AUTO_KEY, String(Date.now()));
+  } catch {
+    /* storage unavailable — apply anyway, once per detection */
+  }
+  void reloadForUpdate();
 }
 
 /**
@@ -61,7 +87,8 @@ export function subscribeUpdateAvailable(cb: () => void): () => void {
 }
 
 /**
- * The ONLY reload the app ever performs — always user-clicked.
+ * The reload the app performs for an update — automatic since the
+ * founder directive of 2026-12-27 (before that, user-clicked only).
  * Snapshots the user's exact place, clears stale caches and service
  * workers so the fresh build is served, then reloads. Restore points
  * and the office UI snapshot put everything back on the other side.
