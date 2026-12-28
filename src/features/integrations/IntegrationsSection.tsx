@@ -12,8 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useIntegrations, type IntegrationProvider } from "./useIntegrations";
 
 const PROVIDER_DESCRIPTIONS: Record<string, string> = {
-  google_calendar: "Read and create events in your Google Calendar.",
-  google_drive: "Browse and store files in your Google Drive.",
+  google: "Let your agents send email from your Gmail, plan your Calendar and create Drive files. They ask you before sending or creating anything.",
   slack: "Send messages and read channels in your Slack workspace.",
   notion: "Read and write pages in the Notion workspaces you grant.",
   canva: "Read your Canva designs and assets.",
@@ -71,9 +70,9 @@ export default function IntegrationsSection() {
     }
   };
 
-  const handleDisconnect = async (id: string, name: string) => {
+  const handleDisconnect = async (id: string, provider_id: string, name: string) => {
     try {
-      await disconnect.mutateAsync(id);
+      await disconnect.mutateAsync({ id, provider_id });
       toast({ title: "Disconnected", description: `${name} removed.` });
     } catch (e: any) {
       toast({ title: "Could not disconnect", description: e.message, variant: "destructive" });
@@ -131,7 +130,7 @@ export default function IntegrationsSection() {
                     {conn ? (
                       <Button
                         variant="outline" size="sm" className="flex-1"
-                        onClick={() => handleDisconnect(conn.id, p.name)}
+                        onClick={() => handleDisconnect(conn.id, p.id, p.name)}
                         disabled={disconnect.isPending}
                       >
                         <Trash2 className="h-4 w-4 mr-2" /> Disconnect

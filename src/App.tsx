@@ -30,6 +30,7 @@ const DashboardRouter = lazy(() => import("./components/DashboardRouter"));
 
 // Code-split heavy pages
 const Tools = lazy(() => import("./pages/Tools"));
+const ConnectGoogle = lazy(() => import("./pages/ConnectGoogle"));
 const PrototypeStudioPage = lazy(() => import("./pages/PrototypeStudioPage"));
 const LightPaper = lazy(() => import("./pages/LightPaper"));
 const Guidelines = lazy(() => import("./pages/Guidelines"));
@@ -204,6 +205,7 @@ const App = () => (
                     <Route path="/profile-setup" element={<ProfileSetup />} />
                     <Route path="/dashboard" element={<DashboardRouter />} />
                     <Route path="/tools" element={<Tools />} />
+                    <Route path="/connect/google" element={<ConnectGoogle />} />
                     <Route path="/lightpaper" element={<LightPaper />} />
                     <Route path="/guidelines" element={<Guidelines />} />
                     <Route path="/jobs/:jobId/apply" element={<PublicJobApplicationPage />} />

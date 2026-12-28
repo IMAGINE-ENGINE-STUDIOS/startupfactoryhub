@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useUserRole } from "@/hooks/useUserRole";
 
 export type IntegrationProvider = {
   id: string;
@@ -24,17 +25,20 @@ export type UserIntegration = {
 
 export function useIntegrations() {
   const qc = useQueryClient();
+  const isAdmin = useUserRole().roles.includes("admin");
 
   const providersQuery = useQuery({
-    queryKey: ["integration_providers"],
+    queryKey: ["integration_providers", isAdmin],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("integration_providers")
         .select("*")
-        .eq("enabled", true)
         .order("name");
       if (error) throw error;
-      return data as IntegrationProvider[];
+      // Google is open to admins first, to test it before Google's review.
+      return (data as IntegrationProvider[]).filter(
+        (p) => p.enabled || (p.id === "google" && isAdmin),
+      );
     },
   });
 
@@ -52,9 +56,11 @@ export function useIntegrations() {
 
   const startOAuth = useMutation({
     mutationFn: async (provider_id: string) => {
-      const { data, error } = await supabase.functions.invoke("integrations-start", {
-        body: { provider_id, redirect_to: `${window.location.origin}/tools` },
-      });
+      const { data, error } = provider_id === "google"
+        ? await supabase.functions.invoke("google-connect", { body: { mode: "start" } })
+        : await supabase.functions.invoke("integrations-start", {
+          body: { provider_id, redirect_to: `${window.location.origin}/tools` },
+        });
       if (error) throw error;
       if (!data?.url) throw new Error("No OAuth URL returned");
       window.location.href = data.url;
@@ -73,10 +79,12 @@ export function useIntegrations() {
   });
 
   const disconnect = useMutation({
-    mutationFn: async (integration_id: string) => {
-      const { data, error } = await supabase.functions.invoke("integrations-disconnect", {
-        body: { integration_id },
-      });
+    mutationFn: async ({ id, provider_id }: { id: string; provider_id: string }) => {
+      const { data, error } = provider_id === "google"
+        ? await supabase.functions.invoke("google-connect", { body: { mode: "disconnect" } })
+        : await supabase.functions.invoke("integrations-disconnect", {
+          body: { integration_id: id },
+        });
       if (error) throw error;
       return data;
     },

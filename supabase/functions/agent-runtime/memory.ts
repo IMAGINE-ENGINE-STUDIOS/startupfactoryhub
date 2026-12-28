@@ -30,6 +30,11 @@ const OUTSIDE_TOOLS = [
   "vault_fetch",
   "browser_browse",
   "resources_search",
+  "gmail_search",
+  "gmail_read",
+  "calendar_list",
+  "drive_search",
+  "drive_read",
 ];
 
 export const MEMORY_TOOL_DEFS = [
