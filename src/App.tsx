@@ -83,6 +83,7 @@ const BasicPlanBrochure = lazy(() => import("./pages/BasicPlanBrochure"));
 const MembersClub = lazy(() => import("./pages/MembersClub"));
 const Messages = lazy(() => import("./pages/Messages"));
 const InvestorPlanBrochure = lazy(() => import("./pages/InvestorPlanBrochure"));
+const InvestIgnition = lazy(() => import("./pages/InvestIgnition"));
 const EmailTemplates = lazy(() => import("./pages/EmailTemplates"));
 const DistrictDashboard = lazy(() => import("./pages/DistrictDashboard"));
 const DistrictsLab = lazy(() => import("./pages/DistrictsLab"));
@@ -314,6 +315,7 @@ const App = () => (
                      <Route path="/inbox" element={<Navigate to="/messages" replace />} />
                      <Route path="/chat" element={<Navigate to="/messages" replace />} />
                      <Route path="/investor-plan" element={<InvestorPlanBrochure />} />
+                     <Route path="/invest-ignition" element={<InvestIgnition />} />
                      <Route path="/investor-priority" element={<InvestorPlanBrochure />} />
                     <Route path="/parasocios" element={<SociosBrochure />} />
                     <Route path="/kpis" element={<KPIs />} />

@@ -25,6 +25,7 @@ const ROUTES: Record<string, [string, string, string?]> = {
   '/sponsorship': ['Sponsorship Opportunities', 'Sponsor Startup Factory Hub programs and events to reach founders and innovators.'],
   '/marketing': ['Marketing', 'Marketing resources and campaigns from Startup Factory Hub.'],
   '/ignition': ['Ignition Accelerator Cohort', 'Ignition is the Startup Factory Hub accelerator cohort for aerospace, deep tech, photonics and AI startups.'],
+  '/invest-ignition': ['Invest in Ignition — Revenue-Generating Companies', 'For registered Startup Factory Hub investors: the Ignition and cohort companies already generating revenue, verified from their own pitch decks, with full profiles.'],
   '/partners': ['Corporate Partners', 'Partner with Startup Factory Hub to access startups, innovation programs and the venture network.'],
   '/forpartners': ['For Partners', 'Accelerator-as-a-service for organizations, powered by Startup Factory Hub.'],
   '/japan-accelerator': ['Japan Accelerator Program', 'The Startup Factory Hub Japan accelerator partnership for startups expanding across borders.'],
