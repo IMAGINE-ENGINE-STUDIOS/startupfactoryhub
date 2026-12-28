@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { callAgentsApi, personaForModel } from "./agentShared";
 import { BrowserRunPanel } from "./BrowserRunPanel";
+import { MemorySection } from "./MemorySection";
 import type { CallAgent } from "./agentShared";
 
 // ── AgentsConsole: the Muse-style Agents tab ────────────────────────
@@ -1855,6 +1856,8 @@ export default function AgentsConsole({
                 </div>
               </>
             )}
+
+            <MemorySection />
 
             {/* Scheduled jobs — renders only when agent_schedules exists */}
             {schedulesAvailable && (

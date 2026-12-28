@@ -26,7 +26,7 @@ export interface ChatLog {
   updated_at: string;
 }
 
-export const useGeniusMemory = () => {
+export const useGeniusMemory = (refetchInterval: number | false = false) => {
   const { user } = useAuth();
 
   return useQuery({
@@ -42,6 +42,7 @@ export const useGeniusMemory = () => {
       return (data || []) as unknown as MemoryItem[];
     },
     enabled: !!user,
+    refetchInterval,
   });
 };
 
@@ -68,6 +69,24 @@ export const useSaveMemory = () => {
   });
 };
 
+export const useUpdateMemory = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...patch }: { id: string; title: string; content: string }) => {
+      const { error } = await supabase
+        .from('genius_ai_memory' as any)
+        .update(patch as any)
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['genius-memory'] });
+      toast.success('Memory updated');
+    },
+    onError: (e: any) => toast.error('Failed to save: ' + e.message),
+  });
+};
+
 export const useDeleteMemory = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -82,6 +101,7 @@ export const useDeleteMemory = () => {
       queryClient.invalidateQueries({ queryKey: ['genius-memory'] });
       toast.success('Memory item deleted');
     },
+    onError: (e: any) => toast.error('Failed to delete: ' + e.message),
   });
 };
 

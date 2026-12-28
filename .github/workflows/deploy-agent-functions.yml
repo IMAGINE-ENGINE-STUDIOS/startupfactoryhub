@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: 22
       - name: Test
-        run: node --test supabase/functions/agent-runtime/continuation.test.mjs supabase/functions/agent-runtime/browser/policy.test.mjs supabase/functions/agent-runtime/browser/price.test.mjs
+        run: node --test supabase/functions/agent-runtime/continuation.test.mjs supabase/functions/agent-runtime/memory.test.mjs supabase/functions/agent-runtime/browser/policy.test.mjs supabase/functions/agent-runtime/browser/price.test.mjs
       - uses: supabase/setup-cli@v1
         with:
           version: latest
