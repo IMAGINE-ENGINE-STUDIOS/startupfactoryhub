@@ -23,7 +23,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { callAgentsApi, personaForModel } from "./agentShared";
+import { useConnectResult } from "@/features/integrations/useIntegrations";
 import { BrowserRunPanel } from "./BrowserRunPanel";
+import {
+  ConnectedAppsSection,
+  GoogleConnectCard,
+  needsGoogle,
+} from "./GoogleConnection";
 import { MemorySection } from "./MemorySection";
 import type { CallAgent } from "./agentShared";
 
@@ -266,6 +272,23 @@ const bgTaskIdFromMessageId = (messageId: string): string | null =>
 const LS_CONVS = (uid: string) => `agents-console:v1:${uid}:conversations`;
 const LS_MSGS = (uid: string) => `agents-console:v1:${uid}:messages`;
 
+// Connecting an app leaves the page. This brings the member back to the
+// same agent and conversation; it is read once.
+const RESUME_KEY = "agents-console:resume";
+interface Resume {
+  agentId: string;
+  conversationId: string | null;
+}
+function takeResume(): Resume | null {
+  try {
+    const raw = sessionStorage.getItem(RESUME_KEY);
+    sessionStorage.removeItem(RESUME_KEY);
+    return raw ? (JSON.parse(raw) as Resume) : null;
+  } catch {
+    return null;
+  }
+}
+
 function lsRead<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -494,6 +517,7 @@ export default function AgentsConsole({
   renderClassic: () => React.ReactNode;
 }) {
   const { user } = useAuth();
+  useConnectResult();
   const [view, setView] = useState<"chat" | "manage">("chat");
 
   const [agents, setAgents] = useState<CallAgent[]>([]);
@@ -554,6 +578,10 @@ export default function AgentsConsole({
   const deliveredBgRef = useRef<Set<string>>(new Set());
   const threadRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const resumeRef = useRef<Resume | null>(null);
+  useEffect(() => {
+    resumeRef.current ??= takeResume();
+  }, []);
 
   const selectedAgent = useMemo(
     () => agents.find((a) => a.id === selectedAgentId) ?? null,
@@ -584,7 +612,8 @@ export default function AgentsConsole({
       setSelectedAgentId((prev) =>
         prev && list.some((a) => a.id === prev)
           ? prev
-          : (list.find((a) => a.is_active)?.id ?? list[0]?.id ?? "")
+          : (list.find((a) => a.id === resumeRef.current?.agentId)?.id ??
+            list.find((a) => a.is_active)?.id ?? list[0]?.id ?? "")
       );
     } catch (e) {
       setLoadError(
@@ -1277,7 +1306,10 @@ export default function AgentsConsole({
       const convs = await fetchConversations(selectedAgentId);
       if (off) return;
       setConversations(convs);
-      const first = convs[0];
+      const first =
+        convs.find((c) => c.id === resumeRef.current?.conversationId) ??
+        convs[0];
+      resumeRef.current = null;
       if (first) {
         setActiveConversationId(first.id);
         const msgs = await fetchMessages(first);
@@ -1313,6 +1345,20 @@ export default function AgentsConsole({
     },
     [fetchMessages, seedDelivered, loadApprovalsFor],
   );
+
+  const rememberPlace = () => {
+    try {
+      sessionStorage.setItem(
+        RESUME_KEY,
+        JSON.stringify({
+          agentId: selectedAgentId,
+          conversationId: activeConversationId,
+        }),
+      );
+    } catch {
+      /* storage unavailable: the latest conversation opens instead */
+    }
+  };
 
   const newChat = useCallback(() => {
     setActiveConversationId(null);
@@ -1858,6 +1904,7 @@ export default function AgentsConsole({
             )}
 
             <MemorySection />
+            <ConnectedAppsSection onLeave={rememberPlace} />
 
             {/* Scheduled jobs — renders only when agent_schedules exists */}
             {schedulesAvailable && (
@@ -2097,10 +2144,11 @@ export default function AgentsConsole({
                     </button>
                   ))}
                 </div>
+                <GoogleConnectCard invite onLeave={rememberPlace} />
               </div>
             )}
 
-            {messages.map((m) =>
+            {messages.map((m, i) =>
               m.role === "user" ? (
                 <div key={m.id} className="ac-fadeup flex justify-end">
                   <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 text-sm text-white shadow-[0_8px_20px_rgba(16,185,129,0.25)] sm:max-w-[75%]">
@@ -2127,6 +2175,16 @@ export default function AgentsConsole({
                       <span className="mt-2 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive">
                         Run error
                       </span>
+                    )}
+                    {needsGoogle(m.steps) && (
+                      <GoogleConnectCard
+                        onLeave={rememberPlace}
+                        onRetry={i === messages.length - 1 && !sending &&
+                            messages[i - 1]?.role === "user" &&
+                            !m.steps?.some((s) => s.tool === "google_connect")
+                          ? () => void send(messages[i - 1].content)
+                          : undefined}
+                      />
                     )}
                     {approvalPrompts
                       .filter((p) => p.message_id === m.id)
