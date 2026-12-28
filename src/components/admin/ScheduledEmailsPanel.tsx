@@ -21,8 +21,8 @@ interface ScheduledEmail {
 
 const statusStyles: Record<string, string> = {
   pending: 'bg-[#FFB86A]/10 text-[#FFB86A] border-[#FFB86A]/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
-  processing: 'bg-[#00E5FF]/10 text-[#00E5FF] border-[#00E5FF]/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
-  sent: 'bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
+  processing: 'bg-primary/10 text-primary border-primary/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
+  sent: 'bg-accent/10 text-accent border-accent/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
   failed: 'bg-[#FF3D6E]/10 text-[#FF3D6E] border-[#FF3D6E]/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
   cancelled: 'bg-white/[0.06] text-white/50 border-white/15 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
 };
@@ -77,7 +77,7 @@ export const ScheduledEmailsPanel = ({ refreshKey = 0 }: { refreshKey?: number }
   };
 
   return (
-    <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+    <Card className="bg-card border border-border rounded-md">
       <CardHeader>
         <CardTitle className="text-base flex items-center justify-between font-['Space_Grotesk'] tracking-wide">
           <span className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-primary" /> Scheduled Emails</span>
@@ -116,7 +116,7 @@ export const ScheduledEmailsPanel = ({ refreshKey = 0 }: { refreshKey?: number }
                       <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
                         {item.error_count > 0
                           ? <XCircle className="h-3 w-3 text-[#FF3D6E]" />
-                          : <CheckCircle className="h-3 w-3 text-[#2EF8A0]" />}
+                          : <CheckCircle className="h-3 w-3 text-accent" />}
                         Sent: {item.sent_count} · Errors: {item.error_count}
                         {item.last_error ? ` · ${item.last_error}` : ''}
                       </p>

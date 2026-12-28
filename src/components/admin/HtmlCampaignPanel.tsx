@@ -177,7 +177,7 @@ export const HtmlCampaignPanel = () => {
   };
 
   return (
-    <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+    <Card className="bg-card border border-border rounded-md">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
           <Code2 className="h-4 w-4 text-primary" />
@@ -294,7 +294,7 @@ export const HtmlCampaignPanel = () => {
         {result && (
           <div className="flex flex-wrap gap-2">
             <Badge variant="outline" className="bg-muted">Total: {result.total}</Badge>
-            <Badge variant="outline" className="bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/20">Sent: {result.sent}</Badge>
+            <Badge variant="outline" className="bg-accent/10 text-accent border-accent/20">Sent: {result.sent}</Badge>
             <Badge variant="outline" className="bg-muted">Suppressed (unsubscribed): {result.suppressed}</Badge>
             <Badge variant="outline" className={result.failed > 0 ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-muted'}>
               Failed: {result.failed}

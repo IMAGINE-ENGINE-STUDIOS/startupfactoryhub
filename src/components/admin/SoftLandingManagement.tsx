@@ -31,8 +31,8 @@ interface SoftLandingRequest {
 
 const statusColors: Record<string, string> = {
   pending: 'bg-[#FFB86A]/10 text-[#FFB86A] border-[#FFB86A]/30',
-  in_progress: 'bg-[#00E5FF]/10 text-[#00E5FF] border-[#00E5FF]/30',
-  completed: 'bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/30',
+  in_progress: 'bg-primary/10 text-primary border-primary/30',
+  completed: 'bg-accent/10 text-accent border-accent/30',
   rejected: 'bg-[#FF3D6E]/10 text-[#FF3D6E] border-[#FF3D6E]/30',
   cancelled: 'bg-muted text-muted-foreground border-border',
 };
@@ -106,7 +106,7 @@ export default function SoftLandingManagement() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
-            <Globe className="h-6 w-6 text-[#00E5FF]" />
+            <Globe className="h-6 w-6 text-primary" />
             Soft Landing Requests
           </h2>
           <p className="text-sm text-muted-foreground mt-1">{requests.length} total requests</p>
@@ -132,7 +132,7 @@ export default function SoftLandingManagement() {
 
       <div className="space-y-4">
         {filtered.map((req) => (
-          <div key={req.id} className="bg-[#0A1418] border border-cyan-400/15 rounded-md p-5 space-y-4">
+          <div key={req.id} className="bg-card border border-border rounded-md p-5 space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -197,7 +197,7 @@ export default function SoftLandingManagement() {
                 onChange={(e) => setAdminNotes((prev) => ({ ...prev, [req.id]: e.target.value }))}
                 placeholder="Internal notes..."
                 rows={2}
-                className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
               <div className="flex gap-2 flex-wrap">
                 {req.status === 'pending' && (
@@ -208,7 +208,7 @@ export default function SoftLandingManagement() {
                 )}
                 {req.status === 'in_progress' && (
                   <>
-                    <Button size="sm" className="bg-[#2EF8A0] text-[#02141A] hover:bg-[#2EF8A0]/85" onClick={() => updateStatus(req.id, 'completed')}>Mark Completed</Button>
+                    <Button size="sm" className="bg-accent text-primary-foreground hover:bg-accent/85" onClick={() => updateStatus(req.id, 'completed')}>Mark Completed</Button>
                     <Button size="sm" variant="outline" onClick={() => updateStatus(req.id, 'rejected')}>Reject</Button>
                   </>
                 )}

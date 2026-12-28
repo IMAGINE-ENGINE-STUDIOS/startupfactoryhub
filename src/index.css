@@ -610,16 +610,15 @@ All colors MUST be HSL.
 
 /* ── HUB // MATRIX admin theme (scoped to the admin dashboard shell) ─────── */
 .matrix-admin { font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif; }
-.matrix-admin [data-state="active"] .nav-dot { opacity: 1; }
 .matrix-admin ::-webkit-scrollbar { width: 6px; height: 6px; }
-.matrix-admin ::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.2); border-radius: 999px; }
+.matrix-admin ::-webkit-scrollbar-thumb { background: hsl(var(--primary) / 0.3); border-radius: 999px; }
 .matrix-admin ::-webkit-scrollbar-track { background: transparent; }
 
 /* Shared surfaces in every admin module take the Matrix panel look */
 .matrix-admin .bg-card {
-  background-color: #0A1418;
-  border-color: rgba(0, 229, 255, 0.14);
-  color: #E6FFFA;
+  background-color: hsl(var(--card));
+  border-color: hsl(var(--border));
+  color: hsl(var(--card-foreground));
   border-radius: 6px;
 }
 .matrix-admin h1, .matrix-admin h2, .matrix-admin h3, .matrix-admin h4 {
@@ -627,13 +626,13 @@ All colors MUST be HSL.
   letter-spacing: 0.01em;
 }
 
-/* Tables: mono uppercase teal headers, hairline rows */
+/* Tables: muted headers, hairline rows */
 .matrix-admin table th {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: 10px;
-  color: #4E7A73;
+  color: hsl(var(--muted-foreground));
 }
 .matrix-admin table td { border-color: rgba(255, 255, 255, 0.05); }
 
@@ -643,7 +642,7 @@ All colors MUST be HSL.
   border-color: rgba(255, 255, 255, 0.12);
 }
 .matrix-admin input:focus, .matrix-admin textarea:focus, .matrix-admin select:focus {
-  border-color: rgba(0, 229, 255, 0.45);
+  border-color: hsl(var(--primary) / 0.5);
   outline: none;
 }
 
@@ -654,44 +653,104 @@ All colors MUST be HSL.
 
 /* ── MATRIX LIGHT: the same design adapted to light mode (html without .dark).
    Remaps the Matrix dark tokens used across the admin to a light-glass variant:
-   pale teal panels, ink text, deepened accents for contrast. Dark mode untouched. */
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-\[\#0A1418\] { background-color: #F4FAF8; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-\[\#061016\] { background-color: #E9F5F1; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-\[\#0F1F25\] { background-color: #FFFFFF; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-\[\#02070E\] { background-color: #E9F5F1; }
-html:not(.dark) .matrix-page { background-color: #E9F5F1; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-card {
-  background-color: #F4FAF8; border-color: rgba(0, 150, 180, 0.18); color: #0A2622;
+   ink text and deepened accents for contrast. Dark mode untouched. */
+html:not(.dark) .matrix-page { background-color: hsl(var(--background)); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-card:not(.admin-embed *) {
+  background-color: hsl(var(--card)); border-color: hsl(var(--border)); color: hsl(var(--card-foreground));
 }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.02\],
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.03\],
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.04\],
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.05\],
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.06\] { background-color: rgba(7, 42, 38, 0.045); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.08\],
-html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.10\] { background-color: rgba(7, 42, 38, 0.07); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) [class*="border-white"] { border-color: rgba(7, 42, 38, 0.14); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white { color: #0A2622; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/50 { color: rgba(10, 38, 34, 0.55); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/55 { color: rgba(10, 38, 34, 0.62); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/60 { color: rgba(10, 38, 34, 0.66); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/70 { color: rgba(10, 38, 34, 0.74); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/75 { color: rgba(10, 38, 34, 0.78); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/80 { color: rgba(10, 38, 34, 0.84); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/85 { color: rgba(10, 38, 34, 0.88); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/90 { color: rgba(10, 38, 34, 0.92); }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#4E7A73\] { color: #2F5D55; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#00E5FF\] { color: #008CA6; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#2EF8A0\] { color: #0B8A56; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#00FFCC\] { color: #00916F; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#7BC4B6\] { color: #3E7A6E; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#FFB86A\] { color: #B26A12; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#FF8A3D\] { color: #C25E14; }
-html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#FF3D6E\] { color: #D81B52; }
-html:not(.dark) .matrix-admin table th { color: #2F5D55; }
-html:not(.dark) .matrix-admin input, html:not(.dark) .matrix-admin textarea, html:not(.dark) .matrix-admin select {
+html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.02\]:not(.admin-embed *),
+html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.03\]:not(.admin-embed *),
+html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.04\]:not(.admin-embed *),
+html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.05\]:not(.admin-embed *),
+html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.06\]:not(.admin-embed *) { background-color: rgba(7, 42, 38, 0.045); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.08\]:not(.admin-embed *),
+html:not(.dark) :is(.matrix-admin, .matrix-page) .bg-white\/\[0\.10\]:not(.admin-embed *) { background-color: rgba(7, 42, 38, 0.07); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) [class*="border-white"]:not(.admin-embed *) { border-color: rgba(7, 42, 38, 0.14); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white:not(.admin-embed *) { color: #0A2622; }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/35:not(.admin-embed *) { color: rgba(10, 38, 34, 0.6); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/40:not(.admin-embed *) { color: rgba(10, 38, 34, 0.6); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/45:not(.admin-embed *) { color: rgba(10, 38, 34, 0.6); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/65:not(.admin-embed *) { color: rgba(10, 38, 34, 0.7); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/50:not(.admin-embed *) { color: rgba(10, 38, 34, 0.55); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/55:not(.admin-embed *) { color: rgba(10, 38, 34, 0.62); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/60:not(.admin-embed *) { color: rgba(10, 38, 34, 0.66); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/70:not(.admin-embed *) { color: rgba(10, 38, 34, 0.74); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/75:not(.admin-embed *) { color: rgba(10, 38, 34, 0.78); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/80:not(.admin-embed *) { color: rgba(10, 38, 34, 0.84); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/85:not(.admin-embed *) { color: rgba(10, 38, 34, 0.88); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-white\/90:not(.admin-embed *) { color: rgba(10, 38, 34, 0.92); }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#FFB86A\]:not(.admin-embed *) { color: #B26A12; }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#FF8A3D\]:not(.admin-embed *) { color: #C25E14; }
+html:not(.dark) :is(.matrix-admin, .matrix-page) .text-\[\#FF3D6E\]:not(.admin-embed *) { color: #D81B52; }
+html:not(.dark) .matrix-admin table th:not(.admin-embed *) { color: hsl(var(--muted-foreground)); }
+html:not(.dark) .matrix-admin input:not(.admin-embed *), html:not(.dark) .matrix-admin textarea:not(.admin-embed *), html:not(.dark) .matrix-admin select:not(.admin-embed *) {
   background-color: rgba(7, 42, 38, 0.03); border-color: rgba(7, 42, 38, 0.16);
 }
+
+/* ── Admin shell: edge-to-edge frame ───────────────────────────────────────
+   Navigation, title bar and panels touch the screen edges and share one
+   hairline; there are no gutters or floating cards. */
+.admin-shell, .admin-embed {
+  /* The site's own theme colors, so the admin follows the platform in both modes. */
+  --a-bg: hsl(var(--background)); --a-nav: hsl(var(--background)); --a-panel: hsl(var(--card)); --a-line: hsl(var(--border));
+  --a-ink: hsl(var(--foreground)); --a-mute: hsl(var(--muted-foreground)); --a-track: hsl(var(--muted)); --a-hover: hsl(var(--primary) / 0.1);
+  --a-s1: hsl(var(--primary)); --a-s2: hsl(156 25% 82%); --a-good: hsl(160 70% 50%); --a-bad: #FF7A93; --a-warn: #FFB86A; --a-accent: hsl(var(--primary));
+  background-color: var(--a-bg); color: var(--a-ink);
+}
+html:not(.dark) .admin-shell {
+  --a-s1: hsl(160 84% 32%); --a-s2: hsl(160 25% 35%); --a-good: hsl(160 84% 25%); --a-bad: #C2184B; --a-warn: #B26A12; --a-accent: hsl(160 84% 27%);
+}
+/* The emerald is too pale for small text on white; text uses a deeper step of it. */
+html:not(.dark) :is(.admin-shell, .matrix-page) :is(.text-primary, .text-accent):not(.admin-embed *) { color: hsl(160 84% 27%); }
+.admin-shell.tech-card { background: var(--a-nav); box-shadow: none; }
+.admin-shell :focus-visible { outline: 2px solid var(--a-accent); outline-offset: -2px; }
+.admin-nav-item {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; height: 2.25rem; padding-inline: 1rem;
+  font-size: 0.875rem; text-align: left; color: var(--a-mute); box-shadow: inset 0 0 0 0 var(--a-accent);
+}
+.admin-nav-item:hover { background: var(--a-hover); color: var(--a-ink); }
+.admin-nav-item[aria-current="page"] { background: var(--a-hover); color: var(--a-ink); font-weight: 600; box-shadow: inset 3px 0 0 0 var(--a-accent); }
+.admin-nav-item[aria-current="page"] svg { color: var(--a-accent); }
+.admin-shell input.admin-nav-search { background: transparent; border: 0; }
+.admin-icon-button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; color: var(--a-mute); }
+.admin-icon-button:hover { background: var(--a-hover); color: var(--a-ink); }
+
+/* Socialite's own cyan gradient becomes emerald inside the admin; /socialite keeps its look. */
+.admin-embed [class*="to-[#22d3ee]"] { background-image: var(--gradient-primary); box-shadow: none; }
+
+/* Neighbouring panels draw their ring into a shared 1px gap: one line between them. */
+.admin-grid { display: grid; gap: 1px; margin-bottom: 1px; }
+.admin-panel { background: var(--a-panel); box-shadow: 0 0 0 1px var(--a-line); }
+
+/* Cards inside the admin are flat panels: no gradient, glow or hover lift. */
+.admin-pane .tech-card, .admin-pane .tech-card:hover { background: var(--a-panel); border-color: var(--a-line); box-shadow: none; }
+
+/* The management screens stack cards in a spaced column; run that column edge to
+   edge. Direct children are either cards, grids of cards, or loose content. */
+.admin-pane > div > [class*="space-y-"] > * { margin-top: 0 !important; margin-bottom: 0; }
+.admin-pane > div > [class*="space-y-"] > :not(:is(.tech-card, .bg-card)):not(.grid:has(> :is(.tech-card, .bg-card))) { padding: 1rem; }
+.admin-pane > div > :is(.tech-card, .bg-card),
+.admin-pane > div > [class*="space-y-"] > :is(.tech-card, .bg-card),
+.admin-pane > div > [class*="space-y-"] > .grid > :is(.tech-card, .bg-card) {
+  margin-bottom: 0; border: 0; border-radius: 0; background: var(--a-panel); box-shadow: 0 0 0 1px var(--a-line);
+}
+.admin-pane > div > [class*="space-y-"] > :is(.tech-card, .bg-card) { margin-bottom: 1px; }
+.admin-pane > div > [class*="space-y-"] > .grid:has(> :is(.tech-card, .bg-card)) { gap: 1px; margin-bottom: 1px; }
+@media (min-width: 1024px) {
+  .admin-pane > div > [class*="space-y-"] > :not(:is(.tech-card, .bg-card)):not(.grid:has(> :is(.tech-card, .bg-card))) { padding: 1rem 1.5rem; }
+}
+
+/* The proposal editor's own sticky toolbar stops below the title bar. */
+.admin-pane > div > .matrix-page > .sticky { top: 102px; }
+@media (min-width: 768px) { .admin-pane > div > .matrix-page > .sticky { top: 68px; } }
+
+/* One plain label style in place of the spaced capitals. */
+.admin-pane [class*="tracking-[0.18em]"], .admin-pane table th {
+  font-family: inherit; font-size: 0.75rem; letter-spacing: 0; text-transform: none; color: var(--a-mute);
+}
+/* The proposal paper keeps the white header text of its green table head. */
+.admin-pane .matrix-page table th { color: hsl(0 0% 100%); }
+html:not(.dark) .matrix-admin .matrix-page table th:not(.admin-embed *) { color: hsl(0 0% 100%); }
 
 /* © Imagine Engine Studios Corp — silver partner white-label artwork. */
 .partner-white-label { background: var(--wl-metal); color: hsl(var(--wl-ink)); font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: 0; }

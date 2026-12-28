@@ -35,11 +35,11 @@ function AdminBookingStepLine({ status }: { status: string }) {
         let textColor = 'text-muted-foreground/50';
 
         if (isActive) {
-          dotColor = isCancelledStep ? 'bg-[#FF3D6E]' : step.key === 'needs_action' ? 'bg-[#FF8A3D]' : step.key === 'completed' ? 'bg-[#00E5FF]' : step.key === 'pending' ? 'bg-[#FFB86A]' : 'bg-[#2EF8A0]';
-          textColor = isCancelledStep ? 'text-[#FF3D6E]' : step.key === 'needs_action' ? 'text-[#FF8A3D]' : step.key === 'completed' ? 'text-[#00E5FF]' : step.key === 'pending' ? 'text-[#FFB86A]' : 'text-[#2EF8A0]';
+          dotColor = isCancelledStep ? 'bg-[#FF3D6E]' : step.key === 'needs_action' ? 'bg-[#FF8A3D]' : step.key === 'completed' ? 'bg-primary' : step.key === 'pending' ? 'bg-[#FFB86A]' : 'bg-accent';
+          textColor = isCancelledStep ? 'text-[#FF3D6E]' : step.key === 'needs_action' ? 'text-[#FF8A3D]' : step.key === 'completed' ? 'text-primary' : step.key === 'pending' ? 'text-[#FFB86A]' : 'text-accent';
         } else if (isPast) {
-          dotColor = 'bg-[#2EF8A0]/60';
-          textColor = 'text-[#2EF8A0]/60';
+          dotColor = 'bg-accent/60';
+          textColor = 'text-accent/60';
         }
 
         return (
@@ -57,7 +57,7 @@ function AdminBookingStepLine({ status }: { status: string }) {
             {i < steps.length - 1 && (
               <div className={cn(
                 "h-[2px] flex-1 mx-1 rounded-full transition-all",
-                isPast ? 'bg-[#2EF8A0]/40' : 'bg-muted-foreground/15'
+                isPast ? 'bg-accent/40' : 'bg-muted-foreground/15'
               )} />
             )}
           </div>
@@ -68,17 +68,17 @@ function AdminBookingStepLine({ status }: { status: string }) {
 }
 
 const TIER_CONFIG: Record<string, { label: string; icon: React.ReactNode; spaceType: string; badgeClass: string }> = {
-  community: { label: 'Community', icon: <Users className="h-3 w-3" />, spaceType: 'Community Space', badgeClass: 'bg-[#00E5FF]/10 text-[#00E5FF] border-[#00E5FF]/20' },
-  self_paced: { label: 'Self-Paced', icon: <Monitor className="h-3 w-3" />, spaceType: 'Desk', badgeClass: 'bg-[#7BC4B6]/10 text-[#7BC4B6] border-[#7BC4B6]/20' },
-  global_access: { label: 'Global Access', icon: <DoorOpen className="h-3 w-3" />, spaceType: 'Office', badgeClass: 'bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/20' },
+  community: { label: 'Community', icon: <Users className="h-3 w-3" />, spaceType: 'Community Space', badgeClass: 'bg-primary/10 text-primary border-primary/20' },
+  self_paced: { label: 'Self-Paced', icon: <Monitor className="h-3 w-3" />, spaceType: 'Desk', badgeClass: 'bg-muted-foreground/10 text-muted-foreground border-muted-foreground/20' },
+  global_access: { label: 'Global Access', icon: <DoorOpen className="h-3 w-3" />, spaceType: 'Office', badgeClass: 'bg-accent/10 text-accent border-accent/20' },
   corporate: { label: 'Corporate', icon: <Crown className="h-3 w-3" />, spaceType: 'Premium Office', badgeClass: 'bg-[#FFB86A]/10 text-[#FFB86A] border-[#FFB86A]/20' },
 };
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   pending: { label: 'Pending', className: 'bg-[#FFB86A]/10 text-[#FFB86A] border-[#FFB86A]/20' },
-  confirmed: { label: 'Confirmed', className: 'bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/20' },
+  confirmed: { label: 'Confirmed', className: 'bg-accent/10 text-accent border-accent/20' },
   needs_action: { label: 'Needs Action', className: 'bg-[#FF8A3D]/10 text-[#FF8A3D] border-[#FF8A3D]/20' },
-  completed: { label: 'Completed', className: 'bg-[#00E5FF]/10 text-[#00E5FF] border-[#00E5FF]/20' },
+  completed: { label: 'Completed', className: 'bg-primary/10 text-primary border-primary/20' },
   cancelled: { label: 'Cancelled', className: 'bg-[#FF3D6E]/10 text-[#FF3D6E] border-[#FF3D6E]/20' },
 };
 
@@ -220,7 +220,7 @@ export default function WorkspaceBookingsManagement() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
-            <Building2 className="h-6 w-6 text-[#2EF8A0]" />
+            <Building2 className="h-6 w-6 text-accent" />
             Workspace Bookings
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -255,7 +255,7 @@ export default function WorkspaceBookingsManagement() {
           {[1, 2, 3].map(i => <Skeleton key={i} className="h-28 w-full rounded-md" />)}
         </div>
       ) : bookings.length === 0 ? (
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="py-16 text-center">
             <Building2 className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-30" />
             <h3 className="text-lg font-semibold mb-1 font-['Space_Grotesk'] tracking-wide">No bookings found</h3>
@@ -272,14 +272,14 @@ export default function WorkspaceBookingsManagement() {
             const isSubscribed = subscriptionMap[booking.user_id] === true;
 
             return (
-              <Card key={booking.id} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+              <Card key={booking.id} className="bg-card border border-border rounded-md">
                 <CardContent className="p-4 sm:p-5">
                   <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
                     <div className="flex-1 space-y-2.5">
                       {/* Header row: venue + status + tier */}
                       <div className="flex items-center gap-3 flex-wrap">
-                        <div className="h-9 w-9 rounded-md bg-[#2EF8A0]/10 flex items-center justify-center shrink-0">
-                          <Building2 className="h-4 w-4 text-[#2EF8A0]" />
+                        <div className="h-9 w-9 rounded-md bg-accent/10 flex items-center justify-center shrink-0">
+                          <Building2 className="h-4 w-4 text-accent" />
                         </div>
                         <div className="min-w-0">
                           <h4 className="font-semibold text-sm">{booking.venue_name}</h4>
@@ -292,7 +292,7 @@ export default function WorkspaceBookingsManagement() {
                         </Badge>
                         {/* Subscription verification badge */}
                         {isSubscribed ? (
-                          <Badge className="bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/20 border font-['JetBrains_Mono'] uppercase tracking-wider text-[10px] shrink-0 flex items-center gap-1">
+                          <Badge className="bg-accent/10 text-accent border-accent/20 border font-['JetBrains_Mono'] uppercase tracking-wider text-[10px] shrink-0 flex items-center gap-1">
                             <ShieldCheck className="h-3 w-3" /> Subscribed
                           </Badge>
                         ) : (
@@ -315,7 +315,7 @@ export default function WorkspaceBookingsManagement() {
                         </div>
                         {/* Location */}
                         <div className="flex items-center gap-1">
-                          <MapPin className="h-3 w-3 text-[#2EF8A0]" />
+                          <MapPin className="h-3 w-3 text-accent" />
                           {venue ? `${venue.city}, ${venue.country}` : booking.venue_name}
                         </div>
                         {venue?.address && (
@@ -363,7 +363,7 @@ export default function WorkspaceBookingsManagement() {
                     <div className="flex items-center gap-2 pl-12 lg:pl-0 shrink-0">
                       {booking.status === 'pending' && (
                         <>
-                          <Button size="sm" variant="outline" className="text-[#2EF8A0] border-[#2EF8A0]/30 hover:bg-[#2EF8A0]/10" onClick={() => openAction(booking, 'confirm')}>
+                          <Button size="sm" variant="outline" className="text-accent border-accent/30 hover:bg-accent/10" onClick={() => openAction(booking, 'confirm')}>
                             <Check className="h-3.5 w-3.5 mr-1" /> Approve
                           </Button>
                           <Button size="sm" variant="outline" className="text-[#FF8A3D] border-[#FF8A3D]/30 hover:bg-[#FF8A3D]/10" onClick={() => openAction(booking, 'flag')}>
@@ -386,7 +386,7 @@ export default function WorkspaceBookingsManagement() {
                       )}
                       {booking.status === 'needs_action' && (
                         <>
-                          <Button size="sm" variant="outline" className="text-[#2EF8A0] border-[#2EF8A0]/30 hover:bg-[#2EF8A0]/10" onClick={() => openAction(booking, 'confirm')}>
+                          <Button size="sm" variant="outline" className="text-accent border-accent/30 hover:bg-accent/10" onClick={() => openAction(booking, 'confirm')}>
                             <Check className="h-3.5 w-3.5 mr-1" /> Approve
                           </Button>
                           <Button size="sm" variant="outline" className="text-[#FF3D6E] border-[#FF3D6E]/30 hover:bg-[#FF3D6E]/10" onClick={() => openAction(booking, 'cancel')}>
@@ -395,12 +395,12 @@ export default function WorkspaceBookingsManagement() {
                         </>
                       )}
                       {booking.status === 'cancelled' && (
-                        <Button size="sm" variant="outline" className="text-[#2EF8A0] border-[#2EF8A0]/30 hover:bg-[#2EF8A0]/10" onClick={() => openAction(booking, 'confirm')}>
+                        <Button size="sm" variant="outline" className="text-accent border-accent/30 hover:bg-accent/10" onClick={() => openAction(booking, 'confirm')}>
                           <Check className="h-3.5 w-3.5 mr-1" /> Re-approve
                         </Button>
                       )}
                       {booking.status === 'completed' && (
-                        <Badge className="bg-[#00E5FF]/10 text-[#00E5FF] border-[#00E5FF]/20 border font-['JetBrains_Mono'] uppercase tracking-wider text-[10px]">
+                        <Badge className="bg-primary/10 text-primary border-primary/20 border font-['JetBrains_Mono'] uppercase tracking-wider text-[10px]">
                           Completed
                         </Badge>
                       )}
@@ -450,7 +450,7 @@ export default function WorkspaceBookingsManagement() {
                     );
                   })()}
                   {subscriptionMap[actionBooking.user_id] ? (
-                    <Badge className="bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/20 border font-['JetBrains_Mono'] uppercase tracking-wider text-[10px] flex items-center gap-1">
+                    <Badge className="bg-accent/10 text-accent border-accent/20 border font-['JetBrains_Mono'] uppercase tracking-wider text-[10px] flex items-center gap-1">
                       <ShieldCheck className="h-3 w-3" /> Verified
                     </Badge>
                   ) : (
@@ -467,7 +467,7 @@ export default function WorkspaceBookingsManagement() {
                   value={adminNotes}
                   onChange={(e) => setAdminNotes(e.target.value)}
                   placeholder="Add a note for the user..."
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   rows={3}
                 />
               </div>

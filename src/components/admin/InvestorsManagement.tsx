@@ -69,9 +69,9 @@ const normalizeStage = (stage: string): string => {
 };
 
 const STAGE_COLORS: Record<string, string> = {
-  'pre_seed': '#00FFCC',
-  'seed': '#00E5FF',
-  'series_a': '#2EF8A0',
+  'pre_seed': '#0F8A6A',
+  'seed': '#10B77F',
+  'series_a': '#6EE7B7',
   'series_b': '#FFB86A',
   'series_c': '#FF8A3D',
   'growth': '#FF3D6E',
@@ -299,56 +299,56 @@ export function InvestorsManagement() {
     <div className="space-y-6">
       {/* Summary Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
               <div className="p-3 rounded-full bg-primary/10">
                 <Users className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Investors</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Investors</p>
                 <p className="text-2xl font-bold font-['JetBrains_Mono']">{totalInvestors}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-full bg-[#2EF8A0]/10">
-                <DollarSign className="h-6 w-6 text-[#2EF8A0]" />
+              <div className="p-3 rounded-full bg-accent/10">
+                <DollarSign className="h-6 w-6 text-accent" />
               </div>
               <div>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Invested</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Invested</p>
                 <p className="text-2xl font-bold font-['JetBrains_Mono']">{formatCurrency(totalInvested)}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-full bg-[#00E5FF]/10">
-                <TrendingUp className="h-6 w-6 text-[#00E5FF]" />
+              <div className="p-3 rounded-full bg-primary/10">
+                <TrendingUp className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Avg Investment</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Avg Investment</p>
                 <p className="text-2xl font-bold font-['JetBrains_Mono']">{formatCurrency(avgInvestment)}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
               <div className="p-3 rounded-full bg-[#FFB86A]/10">
                 <Briefcase className="h-6 w-6 text-[#FFB86A]" />
               </div>
               <div>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Deals</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Deals</p>
                 <p className="text-2xl font-bold font-['JetBrains_Mono']">{totalDeals}</p>
               </div>
             </div>
@@ -359,7 +359,7 @@ export function InvestorsManagement() {
       {/* Charts Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {/* Investors by Stage */}
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
             <CardTitle className="text-base font-['Space_Grotesk'] tracking-wide">Investors by Stage</CardTitle>
             <p className="text-xs text-muted-foreground">Count of investors preferring each stage</p>
@@ -381,7 +381,7 @@ export function InvestorsManagement() {
                       {investorsByStageData.map((entry) => (
                         <Cell 
                           key={entry.key} 
-                          fill={STAGE_COLORS[entry.key] || '#00E5FF'} 
+                          fill={STAGE_COLORS[entry.key] || '#10B77F'} 
                         />
                       ))}
                     </Pie>
@@ -400,7 +400,7 @@ export function InvestorsManagement() {
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="rounded-md border border-[#00E5FF]/25 bg-[#0A1418] p-2 shadow-sm">
+                            <div className="rounded-md border border-primary/25 bg-card p-2 shadow-sm">
                               <p className="text-sm font-medium">{payload[0].name}</p>
                               <p className="text-sm text-muted-foreground">{payload[0].value} investors</p>
                             </div>
@@ -421,7 +421,7 @@ export function InvestorsManagement() {
         </Card>
 
         {/* Investors by Industry */}
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
             <CardTitle className="text-base font-['Space_Grotesk'] tracking-wide">Investors by Industry</CardTitle>
             <p className="text-xs text-muted-foreground">Count of investors preferring each industry</p>
@@ -439,12 +439,12 @@ export function InvestorsManagement() {
                       width={85}
                       tickFormatter={(value) => value.length > 12 ? value.slice(0, 12) + '...' : value}
                     />
-                    <Bar dataKey="value" fill="#00E5FF" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="value" fill="#10B77F" radius={[0, 4, 4, 0]} />
                     <ChartTooltip 
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="rounded-md border border-[#00E5FF]/25 bg-[#0A1418] p-2 shadow-sm">
+                            <div className="rounded-md border border-primary/25 bg-card p-2 shadow-sm">
                               <p className="text-sm font-medium">{payload[0].payload.name}</p>
                               <p className="text-sm text-muted-foreground">{payload[0].value} investors</p>
                             </div>
@@ -465,7 +465,7 @@ export function InvestorsManagement() {
         </Card>
 
         {/* Investment Activity */}
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md md:col-span-2 lg:col-span-1">
+        <Card className="bg-card border border-border rounded-md md:col-span-2 lg:col-span-1">
           <CardHeader className="pb-2">
             <CardTitle className="text-base font-['Space_Grotesk'] tracking-wide">Investment Activity (12 Months)</CardTitle>
             <p className="text-xs text-muted-foreground">Number of deals per month</p>
@@ -479,14 +479,14 @@ export function InvestorsManagement() {
                   <Area 
                     type="monotone" 
                     dataKey="count" 
-                    stroke="#00E5FF" 
-                    fill="rgba(0,229,255,0.2)" 
+                    stroke="#10B77F" 
+                    fill="rgba(16,183,127,0.2)" 
                   />
                   <ChartTooltip 
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="rounded-md border border-[#00E5FF]/25 bg-[#0A1418] p-2 shadow-sm">
+                          <div className="rounded-md border border-primary/25 bg-card p-2 shadow-sm">
                             <p className="text-sm font-medium">{payload[0].payload.month}</p>
                             <p className="text-sm text-muted-foreground">{payload[0].value} deals</p>
                           </div>
@@ -503,7 +503,7 @@ export function InvestorsManagement() {
       </div>
 
       {/* Investor Directory */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <div className="flex flex-col sm:flex-row gap-4 justify-between">
             <CardTitle className="font-['Space_Grotesk'] tracking-wide">Investor Directory</CardTitle>
@@ -514,7 +514,7 @@ export function InvestorsManagement() {
                   placeholder="Search investors..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 w-full sm:w-[200px] bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="pl-10 w-full sm:w-[200px] bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <Select value={stageFilter} onValueChange={setStageFilter}>
@@ -623,7 +623,7 @@ export function InvestorsManagement() {
       </Card>
 
       {/* Recent Investments Table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="font-['Space_Grotesk'] tracking-wide">Recent Investments</CardTitle>
         </CardHeader>
@@ -667,7 +667,7 @@ export function InvestorsManagement() {
                     </div>
                       <div className="flex items-center gap-4 text-sm">
                       <div className="text-right">
-                        <p className="font-medium text-[#2EF8A0]">{formatCurrency(investment.amount)}</p>
+                        <p className="font-medium text-accent">{formatCurrency(investment.amount)}</p>
                         <p className="text-xs text-muted-foreground">{investment.investment_round || 'Round not set'}</p>
                       </div>
                       <div className="text-right hidden sm:block">
@@ -689,7 +689,7 @@ export function InvestorsManagement() {
 
       {/* Investor Detail Dialog with Tabs */}
       <Dialog open={!!selectedInvestor} onOpenChange={() => setSelectedInvestor(null)}>
-        <DialogContent className="bg-[#0A1418] border border-cyan-400/15 rounded-md !transition-none max-w-3xl max-h-[90vh] overflow-hidden">
+        <DialogContent className="bg-card border border-border rounded-md !transition-none max-w-3xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 font-['Space_Grotesk'] tracking-wide">
               <Avatar className="h-14 w-14">
@@ -736,7 +736,7 @@ export function InvestorsManagement() {
                     <p className="text-xs text-muted-foreground">Investments</p>
                   </div>
                   <div className="p-3 rounded-lg bg-white/[0.03] text-center">
-                    <p className="text-2xl font-bold text-[#2EF8A0] font-['JetBrains_Mono']">
+                    <p className="text-2xl font-bold text-accent font-['JetBrains_Mono']">
                       {formatCurrency(investorInvestments.reduce((sum, inv) => sum + (inv.amount || 0), 0))}
                     </p>
                     <p className="text-xs text-muted-foreground">Total Invested</p>
@@ -843,7 +843,7 @@ export function InvestorsManagement() {
                         
                         <div className="flex items-center justify-between pt-2 border-t border-white/[0.05]">
                           <div>
-                            <p className="text-lg font-bold text-[#2EF8A0] font-['JetBrains_Mono']">{formatCurrency(inv.amount)}</p>
+                            <p className="text-lg font-bold text-accent font-['JetBrains_Mono']">{formatCurrency(inv.amount)}</p>
                             <p className="text-xs text-muted-foreground">{inv.investment_round || 'Round not set'}</p>
                           </div>
                           <div className="text-right">
@@ -901,7 +901,7 @@ export function InvestorsManagement() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className="font-bold text-[#2EF8A0]">{formatCurrency(inv.amount)}</p>
+                          <p className="font-bold text-accent">{formatCurrency(inv.amount)}</p>
                           <p className="text-xs text-muted-foreground">
                             {inv.investment_date 
                               ? new Date(inv.investment_date).toLocaleDateString()

@@ -899,7 +899,7 @@ const EmailMonitor = () => {
             <Users className="h-3 w-3 mr-1" />
             {platformUsers.length} users
           </Badge>
-          <Badge variant="outline" className={`${selectedEmails.size > 0 ? 'bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/20' : 'bg-muted text-muted-foreground'} font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider`}>
+          <Badge variant="outline" className={`${selectedEmails.size > 0 ? 'bg-accent/10 text-accent border-accent/20' : 'bg-muted text-muted-foreground'} font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider`}>
             <CheckCheck className="h-3 w-3 mr-1" />
             {selectedEmails.size} selected
           </Badge>
@@ -928,7 +928,7 @@ const EmailMonitor = () => {
       {/* Email Type Selector */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
         {EMAIL_TYPES.map(t => (
-          <Card key={t.id} className={`bg-[#0A1418] border border-cyan-400/15 rounded-md cursor-pointer transition-all ${activeType === t.id ? 'ring-2 ring-primary' : ''}`}
+          <Card key={t.id} className={`bg-card border border-border rounded-md cursor-pointer transition-all ${activeType === t.id ? 'ring-2 ring-primary' : ''}`}
             onClick={() => setActiveType(t.id)}>
             <CardContent className="p-4 flex items-center gap-3">
               <div className={`p-2 rounded-lg ${activeType === t.id ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
@@ -957,7 +957,7 @@ const EmailMonitor = () => {
 
       {/* Recipients Tab */}
       {activeTab === 'recipients' && (
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
@@ -988,7 +988,7 @@ const EmailMonitor = () => {
                   placeholder="Search by name or email..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="pl-9 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="pl-9 bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
             </div>
@@ -1004,14 +1004,14 @@ const EmailMonitor = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">
+                      <TableHead className="w-12 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">
                         <Checkbox
                           checked={allFilteredSelected}
                           onCheckedChange={toggleSelectAll}
                         />
                       </TableHead>
-                      <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Name</TableHead>
-                      <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Email</TableHead>
+                      <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Name</TableHead>
+                      <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Email</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1050,7 +1050,7 @@ const EmailMonitor = () => {
       {activeTab === 'compose' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
-            <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+            <Card className="bg-card border border-border rounded-md">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base font-['Space_Grotesk'] tracking-wide">
                   {currentType.icon}
@@ -1082,25 +1082,25 @@ const EmailMonitor = () => {
                     </div>
                     <div className="space-y-1">
                       <Label>Subject / Title *</Label>
-                      <Input value={notifTitle} onChange={e => setNotifTitle(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                      <Input value={notifTitle} onChange={e => setNotifTitle(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                     </div>
                     <div className="space-y-1">
                       <Label>Message *</Label>
-                      <Textarea value={notifMessage} onChange={e => setNotifMessage(e.target.value)} rows={3} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                      <Textarea value={notifMessage} onChange={e => setNotifMessage(e.target.value)} rows={3} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <Label>Actor Name <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                        <Input value={notifActorName} onChange={e => setNotifActorName(e.target.value)} placeholder="e.g. John Doe" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={notifActorName} onChange={e => setNotifActorName(e.target.value)} placeholder="e.g. John Doe" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                       <div className="space-y-1">
                         <Label>Actor Role <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                        <Input value={notifActorRole} onChange={e => setNotifActorRole(e.target.value)} placeholder="e.g. mentor, investor" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={notifActorRole} onChange={e => setNotifActorRole(e.target.value)} placeholder="e.g. mentor, investor" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     </div>
                     <div className="space-y-1">
                       <Label>Actor Avatar URL <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                      <Input value={notifActorAvatar} onChange={e => setNotifActorAvatar(e.target.value)} placeholder="https://..." className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                      <Input value={notifActorAvatar} onChange={e => setNotifActorAvatar(e.target.value)} placeholder="https://..." className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                     </div>
                   </>
                 )}
@@ -1134,20 +1134,20 @@ const EmailMonitor = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <Label>Job Title</Label>
-                        <Input value={inviteJobTitle} onChange={e => setInviteJobTitle(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={inviteJobTitle} onChange={e => setInviteJobTitle(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                       <div className="space-y-1">
                         <Label>Company Name</Label>
-                        <Input value={inviteCompany} onChange={e => setInviteCompany(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={inviteCompany} onChange={e => setInviteCompany(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     </div>
                     <div className="space-y-1">
                       <Label>Invitation Token</Label>
-                      <Input value={inviteToken} onChange={e => setInviteToken(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                      <Input value={inviteToken} onChange={e => setInviteToken(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                     </div>
                     <div className="space-y-1">
                       <Label>Application ID</Label>
-                      <Input value={inviteAppId} onChange={e => setInviteAppId(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                      <Input value={inviteAppId} onChange={e => setInviteAppId(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                     </div>
                   </>
                 )}
@@ -1211,45 +1211,45 @@ const EmailMonitor = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <Label>Founder / Recipient Name</Label>
-                        <Input value={programEmailName} onChange={e => setProgramEmailName(e.target.value)} placeholder="Founder" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={programEmailName} onChange={e => setProgramEmailName(e.target.value)} placeholder="Founder" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                       <div className="space-y-1">
                         <Label>Startup Name</Label>
-                        <Input value={programEmailStartup} onChange={e => setProgramEmailStartup(e.target.value)} placeholder="Your startup" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={programEmailStartup} onChange={e => setProgramEmailStartup(e.target.value)} placeholder="Your startup" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     </div>
                     <div className="space-y-1">
                       <Label>Cohort / Program Name <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                      <Input value={programEmailCohort} onChange={e => setProgramEmailCohort(e.target.value)} placeholder="MVP Program or Accelerated Fundraising" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                      <Input value={programEmailCohort} onChange={e => setProgramEmailCohort(e.target.value)} placeholder="MVP Program or Accelerated Fundraising" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                     </div>
                     {['mvp-acceptance', 'mvp-payment-reminder'].includes(activeType) && (
                       <div className="space-y-1">
                         <Label>Amount (cents) <span className="text-muted-foreground text-xs">500000 = $5,000 USD</span></Label>
-                        <Input type="number" value={programEmailAmountCents} onChange={e => setProgramEmailAmountCents(Number(e.target.value))} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input type="number" value={programEmailAmountCents} onChange={e => setProgramEmailAmountCents(Number(e.target.value))} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     )}
                     {['mvp-payment-reminder', 'af-follow-up'].includes(activeType) && (
                       <div className="space-y-1">
                         <Label>Deadline / Due Date</Label>
-                        <Input value={programEmailDeadline} onChange={e => setProgramEmailDeadline(e.target.value)} placeholder="September 29, 2026" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={programEmailDeadline} onChange={e => setProgramEmailDeadline(e.target.value)} placeholder="September 29, 2026" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     )}
                     {['mvp-no-show', 'af-acceptance', 'af-no-show'].includes(activeType) && (
                       <div className="space-y-1">
                         <Label>Interview Date <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                        <Input value={programEmailInterviewDate} onChange={e => setProgramEmailInterviewDate(e.target.value)} placeholder="September 15, 2026" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={programEmailInterviewDate} onChange={e => setProgramEmailInterviewDate(e.target.value)} placeholder="September 15, 2026" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     )}
                     {['mvp-no-show', 'af-no-show'].includes(activeType) && (
                       <div className="space-y-1">
                         <Label>Reschedule URL <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                        <Input value={programEmailRescheduleUrl} onChange={e => setProgramEmailRescheduleUrl(e.target.value)} placeholder="https://calendly.com/..." className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={programEmailRescheduleUrl} onChange={e => setProgramEmailRescheduleUrl(e.target.value)} placeholder="https://calendly.com/..." className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     )}
                     {['af-invitation', 'af-welcome'].includes(activeType) && (
                       <div className="space-y-1">
                         <Label>Direct Application URL <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                        <Input value={programEmailApplyUrl} onChange={e => setProgramEmailApplyUrl(e.target.value)} placeholder="https://startupfactoryhub.com/cohorts/.../apply" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={programEmailApplyUrl} onChange={e => setProgramEmailApplyUrl(e.target.value)} placeholder="https://startupfactoryhub.com/cohorts/.../apply" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     )}
                   </div>
@@ -1311,11 +1311,11 @@ const EmailMonitor = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <Label>Active Investor Count</Label>
-                        <Input type="number" value={investorCount} onChange={e => setInvestorCount(Number(e.target.value))} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input type="number" value={investorCount} onChange={e => setInvestorCount(Number(e.target.value))} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                       <div className="space-y-1">
                         <Label>Custom Headline <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                        <Input value={investorHeadline} onChange={e => setInvestorHeadline(e.target.value)} placeholder="Leave blank for default" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={investorHeadline} onChange={e => setInvestorHeadline(e.target.value)} placeholder="Leave blank for default" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     </div>
                     <div className="rounded-md bg-white/[0.03] p-3 space-y-1.5">
@@ -1337,33 +1337,33 @@ const EmailMonitor = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <Label>Partner Name *</Label>
-                        <Input value={partnerName} onChange={e => setPartnerName(e.target.value)} placeholder="e.g. Google for Startups" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={partnerName} onChange={e => setPartnerName(e.target.value)} placeholder="e.g. Google for Startups" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                       <div className="space-y-1">
                         <Label>Partner Website</Label>
-                        <Input value={partnerWebsite} onChange={e => setPartnerWebsite(e.target.value)} placeholder="https://..." className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={partnerWebsite} onChange={e => setPartnerWebsite(e.target.value)} placeholder="https://..." className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     </div>
                     <div className="space-y-1">
                       <Label>Partner Logo URL</Label>
-                      <Input value={partnerLogo} onChange={e => setPartnerLogo(e.target.value)} placeholder="https://..." className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                      <Input value={partnerLogo} onChange={e => setPartnerLogo(e.target.value)} placeholder="https://..." className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                     </div>
                     <div className="space-y-1">
                       <Label>Partner Description *</Label>
-                      <Textarea value={partnerDesc} onChange={e => setPartnerDesc(e.target.value)} rows={3} placeholder="Describe the partner..." className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                      <Textarea value={partnerDesc} onChange={e => setPartnerDesc(e.target.value)} rows={3} placeholder="Describe the partner..." className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                     </div>
                     <div className="space-y-1">
                       <Label>Benefits for Startups (one per line)</Label>
-                      <Textarea value={partnerBenefits} onChange={e => setPartnerBenefits(e.target.value)} rows={3} placeholder="$5,000 in cloud credits&#10;Free consulting" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                      <Textarea value={partnerBenefits} onChange={e => setPartnerBenefits(e.target.value)} rows={3} placeholder="$5,000 in cloud credits&#10;Free consulting" className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
                         <Label>CTA Button Label</Label>
-                        <Input value={partnerCTALabel} onChange={e => setPartnerCTALabel(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={partnerCTALabel} onChange={e => setPartnerCTALabel(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                       <div className="space-y-1">
                         <Label>CTA URL</Label>
-                        <Input value={partnerCTAUrl} onChange={e => setPartnerCTAUrl(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                        <Input value={partnerCTAUrl} onChange={e => setPartnerCTAUrl(e.target.value)} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                       </div>
                     </div>
                   </>
@@ -1390,7 +1390,7 @@ const EmailMonitor = () => {
                       type="datetime-local"
                       value={scheduleAt}
                       onChange={e => setScheduleAt(e.target.value)}
-                      className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                      className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     />
                     <Button onClick={scheduleSend} disabled={scheduling} variant="outline" className="shrink-0">
                       {scheduling
@@ -1407,7 +1407,7 @@ const EmailMonitor = () => {
 
           {/* Send Log */}
           <div>
-            <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md h-full">
+            <Card className="bg-card border border-border rounded-md h-full">
               <CardHeader>
                 <CardTitle className="text-base flex items-center justify-between font-['Space_Grotesk'] tracking-wide">
                   <span className="flex items-center gap-2"><RefreshCw className="h-4 w-4" /> Send Log</span>
@@ -1427,10 +1427,10 @@ const EmailMonitor = () => {
                   <ScrollArea className="h-[400px]">
                     <div className="space-y-3">
                       {results.map((r, i) => (
-                        <div key={i} className={`rounded-md p-3 border ${r.success ? 'border-[#2EF8A0]/20 bg-[#2EF8A0]/5' : 'border-[#FF3D6E]/20 bg-[#FF3D6E]/5'}`}>
+                        <div key={i} className={`rounded-md p-3 border ${r.success ? 'border-accent/20 bg-accent/5' : 'border-[#FF3D6E]/20 bg-[#FF3D6E]/5'}`}>
                           <div className="flex items-start gap-2">
                             {r.success
-                              ? <CheckCircle className="h-4 w-4 text-[#2EF8A0] mt-0.5 shrink-0" />
+                              ? <CheckCircle className="h-4 w-4 text-accent mt-0.5 shrink-0" />
                               : <XCircle className="h-4 w-4 text-[#FF3D6E] mt-0.5 shrink-0" />
                             }
                             <div className="min-w-0 flex-1">
@@ -1451,7 +1451,7 @@ const EmailMonitor = () => {
       )}
 
       {/* Automatic Trigger Reference */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <Zap className="h-4 w-4 text-primary" />
@@ -1476,11 +1476,11 @@ const EmailMonitor = () => {
               { label: 'Password Reset', trigger: 'auth recovery', status: 'active' },
             ].map((item, i) => (
               <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-primary/5 border border-primary/10">
-                <CheckCircle className="h-4 w-4 text-[#2EF8A0] mt-0.5 shrink-0" />
+                <CheckCircle className="h-4 w-4 text-accent mt-0.5 shrink-0" />
                 <div>
                   <p className="text-sm font-medium">{item.label}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{item.trigger}</p>
-                  <Badge variant="outline" className="mt-1 bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/20 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
+                  <Badge variant="outline" className="mt-1 bg-accent/10 text-accent border-accent/20 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
                     {item.status}
                   </Badge>
                 </div>

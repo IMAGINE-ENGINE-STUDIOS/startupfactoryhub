@@ -41,9 +41,9 @@ interface HubApplication {
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-[#FFB86A]/10 text-[#FFB86A] border-[#FFB86A]/25',
-  reviewing: 'bg-[#00E5FF]/10 text-[#00E5FF] border-[#00E5FF]/25',
-  interview: 'bg-[#7BC4B6]/10 text-[#7BC4B6] border-[#7BC4B6]/25',
-  approved: 'bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/25',
+  reviewing: 'bg-primary/10 text-primary border-primary/25',
+  interview: 'bg-muted-foreground/10 text-muted-foreground border-muted-foreground/25',
+  approved: 'bg-accent/10 text-accent border-accent/25',
   rejected: 'bg-[#FF3D6E]/10 text-[#FF3D6E] border-[#FF3D6E]/25',
 };
 
@@ -139,15 +139,15 @@ export default function HubApplicationsManagement() {
         {[
           { label: 'Total Leads', value: stats.total, icon: Users, color: 'text-foreground' },
           { label: 'Pending', value: stats.pending, icon: Clock, color: 'text-[#FFB86A]' },
-          { label: 'In Review', value: stats.reviewing, icon: Eye, color: 'text-[#00E5FF]' },
-          { label: 'Approved', value: stats.approved, icon: Globe, color: 'text-[#2EF8A0]' },
+          { label: 'In Review', value: stats.reviewing, icon: Eye, color: 'text-primary' },
+          { label: 'Approved', value: stats.approved, icon: Globe, color: 'text-accent' },
         ].map(s => (
-          <Card key={s.label} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+          <Card key={s.label} className="bg-card border border-border rounded-md">
             <CardContent className="p-4 flex items-center gap-3">
               <s.icon className={`h-8 w-8 ${s.color}`} />
               <div>
                 <p className="text-2xl font-bold font-['JetBrains_Mono']">{s.value}</p>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">{s.label}</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">{s.label}</p>
               </div>
             </CardContent>
           </Card>
@@ -158,7 +158,7 @@ export default function HubApplicationsManagement() {
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, email, city..." className="pl-10 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, email, city..." className="pl-10 bg-white/[0.03] border-white/10 focus:border-primary/50" />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-40 bg-white/[0.03] border-white/10"><SelectValue /></SelectTrigger>
@@ -177,18 +177,18 @@ export default function HubApplicationsManagement() {
       </div>
 
       {/* Table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md overflow-hidden">
+      <Card className="bg-card border border-border rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-white/[0.05] bg-white/[0.03]">
-                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Applicant</th>
-                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Location</th>
-                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Role</th>
-                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Experience</th>
-                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</th>
-                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Date</th>
-                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Actions</th>
+                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Applicant</th>
+                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Location</th>
+                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Role</th>
+                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Experience</th>
+                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</th>
+                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Date</th>
+                <th className="text-left p-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -237,7 +237,7 @@ export default function HubApplicationsManagement() {
 
       {/* Detail Dialog */}
       <Dialog open={!!selectedApp} onOpenChange={o => !o && setSelectedApp(null)}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto bg-card border border-border rounded-md">
           {selectedApp && (
             <>
               <DialogHeader>
@@ -302,7 +302,7 @@ export default function HubApplicationsManagement() {
                 {/* Admin Notes */}
                 <div className="space-y-2">
                   <h4 className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-primary">Admin Notes</h4>
-                  <Textarea value={adminNotes} onChange={e => setAdminNotes(e.target.value)} rows={3} placeholder="Internal notes about this applicant..." className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+                  <Textarea value={adminNotes} onChange={e => setAdminNotes(e.target.value)} rows={3} placeholder="Internal notes about this applicant..." className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
                   <Button size="sm" onClick={saveNotes}>Save Notes</Button>
                 </div>
               </div>

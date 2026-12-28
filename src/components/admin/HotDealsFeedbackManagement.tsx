@@ -156,7 +156,7 @@ const HotDealsFeedbackManagement = () => {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={load} disabled={loading} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+          <Button variant="outline" onClick={load} disabled={loading} className="bg-card border border-border rounded-md">
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
@@ -169,9 +169,9 @@ const HotDealsFeedbackManagement = () => {
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
-            <CardTitle className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73] font-medium flex items-center gap-1.5">
+            <CardTitle className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground font-medium flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5" /> TOTAL RESPONSES
             </CardTitle>
           </CardHeader>
@@ -179,9 +179,9 @@ const HotDealsFeedbackManagement = () => {
             <div className="text-3xl font-bold font-['JetBrains_Mono']">{totalResponses}</div>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
-            <CardTitle className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73] font-medium flex items-center gap-1.5">
+            <CardTitle className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground font-medium flex items-center gap-1.5">
               <Star className="h-3.5 w-3.5" /> OVERALL AVERAGE
             </CardTitle>
           </CardHeader>
@@ -192,9 +192,9 @@ const HotDealsFeedbackManagement = () => {
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
-            <CardTitle className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73] font-medium flex items-center gap-1.5">
+            <CardTitle className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground font-medium flex items-center gap-1.5">
               <MessageCircle className="h-3.5 w-3.5" /> WITH COMMENTS
             </CardTitle>
           </CardHeader>
@@ -204,9 +204,9 @@ const HotDealsFeedbackManagement = () => {
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
-            <CardTitle className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73] font-medium flex items-center gap-1.5">
+            <CardTitle className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground font-medium flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5" /> UNIQUE SESSIONS
             </CardTitle>
           </CardHeader>
@@ -221,7 +221,7 @@ const HotDealsFeedbackManagement = () => {
       {/* Per-category breakdown */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {perCategory.map((c) => (
-          <Card key={c.value} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+          <Card key={c.value} className="bg-card border border-border rounded-md">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm flex items-center justify-between font-['Space_Grotesk'] tracking-wide">
                 <span className="uppercase tracking-wider">{c.label}</span>
@@ -278,7 +278,7 @@ const HotDealsFeedbackManagement = () => {
       </div>
 
       {/* Filters + table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <Filter className="h-4 w-4" />
@@ -353,11 +353,11 @@ const HotDealsFeedbackManagement = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="whitespace-nowrap font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">When</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Category</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Rating</TableHead>
-                  <TableHead className="min-w-[300px] font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Comment</TableHead>
-                  <TableHead className="whitespace-nowrap font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Session</TableHead>
+                  <TableHead className="whitespace-nowrap font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">When</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Category</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Rating</TableHead>
+                  <TableHead className="min-w-[300px] font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Comment</TableHead>
+                  <TableHead className="whitespace-nowrap font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Session</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

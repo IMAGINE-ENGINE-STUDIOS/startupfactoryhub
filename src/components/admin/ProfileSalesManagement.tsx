@@ -51,19 +51,19 @@ export default function ProfileSalesManagement() {
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         {[['Gross sales', money(total)], ['Platform fees', money(fees)], ['Owed to sellers', money(total - fees)], ['Orders', String(sales.length)]].map(([l, v]) => (
-          <Card key={l} className="bg-[#0A1418] border border-cyan-400/15 rounded-md"><CardContent className="p-4">
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">{l}</p><p className="text-xl font-semibold font-['JetBrains_Mono']">{v}</p>
+          <Card key={l} className="bg-card border border-border rounded-md"><CardContent className="p-4">
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">{l}</p><p className="text-xl font-semibold font-['JetBrains_Mono']">{v}</p>
           </CardContent></Card>
         ))}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2"><CardTitle className="text-sm font-['Space_Grotesk'] tracking-wide">Sellers</CardTitle></CardHeader>
           <CardContent className="space-y-1">
             <div className="relative mb-2">
               <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search seller" className="h-8 pl-8 text-xs bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+              <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search seller" className="h-8 pl-8 text-xs bg-white/[0.03] border-white/10 focus:border-primary/50" />
             </div>
             <button onClick={() => setSeller(null)} className={`w-full rounded-md px-2 py-1.5 text-left text-xs ${!seller ? 'bg-primary/10 text-primary' : 'hover:bg-white/[0.04]'}`}>All sellers</button>
             {bySeller.map(([id, t]) => (
@@ -77,13 +77,13 @@ export default function ProfileSalesManagement() {
           </CardContent>
         </Card>
 
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm font-['Space_Grotesk'] tracking-wide"><ShoppingBag className="h-4 w-4" />Orders</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead><tr className="text-left">
-                <th className="py-2 pr-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Date</th><th className="pr-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Item</th><th className="pr-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Seller</th><th className="pr-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Buyer</th>
-                <th className="pr-3 text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Amount</th><th className="pr-3 text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Fee</th><th className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Seller net</th>
+                <th className="py-2 pr-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Date</th><th className="pr-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Item</th><th className="pr-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Seller</th><th className="pr-3 font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Buyer</th>
+                <th className="pr-3 text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Amount</th><th className="pr-3 text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Fee</th><th className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Seller net</th>
               </tr></thead>
               <tbody>
                 {list.map(s => (

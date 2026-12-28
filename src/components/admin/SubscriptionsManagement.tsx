@@ -97,9 +97,9 @@ const SubscriptionsManagement = () => {
   };
 
   const tierColors: Record<string, string> = {
-    community: 'bg-[#00E5FF]/15 text-[#00E5FF] border-[#00E5FF]/30',
-    self_paced_office: 'bg-[#2EF8A0]/15 text-[#2EF8A0] border-[#2EF8A0]/30',
-    global_access: 'bg-[#00FFCC]/15 text-[#00FFCC] border-[#00FFCC]/30',
+    community: 'bg-primary/15 text-primary border-primary/30',
+    self_paced_office: 'bg-accent/15 text-accent border-accent/30',
+    global_access: 'bg-accent/15 text-accent border-accent/30',
     corporate: 'bg-[#FF8A3D]/15 text-[#FF8A3D] border-[#FF8A3D]/30',
   };
 
@@ -107,53 +107,53 @@ const SubscriptionsManagement = () => {
     <div className="space-y-6">
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-primary/10">
                 <Users className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Subscribers</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Subscribers</p>
                 <p className="text-2xl font-bold font-['JetBrains_Mono']">{stats.total}</p>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-[#2EF8A0]/10">
-                <CreditCard className="h-5 w-5 text-[#2EF8A0]" />
+              <div className="p-2 rounded-lg bg-accent/10">
+                <CreditCard className="h-5 w-5 text-accent" />
               </div>
               <div>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Active</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Active</p>
                 <p className="text-2xl font-bold font-['JetBrains_Mono']">{stats.active}</p>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-[#FFB86A]/10">
                 <DollarSign className="h-5 w-5 text-[#FFB86A]" />
               </div>
               <div>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Monthly Revenue</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Monthly Revenue</p>
                 <p className="text-2xl font-bold font-['JetBrains_Mono']">${stats.mrr.toLocaleString()}</p>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-[#00E5FF]/10">
-                <TrendingUp className="h-5 w-5 text-[#00E5FF]" />
+              <div className="p-2 rounded-lg bg-primary/10">
+                <TrendingUp className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Tier Breakdown</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Tier Breakdown</p>
                 <div className="flex gap-1 flex-wrap mt-1">
                   {Object.entries(stats.byTier).map(([tier, count]) => (
                     <Badge key={tier} variant="outline" className={`font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider ${tierColors[tier] || ''}`}>
@@ -168,7 +168,7 @@ const SubscriptionsManagement = () => {
       </div>
 
       {/* Tier Products Info */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="text-lg font-['Space_Grotesk'] tracking-wide">Membership Plans (Stripe)</CardTitle>
         </CardHeader>
@@ -186,7 +186,7 @@ const SubscriptionsManagement = () => {
       </Card>
 
       {/* Subscribers Table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg font-['Space_Grotesk'] tracking-wide">Subscribers</CardTitle>
@@ -197,7 +197,7 @@ const SubscriptionsManagement = () => {
                   placeholder="Search subscribers..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="pl-9 w-64 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="pl-9 w-64 bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <Button variant="outline" size="icon" onClick={fetchSubscriptions}>
@@ -221,11 +221,11 @@ const SubscriptionsManagement = () => {
             <Table>
               <TableHeader>
                 <TableRow className="border-white/[0.05]">
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">User</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Tier</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Period End</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Created</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">User</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Tier</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Period End</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Created</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAdminAnalytics, lastDays, type AdminAnalyticsData } from '@/hooks/useAdminAnalytics';
 
 // Super Admin Command Center data layer: aggregates platform-wide signals from
 // Supabase (users, companies, AI credit ledger, Genius usage, marketplace sales)
@@ -61,12 +62,12 @@ function countBy<T>(rows: T[], pick: (r: T) => string | null | undefined, limit 
 
 interface RawSources {
   profiles: any[]; companies: any[]; credits: any[]; ledger: any[];
-  genius: any[]; sales: any[]; roles: any[];
+  genius: any[]; sales: any[]; platform: AdminAnalyticsData[];
 }
 
 const EMPTY_RAW: RawSources = {
   profiles: [], companies: [], credits: [], ledger: [],
-  genius: [], sales: [], roles: [],
+  genius: [], sales: [], platform: [],
 };
 
 // Hard deadline per source query. Every supabase REST call first waits on
@@ -117,12 +118,16 @@ export function useSuperAdminData(): SuperAdminData {
     apply('ledger', q(supabase.from('ai_credit_ledger').select('created_at,delta,reason').gte('created_at', since90).order('created_at', { ascending: true }).limit(50000) as any));
     apply('genius', q(supabase.from('genius_ai_usage').select('user_id,turns_used,input_tokens,output_tokens,period_start').gte('period_start', dayKey(monthStart)).limit(20000) as any));
     apply('sales', q(supabase.from('profile_sales').select('amount_cents,platform_fee_cents,created_at,status').gte('created_at', daysAgo(90).toISOString()).limit(20000) as any));
-    apply('roles', q(supabase.from('user_roles').select('role').limit(20000) as any));
+    // Roles and credits of other members are hidden from the browser, so their
+    // totals come from the admin function in the database.
+    const month = lastDays(30);
+    apply('platform', fetchAdminAnalytics(month.from, month.to).then((d) => [d], () => []));
     return () => { cancelled = true; };
   }, []);
 
   return useMemo<SuperAdminData>(() => {
-    const { profiles, companies, credits, ledger, genius, sales, roles } = raw;
+    const { profiles, companies, credits, ledger, genius, sales } = raw;
+    const platform = raw.platform[0];
     const now = Date.now();
     const inDays = (iso: string, n: number) => now - new Date(iso).getTime() <= n * 86400000;
     const betweenDays = (iso: string, from: number, to: number) => {
@@ -137,7 +142,7 @@ export function useSuperAdminData(): SuperAdminData {
     const signups30d = profiles.filter((p) => inDays(p.created_at, 30)).length;
     const totalCompanies = companies.length;
     const newCompanies30d = companies.filter((c) => inDays(c.created_at, 30)).length;
-    const payingUsers = credits.filter((c) => c.plan && c.plan !== 'free').length;
+    const payingUsers = platform?.paid_members ?? credits.filter((c) => c.plan && c.plan !== 'free').length;
     const creditBalances = Math.round(credits.reduce((s, c) => s + (Number(c.balance) || 0), 0) * 100) / 100;
 
     // AI credit consumption: ledger rows written by imagine-ai settlement are
@@ -172,6 +177,8 @@ export function useSuperAdminData(): SuperAdminData {
     const llamaCredits = aiByTier.filter((t) => /llama/i.test(t.name)).reduce((s, t) => s + t.count, 0);
     const llamaSharePct = totalAiCredits > 0 ? Math.round((llamaCredits / totalAiCredits) * 100) : 0;
 
+    if (platform) aiCreditsUsed30d = platform.credits_used;
+
     const geniusTurnsMonth = genius.reduce((s, g) => s + (Number(g.turns_used) || 0), 0);
     const geniusUsersMonth = new Set(genius.map((g) => g.user_id)).size;
     const okSales = sales.filter((s) => !s.status || s.status === 'completed' || s.status === 'paid');
@@ -190,7 +197,7 @@ export function useSuperAdminData(): SuperAdminData {
     }
 
     const usersByIndustry = countBy(profiles, (p) => p.industry);
-    const usersByRole = countBy(roles, (r) => r.role);
+    const usersByRole = (platform?.roles ?? []).map((r) => ({ name: r.role, count: r.members }));
     const topLocations = countBy(profiles, (p) => p.location, 6);
     const companiesByIndustry = countBy(companies, (c) => c.industry);
     const companiesByStage = countBy(companies, (c) => c.stage);
@@ -217,7 +224,7 @@ export function useSuperAdminData(): SuperAdminData {
       .slice(0, 15)
       .map((row) => ({ at: String(row.created_at), label: String(row.reason || 'credit event'), delta: Number(row.delta) || 0 }));
     const mentors = profiles.filter((p) => p.is_official_mentor).length;
-    const investors = roles.filter((r) => r.role === 'investor').length;
+    const investors = usersByRole.find((r) => r.name === 'investor')?.count ?? 0;
     const seekingCapital = companies.filter((co) => /fund|rais|capital|invest|seed/i.test(String(co.looking_for || ''))).length;
 
     // Rule-based strategic insights.

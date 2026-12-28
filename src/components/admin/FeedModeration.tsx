@@ -212,10 +212,10 @@ const FeedModeration = () => {
 
   const getPostTypeBadge = (type: string) => {
     const styles: Record<string, string> = {
-      text: 'bg-[#00E5FF]/20 text-[#00E5FF] border-[#00E5FF]/30 font-["JetBrains_Mono"] uppercase tracking-wider',
-      image: 'bg-[#7BC4B6]/20 text-[#7BC4B6] border-[#7BC4B6]/30 font-["JetBrains_Mono"] uppercase tracking-wider',
+      text: 'bg-primary/20 text-primary border-primary/30 font-["JetBrains_Mono"] uppercase tracking-wider',
+      image: 'bg-muted-foreground/20 text-muted-foreground border-muted-foreground/30 font-["JetBrains_Mono"] uppercase tracking-wider',
       video: 'bg-[#FF3D6E]/20 text-[#FF3D6E] border-[#FF3D6E]/30 font-["JetBrains_Mono"] uppercase tracking-wider',
-      cohort_announcement: 'bg-[#2EF8A0]/20 text-[#2EF8A0] border-[#2EF8A0]/30 font-["JetBrains_Mono"] uppercase tracking-wider',
+      cohort_announcement: 'bg-accent/20 text-accent border-accent/30 font-["JetBrains_Mono"] uppercase tracking-wider',
       internship_announcement: 'bg-[#FFB86A]/20 text-[#FFB86A] border-[#FFB86A]/30 font-["JetBrains_Mono"] uppercase tracking-wider'
     };
     return styles[type] || 'bg-muted text-muted-foreground';
@@ -224,8 +224,8 @@ const FeedModeration = () => {
   const getFlagStatusBadge = (status: string | null) => {
     const styles: Record<string, string> = {
       pending: 'bg-[#FFB86A]/20 text-[#FFB86A] border-[#FFB86A]/30 font-["JetBrains_Mono"] uppercase tracking-wider',
-      resolved: 'bg-[#2EF8A0]/20 text-[#2EF8A0] border-[#2EF8A0]/30 font-["JetBrains_Mono"] uppercase tracking-wider',
-      dismissed: 'bg-[#4E7A73]/20 text-[#7BC4B6] border-[#4E7A73]/30 font-["JetBrains_Mono"] uppercase tracking-wider'
+      resolved: 'bg-accent/20 text-accent border-accent/30 font-["JetBrains_Mono"] uppercase tracking-wider',
+      dismissed: 'bg-muted-foreground/20 text-muted-foreground border-muted-foreground/30 font-["JetBrains_Mono"] uppercase tracking-wider'
     };
     return styles[status || 'pending'] || 'bg-[#FFB86A]/20 text-[#FFB86A] border-[#FFB86A]/30 font-["JetBrains_Mono"] uppercase tracking-wider';
   };
@@ -250,40 +250,40 @@ const FeedModeration = () => {
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <MessageSquare className="h-5 w-5 text-[#00E5FF] mb-2" />
+            <MessageSquare className="h-5 w-5 text-primary mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{posts.length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Posts</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Posts</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
             <Flag className="h-5 w-5 text-[#FF3D6E] mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{flags.length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Flags</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Flags</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
             <AlertTriangle className="h-5 w-5 text-[#FFB86A] mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{pendingFlags}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Pending Review</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Pending Review</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
             <Heart className="h-5 w-5 text-[#FF3D6E] mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">
               {posts.reduce((sum, p) => sum + (p.likes_count || 0), 0)}
             </p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Likes</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Likes</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Filters */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
@@ -292,7 +292,7 @@ const FeedModeration = () => {
                 placeholder="Search posts..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="pl-10 bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <Select value={viewType} onValueChange={(v: 'posts' | 'flags') => setViewType(v)}>
@@ -312,7 +312,7 @@ const FeedModeration = () => {
       </Card>
 
       {/* Content Table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             {viewType === 'posts' ? <MessageSquare className="h-5 w-5" /> : <Flag className="h-5 w-5" />}
@@ -325,13 +325,13 @@ const FeedModeration = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Author</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Content</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Media</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Type</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Engagement</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Created</TableHead>
-                    <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Actions</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Author</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Content</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Media</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Type</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Engagement</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Created</TableHead>
+                    <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -352,7 +352,7 @@ const FeedModeration = () => {
                       <TableCell>
                         {post.media_urls && post.media_urls.length > 0 ? (
                           <div className="flex items-center gap-1">
-                            <ImageIcon className="h-4 w-4 text-[#00E5FF]" />
+                            <ImageIcon className="h-4 w-4 text-primary" />
                             <span className="text-xs text-muted-foreground">{post.media_urls.length}</span>
                           </div>
                         ) : (
@@ -407,12 +407,12 @@ const FeedModeration = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Content Type</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Reason</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Details</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Reported</TableHead>
-                    <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Actions</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Content Type</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Reason</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Details</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Reported</TableHead>
+                    <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -442,7 +442,7 @@ const FeedModeration = () => {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => handleResolveFlag(flag.id, 'resolved')}>
-                              <CheckCircle className="h-4 w-4 mr-2 text-[#2EF8A0]" />
+                              <CheckCircle className="h-4 w-4 mr-2 text-accent" />
                               Mark Resolved
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleResolveFlag(flag.id, 'dismissed')}>
@@ -463,7 +463,7 @@ const FeedModeration = () => {
 
       {/* Post Detail Dialog */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="bg-[#0A1418] border border-cyan-400/15 rounded-md !transition-none max-w-lg">
+        <DialogContent className="bg-card border border-border rounded-md !transition-none max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-['Space_Grotesk'] tracking-wide">Post Details</DialogTitle>
           </DialogHeader>
@@ -487,7 +487,7 @@ const FeedModeration = () => {
               {selectedPost.media_urls && selectedPost.media_urls.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-sm font-medium flex items-center gap-2">
-                    <ImageIcon className="h-4 w-4 text-[#00E5FF]" />
+                    <ImageIcon className="h-4 w-4 text-primary" />
                     Media ({selectedPost.media_urls.length})
                   </p>
                   <div className="grid grid-cols-2 gap-2 max-h-[250px] overflow-y-auto">

@@ -270,7 +270,7 @@ const InvoiceBilling = () => {
 
   return (
     <div className="space-y-6">
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader className="flex flex-row items-center justify-between gap-4">
           <CardTitle className="flex items-center gap-2 text-base font-['Space_Grotesk'] tracking-wide">
             <FileText className="h-5 w-5 text-primary" />
@@ -284,15 +284,15 @@ const InvoiceBilling = () => {
             <div className="grid gap-3 sm:grid-cols-4">
               <div className="space-y-1.5">
                 <Label className="text-xs">Invoice #</Label>
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} />
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Issue date</Label>
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} />
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Due date</Label>
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Currency</Label>
@@ -313,7 +313,7 @@ const InvoiceBilling = () => {
                 <SelectContent className="bg-background backdrop-blur-none">
                   {CATALOG_GROUPS.map((g) => (
                     <div key={g}>
-                      <div className="px-2 py-1.5 font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">{g}</div>
+                      <div className="px-2 py-1.5 font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">{g}</div>
                       {INVOICE_CATALOG.filter((c) => c.group === g).map((c) => (
                         <SelectItem key={c.id} value={c.id}>
                           {c.label} — {money(c.unit_price, currency)}
@@ -330,7 +330,7 @@ const InvoiceBilling = () => {
                 <div key={i.id} className="grid gap-2 rounded-md border border-white/10 bg-white/[0.02] p-3 sm:grid-cols-12">
                   <div className="sm:col-span-5 space-y-1">
                     <Label className="text-[11px] text-muted-foreground">Description</Label>
-                    <Textarea className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                    <Textarea className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                       rows={2}
                       value={i.description}
                       onChange={(e) => updateItem(i.id, { description: e.target.value })}
@@ -350,7 +350,7 @@ const InvoiceBilling = () => {
                   </div>
                   <div className="sm:col-span-1 space-y-1">
                     <Label className="text-[11px] text-muted-foreground">Qty</Label>
-                    <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                    <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                       type="number"
                       min={1}
                       value={i.quantity}
@@ -359,7 +359,7 @@ const InvoiceBilling = () => {
                   </div>
                   <div className="sm:col-span-2 space-y-1">
                     <Label className="text-[11px] text-muted-foreground">Unit price</Label>
-                    <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                    <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                       type="number"
                       min={0}
                       value={i.unit_price}
@@ -383,20 +383,20 @@ const InvoiceBilling = () => {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className="text-xs">Discount ({currency.toUpperCase()})</Label>
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" type="number" min={0} value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} />
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" type="number" min={0} value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Tax rate (%)</Label>
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" type="number" min={0} value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value) || 0)} />
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" type="number" min={0} value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value) || 0)} />
               </div>
             </div>
 
             <div className="space-y-1.5">
               <Label className="text-xs">Note to recipients</Label>
-              <Textarea className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional message included in the invoice email" />
+              <Textarea className="bg-white/[0.03] border-white/10 focus:border-primary/50" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional message included in the invoice email" />
             </div>
 
-            <div className="rounded-md border border-cyan-400/15 bg-[#0A1418] p-4 text-sm space-y-1 font-['JetBrains_Mono']">
+            <div className="rounded-md border border-border bg-card p-4 text-sm space-y-1 font-['JetBrains_Mono']">
               <div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{money(subtotal, currency)}</span></div>
               {discount > 0 && <div className="flex justify-between text-muted-foreground"><span>Discount</span><span>-{money(discount, currency)}</span></div>}
               {taxRate > 0 && <div className="flex justify-between text-muted-foreground"><span>Tax</span><span>{money(taxAmount, currency)}</span></div>}
@@ -429,7 +429,7 @@ const InvoiceBilling = () => {
 
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input className="pl-9 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" placeholder="Search users by name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Input className="pl-9 bg-white/[0.03] border-white/10 focus:border-primary/50" placeholder="Search users by name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
 
             <div className="flex gap-2">
@@ -456,7 +456,7 @@ const InvoiceBilling = () => {
             </ScrollArea>
 
             <div className="flex gap-2">
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 placeholder="Add external email"
                 value={manualEmail}
                 onChange={(e) => setManualEmail(e.target.value)}

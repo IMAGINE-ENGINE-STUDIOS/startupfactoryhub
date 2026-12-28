@@ -84,12 +84,12 @@ interface RoadmapProgress {
 }
 
 const STAGE_COLORS: Record<string, string> = {
-  idea: '#4E7A73',
-  mvp: '#00E5FF',
-  seed: '#2EF8A0',
+  idea: '#7B9A90',
+  mvp: '#10B77F',
+  seed: '#6EE7B7',
   series_a: '#FFB86A',
-  series_b: '#00FFCC',
-  series_c: '#7BC4B6',
+  series_b: '#0F8A6A',
+  series_c: '#94A3B8',
   growth: '#FF8A3D'
 };
 
@@ -448,13 +448,13 @@ const StartupsManagement = () => {
 
   const getStageBadgeColor = (stage: string | null) => {
     const colors: Record<string, string> = {
-      idea: 'bg-[#4E7A73]/15 text-[#7BC4B6] border-[#4E7A73]/30',
-      mvp: 'bg-[#00E5FF]/15 text-[#00E5FF] border-[#00E5FF]/30',
-      seed: 'bg-[#2EF8A0]/15 text-[#2EF8A0] border-[#2EF8A0]/30',
+      idea: 'bg-muted-foreground/15 text-muted-foreground border-muted-foreground/30',
+      mvp: 'bg-primary/15 text-primary border-primary/30',
+      seed: 'bg-accent/15 text-accent border-accent/30',
       series_a: 'bg-[#FFB86A]/15 text-[#FFB86A] border-[#FFB86A]/30',
-      series_b: 'bg-[#00FFCC]/15 text-[#00FFCC] border-[#00FFCC]/30',
-      series_c: 'bg-[#7BC4B6]/15 text-[#7BC4B6] border-[#7BC4B6]/30',
-      growth: 'bg-[#2EF8A0]/15 text-[#2EF8A0] border-[#2EF8A0]/30'
+      series_b: 'bg-accent/15 text-accent border-accent/30',
+      series_c: 'bg-muted-foreground/15 text-muted-foreground border-muted-foreground/30',
+      growth: 'bg-accent/15 text-accent border-accent/30'
     };
     return colors[stage || ''] || 'bg-muted text-muted-foreground';
   };
@@ -463,10 +463,10 @@ const StartupsManagement = () => {
     if (!progress) return <Badge variant="outline" className="bg-muted font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">Not Started</Badge>;
     
     if (progress.completed_steps === 6) {
-      return <Badge className="bg-[#2EF8A0]/15 text-[#2EF8A0] border-[#2EF8A0]/30 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">✓ Complete</Badge>;
+      return <Badge className="bg-accent/15 text-accent border-accent/30 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">✓ Complete</Badge>;
     }
     if (progress.completed_steps === 0) {
-      return <Badge variant="outline" className="bg-[#4E7A73]/15 text-[#7BC4B6] border-[#4E7A73]/30 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">Not Started</Badge>;
+      return <Badge variant="outline" className="bg-muted-foreground/15 text-muted-foreground border-muted-foreground/30 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">Not Started</Badge>;
     }
     return (
       <Badge className="bg-[#FFB86A]/15 text-[#FFB86A] border-[#FFB86A]/30 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
@@ -504,7 +504,7 @@ const StartupsManagement = () => {
   const stageData = stages.map(stage => ({
     name: formatStageLabel(stage as string),
     value: companies.filter(c => c.stage === stage).length,
-    color: STAGE_COLORS[stage || ''] || '#4E7A73'
+    color: STAGE_COLORS[stage || ''] || '#7B9A90'
   })).filter(d => d.value > 0);
 
   // Industry distribution with proper labels (top 6)
@@ -539,8 +539,8 @@ const StartupsManagement = () => {
   const journeyNotStarted = companies.filter(c => !c.journey_progress || c.journey_progress.completed_steps === 0).length;
 
   const journeyData = [
-    { name: 'Completed', value: journeyCompleted, color: '#2EF8A0' },
-    { name: 'In Progress', value: journeyInProgress, color: '#00E5FF' },
+    { name: 'Completed', value: journeyCompleted, color: '#6EE7B7' },
+    { name: 'In Progress', value: journeyInProgress, color: '#10B77F' },
     { name: 'Not Started', value: journeyNotStarted, color: '#FFB86A' }
   ].filter(d => d.value > 0);
 
@@ -584,45 +584,45 @@ const StartupsManagement = () => {
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <Building2 className="h-5 w-5 text-[#00E5FF] mb-2" />
+            <Building2 className="h-5 w-5 text-primary mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{companies.length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Companies</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Companies</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <DollarSign className="h-5 w-5 text-[#2EF8A0] mb-2" />
+            <DollarSign className="h-5 w-5 text-accent mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">
               {companies.reduce((sum, c) => sum + (c.funding_amount || 0), 0) > 0 
                 ? formatFunding(companies.reduce((sum, c) => sum + (c.funding_amount || 0), 0))
                 : '0'}
             </p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Funding</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Funding</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <Users className="h-5 w-5 text-[#00E5FF] mb-2" />
+            <Users className="h-5 w-5 text-primary mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">
               {companies.reduce((sum, c) => sum + (c.team_size || 0), 0)}
             </p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Team Members</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Team Members</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <Globe className="h-5 w-5 text-[#00E5FF] mb-2" />
+            <Globe className="h-5 w-5 text-primary mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{industries.length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Industries</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Industries</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <CheckCircle2 className="h-5 w-5 text-[#2EF8A0] mb-2" />
+            <CheckCircle2 className="h-5 w-5 text-accent mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{journeyCompleted}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Journey Completed</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Journey Completed</p>
           </CardContent>
         </Card>
       </div>
@@ -630,7 +630,7 @@ const StartupsManagement = () => {
       {/* Demographics Charts */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Stage Distribution */}
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
               <TrendingUp className="h-4 w-4" />
@@ -656,7 +656,7 @@ const StartupsManagement = () => {
                   </Pie>
                   <Tooltip 
                     formatter={(value: number, name: string) => [`${value} startups`, name]}
-                    contentStyle={{ background: '#0A1418', border: '1px solid rgba(0,229,255,0.25)', borderRadius: 4, fontFamily: 'JetBrains Mono', fontSize: 12 }}
+                    contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 4, fontFamily: 'JetBrains Mono', fontSize: 12 }}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -669,7 +669,7 @@ const StartupsManagement = () => {
         </Card>
 
         {/* Industry Distribution */}
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
               <BarChart3 className="h-4 w-4" />
@@ -682,10 +682,10 @@ const StartupsManagement = () => {
                 <BarChart data={industryData} layout="vertical">
                   <XAxis type="number" hide />
                   <YAxis dataKey="name" type="category" width={60} tick={{ fontSize: 10 }} />
-                  <Bar dataKey="count" fill="#00E5FF" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" fill="var(--a-s1)" radius={[0, 4, 4, 0]} />
                   <Tooltip 
                     formatter={(value: number) => [`${value} startups`]}
-                    contentStyle={{ background: '#0A1418', border: '1px solid rgba(0,229,255,0.25)', borderRadius: 4, fontFamily: 'JetBrains Mono', fontSize: 12 }}
+                    contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 4, fontFamily: 'JetBrains Mono', fontSize: 12 }}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -698,7 +698,7 @@ const StartupsManagement = () => {
         </Card>
 
         {/* Location Distribution */}
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
               <MapPin className="h-4 w-4" />
@@ -711,10 +711,10 @@ const StartupsManagement = () => {
                 <BarChart data={locationData} layout="vertical">
                   <XAxis type="number" hide />
                   <YAxis dataKey="name" type="category" width={60} tick={{ fontSize: 10 }} />
-                  <Bar dataKey="count" fill="#2EF8A0" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" fill="var(--a-s1)" radius={[0, 4, 4, 0]} />
                   <Tooltip 
                     formatter={(value: number) => [`${value} startups`]}
-                    contentStyle={{ background: '#0A1418', border: '1px solid rgba(0,229,255,0.25)', borderRadius: 4, fontFamily: 'JetBrains Mono', fontSize: 12 }}
+                    contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 4, fontFamily: 'JetBrains Mono', fontSize: 12 }}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -727,7 +727,7 @@ const StartupsManagement = () => {
         </Card>
 
         {/* Journey Progress */}
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
               <Rocket className="h-4 w-4" />
@@ -753,7 +753,7 @@ const StartupsManagement = () => {
                   </Pie>
                   <Tooltip 
                     formatter={(value: number, name: string) => [`${value} startups`, name]}
-                    contentStyle={{ background: '#0A1418', border: '1px solid rgba(0,229,255,0.25)', borderRadius: 4, fontFamily: 'JetBrains Mono', fontSize: 12 }}
+                    contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 4, fontFamily: 'JetBrains Mono', fontSize: 12 }}
                   />
                   <Legend 
                     verticalAlign="bottom"
@@ -773,7 +773,7 @@ const StartupsManagement = () => {
       </div>
 
       {/* Journey Step Breakdown */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-['Space_Grotesk'] tracking-wide">Startups by Current Journey Step</CardTitle>
         </CardHeader>
@@ -791,7 +791,7 @@ const StartupsManagement = () => {
       </Card>
 
       {/* Filters */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
@@ -800,7 +800,7 @@ const StartupsManagement = () => {
                 placeholder="Search companies..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="pl-10 bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <Select value={stageFilter} onValueChange={setStageFilter}>
@@ -825,7 +825,7 @@ const StartupsManagement = () => {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={fetchCompanies} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+            <Button variant="outline" onClick={fetchCompanies} className="bg-card border border-border rounded-md">
               <RefreshCw className="h-4 w-4" />
             </Button>
           </div>
@@ -833,7 +833,7 @@ const StartupsManagement = () => {
       </Card>
 
       {/* Companies Table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <Building2 className="h-5 w-5" />
@@ -845,14 +845,14 @@ const StartupsManagement = () => {
             <Table>
               <TableHeader>
                 <TableRow className="border-white/[0.05]">
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Company</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Industry</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Stage</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Journey</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Funding</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Team</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Created</TableHead>
-                  <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Actions</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Company</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Industry</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Stage</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Journey</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Funding</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Team</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Created</TableHead>
+                  <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -930,7 +930,7 @@ const StartupsManagement = () => {
 
       {/* Enhanced Company Detail Dialog with Tabs */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="bg-[#0A1418] border border-cyan-400/15 rounded-md !transition-none max-w-2xl max-h-[85vh]">
+        <DialogContent className="bg-card border border-border rounded-md !transition-none max-w-2xl max-h-[85vh]">
           <DialogHeader>
             {selectedCompany && (
               <div className="flex items-center gap-4">
@@ -965,16 +965,16 @@ const StartupsManagement = () => {
               <ScrollArea className="h-[400px] mt-4">
                 <TabsContent value="overview" className="mt-0 space-y-4">
                   <div className="grid grid-cols-2 gap-4">
-                    <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+                    <Card className="bg-card border border-border rounded-md">
                       <CardContent className="p-4 text-center">
-                        <DollarSign className="h-5 w-5 mx-auto text-[#2EF8A0] mb-1" />
+                        <DollarSign className="h-5 w-5 mx-auto text-accent mb-1" />
                         <p className="text-lg font-bold font-['JetBrains_Mono']">{formatFunding(selectedCompany.funding_amount)}</p>
                         <p className="text-xs text-muted-foreground">Funding Raised</p>
                       </CardContent>
                     </Card>
-                    <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+                    <Card className="bg-card border border-border rounded-md">
                       <CardContent className="p-4 text-center">
-                        <Users className="h-5 w-5 mx-auto text-[#00E5FF] mb-1" />
+                        <Users className="h-5 w-5 mx-auto text-primary mb-1" />
                         <p className="text-lg font-bold font-['JetBrains_Mono']">{selectedCompany.team_size || 1}</p>
                         <p className="text-xs text-muted-foreground">Team Members</p>
                       </CardContent>
@@ -1065,17 +1065,17 @@ const StartupsManagement = () => {
                       
                       return (
                         <div key={i} className={`flex items-center gap-3 p-3 rounded-lg ${
-                          isCompleted ? 'bg-[#2EF8A0]/10' : isCurrent ? 'bg-[#FFB86A]/10' : 'bg-white/[0.03]'
+                          isCompleted ? 'bg-accent/10' : isCurrent ? 'bg-[#FFB86A]/10' : 'bg-white/[0.03]'
                         }`}>
                           {isCompleted ? (
-                            <CheckCircle2 className="h-5 w-5 text-[#2EF8A0]" />
+                            <CheckCircle2 className="h-5 w-5 text-accent" />
                           ) : isCurrent ? (
                             <Clock className="h-5 w-5 text-[#FFB86A]" />
                           ) : (
                             <div className="h-5 w-5 rounded-full border-2 border-white/20" />
                           )}
                           <div>
-                            <p className={`font-medium ${isCompleted ? 'text-[#2EF8A0]' : isCurrent ? 'text-[#FFB86A]' : 'text-muted-foreground'}`}>
+                            <p className={`font-medium ${isCompleted ? 'text-accent' : isCurrent ? 'text-[#FFB86A]' : 'text-muted-foreground'}`}>
                               Step {i + 1}: {step}
                             </p>
                           </div>
