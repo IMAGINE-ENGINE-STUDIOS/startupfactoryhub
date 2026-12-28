@@ -8,7 +8,7 @@
 // write the table: they go through the browser_* modes of agent-runtime.
 
 import { Cdp } from "./cdp.ts";
-import { type Keys, nextStep } from "./model.ts";
+import { type Keys, nextStep, NoModel } from "./model.ts";
 import { Page, type Ref, VIEW } from "./page.ts";
 import {
   assess,
@@ -242,7 +242,11 @@ export async function workRun(d: Deps, runId: string): Promise<void> {
     if (run.state.fails >= 4) {
       await end(
         "error",
-        "The browser kept failing, so I stopped. Some of the task may already be done: the steps I took are listed in the browser panel.",
+        `${
+          e instanceof NoModel
+            ? "The AI service is overloaded right now, so I stopped."
+            : "The browser kept failing, so I stopped."
+        } Some of the task may already be done: the steps I took are listed in the browser panel.`,
       );
     } else {
       again = await save({ status: "queued", lease: null, lease_until: null });

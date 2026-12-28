@@ -11,6 +11,8 @@ export interface Keys {
 }
 
 const GEMINI_MODEL = "gemini-3.8-flash";
+// The model the rest of agent-runtime uses, for when the first is overloaded.
+const GEMINI_SPARE = "gemini-2.5-flash";
 const OPENAI_MODEL = "gpt-4.1";
 
 const RULES = `You operate a real web browser for a member of Startup Factory Hub, one step at a time. You get the member's task, what has happened so far, a screenshot, the numbered controls in view and the page's text. Answer with exactly one browser_step call.
@@ -81,6 +83,12 @@ function prompt(s: Situation): string {
   ].filter(Boolean).join("\n\n");
 }
 
+class ModelError extends Error {
+  constructor(public status: number, body: string) {
+    super(`HTTP ${status}: ${body.slice(0, 200)}`);
+  }
+}
+
 async function post(url: string, headers: Record<string, string>, body: unknown): Promise<any> {
   const resp = await fetch(url, {
     method: "POST",
@@ -89,13 +97,13 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
     signal: AbortSignal.timeout(45_000),
   });
   const raw = await resp.text();
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${raw.slice(0, 200)}`);
+  if (!resp.ok) throw new ModelError(resp.status, raw);
   return JSON.parse(raw);
 }
 
-async function askGemini(key: string, s: Situation): Promise<unknown> {
+async function askGemini(key: string, model: string, s: Situation): Promise<unknown> {
   const data = await post(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     { "x-goog-api-key": key },
     {
       systemInstruction: { parts: [{ text: RULES }] },
@@ -110,7 +118,12 @@ async function askGemini(key: string, s: Situation): Promise<unknown> {
       toolConfig: {
         functionCallingConfig: { mode: "ANY", allowedFunctionNames: [TOOL.name] },
       },
-      generationConfig: { maxOutputTokens: 6000, thinkingConfig: { thinkingLevel: "low" } },
+      generationConfig: {
+        maxOutputTokens: 6000,
+        thinkingConfig: model === GEMINI_SPARE
+          ? { thinkingBudget: 1024 }
+          : { thinkingLevel: "low" },
+      },
     },
   );
   const call = (data?.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.functionCall);
@@ -145,16 +158,33 @@ async function askOpenAI(key: string, s: Situation): Promise<unknown> {
 
 export async function nextStep(keys: Keys, s: Situation): Promise<unknown> {
   const asks: [string, () => Promise<unknown>][] = [];
-  if (keys.gemini) asks.push(["gemini", () => askGemini(keys.gemini!, s)]);
-  if (keys.openai) asks.push(["openai", () => askOpenAI(keys.openai!, s)]);
-  let last: unknown = new Error("no model that can see is configured");
-  for (const [name, ask] of asks) {
-    try {
-      return await ask();
-    } catch (e) {
-      last = e;
-      console.error(`browser agent model ${name} failed`, String(e).slice(0, 300));
-    }
+  const { gemini, openai } = keys;
+  if (gemini) {
+    asks.push([GEMINI_MODEL, () => askGemini(gemini, GEMINI_MODEL, s)]);
+    asks.push([GEMINI_SPARE, () => askGemini(gemini, GEMINI_SPARE, s)]);
   }
-  throw last;
+  if (openai) asks.push([OPENAI_MODEL, () => askOpenAI(openai, s)]);
+  if (!asks.length) throw new Error("no model that can see is configured");
+  // An overloaded model often answers seconds later: one more round.
+  for (let round = 0; round < 2; round++) {
+    if (round) await new Promise((r) => setTimeout(r, 4000));
+    let busy = false;
+    for (const [name, ask] of asks) {
+      try {
+        return await ask();
+      } catch (e) {
+        busy ||= e instanceof ModelError && (e.status === 429 || e.status >= 500);
+        console.error(`browser agent model ${name} failed`, String(e).slice(0, 300));
+      }
+    }
+    if (!busy) break;
+  }
+  throw new NoModel();
+}
+
+// No model answered. Nothing is wrong with the browser or the page.
+export class NoModel extends Error {
+  constructor() {
+    super("no model answered");
+  }
 }
