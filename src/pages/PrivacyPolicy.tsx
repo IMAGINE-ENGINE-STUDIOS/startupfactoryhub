@@ -23,7 +23,7 @@ const PrivacyPolicy = () => {
               </span>
             </h1>
             <p className="text-muted-foreground text-lg">
-              Last updated: November 18, 2025
+              Last updated: December 28, 2026
             </p>
           </div>
 
@@ -129,6 +129,34 @@ const PrivacyPolicy = () => {
                 <li><strong>Legal requirements:</strong> When required by law or to protect our rights</li>
                 <li><strong>Business transfers:</strong> In connection with a merger, acquisition, or sale of assets</li>
               </ul>
+            </section>
+
+            {/* Google Account Data: required by Google's API Services User Data Policy */}
+            <section id="google-account-data">
+              <h2 className="text-2xl font-bold text-foreground mb-4">Google Account Data</h2>
+              <p className="text-muted-foreground leading-relaxed mb-4">
+                You can choose to connect your Google account so that your AI agents can work in it for you.
+                Connecting is optional.
+              </p>
+              <ul className="list-disc list-inside space-y-2 text-muted-foreground ml-4">
+                <li><strong>What we access:</strong> your Google email address, and the permissions you accept on Google's screen. These let your agents send email from your Gmail, view and create events in your Google Calendar, and create files in Google Drive and work with those files. If you are asked for and accept permission to read Gmail or Drive, your agents can also search and read your emails and files.</li>
+                <li><strong>How we use it:</strong> only to carry out what you ask your agents to do. An agent asks for your approval before it sends an email or creates an event or a file.</li>
+                <li><strong>What we store:</strong> your connection keys, encrypted, and the conversations with your agents, which can include information the agents found in your Google account.</li>
+                <li><strong>Who receives it:</strong> the AI providers that run your agents (such as Google, OpenAI and Groq) process the content needed to answer you, and our hosting provider stores it. We do not sell this data, use it for advertising, or use it to train general AI models.</li>
+                <li><strong>Who can read it:</strong> our staff do not read it unless you agree to it for a specific case, it is needed for security, or the law requires it.</li>
+                <li>
+                  <strong>How to stop:</strong> disconnect Google at any time on the{" "}
+                  <Link to="/tools" className="text-primary hover:underline">Tools page</Link>, under Connected Apps, or in{" "}
+                  <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer" className="text-primary hover:underline">your Google account</a>.
+                  Disconnecting deletes your connection keys. To delete saved conversations, write to{" "}
+                  <a href="mailto:privacy@startupfactoryhub.com" className="text-primary hover:underline">privacy@startupfactoryhub.com</a>.
+                </li>
+              </ul>
+              <p className="text-muted-foreground leading-relaxed mt-4">
+                Our use and transfer of information received from Google APIs adheres to the{" "}
+                <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer" className="text-primary hover:underline">Google API Services User Data Policy</a>,
+                including the Limited Use requirements. For this data, this section applies over the rest of this policy.
+              </p>
             </section>
 
             {/* Your Rights */}
