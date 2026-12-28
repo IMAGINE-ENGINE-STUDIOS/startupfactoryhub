@@ -865,7 +865,14 @@ const StartupsManagement = () => {
                           <AvatarFallback>{company.name?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-medium">{company.name}</p>
+                          <p className="font-medium flex items-center gap-2">
+                            {company.name}
+                            {(company as any).revenue_generating && (
+                              <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 text-[9px] gap-1">
+                                ✓ Revenue Generating
+                              </Badge>
+                            )}
+                          </p>
                           <p className="text-xs text-muted-foreground">{company.location || 'No location'}</p>
                         </div>
                       </div>

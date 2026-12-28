@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
@@ -59,6 +59,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       subscription.unsubscribe();
     };
   }, []);
+
+  // Pre-created profile claim (founder order 2026-12-28): Ignition applicants have a
+  // pre-profile keyed by email. The first time a matching user is signed in, claim it
+  // server-side so their profile/company already carries their application data.
+  const claimAttemptedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user?.id || claimAttemptedFor.current === user.id) return;
+    claimAttemptedFor.current = user.id;
+    (supabase.rpc as any)('claim_pre_profile')
+      .then(({ error }: any) => {
+        if (error) console.warn('Pre-profile claim check failed:', error.message);
+      })
+      .catch(() => { /* non-blocking */ });
+  }, [user]);
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
