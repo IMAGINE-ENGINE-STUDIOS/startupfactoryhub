@@ -260,6 +260,8 @@ export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligenc
   const isRotatingRef = useRef(false);
   const [mapStyle, setMapStyle] = useState<MapStyleType>(() => (isMobileMap ? 'default' : 'satelliteStreets'));
   const [mapReady, setMapReady] = useState(false);
+  // The browser could not create a WebGL context, so there is no map to draw on.
+  const [mapUnavailable, setMapUnavailable] = useState(false);
   // Hard cap for the full-screen loading overlay: it may only cover the map
   // while the map itself is not ready, and it must NEVER sit forever — after
   // 8s it is gone for good, whatever state the data queries are in.
@@ -540,7 +542,7 @@ export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligenc
     fetchAcceleratorLocation();
   }, [user, role]);
 
-const { data: resources, isLoading, refetch: refetchResources } = useResources({ 
+const { data: resources, isLoading, isError: resourcesFailed, isFetching: resourcesFetching, refetch: refetchResources } = useResources({ 
     type: selectedType === 'event' ? undefined : selectedType || undefined,
     search: search || undefined,
     journeyStep: selectedJourneyStep || undefined,
@@ -977,11 +979,6 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
   useEffect(() => {
     if (hasAutoCentered.current) return;
     if (!map.current || !mapReady) return;
-    // Respect a restored viewport — the user's last camera wins
-    if (restoredViewRef.current) {
-      hasAutoCentered.current = true;
-      return;
-    }
     // Respect deep links (?id=...) — don't override a targeted fly-to
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('id')) {
       hasAutoCentered.current = true;
@@ -990,6 +987,13 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     const points = (resources || []).filter(r => r.latitude && r.longitude && r.location_type !== 'online');
     if (points.length === 0) return;
     hasAutoCentered.current = true;
+    // Respect a restored viewport, but only if it shows at least one resource.
+    // A camera saved close-up over open ocean renders as a flat dark screen, and
+    // restoring it on every visit made the map look permanently broken.
+    if (restoredViewRef.current) {
+      const view = map.current.getBounds();
+      if (!view || points.some(r => view.contains([r.longitude as number, r.latitude as number]))) return;
+    }
     const bounds = new mapboxgl.LngLatBounds();
     points.forEach(r => bounds.extend([r.longitude as number, r.latitude as number]));
     map.current.fitBounds(bounds, { padding: 80, maxZoom: 6, duration: 1500 });
@@ -1002,8 +1006,9 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     const savedView = loadMapView('resources');
     restoredViewRef.current = !!savedView;
 
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
+    const container = mapContainer.current;
+    const createMap = (antialias: boolean) => new mapboxgl.Map({
+      container,
       style: isMobileMap ? MAP_STYLES.default.url : MAP_STYLES.satelliteStreets.url,
       projection: { name: 'globe' },
       zoom: savedView?.zoom ?? 2.5,
@@ -1011,8 +1016,26 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       // On mobile a saved desktop view must not restore its pitch — flat only.
       pitch: isMobileMap ? 0 : (savedView?.pitch ?? 45),
       bearing: savedView?.bearing ?? 0,
-      antialias: !isMobileMap,
+      antialias,
     });
+
+    // Mapbox throws when the browser refuses a WebGL context (graphics
+    // acceleration off, GPU blocked). Uncaught, that error replaces the whole
+    // page, so retry with the cheapest context and then do without the map.
+    try {
+      map.current = createMap(!isMobileMap);
+    } catch {
+      container.replaceChildren();
+      try {
+        map.current = createMap(false);
+      } catch (error) {
+        console.warn('Resource map unavailable:', error);
+        container.replaceChildren();
+        setMapUnavailable(true);
+        setIsLeftPanelOpen(true);
+        return;
+      }
+    }
 
     detachViewPersistence.current = attachMapViewPersistence(map.current as any, 'resources');
 
@@ -3518,9 +3541,41 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
           It is NOT gated on the resources/events data queries: a stalled
           query used to hold the rendered map behind this blur indefinitely.
           The 8s hard cap above guarantees it can never sit forever. */}
-      {!mapReady && !loadingOverlayExpired && (
+      {!mapReady && !mapUnavailable && !loadingOverlayExpired && (
         <div className="absolute inset-0 bg-background/30 backdrop-blur-sm flex items-center justify-center z-30 pointer-events-none">
           <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full" />
+        </div>
+      )}
+
+      {mapUnavailable && (
+        <div role="alert" className="absolute inset-0 z-10 flex items-center justify-center p-6 sm:pl-[26rem]">
+          <div className="max-w-sm space-y-2 text-center">
+            <p className="text-base font-semibold text-foreground">The map can't be drawn in this browser</p>
+            <p className="text-sm text-muted-foreground">
+              The browser is not giving this page access to 3D graphics (WebGL). Close it completely and reopen it,
+              check that hardware acceleration is on, or try another browser.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* A failed load must not look like an empty map */}
+      {resourcesFailed && !resources && (
+        <div
+          role="alert"
+          className="absolute top-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 rounded-xl border border-border bg-background/90 px-4 py-3 shadow-lg backdrop-blur-sm w-max max-w-[calc(100%-2rem)]"
+        >
+          <span className="text-sm text-foreground">
+            Resources could not be loaded. Retrying automatically.
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={resourcesFetching}
+            onClick={() => refetchResources()}
+          >
+            {resourcesFetching ? 'Retrying...' : 'Retry now'}
+          </Button>
         </div>
       )}
 

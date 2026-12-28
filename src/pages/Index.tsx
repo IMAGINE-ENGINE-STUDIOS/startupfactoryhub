@@ -64,6 +64,7 @@ const Index = () => {
     texts,
     setTexts,
     isAdmin,
+    loading,
     saving,
     save,
   } = useHomeLayout(DEFAULT_ORDER);
@@ -77,7 +78,13 @@ const Index = () => {
     []
   );
 
-  const visibleKeys = editMode ? order : order.filter((k) => !hidden.includes(k));
+  // Until the saved layout arrives we don't know which sections are hidden, so
+  // only the hero renders; otherwise hidden sections flash and then disappear.
+  const visibleKeys = editMode
+    ? order
+    : loading
+      ? ["hero"]
+      : order.filter((k) => !hidden.includes(k));
 
   // Apply saved text overrides to rendered sections
   useEffect(() => {

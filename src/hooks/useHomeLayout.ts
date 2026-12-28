@@ -17,6 +17,9 @@ export interface HomeLayoutState {
   hidden: string[];
 }
 
+/** Longest the page waits for the saved layout before showing the default one. */
+const LAYOUT_DEADLINE_MS = 4000;
+
 export const useHomeLayout = (defaultOrder: string[]) => {
   const { user } = useAuth();
   const [order, setOrder] = useState<string[]>(defaultOrder);
@@ -38,6 +41,8 @@ export const useHomeLayout = (defaultOrder: string[]) => {
 
   useEffect(() => {
     let active = true;
+    // A stalled request must never keep the rest of the page from rendering.
+    const deadline = window.setTimeout(() => setLoading(false), LAYOUT_DEADLINE_MS);
     (async () => {
       const { data } = await supabase
         .from("home_layout")
@@ -60,6 +65,7 @@ export const useHomeLayout = (defaultOrder: string[]) => {
     })();
     return () => {
       active = false;
+      window.clearTimeout(deadline);
     };
   }, [normalize, defaultOrder]);
 
