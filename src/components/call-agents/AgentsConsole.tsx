@@ -1968,7 +1968,7 @@ export default function AgentsConsole({
               {isAdmin
                 ? "Admin account — runs are not billed."
                 : balance !== null
-                  ? `${balance} AI credits available · each run bills 1 credit`
+                  ? `${balance} AI credits available · each run bills 1 credit; browser tasks about 1 per step`
                   : "Each run bills 1 credit from your AI credits."}
               {!isAdmin && (
                 <>

@@ -14,6 +14,7 @@ interface RunView {
   goal: string;
   steps: number;
   max_steps: number;
+  credits: number | null; // taken so far; null when nothing is charged
   journal: { at: string; text: string }[];
   waiting: {
     id: string;
@@ -137,6 +138,11 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
         <Globe className="h-4 w-4 shrink-0 text-primary" />
         <p className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" title={view?.goal}>
           {status}
+          {view?.credits != null && (
+            <span className="font-normal text-muted-foreground">
+              {` · ${view.credits} ${view.credits === 1 ? "credit" : "credits"} used`}
+            </span>
+          )}
         </p>
         {!ended && (
           <>
