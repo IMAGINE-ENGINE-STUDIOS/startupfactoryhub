@@ -19,7 +19,7 @@ import {
   UserPlus, UserMinus, MapPin, Globe, Briefcase, UserCheck, Clock,
   Building, TrendingUp, Users, DollarSign, FileText, ExternalLink,
   Star, Award, Calendar, Loader2, MessageCircle, Rocket, GraduationCap,
-  Bookmark, HelpCircle,
+  Bookmark, HelpCircle, BadgeCheck,
 } from 'lucide-react';
 import { SavedResourcesList } from '@/components/SavedResourcesList';
 import InvestorQATab from '@/components/startup/InvestorQATab';
@@ -354,6 +354,11 @@ export default function UserProfileDialog({
                     <CardTitle className="flex items-center gap-2">
                       <Building className="h-5 w-5 text-primary" />
                       {roleData.company.name}
+                      {roleData.company.revenue_generating && (
+                        <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 gap-1 text-[10px]">
+                          <BadgeCheck className="h-3 w-3" /> Revenue Generating
+                        </Badge>
+                      )}
                     </CardTitle>
                     {roleData.company.description && (
                       <p className="text-sm text-muted-foreground mt-2">{roleData.company.description}</p>

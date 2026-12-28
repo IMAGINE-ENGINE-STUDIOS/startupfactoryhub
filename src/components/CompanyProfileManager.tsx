@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Building, Users, TrendingUp, DollarSign, Edit, Plus, Globe, MapPin, FileText, Briefcase, Presentation, UserSquare2, Image as ImageIcon, CalendarCheck, CreditCard, Wallet, BarChart, Sparkles, HelpCircle } from 'lucide-react';
+import { Building, Users, TrendingUp, DollarSign, Edit, Plus, Globe, MapPin, FileText, Briefcase, Presentation, UserSquare2, Image as ImageIcon, CalendarCheck, CreditCard, Wallet, BarChart, Sparkles, HelpCircle, BadgeCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -580,6 +580,12 @@ export default function CompanyProfileManager() {
                   <Sparkles className="h-3 w-3" />
                   {role || 'Founder'}
                 </Badge>
+                {(company as any).revenue_generating && (
+                  <Badge className="text-[10px] gap-1 bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                    <BadgeCheck className="h-3 w-3" />
+                    Revenue Generating
+                  </Badge>
+                )}
               </div>
               <p className="text-xs md:text-sm text-muted-foreground mb-2">
                 Founded by <span className="font-medium text-foreground/80">{userProfile?.full_name || 'You'}</span>
