@@ -4,6 +4,7 @@ import {
   BookOpen, Bot, Check, Code2, Coins, FileText, Globe, KanbanSquare, Loader2,
   Lock, Pencil, Play, Plus, Route, Share2, Sparkles, Trash2, Wand2,
 } from "lucide-react";
+import { openBuyCredits } from "@/lib/buyCredits";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -1223,6 +1224,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                     : balance == null
                       ? "Credits: —"
                       : `Credits: ${Number(balance).toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+                  {!isAdmin && <button type="button" onClick={() => openBuyCredits()} className="text-primary underline-offset-2 hover:underline">Buy credits</button>}
                 </span>
                 <Button
                   onClick={() => {

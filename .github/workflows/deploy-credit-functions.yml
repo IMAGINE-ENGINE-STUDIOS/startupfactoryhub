@@ -1,0 +1,68 @@
+# Publishes the functions that sell and spend AI credits when their code
+# reaches main, so shipping stays on GitHub (see deploy-agent-functions.yml,
+# which needs the same SUPABASE_ACCESS_TOKEN secret). Nothing else is
+# deployed. Each function keeps the sign-in check it already had: the first
+# list is checked by Supabase too, the second only by the function itself.
+name: Deploy credit functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/_shared/credit-gate.ts"
+      - "supabase/functions/_shared/credits.ts"
+      - "supabase/functions/_shared/plan-credits.ts"
+      - "supabase/functions/ai-chatbot/**"
+      - "supabase/functions/ai-text-summarizer/**"
+      - "supabase/functions/ai-translator/**"
+      - "supabase/functions/ai-vision-analyzer/**"
+      - "supabase/functions/ai-task-automation/**"
+      - "supabase/functions/ai-sentiment-analyzer/**"
+      - "supabase/functions/market-intelligence/**"
+      - "supabase/functions/scan-business-card/**"
+      - "supabase/functions/lightpaper-genius/**"
+      - "supabase/functions/bayesforge-analyze/**"
+      - "supabase/functions/flow-investigate/**"
+      - "supabase/functions/studio-genius/**"
+      - "supabase/functions/imagine-ai/**"
+      - "supabase/functions/generate-sfh-image/**"
+      - "supabase/functions/edit-sfh-image/**"
+      - "supabase/functions/check-genius-plan/**"
+      - "supabase/functions/create-genius-checkout/**"
+      - ".github/workflows/deploy-credit-functions.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-credit-functions
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT: zqiihhmdsdgwdcwmryym
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        run: node --test supabase/functions/_shared/credits.test.mjs
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy the functions Supabase also checks
+        run: >
+          supabase functions deploy
+          ai-chatbot ai-text-summarizer ai-translator ai-vision-analyzer
+          ai-task-automation ai-sentiment-analyzer market-intelligence
+          scan-business-card
+          --yes --project-ref "$PROJECT"
+      - name: Deploy the functions that check the caller themselves
+        run: >
+          supabase functions deploy
+          lightpaper-genius bayesforge-analyze flow-investigate studio-genius
+          imagine-ai generate-sfh-image edit-sfh-image check-genius-plan create-genius-checkout
+          --no-verify-jwt --yes --project-ref "$PROJECT"

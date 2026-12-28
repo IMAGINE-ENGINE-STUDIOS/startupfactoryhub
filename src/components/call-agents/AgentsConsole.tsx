@@ -16,6 +16,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { openBuyCredits } from "@/lib/buyCredits";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -1967,8 +1968,14 @@ export default function AgentsConsole({
               {isAdmin
                 ? "Admin account — runs are not billed."
                 : balance !== null
-                  ? `${balance} AI credits available · each run bills 1 credit`
+                  ? `${balance} AI credits available · each run bills 1 credit; browser tasks about 1 per step`
                   : "Each run bills 1 credit from your AI credits."}
+              {!isAdmin && (
+                <>
+                  {" · "}
+                  <button type="button" onClick={() => openBuyCredits()} className="font-medium text-primary underline-offset-2 hover:underline">Buy credits</button>
+                </>
+              )}
             </p>
           </div>
         </aside>

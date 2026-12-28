@@ -24,7 +24,7 @@ async function platformMessage(error: unknown, fallback: string): Promise<string
     const ctx = (error as { context?: { json?: () => Promise<any> } })?.context;
     if (ctx && typeof ctx.json === "function") {
       const body = await ctx.json();
-      if (body?.error === "limit_reached") return "__LIMIT__";
+      if (body?.error === "limit_reached" || body?.code === "no_credits") return "__LIMIT__";
       if (typeof body?.message === "string" && body.message) return body.message;
     }
   } catch { /* no readable body — use the clean fallback */ }
@@ -253,7 +253,7 @@ const SFHImageCreator = () => {
     reader.readAsDataURL(file);
   };
 
-  const usageLabel = creditBalance !== null ? `${creditBalance} Credits` : "1 Credit / image";
+  const usageLabel = creditBalance !== null ? `${creditBalance} Credits` : "3 Credits / image";
 
   const activeImage = generatedImage || uploadedImage;
 
@@ -491,7 +491,7 @@ const SFHImageCreator = () => {
               You're out of Credits
             </DialogTitle>
             <DialogDescription>
-              Every AI action on the platform costs 1 Global Credit — images included. Your plan refills Credits every month, or you can buy more whenever you need them.
+              Each image, new or edited, costs 3 credits. Your plan refills Credits every month, or you can buy more whenever you need them.
             </DialogDescription>
           </DialogHeader>
           <Button

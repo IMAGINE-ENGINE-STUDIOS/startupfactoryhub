@@ -1,6 +1,8 @@
 import { aiFetch, aiKeysConfigured } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { withCredit } from "../_shared/credits.ts";
+import { IMAGE_CREDITS } from "../_shared/plan-credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,7 +10,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-serve(async (req) => {
+serve(withCredit({ reason: "image:generate", amount: IMAGE_CREDITS }, async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -33,40 +35,15 @@ serve(async (req) => {
       throw new Error("Prompt is required");
     }
 
-    // Global Credit: every AI action on the platform draws from the same
-    // wallet — 1 Credit per generation, admins 0. image_generation_usage
-    // remains as the internal usage ledger only.
+    // Members only read the count; image_generation_usage is an internal log.
     const { count } = await supabaseAdmin
       .from("image_generation_usage")
       .select("id", { count: "exact", head: true })
       .eq("user_id", user.id);
     const usageCount = count ?? 0;
 
-    const { data: roleRow } = await supabaseAdmin
-      .from("user_roles").select("role")
-      .eq("user_id", user.id).eq("role", "admin").maybeSingle();
-    const isAdmin = !!roleRow;
-
     const { data: bal } = await supabaseAdmin.rpc("ai_credits_sync", { _user_id: user.id });
-    let creditBalance = Number(bal ?? 0);
-    if (!isAdmin) {
-      const { data: nb, error: consumeError } = await supabaseAdmin.rpc("ai_credits_consume", {
-        _user_id: user.id, _amount: 1, _reason: "image:generate",
-      });
-      if (consumeError) throw new Error("Credit check failed: " + consumeError.message);
-      if (Number(nb) < 0) {
-        return new Response(
-          JSON.stringify({
-            error: "limit_reached",
-            message: "You're out of Global Credits. Top up or upgrade your plan to keep creating.",
-            usageCount,
-            credits: 0,
-          }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      creditBalance = Number(nb);
-    }
+    const creditBalance = Number(bal ?? 0);
 
     // Build the full prompt with style
     let fullPrompt = prompt.trim();
@@ -185,4 +162,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
-});
+}));

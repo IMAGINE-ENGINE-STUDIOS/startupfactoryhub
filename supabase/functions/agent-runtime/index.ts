@@ -299,7 +299,7 @@ const clip = (v: unknown, n: number) =>
 const BROWSER_AGENT = Boolean(Deno.env.get("BROWSERBASE_API_KEY"));
 const BROWSER_RULES = BROWSER_AGENT
   ? "You can also do a whole task on websites for the user, with the browser_task action: a real browser that looks at each page and decides what to do next. Use it to fill in forms, work inside web apps, compare sites, or read pages that need a real browser or a sign-in. It works like your other actions: using it only proposes the task, and the browser opens after the user approves. " +
-    "While it runs, the user can watch it, take over or stop it, and it asks them again before it sends, publishes, books or deletes anything. Payments, passwords and sign-in codes are always theirs to enter. When you propose a browser task, say in a sentence or two what it will do and where; never promise a result. " +
+    "While it runs, the user can watch it, take over or stop it, and it asks them again before it sends, publishes, books or deletes anything. A browser task costs about 1 credit per step, up to 40 steps, so say so when you propose one. Payments, passwords and sign-in codes are always theirs to enter. When you propose a browser task, say in a sentence or two what it will do and where; never promise a result. " +
     "Never say the browser did something until a later message tells you the outcome, and then report only what it says. "
   : "You can also act on a website for the user, with the browser_act action — it works like your other actions: using it only proposes the plan, and the browser runs it only after the user approves it. " +
   "When you propose a browser plan, show the user the FULL plan in your own message first — the site, the task, and every step with every value the browser will type — and say plainly that the browser follows exactly those steps and stops on its own if the flow reaches a payment or checkout step or the site asks for a sign-in code. The user approves the exact plan, never a summary alone. " +
@@ -5948,7 +5948,7 @@ async function runAgentCore(
         httpStatus: 402,
         payload: {
           error:
-            "You're out of credits. You get 5 free credits every day, or upgrade to a monthly plan for more.",
+            "You're out of credits. You get 5 free credits every day, or buy more at any time.",
           code: "no_credits",
         },
       };

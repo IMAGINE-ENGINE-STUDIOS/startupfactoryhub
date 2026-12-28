@@ -1,4 +1,5 @@
 import './lib/polyfills';
+import './lib/buyCredits'; // before the app: it watches requests for "out of credits"
 import { createRoot } from 'react-dom/client';
 import '@fontsource/sora/300.css';
 import '@fontsource/sora/400.css';

@@ -4,6 +4,7 @@
 
 import { ACTIONS } from "./policy.ts";
 import type { Look } from "./page.ts";
+import { stepUsd } from "./price.ts";
 
 export interface Keys {
   gemini?: string;
@@ -101,7 +102,13 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
   return JSON.parse(raw);
 }
 
-async function askGemini(key: string, model: string, s: Situation): Promise<unknown> {
+// A step and what asking for it cost.
+interface Answer {
+  raw: unknown;
+  usd: number;
+}
+
+async function askGemini(key: string, model: string, s: Situation): Promise<Answer> {
   const data = await post(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     { "x-goog-api-key": key },
@@ -128,10 +135,14 @@ async function askGemini(key: string, model: string, s: Situation): Promise<unkn
   );
   const call = (data?.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.functionCall);
   if (!call) throw new Error(`no step (${data?.candidates?.[0]?.finishReason ?? "empty"})`);
-  return call.functionCall.args;
+  const u = data.usageMetadata ?? {};
+  return {
+    raw: call.functionCall.args,
+    usd: stepUsd(model, u.promptTokenCount, (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0)),
+  };
 }
 
-async function askOpenAI(key: string, s: Situation): Promise<unknown> {
+async function askOpenAI(key: string, s: Situation): Promise<Answer> {
   const data = await post(
     "https://api.openai.com/v1/chat/completions",
     { Authorization: `Bearer ${key}` },
@@ -153,11 +164,14 @@ async function askOpenAI(key: string, s: Situation): Promise<unknown> {
       parallel_tool_calls: false,
     },
   );
-  return JSON.parse(data.choices[0].message.tool_calls[0].function.arguments);
+  return {
+    raw: JSON.parse(data.choices[0].message.tool_calls[0].function.arguments),
+    usd: stepUsd(OPENAI_MODEL, data.usage?.prompt_tokens, data.usage?.completion_tokens),
+  };
 }
 
-export async function nextStep(keys: Keys, s: Situation): Promise<unknown> {
-  const asks: [string, () => Promise<unknown>][] = [];
+export async function nextStep(keys: Keys, s: Situation): Promise<Answer> {
+  const asks: [string, () => Promise<Answer>][] = [];
   const { gemini, openai } = keys;
   if (gemini) {
     asks.push([GEMINI_MODEL, () => askGemini(gemini, GEMINI_MODEL, s)]);

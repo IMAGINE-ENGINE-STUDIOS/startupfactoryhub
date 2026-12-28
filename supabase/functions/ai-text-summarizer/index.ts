@@ -1,13 +1,14 @@
 import { aiFetch, aiKeysConfigured } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withCredit } from "../_shared/credits.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-serve(async (req) => {
+serve(withCredit({ reason: "tool:summary" }, async (req, credit) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -28,7 +29,7 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { text, sourceType, sourceId, keyPointsCount = 3 } = await req.json();
+    const { text, sourceType = 'text', sourceId = null, keyPointsCount = 3 } = await req.json();
 
     // Check if summary already exists
     const { data: existingSummary } = await supabaseClient
@@ -39,8 +40,9 @@ serve(async (req) => {
       .maybeSingle();
 
     if (existingSummary) {
+      await credit.refund(); // already written, nothing new to pay for
       return new Response(
-        JSON.stringify(existingSummary),
+        JSON.stringify({ ...existingSummary, summary: existingSummary.summary_text }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -119,7 +121,7 @@ Return a JSON object with:
     if (saveError) throw saveError;
 
     return new Response(
-      JSON.stringify(savedSummary),
+      JSON.stringify({ ...savedSummary, summary: savedSummary.summary_text }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
@@ -130,4 +132,4 @@ Return a JSON object with:
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
-});
+}));

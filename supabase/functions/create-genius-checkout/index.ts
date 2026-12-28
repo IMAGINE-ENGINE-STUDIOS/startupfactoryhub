@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { creditsForCents } from "../_shared/plan-credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,7 +20,6 @@ const SUBSCRIPTION_PRICES = new Set([
 // Global Credit standard (founder, 2026-11-03): exactly $0.06 per Credit —
 // one price everywhere, no volume bonus. (Every account also always gets
 // the 100 free welcome credits + 5 free credits daily via ai_credits_sync.)
-const creditsFor = (usd: number) => Math.floor(usd / 0.06);
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -42,22 +42,22 @@ serve(async (req) => {
     if (!isSub && !isCredits) return json({ error: "Invalid plan" }, 400);
     if (isCredits && amount < 15) return json({ error: "The minimum credit purchase is $15." }, 400);
     if (isCredits && amount > 999999) return json({ error: "Please contact us for purchases this large." }, 400);
-    const credits = isCredits ? creditsFor(amount) : 0;
+    const credits = isCredits ? creditsForCents(Math.round(amount * 100)) : 0;
 
     const returnTo = typeof body?.returnPath === "string" && body.returnPath.startsWith("/") ? body.returnPath : "/dashboard?tab=profile";
     const origin = req.headers.get("origin") || "https://startupfactoryhub.com";
     const sep = returnTo.includes("?") ? "&" : "?";
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
+    const customers = await stripe.customers.list({ email: user.email, limit: 10 });
     const customerId = customers.data[0]?.id;
 
-    if (isSub && customerId) {
+    if (isSub) {
       // Already on an Imagine plan? Send them to the portal to switch instead of double-billing.
-      const subs = await stripe.subscriptions.list({ customer: customerId, status: "active", limit: 20 });
-      const existing = subs.data.find((s) => s.items.data.some((i) => SUBSCRIPTION_PRICES.has(i.price.id)));
-      if (existing) {
-        const portal = await stripe.billingPortal.sessions.create({ customer: customerId, return_url: `${origin}${returnTo}` });
+      for (const customer of customers.data) {
+        const subs = await stripe.subscriptions.list({ customer: customer.id, status: "active", limit: 20 });
+        if (!subs.data.some((s) => s.items.data.some((i) => SUBSCRIPTION_PRICES.has(i.price.id)))) continue;
+        const portal = await stripe.billingPortal.sessions.create({ customer: customer.id, return_url: `${origin}${returnTo}` });
         return json({ url: portal.url, portal: true });
       }
     }
@@ -65,6 +65,9 @@ serve(async (req) => {
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
+      // One-time payments create no customer by default; without one the
+      // buyer has no billing portal or receipts history.
+      customer_creation: !isSub && !customerId ? "always" : undefined,
       line_items: isSub ? [{ price: priceId, quantity: 1 }] : [{
         quantity: 1,
         price_data: {
@@ -74,8 +77,9 @@ serve(async (req) => {
         },
       }],
       mode: isSub ? "subscription" : "payment",
-      allow_promotion_codes: true,
-      success_url: `${origin}${returnTo}${sep}credits=success`,
+      // Credits have one price, so discount codes apply to plans only.
+      allow_promotion_codes: isSub ? true : undefined,
+      success_url: `${origin}${returnTo}${sep}credits=success&credits_session={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}${returnTo}${sep}credits=cancelled`,
       metadata: { user_id: user.id, kind: isSub ? "imagine_plan" : "ai_credit_pack", price_id: priceId, credits: String(credits), no_refund: "true" },
     });

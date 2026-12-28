@@ -14,6 +14,7 @@ on:
       - "supabase/functions/agent-runtime/**"
       - "supabase/functions/call-agents/**"
       - "supabase/functions/_shared/agent-email.ts"
+      - "supabase/functions/_shared/plan-credits.ts"
       - ".github/workflows/deploy-agent-functions.yml"
   workflow_dispatch:
 
@@ -31,7 +32,7 @@ jobs:
         with:
           node-version: 22
       - name: Test
-        run: node --test supabase/functions/agent-runtime/continuation.test.mjs supabase/functions/agent-runtime/browser/policy.test.mjs
+        run: node --test supabase/functions/agent-runtime/continuation.test.mjs supabase/functions/agent-runtime/browser/policy.test.mjs supabase/functions/agent-runtime/browser/price.test.mjs
       - uses: supabase/setup-cli@v1
         with:
           version: latest

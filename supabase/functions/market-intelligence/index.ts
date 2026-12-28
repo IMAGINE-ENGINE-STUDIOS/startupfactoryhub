@@ -2,6 +2,7 @@ import { aiFetch, aiKeysConfigured } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { researchBlock, researchWeb, todayContext } from "../_shared/web-research.ts";
+import { withCredit } from "../_shared/credits.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,7 +28,7 @@ async function logApiUsage(serviceName: string, endpoint: string, tokensUsed?: n
   }
 }
 
-serve(async (req) => {
+serve(withCredit({ reason: "tool:market" }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -184,4 +185,4 @@ ${schema}`;
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
   }
-});
+}));

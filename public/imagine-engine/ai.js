@@ -974,9 +974,10 @@
   var SB = "https://zqiihhmdsdgwdcwmryym.supabase.co", FN = SB + "/functions/v1/imagine-ai", CK = SB + "/functions/v1/create-genius-checkout", PT = SB + "/functions/v1/customer-portal";
   var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpxaWloaG1kc2Rnd2Rjd21yeXltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg0MTAyMDcsImV4cCI6MjA3Mzk4NjIwN30.ppEJAvP7mVrX-6uXA1_AlaJEDHPBcb297irRyBBT3YI";
   var PLANS = [
-    { name: "Imagine Starter", price: 15, credits: 300, id: "price_1UMWRHK5N1RcUVuYuamlc3g7" },
-    { name: "Imagine Pro", price: 35, credits: 700, id: "price_1UMWRcK5N1RcUVuYbfH395fy" },
-    { name: "Imagine Studio", price: 79, credits: 1600, id: "price_1UMWhHK5N1RcUVuY1bB3pmLA" }
+    // Same plans as src/lib/genius-plans.ts; checkout refuses any other price.
+    { name: "Imagine Starter", price: 9, credits: 180, id: "price_1UNF7bK5N1RcUVuYHlnpmkkA" },
+    { name: "Imagine Pro", price: 29, credits: 600, id: "price_1UNF7vK5N1RcUVuY121ICYxa" },
+    { name: "Imagine Studio", price: 60, credits: 1400, id: "price_1UNapwK5N1RcUVuYx1SW05kL" }
   ];
   function token() {
     for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)) { try { return JSON.parse(localStorage.getItem(k)).access_token; } catch (e) {} } }
@@ -1012,22 +1013,35 @@
       return '<div style="border:1px solid #27272a;border-radius:14px;padding:14px;background:#0f0f12;display:flex;flex-direction:column;gap:6px"><b>' + p.name + '</b><div style="font-size:24px;font-weight:700">$' + p.price + '<span style="font-size:11px;color:#71717a">/mo</span></div><div style="color:#a1a1aa;font-size:11px">' + p.credits.toLocaleString() + ' credits every month, unused credits roll over, plus 5 free daily</div><button data-buy="' + p.id + '" style="margin-top:auto;height:34px;border-radius:9999px;border:0;background:#7c3aed;color:#fff;cursor:pointer;font:600 12px system-ui">Subscribe</button></div>';
     }).join("");
     modal.innerHTML = '<div style="width:min(720px,100%);max-height:90vh;overflow:auto;background:#09090b;border:1px solid #27272a;border-radius:18px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:16px">Get more AI credits</b><button data-x style="background:none;border:0;color:#a1a1aa;font-size:18px;cursor:pointer">&times;</button></div>' +
-      '<div style="color:#a1a1aa;font-size:12px;margin-bottom:12px">Balance: <b data-ie-credits-text></b>. 1 credit = 1 AI build. Quick chats and small tweaks cost 0.2. Editing by hand, undo and versions are free. Everyone gets 5 free credits every day.</div>' +
+      '<div style="color:#a1a1aa;font-size:12px;margin-bottom:12px">Balance: <b data-ie-credits-text></b>. Chats and small changes cost 1 credit; bigger builds cost more, depending on their size. Editing by hand, undo and versions are free. Everyone gets 5 free credits every day.</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">' + cards + '</div>' +
+      '<div style="display:flex;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap;border:1px solid #27272a;border-radius:14px;padding:12px;background:#0f0f12"><b>Buy credits once</b><label style="color:#a1a1aa;font-size:11px">USD, $15 minimum <input data-amount type="number" min="15" step="1" value="15" style="width:80px;height:30px;margin-left:6px;border-radius:8px;border:1px solid #27272a;background:#18181b;color:#e4e4e7;padding:0 8px"></label><button data-pack style="margin-left:auto;height:34px;border-radius:9999px;border:0;background:#7c3aed;color:#fff;cursor:pointer;font:600 12px system-ui;padding:0 14px"></button></div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap"><span data-msg style="color:#a1a1aa;font-size:11px"></span><button data-portal style="height:30px;border-radius:9999px;border:1px solid #27272a;background:#18181b;color:#e4e4e7;padding:0 12px;cursor:pointer;font:11px system-ui">Manage billing</button></div></div>';
     document.body.appendChild(modal); paint();
     var msg = modal.querySelector("[data-msg]");
     function close() { if (modal) { modal.remove(); modal = null; } }
     modal.onclick = function (e) { if (e.target === modal) close(); };
     modal.querySelector("[data-x]").onclick = close;
+    function checkout(what) {
+      msg.textContent = "Opening secure checkout...";
+      what.returnPath = window.top !== window ? "/imagine-engine" : location.pathname;
+      post(CK, what).then(function (j) {
+        // Browsers block a new tab opened after a wait; go there directly then.
+        if (!window.open(j.url, "_blank")) { try { window.top.location.href = j.url; } catch (e) { location.href = j.url; } return; }
+        msg.textContent = "Finish checkout in the new tab. Your credits update automatically."; poll();
+      }).catch(function (e) { msg.textContent = e.message; });
+    }
     modal.querySelectorAll("[data-buy]").forEach(function (b) {
-      b.onclick = function () {
-        msg.textContent = "Opening secure checkout...";
-        var path = (window.top !== window ? "/imagine-engine" : location.pathname);
-        post(CK, { priceId: b.getAttribute("data-buy"), returnPath: path }).then(function (j) { window.open(j.url, "_blank"); msg.textContent = "Finish checkout in the new tab. Your credits update automatically."; poll(); })
-          .catch(function (e) { msg.textContent = e.message; });
-      };
+      b.onclick = function () { checkout({ priceId: b.getAttribute("data-buy") }); };
     });
+    var amount = modal.querySelector("[data-amount]"), pack = modal.querySelector("[data-pack]");
+    function paintPack() {
+      var usd = Number(amount.value) || 0;
+      pack.disabled = usd < 15; pack.style.opacity = usd < 15 ? ".5" : "1";
+      pack.textContent = usd < 15 ? "Buy credits" : "Buy " + Math.floor(Math.round(usd * 100) / 6).toLocaleString() + " credits";
+    }
+    amount.oninput = paintPack; paintPack();
+    pack.onclick = function () { checkout({ priceId: "credits", amount: Number(amount.value) }); };
     modal.querySelector("[data-portal]").onclick = function () {
       post(PT, {}).then(function (j) { window.open(j.url, "_blank"); }).catch(function () { msg.textContent = "No billing account yet. Subscribe to a plan first."; });
     };

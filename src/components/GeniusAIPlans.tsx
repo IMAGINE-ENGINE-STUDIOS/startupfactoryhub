@@ -25,7 +25,7 @@ const GRADIENTS: Record<GeniusPlanKey, string> = {
 };
 
 export default function GeniusAIPlans() {
-  const { usage, loading, refetch } = useGeniusPlan();
+  const { usage, known, loading, refetch } = useGeniusPlan();
   const { toast } = useToast();
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
@@ -39,11 +39,12 @@ export default function GeniusAIPlans() {
     setCheckoutLoading(priceId);
     try {
       const { data, error } = await supabase.functions.invoke('create-genius-checkout', {
-        body: { priceId, amount, returnPath: window.location.pathname + window.location.search.replace(/[?&]credits=\w+/, '') },
+        body: { priceId, amount, returnPath: window.location.pathname + window.location.search.replace(/([?&])(credits|credits_session)=\w+/g, '$1').replace(/&{2,}/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '') },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      if (data?.url) window.open(data.url, '_blank');
+      // Browsers block a new tab opened after a wait; go there directly then.
+      if (data?.url && !window.open(data.url, '_blank')) window.location.href = data.url;
     } catch (err: any) {
       toast({ title: 'Checkout unavailable', description: err.message, variant: 'destructive' });
     } finally {
@@ -57,7 +58,7 @@ export default function GeniusAIPlans() {
       const { data, error } = await supabase.functions.invoke('customer-portal');
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      if (data?.url) window.open(data.url, '_blank');
+      if (data?.url && !window.open(data.url, '_blank')) window.location.href = data.url;
     } catch (err: any) {
       toast({ title: 'Could not open billing', description: err.message, variant: 'destructive' });
     } finally {
@@ -78,7 +79,7 @@ export default function GeniusAIPlans() {
               <div>
                 <p className="text-sm text-muted-foreground font-medium">AI Credits</p>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-xl font-bold text-foreground">{usage.balance.toLocaleString(undefined, { maximumFractionDigits: 1 })} credits</h3>
+                  <h3 className="text-xl font-bold text-foreground">{known ? usage.balance.toLocaleString(undefined, { maximumFractionDigits: 1 }) : '—'} credits</h3>
                   <Badge variant={usage.plan === 'free' ? 'secondary' : 'default'} className="text-xs">
                     {PLAN_LABELS[usage.plan] ?? 'Free'}
                   </Badge>
@@ -228,8 +229,8 @@ export default function GeniusAIPlans() {
       <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-2">
         <p className="text-xs font-semibold text-foreground">How credits work</p>
         <ul className="space-y-1 text-[11px] text-muted-foreground">
-          <li>• 1 credit = 1 AI action (a build, a new section, database table, automation, page redesign — or a chat answer).</li>
-          <li>• Every AI action costs exactly 1 credit — builds, chats and tweaks alike, at the same $0.06 price whether credits come from a plan or are bought separately.</li>
+          <li>• Most AI actions cost 1 credit: a chat answer, a summary, a translation, an agent run, a small change to your app.</li>
+          <li>• Bigger jobs cost more: 3 credits for an image, about 1 credit per step for a browser task, and 1 credit or more for an app build, depending on its size.</li>
           <li>• Editing by hand, undo, redo and restoring versions are always free.</li>
           <li>• Everyone gets 100 welcome credits plus 5 free credits every day.</li>
           <li>• Monthly plans add credits each billing month. Unused credits roll over while you stay subscribed.</li>

@@ -19,6 +19,8 @@ import {
   type Step,
 } from "./policy.ts";
 
+import { creditsFor, MIN_BALANCE } from "./price.ts";
+
 const API = "https://api.browserbase.com/v1";
 export const MAX_STEPS = 40;
 export const DAILY_RUNS = 5; // per member
@@ -37,6 +39,9 @@ interface State {
   signed_in: boolean;
   notes: string[];
   fails: number;
+  free: boolean; // an admin's run: nothing is charged
+  usd: number; // what the model has cost so far
+  charged: number; // credits taken so far
   // A step the member said yes to, waiting to be carried out once.
   approved?: { step: Step; print: string };
 }
@@ -126,13 +131,25 @@ export async function startRun(
     const login = await d.loadLogin(a.userId, a.label);
     if ("error" in login) return login;
   }
+  if (!a.isAdmin) {
+    const { data: balance, error } = await d.admin.rpc("ai_credits_sync", { _user_id: a.userId });
+    if (error) {
+      console.error("browser credit check failed", error);
+      return { error: "Your credits couldn't be checked just now. Nothing was opened." };
+    }
+    if (Number(balance) < MIN_BALANCE) {
+      return {
+        error: `A browser task needs at least ${MIN_BALANCE} credits, and you have ${Math.max(0, Math.floor(Number(balance)))}. Buy more credits and ask me again. Nothing was opened.`,
+      };
+    }
+  }
   const { data, error } = await d.admin.rpc("browser_run_claim", {
     _user_id: a.userId,
     _task_id: a.taskId,
     _goal: a.goal,
     _start_url: a.url,
     _credential_label: a.label || null,
-    _state: { sites: [siteOf(a.url)], dirty: false, signed_in: false, notes: [], fails: 0 },
+    _state: { sites: [siteOf(a.url)], dirty: false, signed_in: false, notes: [], fails: 0, free: a.isAdmin, usd: 0, charged: 0 },
     _daily_limit: a.isAdmin ? DAILY_RUNS_ADMIN : DAILY_RUNS,
   });
   if (error || !data) {
@@ -161,6 +178,7 @@ export async function endRun(
   status: "done" | "error" | "stopped",
   answer: string,
   lease?: string,
+  refund = false, // the run failed on our side
 ): Promise<boolean> {
   let q = d.admin.from("browser_runs").update({
     status,
@@ -175,6 +193,15 @@ export async function endRun(
   const run = data?.[0] as Run | undefined;
   if (!run) return false;
   await release(d, run.session_id);
+  if (refund && run.state.charged > 0) {
+    const { error } = await d.admin.rpc("ai_credits_grant", {
+      _user_id: run.user_id,
+      _amount: run.state.charged,
+      _reason: "browser:refund",
+      _ref: `browser:refund:${run.id}`,
+    });
+    if (error) console.error("browser refund failed", run.id, error);
+  }
   await d.settle(run, status === "done", answer);
   return true;
 }
@@ -214,14 +241,33 @@ export async function workRun(d: Deps, runId: string): Promise<void> {
       lease: null,
       lease_until: null,
     });
-  const end = (status: "done" | "error", answer: string) =>
-    endRun(d, run.id, status, answer, lease);
+  const end = (status: "done" | "error", answer: string, refund = false) =>
+    endRun(d, run.id, status, answer, lease, refund);
+
+  // Takes the credits owed since the last step. False when the member has
+  // run out.
+  const charge = async (usd: number): Promise<boolean> => {
+    const { state } = run;
+    state.usd = (state.usd || 0) + usd;
+    if (state.free) return true;
+    const due = creditsFor(state.usd, Date.now() - Date.parse(run.created_at)) - (state.charged || 0);
+    if (due <= 0) return true;
+    const { data, error } = await d.admin.rpc("ai_credits_consume", {
+      _user_id: run.user_id,
+      _amount: due,
+      _reason: `browser:${run.id}`,
+    });
+    if (error) throw new Error(`credit charge failed: ${error.message}`);
+    if (Number(data) < 0) return false;
+    state.charged = (state.charged || 0) + due;
+    return true;
+  };
 
   let cdp: Cdp | null = null;
   let again = false;
   try {
     const opened = await openSession(d, run, save);
-    if ("error" in opened) return void (await end("error", opened.error));
+    if ("error" in opened) return void (await end("error", opened.error, true));
     cdp = await Cdp.open(opened.connectUrl);
     const page = await Page.attach(cdp, run.state.target);
     run.state.target = page.targetId;
@@ -246,7 +292,8 @@ export async function workRun(d: Deps, runId: string): Promise<void> {
           e instanceof NoModel
             ? "The AI service is overloaded right now, so I stopped."
             : "The browser kept failing, so I stopped."
-        } Some of the task may already be done: the steps I took are listed in the browser panel.`,
+        } Some of the task may already be done: the steps I took are listed in the browser panel. You were not charged for it.`,
+        true,
       );
     } else {
       again = await save({ status: "queued", lease: null, lease_until: null });
@@ -281,7 +328,7 @@ export async function workRun(d: Deps, runId: string): Promise<void> {
     }
 
     const look = await page.look();
-    const raw = await nextStep(d.keys, {
+    const { raw, usd } = await nextStep(d.keys, {
       goal: run!.goal,
       login: run!.credential_label ?? "",
       signedIn: state.signed_in,
@@ -295,6 +342,13 @@ export async function workRun(d: Deps, runId: string): Promise<void> {
     run!.steps++;
     state.fails = 0;
     const s = parseStep(raw);
+    const paid = await charge(usd);
+    // Out of credits on the very last step: the answer is still theirs.
+    if (!paid && !("action" in s && s.action === "done")) {
+      const found = state.notes.length ? ` What I had noted so far:\n${state.notes.join("\n")}` : "";
+      await end("error", `You ran out of credits, so I stopped before finishing. Buy more credits and ask me again.${found}`);
+      return false;
+    }
     if ("error" in s) {
       say(`That step was not possible: ${s.error}.`);
       return await save();
@@ -554,6 +608,7 @@ export async function memberView(d: Deps, userId: string, taskId: string): Promi
     goal: run.goal,
     steps: run.steps,
     max_steps: MAX_STEPS,
+    credits: run.state.free ? null : run.state.charged || 0,
     journal: run.journal,
     waiting: w && { kind: w.kind, text: w.text, details: w.details ?? [], why: w.why ?? "", id: w.since },
     answer: run.answer,
