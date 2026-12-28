@@ -14,7 +14,7 @@ export async function readCompletion(resp: Response, onDelta: (text: string) => 
     const data = await resp.json();
     result.text = data.choices?.[0]?.message?.content || "";
     result.finish = data.choices?.[0]?.finish_reason || "stop";
-    result.input = data.usage?.prompt_tokens || 0; result.output = data.usage?.completion_tokens || 0;
+    result.input = data.usage?.prompt_tokens || 0; result.output = Math.max(data.usage?.completion_tokens || 0, (data.usage?.total_tokens || 0) - result.input);
     onDelta(result.text); return result;
   }
   const reader = resp.body.getReader(), decoder = new TextDecoder();
@@ -50,7 +50,7 @@ export async function readCompletion(resp: Response, onDelta: (text: string) => 
     const delta = data.choices?.[0]?.delta?.content || data.delta?.text || data.message?.content || "";
     if (delta) { result.text += delta; if (result.text.length > 300000) throw new Error("Build output exceeded the safety limit"); onDelta(delta); }
     const usage = data.usage || data.message?.usage;
-    if (usage) { result.input = usage.prompt_tokens ?? usage.input_tokens ?? result.input; result.output = usage.completion_tokens ?? usage.output_tokens ?? result.output; }
+    if (usage) { result.input = usage.prompt_tokens ?? usage.input_tokens ?? result.input; result.output = Math.max(usage.completion_tokens ?? usage.output_tokens ?? result.output, (usage.total_tokens || 0) - (usage.prompt_tokens || 0)); } // Gemini leaves its thinking, billed as output, out of completion_tokens
     if (data.prompt_eval_count != null) result.input = data.prompt_eval_count;
     if (data.eval_count != null) result.output = data.eval_count;
     const finish = data.choices?.[0]?.finish_reason || data.delta?.stop_reason;

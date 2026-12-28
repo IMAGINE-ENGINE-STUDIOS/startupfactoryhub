@@ -1,0 +1,58 @@
+# Publishes the other functions that call the AI models when their code
+# reaches main, so a change of model reaches all of them (the ones that
+# charge credits and the agents have their own workflows, which need the same
+# SUPABASE_ACCESS_TOKEN secret). Each function keeps the sign-in check it
+# already had: the first list is checked by Supabase too, the second is not.
+name: Deploy AI functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/_shared/ai.ts"
+      - "supabase/functions/_shared/web-research.ts"
+      - "supabase/functions/_shared/funding-news.ts"
+      - "supabase/functions/analyze-startup/**"
+      - "supabase/functions/collect-funding-news/**"
+      - "supabase/functions/emergency-ai-tips/**"
+      - "supabase/functions/generate-recommendations/**"
+      - "supabase/functions/genius-agent/**"
+      - "supabase/functions/genius-predictions/**"
+      - "supabase/functions/live-transcribe/**"
+      - "supabase/functions/live-translate/**"
+      - "supabase/functions/market-predictions/**"
+      - "supabase/functions/post-mvp-program/**"
+      - "supabase/functions/post-partners-campaign/**"
+      - "supabase/functions/provider-watch/**"
+      - "supabase/functions/send-weekly-newsletter/**"
+      - "supabase/functions/translate-document/**"
+      - ".github/workflows/deploy-ai-functions.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-ai-functions
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT: zqiihhmdsdgwdcwmryym
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy the functions Supabase also checks
+        run: >
+          supabase functions deploy
+          analyze-startup generate-recommendations market-predictions
+          --yes --project-ref "$PROJECT"
+      - name: Deploy the functions open to guests or to the scheduler
+        run: >
+          supabase functions deploy
+          collect-funding-news emergency-ai-tips genius-agent genius-predictions live-transcribe live-translate
+          post-mvp-program post-partners-campaign provider-watch send-weekly-newsletter translate-document
+          --no-verify-jwt --yes --project-ref "$PROJECT"

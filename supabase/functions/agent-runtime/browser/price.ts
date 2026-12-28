@@ -1,4 +1,4 @@
-// What a browser task costs us, and the credits it costs the member.
+// What agent work costs us, and the credits it costs the member.
 // Charging by real cost keeps our margin the same for short and long tasks
 // and for any model.
 import { creditsForCost } from "../../_shared/plan-credits.ts";
@@ -7,7 +7,8 @@ import { creditsForCost } from "../../_shared/plan-credits.ts";
 // until 2026-12-31; the full price is used so nothing changes that day.
 const TOKENS: Record<string, [number, number]> = {
   "gemini-3.8-flash": [1.5, 7.5],
-  "gemini-2.5-flash": [0.3, 2.5],
+  "gemini-3.5-flash-lite": [0.3, 2.5],
+  "openai/gpt-oss-120b": [0.15, 0.6],
   "gpt-4.1": [2, 8],
 };
 const DEAREST: [number, number] = [2, 8];
@@ -20,6 +21,9 @@ export const stepUsd = (model: string, input: number, output: number) => {
   return ((Number(input) || 0) * i + (Number(output) || 0) * o) / 1e6;
 };
 
-/** Credits owed so far for a run. */
+/** Credits an agent run costs: its real cost, at least 1. */
+export const runCredits = (modelUsd: number) => Math.max(1, creditsForCost(modelUsd));
+
+/** Credits owed so far for a browser run. */
 export const creditsFor = (modelUsd: number, browserMs: number) =>
   creditsForCost(modelUsd + Math.max(0, browserMs) / 3_600_000 * BROWSER_HOUR);

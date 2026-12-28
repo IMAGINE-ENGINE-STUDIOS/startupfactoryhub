@@ -2018,8 +2018,8 @@ export default function AgentsConsole({
               {isAdmin
                 ? "Admin account — runs are not billed."
                 : balance !== null
-                  ? `${balance} AI credits available · each run bills 1 credit; browser tasks about 1 per step`
-                  : "Each run bills 1 credit from your AI credits."}
+                  ? `${balance} AI credits available · each run bills 1 credit, or more for long tasks; browser tasks about 1 per step`
+                  : "Each run bills 1 credit, or more for long tasks."}
               {!isAdmin && (
                 <>
                   {" · "}
@@ -2320,7 +2320,7 @@ export default function AgentsConsole({
             <p className="mt-2 text-[10px] text-muted-foreground">
               {isAdmin
                 ? "Admin account — runs are not billed."
-                : "Each run bills 1 credit from your AI credits."}{" "}
+                : "Each run bills 1 credit, or more for long tasks."}{" "}
               Answers are checked against your records before they are
               shown.
             </p>

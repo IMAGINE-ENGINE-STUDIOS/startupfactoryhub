@@ -8,7 +8,7 @@ import { genius } from "@/lib/socialite/billing";
 
 const PROVIDERS = [
   { id: "openai", label: "OpenAI", model: "gpt-4o-mini", image: "gpt-image-1" },
-  { id: "gemini", label: "Google Gemini", model: "gemini-2.5-flash", image: "gemini-2.5-flash-image" },
+  { id: "gemini", label: "Google Gemini", model: "gemini-3.5-flash-lite", image: "gemini-3.1-flash-lite-image" },
   { id: "anthropic", label: "Anthropic Claude", model: "claude-sonnet-4-5", image: "" },
   { id: "openrouter", label: "OpenRouter", model: "openai/gpt-4o-mini", image: "" },
   { id: "groq", label: "Groq", model: "llama-3.3-70b-versatile", image: "" },

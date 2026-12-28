@@ -12,6 +12,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { routeChat } from "../_shared/ai.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,12 +20,11 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-// Genius estimates come from Gemini (gemini-2.5-flash via the Generative
-// Language REST API, the same direct call shape _shared/ai.ts uses).
-const GEMINI_MODEL = "gemini-2.5-flash";
-const GEMINI_TIMEOUT_MS = 20_000;
+// Genius estimates come from the shared model chain, which tries the free
+// models first: this board is public and asks again on every cold start.
+const ESTIMATE_TIMEOUT_MS = 30_000;
 const ESTIMATE_CACHE_MS = 24 * 60 * 60_000; // 24 hours
-const FAILURE_RETRY_MS = 5 * 60_000; // backoff after a failed Gemini batch
+const FAILURE_RETRY_MS = 5 * 60_000; // backoff after a failed batch
 
 // Credit staking: a member may back their call with Global Credits (the
 // same credits used across the platform, balances in user_ai_credits).
@@ -285,35 +285,24 @@ export const GENIUS_QUESTIONS: GeniusQuestion[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Genius estimates — SFH's own AI (Gemini), never fabricated: any failure
+// Genius estimates — SFH's own AI, never fabricated: any failure
 // anywhere in the chain yields nulls, never invented numbers.
 // ---------------------------------------------------------------------------
 
-/** One Gemini call returning raw model text, or null on any failure. */
-async function geminiText(prompt: string): Promise<string | null> {
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+/** One model call returning raw text, or null on any failure. */
+async function estimateText(prompt: string): Promise<string | null> {
+  let timer: number | undefined;
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.3 },
-        }),
-      },
-    );
-    if (!res.ok) return null;
-    const data = await res.json();
-    const text = ((data.candidates?.[0]?.content?.parts ?? []) as any[])
-      .map((p) => (typeof p?.text === "string" ? p.text : ""))
-      .join("");
-    return text || null;
+    const late = new Promise<null>((done) => {
+      timer = setTimeout(() => done(null), ESTIMATE_TIMEOUT_MS);
+    });
+    const routed = await Promise.race([
+      routeChat("standard", { messages: [{ role: "user", content: prompt }], temperature: 0.3 }),
+      late,
+    ]);
+    if (!routed?.resp.ok) return null;
+    const data = await routed.resp.json();
+    return String(data?.choices?.[0]?.message?.content ?? "") || null;
   } catch (_) {
     return null;
   } finally {
@@ -370,7 +359,7 @@ interface EstimateCache {
 let estimateCache: EstimateCache | null = null;
 
 /**
- * Genius estimates for the whole catalog. ONE batched Gemini call per batch;
+ * Genius estimates for the whole catalog. ONE batched model call per batch;
  * successful batches are cached 24h, a failed batch yields genius: null on
  * every item ("Estimate pending" in the UI) and is retried after a short
  * backoff — numbers are never invented, and the board never fails here.
@@ -401,7 +390,7 @@ async function getQuestions(): Promise<{ updatedAt: string; items: QuestionItem[
     `You are Genius, the forecasting analyst of Startup Factory Hub, a venture builder. For each question below about the GLOBAL startup and venture ecosystem — worldwide and by region — estimate the probability that the answer is YES. Use historical base rates and known trends for global and regional venture funding, IPO windows, exits, unicorn creation and regional ecosystems. These are Startup Factory Hub's own standing questions — there is no market price for them — and your estimates will be published and later scored against the real outcomes, so be honest and calibrated rather than dramatic.\n\n` +
     `Return a STRICT JSON array and nothing else: [{"id": "<id>", "probability": <number 0 to 100>, "reason": "<one short plain sentence, max 140 characters>"}]\n\n` +
     lines.join("\n");
-  const text = await geminiText(prompt);
+  const text = await estimateText(prompt);
   const map = parseForecastJson(text, generatedAt);
   const items: QuestionItem[] = GENIUS_QUESTIONS.map((q) => ({
     ...q,
