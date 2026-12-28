@@ -3,10 +3,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { connectReturnPath } from "@/features/integrations/useIntegrations";
 
 // Google sends the member back here after the permission page. The code is
-// traded with the member's own session, then the page they started from shows how it went.
+// traded with the member's own session, then the Tools page shows how it went.
 export default function ConnectGoogle() {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
@@ -22,8 +21,7 @@ export default function ConnectGoogle() {
         provider: "Google",
         ...(message ? { message } : {}),
       });
-      const path = connectReturnPath();
-      navigate(`${path}${path.includes("?") ? "&" : "?"}${result}`, { replace: true });
+      navigate(`/tools?${result}`, { replace: true });
     };
     if (!user) return back("please sign in and connect again");
     if (params.get("error")) return back("you did not give permission");

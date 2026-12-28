@@ -13,8 +13,6 @@ import SuperAdminCommand from '@/components/admin/SuperAdminCommand';
 import MatchingSystem from '@/components/MatchingSystem';
 
 import AutoPostingHub from '@/components/marketing/AutoPostingHub';
-import SFHCallAgents from '@/components/call-agents/SFHCallAgents';
-import IntegrationsSection from '@/features/integrations/IntegrationsSection';
 
 // Admin components
 import AdminOverview from '@/components/admin/AdminOverview';
@@ -58,9 +56,6 @@ import Invoice from '@/pages/Invoice';
 const SCREENS: Record<string, () => ReactNode> = {
   command: () => <SuperAdminCommand />,
   overview: () => <AdminOverview />,
-  // The admin's own agents (with their memory) and the apps those agents work in.
-  agents: () => <div className="p-4 lg:p-6"><SFHCallAgents /></div>,
-  apps: () => <div className="p-4 lg:p-6"><IntegrationsSection heading={false} /></div>,
   users: () => <UsersManagement />,
   // The member network lives in the member dashboards; admins need it here to follow people.
   network: () => <MatchingSystem />,

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Plug, Loader2, CheckCircle2, ExternalLink, Trash2, KeyRound, Link2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useConnectResult, useIntegrations, type IntegrationProvider } from "./useIntegrations";
+import { useIntegrations, type IntegrationProvider } from "./useIntegrations";
 
 const PROVIDER_DESCRIPTIONS: Record<string, string> = {
   google: "Let your agents send email from your Gmail, plan your Calendar and create Drive files. They ask you before sending or creating anything.",
@@ -18,14 +19,31 @@ const PROVIDER_DESCRIPTIONS: Record<string, string> = {
   openai: "Use your own ChatGPT (OpenAI) API key for AI features.",
 };
 
-/** `heading` is off where the page already shows the title. */
-export default function IntegrationsSection({ heading = true }: { heading?: boolean }) {
+export default function IntegrationsSection() {
   const { providers, connections, isLoading, startOAuth, setApiKey, disconnect } = useIntegrations();
   const { toast } = useToast();
+  const [params, setParams] = useSearchParams();
   const [apiKeyTarget, setApiKeyTarget] = useState<IntegrationProvider | null>(null);
   const [apiKeyValue, setApiKeyValue] = useState("");
 
-  useConnectResult();
+  // Handle OAuth return state
+  useEffect(() => {
+    const status = params.get("integration");
+    if (!status) return;
+    const provider = params.get("provider") ?? "the provider";
+    const message = params.get("message");
+    if (status === "success") {
+      toast({ title: "Connected", description: `${provider} is now linked to your account.` });
+    } else {
+      toast({
+        title: "Connection failed",
+        description: message ? `${provider}: ${message}` : `Could not connect ${provider}.`,
+        variant: "destructive",
+      });
+    }
+    params.delete("integration"); params.delete("provider"); params.delete("message");
+    setParams(params, { replace: true });
+  }, [params, setParams, toast]);
 
   const connectionFor = (id: string) => connections.find((c) => c.provider_id === id && c.status === "active");
 
@@ -63,14 +81,12 @@ export default function IntegrationsSection({ heading = true }: { heading?: bool
 
   return (
     <div className="mb-6">
-      {heading && (
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 rounded-lg bg-gradient-to-br from-primary/20 to-accent/20">
-            <Plug className="h-5 w-5 text-primary" />
-          </div>
-          <h2 className="text-xl sm:text-2xl font-bold">Connected Apps</h2>
+      <div className="flex items-center gap-3 mb-4">
+        <div className="p-2 rounded-lg bg-gradient-to-br from-primary/20 to-accent/20">
+          <Plug className="h-5 w-5 text-primary" />
         </div>
-      )}
+        <h2 className="text-xl sm:text-2xl font-bold">Connected Apps</h2>
+      </div>
 
       {isLoading ? (
         <div className="flex items-center gap-2 text-muted-foreground text-sm">
