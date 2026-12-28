@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import { BadgeCheck, Building2, ExternalLink, FileText, Globe, Loader2, Lock, Rocket, User } from 'lucide-react';
+import { BadgeCheck, Building2, ExternalLink, FileText, Globe, Lightbulb, Loader2, Lock, Rocket, TrendingUp, User } from 'lucide-react';
 import UserProfileDialog from '@/components/UserProfileDialog';
 
 interface ShowcaseRow {
@@ -26,7 +26,14 @@ interface ShowcaseRow {
   revenue_note: string | null;
   revenue_rank: number | null;
   cohort_name: string | null;
+  category: 'revenue_generating' | 'traction' | 'idea';
 }
+
+const CATEGORIES = [
+  { key: 'revenue_generating', title: 'Revenue Generating', blurb: 'Verified revenue, taken from each company\u2019s own pitch deck.' },
+  { key: 'traction', title: 'Traction', blurb: 'Paying customers already — revenue amount not yet verified from a deck figure.' },
+  { key: 'idea', title: 'Idea', blurb: 'Idea-stage applicants in the cohorts — earliest entry point.' },
+] as const;
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
@@ -129,9 +136,10 @@ export default function InvestIgnition() {
           <h1 className="text-3xl font-bold tracking-tight">Invest in Ignition</h1>
         </div>
         <p className="mt-3 max-w-3xl text-muted-foreground">
-          The cohort companies already generating revenue — every figure below is taken from the
-          company's own pitch deck and verified by our team. As more companies earn the Revenue
-          Generating check on their profile, they appear here automatically.
+          The cohort companies in three groups — already generating revenue, with paying
+          traction, and at idea stage. Revenue figures are taken from each company's own pitch
+          deck and verified by our team. As more companies earn the Revenue Generating check
+          on their profile, they move up here automatically.
         </p>
 
         {rows === null ? (
@@ -142,58 +150,87 @@ export default function InvestIgnition() {
           <p className="py-16 text-center text-muted-foreground">{error}</p>
         ) : rows.length === 0 ? (
           <p className="py-16 text-center text-muted-foreground">
-            No revenue-generating companies are listed yet. Check back soon.
+            No companies are listed yet. Check back soon.
           </p>
         ) : (
           <>
             <div className="mt-6 flex flex-wrap gap-2">
-              <Badge variant="secondary" className="text-sm">
-                {rows.length} revenue-generating {rows.length === 1 ? 'company' : 'companies'}
-              </Badge>
+              {CATEGORIES.map((cat) => {
+                const n = rows.filter((r) => r.category === cat.key).length;
+                if (n === 0) return null;
+                return (
+                  <Badge key={cat.key} variant="secondary" className="text-sm">
+                    {n} {cat.title}
+                  </Badge>
+                );
+              })}
               {cohorts.map((c) => (
                 <Badge key={c} variant="outline" className="text-sm">{c}</Badge>
               ))}
             </div>
 
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {rows.map((row, i) => (
-                <Card
-                  key={`${row.source}-${row.company_id || row.name}-${i}`}
-                  className="cursor-pointer transition-shadow hover:shadow-lg"
-                  onClick={() => openRow(row)}
-                >
-                  <CardContent className="p-5">
-                    <div className="flex items-start gap-3">
-                      {row.logo_url ? (
-                        <img src={row.logo_url} alt={row.name} className="h-12 w-12 rounded-lg object-contain" />
-                      ) : (
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-base font-bold text-primary">
-                          {initials(row.name)}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <h3 className="truncate font-semibold">{row.name}</h3>
-                          <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-500" />
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {[row.industry, row.stage, row.cohort_name].filter(Boolean).join(' · ')}
-                        </p>
-                      </div>
-                    </div>
-                    {row.revenue_note && (
-                      <p className="mt-3 rounded-md bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
-                        {row.revenue_note}
-                      </p>
-                    )}
-                    {row.description && (
-                      <p className="mt-3 line-clamp-3 text-sm text-muted-foreground">{row.description}</p>
-                    )}
-                    <p className="mt-4 text-sm font-medium text-primary">View full profile →</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            {CATEGORIES.map((cat) => {
+              const group = rows.filter((r) => r.category === cat.key);
+              if (group.length === 0) return null;
+              return (
+                <section key={cat.key} className="mt-10">
+                  <h2 className="flex items-center gap-2 text-xl font-bold">
+                    {cat.key === 'revenue_generating' && <BadgeCheck className="h-5 w-5 text-emerald-500" />}
+                    {cat.key === 'traction' && <TrendingUp className="h-5 w-5 text-amber-500" />}
+                    {cat.key === 'idea' && <Lightbulb className="h-5 w-5 text-sky-500" />}
+                    {cat.title}
+                    <span className="text-sm font-normal text-muted-foreground">({group.length})</span>
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{cat.blurb}</p>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {group.map((row, i) => (
+                      <Card
+                        key={`${row.source}-${row.company_id || row.name}-${i}`}
+                        className="cursor-pointer transition-shadow hover:shadow-lg"
+                        onClick={() => openRow(row)}
+                      >
+                        <CardContent className="p-5">
+                          <div className="flex items-start gap-3">
+                            {row.logo_url ? (
+                              <img src={row.logo_url} alt={row.name} className="h-12 w-12 rounded-lg object-contain" />
+                            ) : (
+                              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-base font-bold text-primary">
+                                {initials(row.name)}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <h3 className="truncate font-semibold">{row.name}</h3>
+                                {row.category === 'revenue_generating' && <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-500" />}
+                                {row.category === 'traction' && <TrendingUp className="h-4 w-4 shrink-0 text-amber-500" />}
+                                {row.category === 'idea' && <Lightbulb className="h-4 w-4 shrink-0 text-sky-500" />}
+                              </div>
+                              <p className="text-xs text-muted-foreground">
+                                {[row.industry, row.stage, row.cohort_name].filter(Boolean).join(' · ')}
+                              </p>
+                            </div>
+                          </div>
+                          {row.revenue_note && row.category === 'revenue_generating' && (
+                            <p className="mt-3 rounded-md bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                              {row.revenue_note}
+                            </p>
+                          )}
+                          {row.revenue_note && row.category === 'traction' && (
+                            <p className="mt-3 rounded-md bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-700 dark:text-amber-300">
+                              {row.revenue_note}
+                            </p>
+                          )}
+                          {row.description && (
+                            <p className="mt-3 line-clamp-3 text-sm text-muted-foreground">{row.description}</p>
+                          )}
+                          <p className="mt-4 text-sm font-medium text-primary">View full profile →</p>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </>
         )}
       </div>
@@ -224,9 +261,21 @@ export default function InvestIgnition() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-2xl font-bold">{selected.name}</h2>
-                    <Badge className="bg-emerald-600 text-white">
-                      <BadgeCheck className="mr-1 h-3.5 w-3.5" /> Revenue Generating
-                    </Badge>
+                    {selected.category === 'revenue_generating' && (
+                      <Badge className="bg-emerald-600 text-white">
+                        <BadgeCheck className="mr-1 h-3.5 w-3.5" /> Revenue Generating
+                      </Badge>
+                    )}
+                    {selected.category === 'traction' && (
+                      <Badge className="bg-amber-600 text-white">
+                        <TrendingUp className="mr-1 h-3.5 w-3.5" /> Traction
+                      </Badge>
+                    )}
+                    {selected.category === 'idea' && (
+                      <Badge className="bg-sky-600 text-white">
+                        <Lightbulb className="mr-1 h-3.5 w-3.5" /> Idea Stage
+                      </Badge>
+                    )}
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {[selected.industry, selected.stage, selected.cohort_name].filter(Boolean).join(' · ')}
@@ -235,9 +284,9 @@ export default function InvestIgnition() {
               </div>
 
               {selected.revenue_note && (
-                <div className="rounded-lg bg-emerald-500/10 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-                    Revenue — as stated in their deck
+                <div className={`rounded-lg px-4 py-3 ${selected.category === 'traction' ? 'bg-amber-500/10' : 'bg-emerald-500/10'}`}>
+                  <p className={`text-xs font-semibold uppercase tracking-wide ${selected.category === 'traction' ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                    {selected.category === 'traction' ? 'Traction — as stated in their deck' : 'Revenue — as stated in their deck'}
                   </p>
                   <p className="mt-1 font-medium">{selected.revenue_note}</p>
                 </div>
