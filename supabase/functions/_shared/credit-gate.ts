@@ -1,5 +1,5 @@
-// Global Credit gate: 1 credit = one AI action. Reserves the credit before
-// the work starts and gives it back when the work fails, so a member never
+// Global Credit gate: 1 credit per AI action unless it costs us more (see
+// plan-credits.ts). Takes the credits before the work starts and gives them back when the work fails, so a member never
 // pays for an error. Kept free of Deno and npm imports so it can be tested.
 export type Json = Record<string, unknown>;
 
@@ -22,13 +22,15 @@ export interface Credit {
 export interface GateOptions {
   /** Ledger reason, e.g. "tool:translate". */
   reason: string;
+  /** Credits it costs; 1 when left out. */
+  amount?: number;
   /** Says whether this request is a later part of an action already paid
    * for. Only honoured when the member was charged in the last minutes. */
   continues?: (body: Json) => boolean;
 }
 
-export const NO_CREDITS =
-  "You're out of credits. Buy more or choose a monthly plan to keep going. You also get 5 free credits every day.";
+export const noCredits = (amount: number) =>
+  `${amount > 1 ? `This costs ${amount} credits, and you don't have enough.` : "You're out of credits."} Buy more or choose a monthly plan to keep going. You also get 5 free credits every day.`;
 const CONTINUE_MINUTES = 10;
 
 export const corsHeaders = {
@@ -48,6 +50,7 @@ export function creditGate(
   opts: GateOptions,
   handler: (req: Request, credit: Credit) => Promise<Response> | Response,
 ) {
+  const amount = opts.amount ?? 1;
   return async (req: Request): Promise<Response> => {
     if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -65,8 +68,8 @@ export function creditGate(
           await deps.chargedRecently(userId, opts.reason, CONTINUE_MINUTES);
       }
       if (!free) {
-        if (await deps.consume(userId, 1, opts.reason) < 0) {
-          return reply({ error: NO_CREDITS, code: "no_credits" }, 402);
+        if (await deps.consume(userId, amount, opts.reason) < 0) {
+          return reply({ error: noCredits(amount), code: "no_credits" }, 402);
         }
         charged = true;
       }
@@ -80,7 +83,7 @@ export function creditGate(
         if (!charged) return;
         charged = false;
         try {
-          await deps.refund(userId, 1, `${opts.reason}:refund`, `${opts.reason}:refund:${crypto.randomUUID()}`);
+          await deps.refund(userId, amount, `${opts.reason}:refund`, `${opts.reason}:refund:${crypto.randomUUID()}`);
         } catch (e) {
           console.error("credit refund failed", opts.reason, userId, e);
         }

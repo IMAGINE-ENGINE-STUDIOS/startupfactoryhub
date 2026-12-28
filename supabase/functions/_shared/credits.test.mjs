@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { creditGate } from "./credit-gate.ts";
-import { creditsForCents, dueMonths, packCredits } from "./plan-credits.ts";
+import { creditsForCents, creditsForCost, dueMonths, IMAGE_CREDITS, packCredits } from "./plan-credits.ts";
 
 const wallet = (balance, { admin = false, member = { id: "u1" } } = {}) => {
   const w = { balance, log: [] };
@@ -83,4 +83,18 @@ test("packs: only the buyer's own paid pack counts", () => {
   assert.equal(packCredits({ ...s, metadata: { kind: "ai_credit_pack", credits: "250" } }, "u1"), 0);
   assert.equal(creditsForCents(1500), 250);
   for (let c = 1500; c < 60000; c += 6) assert.equal(creditsForCents(c), c / 6);
+});
+
+test("an action that costs 3 takes 3, asks for 3 and gives 3 back", async () => {
+  const w = wallet(5), three = { ...opts, amount: IMAGE_CREDITS };
+  await creditGate(w.deps, three, ok)(req()); assert.equal(w.balance, 2);
+  assert.match((await (await creditGate(w.deps, three, ok)(req())).json()).error, /costs 3 credits/);
+  w.balance = 3;
+  await creditGate(w.deps, three, () => { throw new Error("x"); })(req()); assert.equal(w.balance, 3);
+});
+
+test("credits cover at least 3 times the cost", () => {
+  assert.equal(creditsForCost(0), 0);
+  for (const usd of [0.001, 0.0133, 0.039, 0.1, 1.234]) assert.ok(creditsForCost(usd) * 0.04 >= 3 * usd - 1e-6);
+  assert.equal(creditsForCost(0.1), 8);
 });

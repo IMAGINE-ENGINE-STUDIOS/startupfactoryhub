@@ -1,6 +1,7 @@
-// What a browser task costs us, and the credits it costs the member. The
-// founder's rule (2026-12-28): earn at least 3 times our cost. Charging by
-// real cost keeps that true for short and long tasks and for any model.
+// What a browser task costs us, and the credits it costs the member.
+// Charging by real cost keeps our margin the same for short and long tasks
+// and for any model.
+import { creditsForCost } from "../../_shared/plan-credits.ts";
 
 // USD per 1M tokens [input, output]. Gemini 3.8 Flash is at half this price
 // until 2026-12-31; the full price is used so nothing changes that day.
@@ -11,10 +12,6 @@ const TOKENS: Record<string, [number, number]> = {
 };
 const DEAREST: [number, number] = [2, 8];
 const BROWSER_HOUR = 0.12; // Browserbase, Developer plan
-const MARGIN = 3;
-// The least we keep from a sold credit: $60 for 1,400 is $0.043, less the
-// card fee.
-const CREDIT_USD = 0.04;
 /** Asked for before a task starts, so it does not stop at its first steps. */
 export const MIN_BALANCE = 5;
 
@@ -25,4 +22,4 @@ export const stepUsd = (model: string, input: number, output: number) => {
 
 /** Credits owed so far for a run. */
 export const creditsFor = (modelUsd: number, browserMs: number) =>
-  Math.ceil(Number((((modelUsd + Math.max(0, browserMs) / 3_600_000 * BROWSER_HOUR) * MARGIN) / CREDIT_USD).toFixed(6)));
+  creditsForCost(modelUsd + Math.max(0, browserMs) / 3_600_000 * BROWSER_HOUR);

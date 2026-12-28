@@ -1,4 +1,4 @@
-// AI credit plans. Global Credit: 1 Credit = $0.06 = any one AI action, on every platform.
+// AI credit plans. Global Credit: 1 Credit = $0.06, on every platform.
 // Monthly credits roll over (unused credits stay in your balance).
 export const GENIUS_PLANS = {
   free: {

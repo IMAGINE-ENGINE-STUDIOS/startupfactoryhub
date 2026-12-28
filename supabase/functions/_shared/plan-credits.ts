@@ -1,4 +1,17 @@
-// Pure rules for turning Stripe payments into credits.
+// Pure rules for credits: what a payment is worth, and what our costs are
+// worth to the member.
+
+// The founder's rule (2026-12-28): earn at least 3 times our cost.
+const MARGIN = 3;
+// The least we keep from a sold credit: $60 for 1,400 is $0.043, less the
+// card fee.
+const CREDIT_USD = 0.04;
+/** Credits that cover a cost to us. */
+export const creditsForCost = (usd: number) =>
+  Math.ceil(Number((Math.max(0, usd) * MARGIN / CREDIT_USD).toFixed(6)));
+/** An image costs us $0.039 (Gemini 2.5 Flash Image). */
+export const IMAGE_CREDITS = creditsForCost(0.039);
+
 const MONTH = 30.44 * 86400;
 
 /** Which monthly grants of a billing period are due by `now` (all seconds):

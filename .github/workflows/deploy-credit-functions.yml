@@ -25,6 +25,8 @@ on:
       - "supabase/functions/flow-investigate/**"
       - "supabase/functions/studio-genius/**"
       - "supabase/functions/imagine-ai/**"
+      - "supabase/functions/generate-sfh-image/**"
+      - "supabase/functions/edit-sfh-image/**"
       - "supabase/functions/check-genius-plan/**"
       - "supabase/functions/create-genius-checkout/**"
       - ".github/workflows/deploy-credit-functions.yml"
@@ -62,5 +64,5 @@ jobs:
         run: >
           supabase functions deploy
           lightpaper-genius bayesforge-analyze flow-investigate studio-genius
-          imagine-ai check-genius-plan create-genius-checkout
+          imagine-ai generate-sfh-image edit-sfh-image check-genius-plan create-genius-checkout
           --no-verify-jwt --yes --project-ref "$PROJECT"

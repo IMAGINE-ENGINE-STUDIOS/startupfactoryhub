@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Credits: Imagine Engine Studios Corp.
 import { readCompletion, continuation, buildComplete, resumeMessages, missingParts, missingMessages } from "./stream.ts";
 import { costUsd, type Tier } from "../_shared/ai.ts";
+import { creditsForCost } from "../_shared/plan-credits.ts";
 import { configuredChat, PROVIDERS, validCustom, validateSelection, type CustomProvider } from "./providers.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2.118.0/cors";
 
@@ -279,8 +280,8 @@ serve(async (req) => {
     // Gemini 2.5 Pro) for EVERY build (founder law 2026-11-04: builds were running
     // on the standard gpt-oss chain - weaker code, more broken output, more
     // continuation passes; Lovable-class quality needs the frontier models on
-    // every build). Global Credit (founder, 2026-11-03):
-    // 1 Credit = $0.06 and every AI action costs exactly 1 Credit on every platform.
+    // every build). 1 credit is taken up front; an action
+    // that cost us more is charged by its cost at the end (founder, 2026-12-28).
     // Raw USD cost is still recorded in the ledger tag and the monthly usage file for profit reporting.
     const light = (body.model === "chat" && body.mode !== "chat") || !!body.context?.plain;
     const lastText = String(messages[messages.length - 1]?.content || "");
@@ -410,11 +411,16 @@ No invented production records: use empty states unless the user supplied data. 
         }
         if (outTok >= BUILD_OUTPUT_BUDGET) throw new Error("The build hit its size budget before finishing; completed files were kept and unfinished files were not saved. Continue with a smaller next phase");
       }
+      // A long build stops where the member's credits end, with what it has.
+      if (!isAdmin && creditsForCost(accumulatedCost) > reserve + Number(balance ?? 0)) {
+        emit({ type: "status", message: "Your credits ran out; finishing with what was built" });
+        break;
+      }
       if (part === MAX_PARTS - 1) throw new Error("The build needs a smaller next phase; completed files were kept and unfinished files were not saved");
     }
     if (!routed || !text.trim()) throw new Error("The AI produced no result");
     const realCost = accumulatedCost;
-    let price = isAdmin ? 0 : CREDITS_PER_ACTION;
+    let price = isAdmin ? 0 : Math.max(CREDITS_PER_ACTION, creditsForCost(realCost));
     const tag = `${tier}:${routed.provider}/${routed.model}:${inTok}/${outTok}:$${realCost.toFixed(6)}`;
     if (!isAdmin) {
       const diff = Math.round((price - reserve) * 100) / 100;
@@ -427,7 +433,17 @@ No invented production records: use empty states unless the user supplied data. 
       }
       else if (diff > 0) {
         const { data: nb } = await admin.rpc("ai_credits_consume", { _user_id: user.id, _amount: diff, _reason: "usage:" + tag });
-        if (Number(nb) >= 0) balance = Number(nb); else price = reserve;
+        if (Number(nb) >= 0) balance = Number(nb);
+        else {
+          // Not enough for all of it: take what is left.
+          const { data: b } = await admin.rpc("ai_credits_sync", { _user_id: user.id });
+          const rest = Math.min(diff, Math.max(0, Math.floor(Number(b ?? 0))));
+          const { data: left } = rest > 0
+            ? await admin.rpc("ai_credits_consume", { _user_id: user.id, _amount: rest, _reason: "usage:" + tag })
+            : { data: -1 };
+          price = reserve + (Number(left) >= 0 ? rest : 0);
+          balance = Number(left) >= 0 ? Number(left) : Number(b ?? 0);
+        }
       }
     }
     failRefund = null;

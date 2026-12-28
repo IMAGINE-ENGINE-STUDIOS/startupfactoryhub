@@ -308,7 +308,7 @@ export default function LogoMaker() {
           {limitHit && (
             <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm flex gap-2">
               <Crown className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-              <span>You're out of Global Credits — each concept costs 1 Credit, like every AI action on the platform. <a href="/memberships" className="underline font-medium">Top up or upgrade</a>.</span>
+              <span>You're out of Global Credits — each concept costs 1 Credit. <a href="/memberships" className="underline font-medium">Top up or upgrade</a>.</span>
             </div>
           )}
           <p className="text-xs text-muted-foreground">
