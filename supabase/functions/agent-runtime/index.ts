@@ -233,6 +233,17 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { claimAgentEmail, releaseAgentEmail } from "../_shared/agent-email.ts";
+import {
+  type Continuation,
+  continuationFacts,
+  continuationOf,
+  continuationTask,
+  planContinuation,
+  type Resume,
+  resumeOf,
+  takeNextSteps,
+} from "./continuation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -253,7 +264,10 @@ const GEMINI_URL =
   `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const GROQ_MODEL = "openai/gpt-oss-120b";
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MAX_TURNS = 8; // model turns per task, tool calls included
+const MAX_TURNS = 16; // model turns per task, tool calls included
+// After this long a run stops starting new turns and answers with what
+// it has, so it finishes inside the function's own time limit.
+const RUN_BUDGET_MS = 100_000;
 const CREDITS_PER_TASK = 1; // Global Credit: flat 1 Credit per run (mirrors call-agents)
 const RESERVE = 1;
 
@@ -325,7 +339,8 @@ const RUNTIME_PREAMBLE =
   "When you propose a scheduled job, show the user the full job in your own message first — the instruction exactly as it will run, the schedule in plain words (every day, or every week on which day, at what time, in which timezone), and when the first run will happen — and then ask whether to set it up. The user approves the exact schedule, never a summary alone. " +
   "Never invent a time or a day for a scheduled job: if the user has not given the time of day — or, for a weekly job, the day of the week — ask for it instead of using the action. The timezone is the user's own unless they name another. " +
   "Never say a scheduled job is set up, active or running until a later message tells you the outcome of the approved setup. " +
-  "A scheduled job's runs are normal runs: anything a run wants to change still waits for the user's OK as its own proposal, exactly like a run in this chat.";
+  "A scheduled job's runs are normal runs: anything a run wants to change still waits for the user's OK as its own proposal, exactly like a run in this chat. " +
+  "Many requests need several actions. Whenever you propose an action and part of the user's request will still be left after it, fill in next_steps with exactly what is left: once the user approves, you carry on from there by yourself. Leave next_steps out when the action completes the request. Never tell the user to ask you again for the remaining steps.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
 // Read tools, plus — since Job 6 — three WRITE tools
@@ -3413,6 +3428,17 @@ function browserStepLines(steps: BrowserActStep[]): string[] {
 
 const WRITE_TOOL_NAMES = new Set(WRITE_TOOL_NAMES_LIST);
 
+// Every action that waits for approval can say what is left to do after
+// it (see continuation.ts).
+for (const def of TOOL_DEFS as any[]) {
+  if (!APPROVAL_TOOL_NAMES_LIST.includes(def.function.name)) continue;
+  def.function.parameters.properties.next_steps = {
+    type: "string",
+    description:
+      "What is still left of the user's request after this action, as plain instructions to yourself with every detail you will need (names, addresses, figures). You carry on with it automatically once the user approves. Leave it out when this action completes the request.",
+  };
+}
+
 interface WriteResult {
   ok: boolean;
   summary: string; // one line for logs / step lists
@@ -3880,6 +3906,8 @@ async function execSendEmail(
       "Email isn't set up on this workspace yet, so that email couldn't be sent.",
     );
   }
+  const claim = await claimAgentEmail(admin, userId, draft.to);
+  if (!claim.ok) return writeFail(claim.message);
   let resp: Response;
   try {
     resp = await fetchWithTimeout(
@@ -3893,6 +3921,7 @@ async function execSendEmail(
         body: JSON.stringify({
           from: RESEND_FROM,
           to: [draft.to],
+          reply_to: claim.replyTo,
           subject: draft.subject,
           text: draft.body,
           html: buildEmailHtml(draft.body),
@@ -3912,6 +3941,7 @@ async function execSendEmail(
     try {
       await resp.text();
     } catch { /* ignore */ }
+    await releaseAgentEmail(admin, claim.claimId);
     return writeFail(
       `Your email to ${draft.to} couldn't be sent — the mail service refused it (HTTP ${resp.status}). Nothing was sent.`,
     );
@@ -5020,7 +5050,11 @@ async function proposeWriteAction(
   tool: string,
   args: Record<string, unknown>,
   pending: { task_id: string; summary: string }[],
+  job: { run_id: string; depth: number; request: string },
 ): Promise<ToolOutcome> {
+  const next = takeNextSteps(args);
+  args = next.args;
+  const resume: Resume = { ...job, remaining: next.remaining };
   // crm_update (Slice 2): resolve the one card and snapshot its
   // current values BEFORE the proposal is built — a resolution
   // failure returns an ask-the-user outcome and stores nothing.
@@ -5092,7 +5126,7 @@ async function proposeWriteAction(
       conversation_id: conversationId,
       task: summary,
       status: "awaiting_approval",
-      result: payload,
+      result: { ...payload, resume },
     })
     .select("id")
     .single();
@@ -5775,7 +5809,16 @@ async function runAgentCore(
   task: string,
   history: ChatHistory,
   conversationId: string | null = null,
+  continuation: Continuation | null = null,
 ): Promise<CoreResult> {
+  // Ties the proposals of this run together, so one follow-up run can
+  // pick up what is left once they are all settled.
+  const job = {
+    run_id: crypto.randomUUID(),
+    depth: continuation?.depth ?? 0,
+    request: continuation?.request ?? task,
+  };
+  const startedAt = Date.now();
   const { data: roleRow } = await admin
     .from("user_roles")
     .select("role")
@@ -5865,7 +5908,10 @@ async function runAgentCore(
   // response so the console can render the approval prompt under
   // the agent's message.
   const pendingApprovals: { task_id: string; summary: string }[] = [];
-  const corpusParts: string[] = []; // every tool detail fed to the model — the guard's ground truth
+  // Every tool detail fed to the model — the guard's ground truth.
+  const corpusParts: string[] = continuation
+    ? [continuationFacts(continuation)]
+    : [];
   let inputTokens = 0;
   let outputTokens = 0;
   let finalAnswer = "";
@@ -5964,11 +6010,16 @@ async function runAgentCore(
   // is forced to send_email (see detectEmailSendIntent) — Gemini
   // in particular will not choose that tool on its own. From the
   // second turn on, tool choice returns to auto.
-  const forcedTool = detectEmailSendIntent(task) ? "send_email" : null;
+  // A follow-up run is never forced: its text quotes the original
+  // request, and forcing would propose an email already sent.
+  const forcedTool = !continuation && detectEmailSendIntent(task)
+    ? "send_email"
+    : null;
 
   try {
     // ── The loop: model decides → tools run → results come back ──
     for (let turn = 0; turn < MAX_TURNS; turn++) {
+      if (Date.now() - startedAt > RUN_BUDGET_MS) break;
       const res = await callWithFallback(true, turn === 0 ? forcedTool : null);
       inputTokens += res.promptTokens;
       outputTokens += res.completionTokens;
@@ -6023,6 +6074,7 @@ async function runAgentCore(
             name,
             args,
             pendingApprovals,
+            job,
           )
           : await executeTool(name, args, admin, user.id);
         console.log(
@@ -6240,23 +6292,129 @@ async function reportTaskOutcomeToChat(
   }
 }
 
+// The latest chat turns, for a follow-up run. Scoped to the owner: the
+// conversation id on a task row is member-writable.
+async function loadChatHistory(
+  admin: any,
+  conversationId: string | null,
+  userId: string,
+): Promise<ChatHistory> {
+  if (!conversationId) return [];
+  const { data, error } = await admin
+    .from("agent_messages")
+    .select("role, content")
+    .eq("conversation_id", conversationId)
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) console.error("agent-runtime chat history read failed", error);
+  return parseHistory((data ?? []).reverse());
+}
+
+// After a proposal is settled: queue the rest of the job when the whole
+// run it came from is settled. The follow-up's id is the run's id, so
+// two approvals landing together can only create it once.
+async function queueContinuation(
+  admin: any,
+  row: any,
+): Promise<string | null> {
+  try {
+    const resume = resumeOf(row.result);
+    if (!resume || !row.agent_id) return null;
+    const { data: rows, error } = await admin
+      .from("agent_tasks")
+      .select("status, task, result")
+      .eq("user_id", row.user_id)
+      .eq("result->resume->>run_id", resume.run_id)
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+    const plan = planContinuation(rows ?? []);
+    if (!plan) return null;
+    const { error: insErr } = await admin.from("agent_tasks").insert({
+      id: resume.run_id,
+      user_id: row.user_id,
+      agent_id: row.agent_id,
+      conversation_id: row.conversation_id,
+      task: `Continue: ${clip(plan.remaining, 500)}`,
+      history: { continuation: plan },
+      status: "queued",
+    });
+    if (insErr) {
+      if (insErr.code === "23505") return null; // already queued
+      throw insErr;
+    }
+    return resume.run_id;
+  } catch (e) {
+    console.error("agent-runtime continuation failed", row?.id, e);
+    return null;
+  }
+}
+
+async function claimTask(admin: any, taskId: string): Promise<any | null> {
+  const { data: rows } = await admin
+    .from("agent_tasks")
+    .update({ status: "running", started_at: new Date().toISOString() })
+    .eq("id", taskId)
+    .eq("status", "queued")
+    .select("*");
+  return rows?.[0] ?? null;
+}
+
+// Starts a queued task right after the response instead of waiting for
+// the next minute's drain. If this worker stops first, the drain has it.
+function startTaskNow(
+  admin: any,
+  providers: ProviderDef[],
+  taskId: string,
+): void {
+  const runtime = (globalThis as any).EdgeRuntime;
+  if (typeof runtime?.waitUntil !== "function") return;
+  runtime.waitUntil((async () => {
+    const claimed = await claimTask(admin, taskId);
+    if (claimed) await runClaimedTask(admin, providers, claimed);
+  })().catch((e) => console.error("agent-runtime immediate run failed", e)));
+}
+
+// A worker that is stopped mid-task leaves its row "running" for good.
+// No run can last this long, so settle it and tell the member.
+const STALE_TASK_MS = 15 * 60_000;
+
+async function settleStaleTasks(admin: any): Promise<void> {
+  const answer =
+    "This was interrupted before it finished. Part of it may have gone through, so please check before trying again.";
+  const { data, error } = await admin
+    .from("agent_tasks")
+    .update({
+      status: "error",
+      error: answer,
+      finished_at: new Date().toISOString(),
+    })
+    .eq("status", "running")
+    .lt("started_at", new Date(Date.now() - STALE_TASK_MS).toISOString())
+    .select("*");
+  if (error) console.error("agent-runtime stale sweep failed", error);
+  for (const row of data ?? []) {
+    await reportTaskOutcomeToChat(admin, row, answer, [], null);
+  }
+}
+
 async function runClaimedTask(
   admin: any,
   providers: ProviderDef[],
   taskRow: any,
 ): Promise<string> {
+  // A schedule-spawned run (Phase 3.2) carries its marker in
+  // the row's history jsonb — an object, not the usual message
+  // array (parseHistory reads only arrays, so the run still
+  // starts fresh). Its outcome is labelled as a scheduled
+  // job's result everywhere the member reads it: the stored
+  // result, the chat report-back and the console's delivery
+  // all read the same text.
+  const sched = scheduleSpawnOf(taskRow);
+  const schedPrefix = sched
+    ? `From your scheduled job (${sched.label}):\n\n`
+    : "";
   try {
-    // A schedule-spawned run (Phase 3.2) carries its marker in
-    // the row's history jsonb — an object, not the usual message
-    // array (parseHistory reads only arrays, so the run still
-    // starts fresh). Its outcome is labelled as a scheduled
-    // job's result everywhere the member reads it: the stored
-    // result, the chat report-back and the console's delivery
-    // all read the same text.
-    const sched = scheduleSpawnOf(taskRow);
-    const schedPrefix = sched
-      ? `From your scheduled job (${sched.label}):\n\n`
-      : "";
     // The run is executed AS the task's owner: their credits, their
     // data scope, their admin exemption — identical rules to a live
     // synchronous run by that user.
@@ -6287,16 +6445,21 @@ async function runClaimedTask(
       await reportTaskOutcomeToChat(admin, taskRow, schedPrefix + error, [], null);
       return settled;
     }
+    const conversationId = typeof taskRow.conversation_id === "string"
+      ? taskRow.conversation_id
+      : null;
+    const continuation = continuationOf(taskRow.history);
     const core = await runAgentCore(
       admin,
       providers,
       { id: owner.id, email: owner.email },
       agent,
-      String(taskRow.task ?? ""),
-      parseHistory(taskRow.history),
-      typeof taskRow.conversation_id === "string"
-        ? taskRow.conversation_id
-        : null,
+      continuation ? continuationTask(continuation) : String(taskRow.task ?? ""),
+      continuation
+        ? await loadChatHistory(admin, conversationId, owner.id)
+        : parseHistory(taskRow.history),
+      conversationId,
+      continuation,
     );
     const payload = core.payload;
     // Label a scheduled job's answer once, here — the stored
@@ -6511,6 +6674,7 @@ async function drainTasks(
   // queued runs, which the claim loop below can pick up in this
   // same tick.
   const scheduledSpawned = await spawnDueScheduleRuns(admin);
+  await settleStaleTasks(admin);
   // Fetch a few more candidates than the batch size so rows lost to
   // a concurrent claim don't shrink this drain's batch.
   const { data: candidates, error: candErr } = await admin
@@ -6523,16 +6687,8 @@ async function drainTasks(
   const claimed: any[] = [];
   for (const cand of candidates ?? []) {
     if (claimed.length >= DRAIN_BATCH) break;
-    const { data: rows } = await admin
-      .from("agent_tasks")
-      .update({
-        status: "running",
-        started_at: new Date().toISOString(),
-      })
-      .eq("id", cand.id)
-      .eq("status", "queued")
-      .select("*");
-    if (rows && rows.length) claimed.push(rows[0]);
+    const row = await claimTask(admin, cand.id);
+    if (row) claimed.push(row);
   }
   const results: { task_id: string; status: string }[] = [];
   for (const taskRow of claimed) {
@@ -6675,7 +6831,13 @@ serve(async (req) => {
         auth: { persistSession: false },
       });
       const drained = await drainTasks(admin, providers);
-      return json({ status: "ok", mode: "drain", ...drained });
+      // Says only whether the browser service is set up, never its details.
+      return json({
+        status: "ok",
+        mode: "drain",
+        browser_configured: browserWorkerConfig() !== null,
+        ...drained,
+      });
     }
 
     const authed = createClient(url, anonKey, {
@@ -6712,6 +6874,8 @@ serve(async (req) => {
         return json({ error: "Task not found." }, 404);
       }
       const row = taskRow as any;
+      const resume = resumeOf(row.result);
+      const keepResume = resume ? { resume } : {};
       const storedAnswer = typeof row.result?.answer === "string"
         ? row.result.answer
         : null;
@@ -6742,7 +6906,7 @@ serve(async (req) => {
           .update({
             status: "error",
             error: "Declined by the member",
-            result: { answer },
+            result: { answer, ...keepResume },
             finished_at: new Date().toISOString(),
           })
           .eq("id", taskId)
@@ -6764,6 +6928,9 @@ serve(async (req) => {
             answer: freshAnswer ?? "That action was already settled.",
           });
         }
+        // Declining one action can be what the rest of the job waited for.
+        const nextId = await queueContinuation(admin, row);
+        if (nextId) startTaskNow(admin, providers, nextId);
         return json({ status: "declined", answer });
       }
       // Approve: claim the row first (guarded update, the same
@@ -6818,15 +6985,24 @@ serve(async (req) => {
       );
       if (outcome.ok) {
         await finishTask(admin, taskId, "done", {
-          result: { answer: outcome.answer },
+          result: { answer: outcome.answer, ...keepResume },
           error: null,
         });
-        return json({ status: "done", answer: outcome.answer });
+        const nextId = await queueContinuation(admin, row);
+        if (nextId) startTaskNow(admin, providers, nextId);
+        return json({
+          status: "done",
+          answer: nextId
+            ? `${outcome.answer} I'm carrying on with the rest now.`
+            : outcome.answer,
+        });
       }
       await finishTask(admin, taskId, "error", {
         error: outcome.answer,
-        result: { answer: outcome.answer },
+        result: { answer: outcome.answer, ...keepResume },
       });
+      const nextId = await queueContinuation(admin, row);
+      if (nextId) startTaskNow(admin, providers, nextId);
       return json({ status: "error", answer: outcome.answer });
     }
 
