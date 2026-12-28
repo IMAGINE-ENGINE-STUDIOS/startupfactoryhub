@@ -697,8 +697,12 @@ export const MapCommandCenter = ({
                         <p className="text-xs text-white/40">No perks available</p>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-                        {perks.map(perk => (
+                      <>
+                        {(perks.filter(p => !(p.description || "").includes("Access —"))).length > 0 && (
+                          <>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-2">Founder Perks — real benefits for members</p>
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                        {perks.filter(p => !(p.description || "").includes("Access —")).map(perk => (
                           <Card
                             key={perk.id}
                             className="tech-card border-0 cursor-pointer hover:ring-1 hover:ring-green-500/50 transition-all"
@@ -722,6 +726,39 @@ export const MapCommandCenter = ({
                           </Card>
                         ))}
                       </div>
+                          </>
+                        )}
+                        {(perks.filter(p => (p.description || "").includes("Access —"))).length > 0 && (
+                          <>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60 mt-4 mb-2">Partner Apps — access through SFH</p>
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                        {perks.filter(p => (p.description || "").includes("Access —")).map(perk => (
+                          <Card
+                            key={perk.id}
+                            className="tech-card border-0 cursor-pointer hover:ring-1 hover:ring-green-500/50 transition-all"
+                            onClick={() => onSelectResource(perk)}
+                          >
+                            <CardContent className="p-3">
+                              <div className="flex items-center gap-2">
+                                {perk.logo_url ? (
+                                  <img src={perk.logo_url} alt="" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
+                                ) : (
+                                  <Gift className="w-6 h-6 text-green-400 flex-shrink-0" />
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="font-medium text-xs truncate">{perk.title}</h4>
+                                  {perk.is_official_partner && (
+                                    <span className="text-[10px] text-amber-400">⭐ Partner</span>
+                                  )}
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                          </>
+                        )}
+                      </>
                     )}
                   </div>
                 </ScrollArea>
