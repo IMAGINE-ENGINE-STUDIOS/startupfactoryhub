@@ -260,6 +260,7 @@ export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligenc
   const isRotatingRef = useRef(false);
   const [mapStyle, setMapStyle] = useState<MapStyleType>(() => (isMobileMap ? 'default' : 'satelliteStreets'));
   const [mapReady, setMapReady] = useState(false);
+  const [mapUnsupported, setMapUnsupported] = useState(false);
   // Hard cap for the full-screen loading overlay: it may only cover the map
   // while the map itself is not ready, and it must NEVER sit forever — after
   // 8s it is gone for good, whatever state the data queries are in.
@@ -999,20 +1000,43 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
   useEffect(() => {
     if (!mapContainer.current || map.current) return;
 
+    // WebGL guard (2026-12-27): Mapbox GL needs WebGL2. A browser with
+    // graphics acceleration off (the founder's Opera) throws "Failed to
+    // initialize WebGL" out of the Map constructor, which used to take
+    // the whole session down to the recovery console. Detect it here
+    // and degrade to a plain notice inside the map area instead — the
+    // panels and the resource list keep working.
+    try {
+      const probe = document.createElement('canvas');
+      if (!probe.getContext('webgl2')) {
+        setMapUnsupported(true);
+        return;
+      }
+    } catch {
+      setMapUnsupported(true);
+      return;
+    }
+
     const savedView = loadMapView('resources');
     restoredViewRef.current = !!savedView;
 
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: isMobileMap ? MAP_STYLES.default.url : MAP_STYLES.satelliteStreets.url,
-      projection: { name: 'globe' },
-      zoom: savedView?.zoom ?? 2.5,
-      center: savedView ? [savedView.lng, savedView.lat] : [-122.4, 37.8],
-      // On mobile a saved desktop view must not restore its pitch — flat only.
-      pitch: isMobileMap ? 0 : (savedView?.pitch ?? 45),
-      bearing: savedView?.bearing ?? 0,
-      antialias: !isMobileMap,
-    });
+    try {
+      map.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: isMobileMap ? MAP_STYLES.default.url : MAP_STYLES.satelliteStreets.url,
+        projection: { name: 'globe' },
+        zoom: savedView?.zoom ?? 2.5,
+        center: savedView ? [savedView.lng, savedView.lat] : [-122.4, 37.8],
+        // On mobile a saved desktop view must not restore its pitch — flat only.
+        pitch: isMobileMap ? 0 : (savedView?.pitch ?? 45),
+        bearing: savedView?.bearing ?? 0,
+        antialias: !isMobileMap,
+      });
+    } catch {
+      map.current = null;
+      setMapUnsupported(true);
+      return;
+    }
 
     detachViewPersistence.current = attachMapViewPersistence(map.current as any, 'resources');
 
@@ -2059,6 +2083,16 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     <div className="relative w-full h-full bg-background overflow-hidden rounded-2xl">
       {/* Full Viewport Map */}
       <div ref={mapContainer} className="absolute inset-0 w-full h-full rounded-2xl" />
+      {mapUnsupported && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/90 p-6">
+          <div className="max-w-sm text-center space-y-2">
+            <p className="font-semibold">The 3D map can't start in this browser</p>
+            <p className="text-sm text-muted-foreground">
+              It needs graphics acceleration (WebGL). Turn on "Use graphics acceleration when available" in your browser settings and reload, or open the site in Chrome. The resource list and panels still work.
+            </p>
+          </div>
+        </div>
+      )}
       
       {/* Control Buttons - Top Center on Desktop, Top Left on Mobile */}
       {/* Hide on mobile when menu is open to prevent overlap */}
