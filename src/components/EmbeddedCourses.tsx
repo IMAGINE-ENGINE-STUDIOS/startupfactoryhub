@@ -1285,12 +1285,12 @@ export default function EmbeddedCourses({
         </h3>
         <p className="text-sm text-muted-foreground">
           Watch inside SFH — +50 XP per finished lesson, an SFH certificate when you finish a
-          course. Tap a square to open it and enter the course.
+          course. Tap a course to open it and enter.
         </p>
       </div>
 
       {visible.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visible.map(course => {
             const doneCount = course.lessons.filter(l => isCompleted(embeddedLessonId(l.videoId))).length;
             const allDone = doneCount === course.lessons.length && course.lessons.length > 0;
@@ -1299,11 +1299,11 @@ export default function EmbeddedCourses({
               <button
                 key={course.courseKey}
                 onClick={() => setOpenKey(course.courseKey)}
-                className="group relative aspect-square text-left tech-card border-0 rounded-2xl p-4 flex flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_32px_hsl(var(--primary)/0.25)]"
+                className="group relative text-left tech-card border-0 rounded-2xl p-4 transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_32px_hsl(var(--primary)/0.25)]"
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between mb-3">
                   <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 ${
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 ${
                       allDone
                         ? 'bg-gradient-to-br from-primary to-emerald-500 text-white shadow-[0_0_20px_hsl(var(--primary)/0.45)]'
                         : 'bg-red-500/10 text-red-400'
@@ -1316,12 +1316,15 @@ export default function EmbeddedCourses({
                   </span>
                 </div>
 
-                <h4 className="font-semibold text-sm sm:text-base leading-snug line-clamp-3 mt-3 group-hover:text-primary transition-colors">
+                <h4 className="font-semibold text-sm sm:text-base leading-snug line-clamp-2 group-hover:text-primary transition-colors">
                   {course.title}
                 </h4>
-                <p className="text-[11px] text-muted-foreground line-clamp-1 mt-1">{course.provider}</p>
+                <p className="text-xs text-muted-foreground line-clamp-2 mt-1.5">
+                  {course.description}
+                </p>
+                <p className="text-[11px] text-muted-foreground mt-1.5">{course.provider}</p>
 
-                <div className="flex flex-wrap gap-1 mt-2">
+                <div className="flex flex-wrap gap-1 mt-2.5">
                   {embeddedCourseTags(course).slice(0, 3).map(t => (
                     <span key={t} className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                       {t}
@@ -1329,7 +1332,7 @@ export default function EmbeddedCourses({
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between mt-auto pt-3 border-t border-border/40 text-xs text-muted-foreground">
+                <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/40 text-xs text-muted-foreground">
                   <span>{course.totalHours} hours</span>
                   <span className="text-primary font-medium">
                     {cert ? 'Certificate earned' : doneCount > 0 ? `${doneCount}/${course.lessons.length} done` : 'Start'}

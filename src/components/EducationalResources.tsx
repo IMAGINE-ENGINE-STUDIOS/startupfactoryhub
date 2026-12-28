@@ -256,20 +256,20 @@ export default function EducationalResources() {
         </section>
       )}
 
-      {/* ── Course squares — tap one to open and enter the course ────── */}
+      {/* ── Course cards (rectangles, as originally) — tap to open ──── */}
       {filteredCourses.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredCourses.map(course => {
             const done = isCompleted(course.id);
             return (
               <button
                 key={course.id}
                 onClick={() => handleCourseClick(course)}
-                className="group relative aspect-square text-left tech-card border-0 rounded-2xl p-4 flex flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_32px_hsl(var(--primary)/0.25)]"
+                className="group relative text-left tech-card border-0 rounded-2xl p-4 transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_32px_hsl(var(--primary)/0.25)]"
               >
                 <div
                   className={cn(
-                    'absolute inset-x-0 top-0 h-1 bg-gradient-to-r opacity-70',
+                    'absolute inset-x-0 top-0 h-1 rounded-t-2xl bg-gradient-to-r opacity-70',
                     course.category === 'Finance'
                       ? 'from-emerald-500 to-teal-400'
                       : course.category === 'Marketing'
@@ -278,10 +278,10 @@ export default function EducationalResources() {
                   )}
                 />
 
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between mb-3">
                   <div
                     className={cn(
-                      'w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105',
+                      'w-11 h-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105',
                       done
                         ? 'bg-gradient-to-br from-primary to-emerald-500 text-white shadow-[0_0_20px_hsl(var(--primary)/0.45)]'
                         : 'bg-primary/10 text-primary',
@@ -299,11 +299,14 @@ export default function EducationalResources() {
                   </Badge>
                 </div>
 
-                <h4 className="font-semibold text-sm sm:text-base leading-snug line-clamp-3 mt-3 group-hover:text-primary transition-colors">
+                <h4 className="font-semibold text-sm sm:text-base leading-snug line-clamp-2 group-hover:text-primary transition-colors">
                   {course.title}
                 </h4>
+                <p className="text-xs text-muted-foreground line-clamp-2 mt-1.5">
+                  {course.description}
+                </p>
 
-                <div className="flex flex-wrap gap-1 mt-2">
+                <div className="flex flex-wrap gap-1 mt-2.5">
                   {course.tags.slice(0, 3).map(t => (
                     <span key={t} className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                       {t}
@@ -311,11 +314,11 @@ export default function EducationalResources() {
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between mt-auto pt-3 border-t border-border/40 text-xs text-muted-foreground">
+                <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/40 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1.5">
                     <Clock className="w-3 h-3" /> {course.duration}
                   </span>
-                  <span className="flex items-center gap-1 text-primary font-medium">
+                  <span className="flex items-center gap-1 text-primary font-medium opacity-0 group-hover:opacity-100 transition-opacity">
                     {done ? 'Watch again' : 'Start'} <Zap className="w-3 h-3" />
                   </span>
                 </div>
