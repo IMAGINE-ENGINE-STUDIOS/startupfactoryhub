@@ -17,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useSearchParams } from 'react-router-dom';
-import { Bot, DollarSign, TrendingUp, Building, Target, User, Users, Calendar as CalendarIcon, ExternalLink, Plus, Clock, MapPin, MessageCircle, Network, BarChart, Brain, Wrench, Briefcase, Presentation, LineChart, Globe, Bell, Video, Trash2, FileText} from 'lucide-react';
+import { Bot, DollarSign, TrendingUp, Building, Target, User, Users, Calendar as CalendarIcon, ExternalLink, Plus, Clock, MapPin, MessageCircle, Network, BarChart, Brain, Wrench, Briefcase, Presentation, LineChart, Globe, Bell, Video, Trash2, FileText, ChevronDown } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -52,6 +52,7 @@ import { DashboardHeader } from '@/components/DashboardHeader';
 import { DashboardTabsNav } from '@/components/DashboardTabsNav';
 import MeetingsHubHeader from '@/components/MeetingsHubHeader';
 import MeetingsConsole from '@/components/MeetingsConsole';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 import { CreateEventDialog } from '@/components/CreateEventDialog';
 import { EventDetailsDialog } from '@/components/EventDetailsDialog';
@@ -647,36 +648,36 @@ export default function InvestorDashboard() {
           <TabsContent value="portfolio" className="space-y-4">
             {/* Portfolio Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {stats.map((stat, index) => <Card key={index} className="tech-card border-0">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
+              {stats.map((stat, index) => <div key={index} className="rounded-2xl border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl shadow-[0_8px_32px_-12px_rgba(0,0,0,0.5)] p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-foreground">{stat.title}</p>
-                        <p className="text-xl font-bold">{stat.value}</p>
+                        <p className="text-xl font-bold truncate">{stat.value}</p>
                       </div>
-                      <stat.icon className={`h-8 w-8 ${stat.color} opacity-80`} />
+                      <div className="h-10 w-10 shrink-0 rounded-xl border border-white/[0.08] bg-white/[0.05] flex items-center justify-center">
+                        <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                      </div>
                     </div>
-                  </CardContent>
-                </Card>)}
+                  </div>)}
             </div>
 
             {/* Record Investment Button */}
             <div className="flex justify-end">
-              <Button onClick={() => setRecordInvestmentDialogOpen(true)}>
+              <Button onClick={() => setRecordInvestmentDialogOpen(true)} className="bg-[linear-gradient(90deg,#0FD68F,#1FC8A9)] text-[#03301F] hover:opacity-90 shadow-[0_4px_16px_-6px_rgba(15,214,143,0.7)] border-0">
                 <Plus className="h-4 w-4 mr-2" />
                 Record Investment
               </Button>
             </div>
 
             {/* Current Portfolio */}
-            <Card className="tech-card border-0">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Building className="h-5 w-5 text-primary" />
-                  <span>Current Portfolio</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl shadow-[0_8px_32px_-12px_rgba(0,0,0,0.5)]">
+              <div className="flex items-center gap-2.5 px-5 sm:px-6 pt-5">
+                <div className="h-9 w-9 rounded-lg bg-primary/10 border border-white/[0.08] flex items-center justify-center shrink-0">
+                  <Building className="h-4 w-4 text-primary" />
+                </div>
+                <h3 className="text-base font-semibold">Current Portfolio</h3>
+              </div>
+              <div className="p-5 sm:p-6">
                 {investments.length === 0 ? <div className="text-center py-8 text-muted-foreground">
                     <Building className="h-12 w-12 mx-auto mb-2 opacity-20" />
                     <p>No investments recorded yet</p>
@@ -687,8 +688,7 @@ export default function InvestorDashboard() {
                   const currentValue = portfolioItem?.equity_percentage && portfolioItem?.latestValuation ? portfolioItem.latestValuation * portfolioItem.equity_percentage / 100 : investment.funding_amount;
                   const investedAmount = portfolioItem?.amount || investment.funding_amount || 0;
                   const roi = investedAmount > 0 ? (currentValue - investedAmount) / investedAmount * 100 : 0;
-                  return <Card key={investment.id} className="tech-card border-0 hover:scale-[1.02] transition-transform">
-                           <CardContent className="p-4">
+                  return <div key={investment.id} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] backdrop-blur-xl p-4 transition-all duration-300 hover:bg-white/[0.06] hover:border-primary/30 hover:shadow-[0_0_24px_hsl(var(--primary)/0.12)]">
                             <div className="flex items-start space-x-3 mb-3">
                               <RoleBasedAvatar avatarUrl={investment.logo_url} role="startup" fallbackText={investment.name} className="h-10 w-10" />
                               <div className="flex-1 min-w-0">
@@ -730,7 +730,7 @@ export default function InvestorDashboard() {
                               </div>
                             </div>
                             
-                            <Button size="sm" variant="outline" className="w-full mt-3" onClick={() => {
+                            <Button size="sm" variant="outline" className="w-full mt-3 bg-white/[0.04] border-white/[0.12] hover:bg-white/[0.08]" onClick={() => {
                         if (investment.isExternal) {
                           setSelectedExternalInvestment(investment);
                           setShowExternalDialog(true);
@@ -756,25 +756,24 @@ export default function InvestorDashboard() {
                               <Trash2 className="h-4 w-4 mr-2" />
                               Remove
                             </Button>
-                          </CardContent>
-                        </Card>;
+                          </div>;
                 })}
                   </div>}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
             {/* Valuation Tracker */}
-            <Card className="tech-card border-0">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <LineChart className="h-5 w-5 text-primary" />
-                  <span>Valuation Tracker</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl shadow-[0_8px_32px_-12px_rgba(0,0,0,0.5)]">
+              <div className="flex items-center gap-2.5 px-5 sm:px-6 pt-5">
+                <div className="h-9 w-9 rounded-lg bg-primary/10 border border-white/[0.08] flex items-center justify-center shrink-0">
+                  <LineChart className="h-4 w-4 text-primary" />
+                </div>
+                <h3 className="text-base font-semibold">Valuation Tracker</h3>
+              </div>
+              <div className="p-5 sm:p-6">
                 <ValuationTracker />
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </TabsContent>
 
           <TabsContent value="network" className="space-y-6">
@@ -908,11 +907,32 @@ export default function InvestorDashboard() {
           </TabsContent>
 
           <TabsContent value="meetings" className="space-y-4">
-            <MeetingsConsole subtitle="Incoming pitches, scheduled calls & live rooms." action={
-<Button size="sm" onClick={() => setSchedulePitchDialogOpen(true)} className="gap-1.5 h-9">
-                  <Plus className="h-3.5 w-3.5" />
-                  Schedule
-                </Button>
+            <MeetingsConsole subtitle="Incoming pitches, scheduled calls & live rooms." icon={Presentation} action={
+<DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" className="gap-1.5 h-9">
+                        <Plus className="h-3.5 w-3.5" />
+                        New Meeting
+                        <ChevronDown className="h-3.5 w-3.5 ml-0.5 opacity-70" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-60">
+                      <DropdownMenuLabel>Meeting Type</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => setSchedulePitchDialogOpen(true)} className="gap-2">
+                        <Briefcase className="h-4 w-4" />
+                        <span>Pitch Meeting</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setCreateSessionDialogOpen(true)} className="gap-2">
+                        <Users className="h-4 w-4" />
+                        <span>Session</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setCreateEventDialogOpen(true)} className="gap-2">
+                        <CalendarIcon className="h-4 w-4" />
+                        <span>Event</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
             } pitchSets={[{ meetings: pitchMeetings, viewerType: 'investor', onAccept: handleAcceptPitch, onReject: handleRejectPitch, onJoin: setActiveVideoUrl, onOutcomeChange: handleOutcomeChange }]} />
           </TabsContent>
 
