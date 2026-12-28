@@ -1,4 +1,4 @@
-# Publishes the two agent functions when their code reaches main, so
+# Publishes the agent functions when their code reaches main, so
 # shipping stays on GitHub (see deploy-generate-3d-model.yml). Nothing
 # else is deployed. Database migrations are not run here: apply them to
 # the live database before merging.
@@ -13,6 +13,8 @@ on:
     paths:
       - "supabase/functions/agent-runtime/**"
       - "supabase/functions/call-agents/**"
+      - "supabase/functions/google-connect/**"
+      - "supabase/functions/_shared/google.ts"
       - "supabase/functions/_shared/agent-email.ts"
       - "supabase/functions/_shared/plan-credits.ts"
       - ".github/workflows/deploy-agent-functions.yml"
@@ -32,13 +34,13 @@ jobs:
         with:
           node-version: 22
       - name: Test
-        run: node --test supabase/functions/agent-runtime/continuation.test.mjs supabase/functions/agent-runtime/browser/policy.test.mjs supabase/functions/agent-runtime/browser/price.test.mjs
+        run: node --test supabase/functions/agent-runtime/continuation.test.mjs supabase/functions/agent-runtime/memory.test.mjs supabase/functions/agent-runtime/google.test.mjs supabase/functions/agent-runtime/browser/policy.test.mjs supabase/functions/agent-runtime/browser/price.test.mjs
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      # Both functions check the caller themselves, and the background
+      # All three check the caller themselves, and the background
       # queue calls agent-runtime without a user session.
-      - name: Deploy agent-runtime and call-agents
+      - name: Deploy agent-runtime, call-agents and google-connect
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy agent-runtime call-agents --no-verify-jwt --yes --project-ref zqiihhmdsdgwdcwmryym
+        run: supabase functions deploy agent-runtime call-agents google-connect --no-verify-jwt --yes --project-ref zqiihhmdsdgwdcwmryym

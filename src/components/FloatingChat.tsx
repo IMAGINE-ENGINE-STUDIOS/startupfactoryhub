@@ -1020,7 +1020,7 @@ Resource categories: Office, Lab, Venue, Perk, Chamber of Commerce, Technology T
 
     // Build memory context string
     const memoryContext = memoryItems.length > 0
-      ? `\n\nUSER'S SAVED KNOWLEDGE (use this context when relevant):\n${memoryItems.slice(0, 20).map(m => `- [${m.category}] ${m.title}: ${m.content.slice(0, 200)}`).join('\n')}`
+      ? `\n\nUSER'S SAVED KNOWLEDGE (use this context when relevant):\n${memoryItems.slice(0, 40).map(m => `- [${m.category}] ${m.title}: ${m.content.slice(0, 500)}`).join('\n')}`
       : '';
 
     // Default Genius mode
