@@ -3552,7 +3552,8 @@ const { data: resources, isLoading, isError: resourcesFailed, isFetching: resour
           <div className="max-w-sm space-y-2 text-center">
             <p className="text-base font-semibold text-foreground">The map can't be drawn in this browser</p>
             <p className="text-sm text-muted-foreground">
-              Turn on graphics acceleration (hardware acceleration) in your browser settings and restart it.
+              The browser is not giving this page access to 3D graphics (WebGL). Close it completely and reopen it,
+              check that hardware acceleration is on, or try another browser.
             </p>
           </div>
         </div>
