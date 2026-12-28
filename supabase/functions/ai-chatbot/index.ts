@@ -1,6 +1,7 @@
 import { aiFetch, aiKeysConfigured } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { withCredit } from "../_shared/credits.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -23,7 +24,7 @@ async function logApiUsage(supabaseClient: any, serviceName: string, endpoint: s
   }
 }
 
-serve(async (req) => {
+serve(withCredit({ reason: "tool:chat" }, async (req, credit) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -213,6 +214,9 @@ serve(async (req) => {
       
       console.log(`AI requested tool: ${functionName}`);
       
+      // The tool charges for its own answer, so this chat turn does not.
+      await credit.refund();
+
       // Execute the tool
       try {
         if (functionName === 'summarize_text') {
@@ -237,8 +241,7 @@ serve(async (req) => {
           const { data: translationData, error: translationError } = await supabaseClient.functions.invoke('ai-translator', {
             body: { 
               text: functionArgs.text,
-              source_language: 'auto',
-              target_language: functionArgs.target_language
+              targetLanguage: functionArgs.target_language
             }
           });
           
@@ -287,4 +290,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
-});
+}));

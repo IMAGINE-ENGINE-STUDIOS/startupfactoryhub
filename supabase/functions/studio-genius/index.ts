@@ -5,6 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { z } from "npm:zod@3";
 import { authenticatedUser } from "./auth.ts";
 import { routeChat } from "../_shared/ai.ts";
+import { withCredit } from "../_shared/credits.ts";
 
 const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -57,7 +58,7 @@ Add "fallback":["broader query", ...] to sketchfab ops when the main query is sp
 AUTO TRACING: when asked to trace collisions for a model, read its position/scale from the scene, keep the model collision "walkable", and add primitive box blockers (behavior {"collision":"blocking","invisibleInPlay":true}) matching its outer walls and large solid parts, so characters walk on floors and stop at walls.
 New levels already contain ground and a playable hero; keep the hero (do not remove characters with playable=true) and build around it. For drivable vehicles use a sketchfab car with behavior {"collision":"blocking","drivable":{...}}.`;
 
-Deno.serve(async (req) => {
+Deno.serve(withCredit({ reason: "tool:studio3d", continues: (b) => Number(b.part) > 1 }, async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -94,4 +95,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "Genius 3D failed" }, 500);
   }
-});
+}));

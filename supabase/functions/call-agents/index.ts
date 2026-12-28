@@ -2710,7 +2710,7 @@ serve(async (req) => {
         if (Number(nb) < 0) {
           return json(
             {
-              error: "You're out of credits. You get 5 free credits every day, or upgrade to a monthly plan for more.",
+              error: "You're out of credits. You get 5 free credits every day, or buy more at any time.",
               code: "no_credits",
             },
             402
@@ -3199,7 +3199,7 @@ serve(async (req) => {
         if (ce) return json({ error: "Could not check your credits. Please try again." }, 500);
         if (Number(nb) < 0) {
           return json(
-            { error: "You're out of credits. You get 5 free credits every day, or upgrade to a monthly plan for more.", code: "no_credits" },
+            { error: "You're out of credits. You get 5 free credits every day, or buy more at any time.", code: "no_credits" },
             402,
           );
         }
@@ -3378,7 +3378,7 @@ serve(async (req) => {
         if (Number(nb) < 0) {
           return json(
             {
-              error: "You're out of credits. You get 5 free credits every day, or upgrade to a monthly plan for more.",
+              error: "You're out of credits. You get 5 free credits every day, or buy more at any time.",
               code: "no_credits",
             },
             402

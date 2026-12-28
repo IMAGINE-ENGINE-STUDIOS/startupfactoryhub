@@ -73,4 +73,4 @@ export const getGeniusPlan = (plan: string) =>
  * one price everywhere, no volume bonus. */
 export const CREDIT_PRESETS = [15, 30, 60, 100, 250, 500];
 export const creditBonus = (_usd: number) => 0;
-export const creditsForUsd = (usd: number) => Math.floor(usd / 0.06);
+export const creditsForUsd = (usd: number) => Math.floor(Math.round(usd * 100) / 6);

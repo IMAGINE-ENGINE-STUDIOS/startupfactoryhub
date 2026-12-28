@@ -15,6 +15,7 @@ import ViewportPersistence from "./hooks/useViewportPersistence";
 import CampaignClickTracking from "./hooks/useCampaignClickTracking";
 
 // Lazy load heavy always-on widgets so the initial bundle stays small
+const BuyCreditsDialog = lazy(() => import("./components/BuyCreditsDialog"));
 const FloatingChat = lazy(() => import("./components/FloatingChat"));
 const ImagineEngineStudioPage = lazy(() => import("./imagine-studio/pages/ImagineEngineStudioPage"));
 const StudioProjectsPage = lazy(() => import("@/imagine-studio/pages/StudioProjectsPage"));
@@ -339,6 +340,7 @@ const App = () => (
                 <ViewportPersistence />
                 <CampaignClickTracking />
                 <FloatingChat />
+                <Suspense fallback={null}><BuyCreditsDialog /></Suspense>
                 <InteractiveTour />
                 <Tracker />
                 <DJAudioEngine />

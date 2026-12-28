@@ -297,7 +297,7 @@ serve(async (req) => {
     if (reserve > 0) {
       const { data: nb, error: ce } = await admin.rpc("ai_credits_consume", { _user_id: user.id, _amount: reserve, _reason: "reserve:" + tier });
       if (ce) { console.error("credit consume failed", ce); return json({ error: "Could not check your credits. Please try again." }, 500); }
-      if (Number(nb) < 0) return json({ error: "You're out of credits. You get 5 free credits every day, or upgrade to a monthly plan for more.", code: "no_credits" }, 402);
+      if (Number(nb) < 0) return json({ error: "You're out of credits. You get 5 free credits every day, or buy more at any time.", code: "no_credits" }, 402);
       balance = Number(nb);
     }
     // ai_credits_grant returns a boolean (applied or not), never the balance.

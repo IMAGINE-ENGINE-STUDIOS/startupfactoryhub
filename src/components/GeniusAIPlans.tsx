@@ -25,7 +25,7 @@ const GRADIENTS: Record<GeniusPlanKey, string> = {
 };
 
 export default function GeniusAIPlans() {
-  const { usage, loading, refetch } = useGeniusPlan();
+  const { usage, known, loading, refetch } = useGeniusPlan();
   const { toast } = useToast();
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
@@ -39,11 +39,12 @@ export default function GeniusAIPlans() {
     setCheckoutLoading(priceId);
     try {
       const { data, error } = await supabase.functions.invoke('create-genius-checkout', {
-        body: { priceId, amount, returnPath: window.location.pathname + window.location.search.replace(/[?&]credits=\w+/, '') },
+        body: { priceId, amount, returnPath: window.location.pathname + window.location.search.replace(/([?&])(credits|credits_session)=\w+/g, '$1').replace(/&{2,}/g, '&').replace(/\?&/, '?').replace(/[?&]$/, '') },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      if (data?.url) window.open(data.url, '_blank');
+      // Browsers block a new tab opened after a wait; go there directly then.
+      if (data?.url && !window.open(data.url, '_blank')) window.location.href = data.url;
     } catch (err: any) {
       toast({ title: 'Checkout unavailable', description: err.message, variant: 'destructive' });
     } finally {
@@ -57,7 +58,7 @@ export default function GeniusAIPlans() {
       const { data, error } = await supabase.functions.invoke('customer-portal');
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      if (data?.url) window.open(data.url, '_blank');
+      if (data?.url && !window.open(data.url, '_blank')) window.location.href = data.url;
     } catch (err: any) {
       toast({ title: 'Could not open billing', description: err.message, variant: 'destructive' });
     } finally {
@@ -78,7 +79,7 @@ export default function GeniusAIPlans() {
               <div>
                 <p className="text-sm text-muted-foreground font-medium">AI Credits</p>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-xl font-bold text-foreground">{usage.balance.toLocaleString(undefined, { maximumFractionDigits: 1 })} credits</h3>
+                  <h3 className="text-xl font-bold text-foreground">{known ? usage.balance.toLocaleString(undefined, { maximumFractionDigits: 1 }) : '—'} credits</h3>
                   <Badge variant={usage.plan === 'free' ? 'secondary' : 'default'} className="text-xs">
                     {PLAN_LABELS[usage.plan] ?? 'Free'}
                   </Badge>

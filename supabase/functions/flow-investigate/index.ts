@@ -2,6 +2,7 @@ import { aiFetch, aiKeysConfigured } from "../_shared/ai.ts";
 // Flow Investigate — conversational deep-dive over an existing Flow analysis result.
 // Uses the Lovable AI Gateway. Validates JWT in code.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { withCredit } from "../_shared/credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,7 +14,7 @@ const AI_KEYS = aiKeysConfigured();
 
 interface Msg { role: "user" | "assistant" | "system"; content: string; }
 
-Deno.serve(async (req) => {
+Deno.serve(withCredit({ reason: "tool:flow-question" }, async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
@@ -145,4 +146,4 @@ ${ctxSummary ? JSON.stringify(ctxSummary, null, 2) : "(no model — answer gener
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));

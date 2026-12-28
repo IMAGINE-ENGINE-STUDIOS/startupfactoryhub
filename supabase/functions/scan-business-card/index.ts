@@ -1,8 +1,9 @@
 import { aiFetch, aiKeysConfigured } from "../_shared/ai.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { withCredit } from "../_shared/credits.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(withCredit({ reason: "tool:scan-card" }, async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -141,4 +142,4 @@ Do not include any prose, markdown fences, or explanations. Return the JSON obje
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
-});
+}));

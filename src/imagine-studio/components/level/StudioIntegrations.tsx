@@ -337,7 +337,7 @@ export default function StudioIntegrations({ levelId, name, scene, updateScene, 
       let roundPrompt = `${prompt.slice(0, 2400)}\n\n${GENIUS_EXTENDED_OPS}`;
       for (;;) {
         const { data, error } = await supabase.functions.invoke("studio-genius", {
-          body: { prompt: roundPrompt, context: sceneContext(working, nm, sid), history },
+          body: { prompt: roundPrompt, context: sceneContext(working, nm, sid), history, part: rounds + 1 },
         });
         if (error || data?.error) throw new Error(data?.error || error.message);
         let ops = data.ops || [];

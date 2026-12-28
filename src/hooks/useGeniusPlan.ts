@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -37,10 +36,13 @@ export const useGeniusPlan = () => {
     queryFn: async (): Promise<GeniusUsage> => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return FALLBACK;
-      const { data, error } = await supabase.functions.invoke('check-genius-plan');
+      const { data, error } = await supabase.functions.invoke('check-genius-plan', {
+        body: { credits_session: new URLSearchParams(window.location.search).get('credits_session') ?? undefined },
+      });
       if (error) {
+        // Keep the last known balance instead of showing 0 credits.
         console.error('Genius plan check error:', error);
-        return FALLBACK;
+        throw error;
       }
       const d = { ...FALLBACK, ...(data as GeniusUsage) };
       // Older UI shows "limit - turns_used" as remaining credits.
@@ -52,14 +54,10 @@ export const useGeniusPlan = () => {
     retry: 1,
   });
 
-  // Refresh right after returning from checkout.
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('credits') === 'success') query.refetch();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   return {
     usage: query.data ?? FALLBACK,
+    /** False until a balance has been read at least once. */
+    known: !!query.data,
     loading: query.isLoading || query.isFetching,
     refetch: query.refetch,
   };

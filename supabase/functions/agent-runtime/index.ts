@@ -5948,7 +5948,7 @@ async function runAgentCore(
         httpStatus: 402,
         payload: {
           error:
-            "You're out of credits. You get 5 free credits every day, or upgrade to a monthly plan for more.",
+            "You're out of credits. You get 5 free credits every day, or buy more at any time.",
           code: "no_credits",
         },
       };
