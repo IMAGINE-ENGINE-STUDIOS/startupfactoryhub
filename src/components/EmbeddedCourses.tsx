@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
-import { Award, CheckCircle2, MonitorPlay, PlayCircle } from 'lucide-react';
+import { Award, CheckCircle2, ChevronLeft, MonitorPlay, PlayCircle } from 'lucide-react';
 
 // ── Embedded video courses — the ONLY course format in the Learn tab ────────
 // Founder order 2026-12-16: courses are taken INSIDE startupfactoryhub.com.
@@ -1205,6 +1205,34 @@ const COURSES: EmbeddedCourse[] = [
 ];
 
 export const EMBEDDED_ITEM_COUNT = COURSES.reduce((sum, c) => sum + c.lessons.length, 0);
+
+/** Tags for one embedded course: its category + its provider's lead name. */
+export function embeddedCourseTags(c: EmbeddedCourse): string[] {
+  const providerHead = c.provider.split('·')[0].trim();
+  return Array.from(new Set([c.category, providerHead].filter(Boolean)));
+}
+
+export function getEmbeddedTags(): string[] {
+  return Array.from(new Set(COURSES.flatMap(embeddedCourseTags)));
+}
+
+function filterEmbeddedCourses(list: EmbeddedCourse[], search: string, tag: string): EmbeddedCourse[] {
+  const q = (search || '').toLowerCase();
+  return list.filter(c => {
+    const matchesTag = !tag || tag === 'all' || embeddedCourseTags(c).includes(tag);
+    const matchesSearch =
+      !q ||
+      c.title.toLowerCase().includes(q) ||
+      c.provider.toLowerCase().includes(q) ||
+      c.description.toLowerCase().includes(q) ||
+      embeddedCourseTags(c).some(t => t.toLowerCase().includes(q));
+    return matchesTag && matchesSearch;
+  });
+}
+
+export function embeddedMatchCount(search: string, tag: string): number {
+  return filterEmbeddedCourses(COURSES, search, tag).length;
+}
 export const EMBEDDED_POINTS_PER_LESSON = 50;
 
 export const embeddedLessonId = (videoId: string) => `yt-${videoId}`;
@@ -1222,7 +1250,8 @@ interface EmbeddedCoursesProps {
   isCompleted: (id: string) => boolean;
   onComplete: (id: string, title: string) => void;
   onCourseComplete?: (course: EmbeddedCourseSummary) => void;
-  selectedCategory?: string;
+  selectedTag?: string;
+  searchQuery?: string;
   certificates?: { course_key: string; certificate_id: string }[];
 }
 
@@ -1230,64 +1259,106 @@ export default function EmbeddedCourses({
   isCompleted,
   onComplete,
   onCourseComplete,
-  selectedCategory,
+  selectedTag,
+  searchQuery,
   certificates,
 }: EmbeddedCoursesProps) {
-  const activeCategory = CATEGORY_ORDER.includes(selectedCategory as EmbeddedCategory)
-    ? (selectedCategory as EmbeddedCategory)
-    : null;
-  const visible = activeCategory ? COURSES.filter(c => c.category === activeCategory) : COURSES;
+  const visible = filterEmbeddedCourses(COURSES, searchQuery ?? '', selectedTag ?? 'all')
+    .slice()
+    .sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
   const certByCourse = new Map((certificates ?? []).map(c => [c.course_key, c.certificate_id]));
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const openCourse = visible.find(c => c.courseKey === openKey) ?? null;
+  const playerWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (openCourse) {
+      playerWrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [openKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <section className="space-y-8">
-      <div className="relative tech-card border-0 rounded-2xl p-5 sm:p-6 overflow-hidden">
-        <div className="absolute -top-24 -right-20 w-72 h-72 bg-red-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative space-y-3">
-          <Badge className="bg-red-500/15 text-red-400 border-red-500/30 gap-1.5 px-2.5 py-1">
-            <MonitorPlay className="w-3 h-3" /> Watch Inside SFH
-          </Badge>
-          <h3 className="text-xl sm:text-2xl font-bold tracking-tight">
-            Embedded courses — watch without leaving the platform
-          </h3>
-          <p className="text-sm text-muted-foreground max-w-2xl">
-            Full courses from Y Combinator, Harvard, MIT, Stanford, Yale and more — every lesson plays
-            right inside this tab. Finish a lesson and the{' '}
-            <span className="text-foreground font-medium">+50 XP is awarded automatically</span>.
-            Finish a whole course and{' '}
-            <span className="text-foreground font-medium">
-              Startup Factory Hub issues your certificate
-            </span>
-            . Your place is saved in every course.
-          </p>
-        </div>
+    <section className="space-y-4">
+      <div className="space-y-1">
+        <h3 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
+          <MonitorPlay className="w-5 h-5 text-red-400" /> Embedded courses
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          Watch inside SFH — +50 XP per finished lesson, an SFH certificate when you finish a
+          course. Tap a square to open it and enter the course.
+        </p>
       </div>
 
-      {CATEGORY_ORDER.map(category => {
-        const inCategory = visible.filter(c => c.category === category);
-        if (inCategory.length === 0) return null;
-        const lessonCount = inCategory.reduce((s, c) => s + c.lessons.length, 0);
-        return (
-          <div key={category} className="space-y-5">
-            <div className="flex items-baseline gap-3">
-              <h3 className="text-lg sm:text-xl font-bold tracking-tight">{category}</h3>
-              <span className="text-xs text-muted-foreground">
-                {inCategory.length} courses · {lessonCount} lessons
-              </span>
-            </div>
-            {inCategory.map(course => (
-              <EmbeddedCoursePlayer
+      {visible.length > 0 && (
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+          {visible.map(course => {
+            const doneCount = course.lessons.filter(l => isCompleted(embeddedLessonId(l.videoId))).length;
+            const allDone = doneCount === course.lessons.length && course.lessons.length > 0;
+            const cert = certByCourse.get(course.courseKey);
+            return (
+              <button
                 key={course.courseKey}
-                course={course}
-                isCompleted={isCompleted}
-                onComplete={onComplete}
-                onCourseComplete={onCourseComplete}
-                certificateId={certByCourse.get(course.courseKey)}
-              />
-            ))}
-          </div>
-        );
-      })}
+                onClick={() => setOpenKey(course.courseKey)}
+                className="group relative aspect-square text-left tech-card border-0 rounded-2xl p-4 flex flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_32px_hsl(var(--primary)/0.25)]"
+              >
+                <div className="flex items-start justify-between">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 ${
+                      allDone
+                        ? 'bg-gradient-to-br from-primary to-emerald-500 text-white shadow-[0_0_20px_hsl(var(--primary)/0.45)]'
+                        : 'bg-red-500/10 text-red-400'
+                    }`}
+                  >
+                    {allDone ? <CheckCircle2 className="w-5 h-5" /> : <MonitorPlay className="w-5 h-5" />}
+                  </div>
+                  <span className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    {course.lessons.length} lessons
+                  </span>
+                </div>
+
+                <h4 className="font-semibold text-sm sm:text-base leading-snug line-clamp-3 mt-3 group-hover:text-primary transition-colors">
+                  {course.title}
+                </h4>
+                <p className="text-[11px] text-muted-foreground line-clamp-1 mt-1">{course.provider}</p>
+
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {embeddedCourseTags(course).slice(0, 3).map(t => (
+                    <span key={t} className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between mt-auto pt-3 border-t border-border/40 text-xs text-muted-foreground">
+                  <span>{course.totalHours} hours</span>
+                  <span className="text-primary font-medium">
+                    {cert ? 'Certificate earned' : doneCount > 0 ? `${doneCount}/${course.lessons.length} done` : 'Start'}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {openCourse && (
+        <div ref={playerWrapRef} className="space-y-2 scroll-mt-4">
+          <button
+            onClick={() => setOpenKey(null)}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" /> All courses
+          </button>
+          <EmbeddedCoursePlayer
+            key={openCourse.courseKey}
+            course={openCourse}
+            isCompleted={isCompleted}
+            onComplete={onComplete}
+            onCourseComplete={onCourseComplete}
+            certificateId={certByCourse.get(openCourse.courseKey)}
+          />
+        </div>
+      )}
     </section>
   );
 }
