@@ -1,5 +1,4 @@
 import { useRememberedTab } from '@/lib/tabMemory';
-import { DeckAccessSettings } from '@/components/deck/DeckAccess';
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import CalendarBookingSettings from '@/components/CalendarBookingSettings';
@@ -617,8 +616,6 @@ export default function InvestorDashboard() {
           </div>
           <Link to="/investor-plan" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground text-center">View Investor Plan</Link>
         </div>
-
-        <DeckAccessSettings />
 
         {/* User avatar */}
         <div className="mb-4 sm:mb-6 flex justify-start">
