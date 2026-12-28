@@ -61,10 +61,10 @@ const ROLE_ICONS: Record<string, typeof Shield> = {
 };
 
 const ROLE_COLORS: Record<string, string> = {
-  moderator: 'text-[#00E5FF] bg-[#00E5FF]/10 font-["JetBrains_Mono"] uppercase tracking-wider',
+  moderator: 'text-primary bg-primary/10 font-["JetBrains_Mono"] uppercase tracking-wider',
   curator: 'text-[#FFB86A] bg-[#FFB86A]/10 font-["JetBrains_Mono"] uppercase tracking-wider',
-  ambassador: 'text-[#2EF8A0] bg-[#2EF8A0]/10 font-["JetBrains_Mono"] uppercase tracking-wider',
-  archivist: 'text-[#7BC4B6] bg-[#7BC4B6]/10 font-["JetBrains_Mono"] uppercase tracking-wider',
+  ambassador: 'text-accent bg-accent/10 font-["JetBrains_Mono"] uppercase tracking-wider',
+  archivist: 'text-muted-foreground bg-muted-foreground/10 font-["JetBrains_Mono"] uppercase tracking-wider',
 };
 
 const DISTRICT_EMOJIS: Record<string, string> = {
@@ -267,8 +267,8 @@ export default function DistrictsManagement() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-md bg-[#00E5FF]/10 flex items-center justify-center">
-            <Crown className="h-5 w-5 text-[#00E5FF]" />
+          <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
+            <Crown className="h-5 w-5 text-primary" />
           </div>
           <div>
             <h2 className="text-xl font-semibold font-['Space_Grotesk'] tracking-wide">District Rooms</h2>
@@ -288,9 +288,9 @@ export default function DistrictsManagement() {
         const activeElection = elections.find(e => e.status === 'active');
 
         return (
-          <Card key={room.id} className="bg-[#0A1418] border border-cyan-400/15 rounded-md overflow-hidden">
+          <Card key={room.id} className="bg-card border border-border rounded-md overflow-hidden">
             {/* Top accent */}
-            <div className={`h-1 bg-gradient-to-r ${room.village_type === 'merchant_village' ? 'from-[#FFB86A] to-[#FF8A3D]' : 'from-[#00E5FF] to-[#00FFCC]'}`} />
+            <div className={`h-1 bg-gradient-to-r ${room.village_type === 'merchant_village' ? 'from-[#FFB86A] to-[#FF8A3D]' : 'from-primary to-accent'}`} />
 
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between gap-4">
@@ -305,7 +305,7 @@ export default function DistrictsManagement() {
                           Merchant
                         </Badge>
                       ) : (
-                        <Badge className="bg-[#00E5FF]/10 text-[#00E5FF] border-0 flex items-center gap-1 text-[10px] font-['JetBrains_Mono'] uppercase tracking-wider">
+                        <Badge className="bg-primary/10 text-primary border-0 flex items-center gap-1 text-[10px] font-['JetBrains_Mono'] uppercase tracking-wider">
                           <Vote className="h-2.5 w-2.5" />
                           Democratic
                         </Badge>
@@ -320,8 +320,8 @@ export default function DistrictsManagement() {
                     </p>
                     {room.purchase && (
                       <div className="flex items-center gap-2 mt-1">
-                        <DollarSign className="h-3 w-3 text-[#2EF8A0]" />
-                        <span className="text-xs text-[#2EF8A0] font-medium">
+                        <DollarSign className="h-3 w-3 text-accent" />
+                        <span className="text-xs text-accent font-medium">
                           ${((room.purchase.total_paid_cents || 0) / 100).toFixed(2)} paid
                         </span>
                         <span className="text-xs text-muted-foreground">by {room.purchase.creator_name}</span>
@@ -335,7 +335,7 @@ export default function DistrictsManagement() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Badge className="bg-[#00E5FF]/10 text-[#00E5FF] border-0 flex items-center gap-1 text-xs font-['JetBrains_Mono'] uppercase tracking-wider">
+                  <Badge className="bg-primary/10 text-primary border-0 flex items-center gap-1 text-xs font-['JetBrains_Mono'] uppercase tracking-wider">
                     <Users className="h-3 w-3" />
                     {room.participant_count} online
                   </Badge>
@@ -466,7 +466,7 @@ export default function DistrictsManagement() {
                             <Badge
                               className={`text-[10px] border-0 ${
                                 e.status === 'active' ? 'bg-[#FFB86A]/15 text-[#FFB86A] animate-pulse' :
-                                e.status === 'completed' ? 'bg-[#2EF8A0]/10 text-[#2EF8A0]' :
+                                e.status === 'completed' ? 'bg-accent/10 text-accent' :
                                 'bg-muted text-muted-foreground'
                               }`}
                             >

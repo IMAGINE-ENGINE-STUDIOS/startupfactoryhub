@@ -283,7 +283,7 @@ const AdminSettings = () => {
   return (
     <div className="space-y-6">
       <Tabs defaultValue="platform" className="w-full">
-        <TabsList className="bg-[#0A1418] border border-cyan-400/15 rounded-md p-1 grid grid-cols-5 h-auto gap-1">
+        <TabsList className="bg-card border border-border rounded-md p-1 grid grid-cols-5 h-auto gap-1">
           <TabsTrigger value="platform" className="flex items-center gap-2 py-2">
             <Settings className="h-4 w-4" />
             <span className="hidden sm:inline">Platform</span>
@@ -308,7 +308,7 @@ const AdminSettings = () => {
 
         {/* Platform Settings */}
         <TabsContent value="platform" className="space-y-6 mt-6">
-          <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+          <Card className="bg-card border border-border rounded-md">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
                 <Settings className="h-5 w-5" />
@@ -352,7 +352,7 @@ const AdminSettings = () => {
           </Card>
 
           {/* Danger Zone */}
-          <Card className="bg-[#0A1418] border border-[#FF3D6E]/25 rounded-md">
+          <Card className="bg-card border border-[#FF3D6E]/25 rounded-md">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-[#FF3D6E] font-['Space_Grotesk'] tracking-wide">
                 <AlertTriangle className="h-5 w-5" />
@@ -390,7 +390,7 @@ const AdminSettings = () => {
 
         {/* Feature Flags */}
         <TabsContent value="features" className="space-y-6 mt-6">
-          <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+          <Card className="bg-card border border-border rounded-md">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
                 <ToggleLeft className="h-5 w-5" />
@@ -417,7 +417,7 @@ const AdminSettings = () => {
                       <p className="text-sm text-muted-foreground">{label.desc}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Badge variant="outline" className={value ? 'bg-[#2EF8A0]/15 text-[#2EF8A0] font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider' : 'bg-[#FF3D6E]/15 text-[#FF3D6E] font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider'}>
+                      <Badge variant="outline" className={value ? 'bg-accent/15 text-accent font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider' : 'bg-[#FF3D6E]/15 text-[#FF3D6E] font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider'}>
                         {value ? 'Enabled' : 'Disabled'}
                       </Badge>
                       <Switch
@@ -441,7 +441,7 @@ const AdminSettings = () => {
 
         {/* Email Templates */}
         <TabsContent value="email" className="space-y-6 mt-6">
-          <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+          <Card className="bg-card border border-border rounded-md">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
                 <Mail className="h-5 w-5" />
@@ -456,7 +456,7 @@ const AdminSettings = () => {
                   <Input
                     value={emailTemplates.welcomeSubject}
                     onChange={(e) => setEmailTemplates(prev => ({ ...prev, welcomeSubject: e.target.value }))}
-                    className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50 mt-1"
+                    className="bg-white/[0.03] border-white/10 focus:border-primary/50 mt-1"
                   />
                 </div>
                 <div>
@@ -464,7 +464,7 @@ const AdminSettings = () => {
                   <Textarea
                     value={emailTemplates.welcomeBody}
                     onChange={(e) => setEmailTemplates(prev => ({ ...prev, welcomeBody: e.target.value }))}
-                    className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50 mt-1"
+                    className="bg-white/[0.03] border-white/10 focus:border-primary/50 mt-1"
                     rows={4}
                   />
                 </div>
@@ -473,7 +473,7 @@ const AdminSettings = () => {
                   <Input
                     value={emailTemplates.notificationSubject}
                     onChange={(e) => setEmailTemplates(prev => ({ ...prev, notificationSubject: e.target.value }))}
-                    className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50 mt-1"
+                    className="bg-white/[0.03] border-white/10 focus:border-primary/50 mt-1"
                   />
                   <p className="text-xs text-muted-foreground mt-1">Use {'{title}'} for dynamic title</p>
                 </div>
@@ -482,7 +482,7 @@ const AdminSettings = () => {
                   <Textarea
                     value={emailTemplates.notificationBody}
                     onChange={(e) => setEmailTemplates(prev => ({ ...prev, notificationBody: e.target.value }))}
-                    className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50 mt-1"
+                    className="bg-white/[0.03] border-white/10 focus:border-primary/50 mt-1"
                     rows={4}
                   />
                   <p className="text-xs text-muted-foreground mt-1">Use {'{message}'} for dynamic message</p>
@@ -499,7 +499,7 @@ const AdminSettings = () => {
 
         {/* API Keys */}
         <TabsContent value="api" className="space-y-6 mt-6">
-          <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+          <Card className="bg-card border border-border rounded-md">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -513,7 +513,7 @@ const AdminSettings = () => {
                   variant="outline" 
                   size="sm"
                   onClick={() => setShowApiKeys(!showApiKeys)}
-                  className="bg-[#0A1418] border border-cyan-400/15 rounded-md"
+                  className="bg-card border border-border rounded-md"
                 >
                   {showApiKeys ? <EyeOff className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
                   {showApiKeys ? 'Hide' : 'Show'} Keys
@@ -528,7 +528,7 @@ const AdminSettings = () => {
                       <p className="font-mono text-sm font-medium">{key.name}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="bg-[#2EF8A0]/15 text-[#2EF8A0] font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
+                      <Badge variant="outline" className="bg-accent/15 text-accent font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
                         Configured
                       </Badge>
                       <code className="text-xs bg-white/[0.06] px-2 py-1 rounded font-mono">
@@ -553,10 +553,10 @@ const AdminSettings = () => {
           </Card>
 
           {/* LinkedIn Verification */}
-          <Card className="bg-[#0A1418] border border-[#00E5FF]/25 rounded-md">
+          <Card className="bg-card border border-primary/25 rounded-md">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
-                <Linkedin className="h-5 w-5 text-[#00E5FF]" />
+                <Linkedin className="h-5 w-5 text-primary" />
                 LinkedIn Integration
               </CardTitle>
               <CardDescription>Verify your LinkedIn application</CardDescription>
@@ -571,7 +571,7 @@ const AdminSettings = () => {
                 </div>
                 <Button 
                   variant="outline"
-                  className="border-[#00E5FF]/30 text-[#00E5FF] hover:bg-[#00E5FF]/10"
+                  className="border-primary/30 text-primary hover:bg-primary/10"
                   onClick={() => window.open('https://www.linkedin.com/developers/apps/verification/ac491359-8e1a-4d9c-9949-6240ba9fd9c3', '_blank')}
                 >
                   <ExternalLink className="h-4 w-4 mr-2" />
@@ -584,9 +584,9 @@ const AdminSettings = () => {
 
         {/* Demo Data Management */}
         <TabsContent value="demo" className="space-y-6 mt-6">
-          <Card className="bg-[#0A1418] border border-[#2EF8A0]/25 rounded-md">
+          <Card className="bg-card border border-accent/25 rounded-md">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-[#2EF8A0] font-['Space_Grotesk'] tracking-wide">
+              <CardTitle className="flex items-center gap-2 text-accent font-['Space_Grotesk'] tracking-wide">
                 <Users className="h-5 w-5" />
                 Demo Data Management
               </CardTitle>
@@ -596,22 +596,22 @@ const AdminSettings = () => {
               {/* Demo Stats */}
               <div className="grid grid-cols-3 gap-4">
                 <div className="text-center p-4 rounded-lg bg-white/[0.04] border-white/10">
-                  <p className="text-3xl font-bold font-['JetBrains_Mono'] text-[#2EF8A0]">{demoStats.users}</p>
+                  <p className="text-3xl font-bold font-['JetBrains_Mono'] text-accent">{demoStats.users}</p>
                   <p className="text-sm text-muted-foreground">Demo Users</p>
                 </div>
                 <div className="text-center p-4 rounded-lg bg-white/[0.04] border-white/10">
-                  <p className="text-3xl font-bold font-['JetBrains_Mono'] text-[#00E5FF]">{demoStats.posts}</p>
+                  <p className="text-3xl font-bold font-['JetBrains_Mono'] text-primary">{demoStats.posts}</p>
                   <p className="text-sm text-muted-foreground">Demo Posts</p>
                 </div>
                 <div className="text-center p-4 rounded-lg bg-white/[0.04] border-white/10">
-                  <p className="text-3xl font-bold font-['JetBrains_Mono'] text-[#00FFCC]">{demoStats.companies}</p>
+                  <p className="text-3xl font-bold font-['JetBrains_Mono'] text-accent">{demoStats.companies}</p>
                   <p className="text-sm text-muted-foreground">Demo Companies</p>
                 </div>
               </div>
 
               {/* Actions */}
               <div className="space-y-4 pt-4">
-                <div className="flex items-center justify-between p-4 rounded-lg border border-[#2EF8A0]/30">
+                <div className="flex items-center justify-between p-4 rounded-lg border border-accent/30">
                   <div>
                     <p className="font-medium">Generate Demo Data</p>
                     <p className="text-sm text-muted-foreground">
@@ -621,7 +621,7 @@ const AdminSettings = () => {
                   <Button 
                     onClick={handleSeedDemoData}
                     disabled={seeding}
-                    className="bg-[#2EF8A0] text-[#02141A] hover:bg-[#2EF8A0]/85"
+                    className="bg-accent text-primary-foreground hover:bg-accent/85"
                   >
                     {seeding ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
                     {seeding ? 'Generating...' : 'Generate Demo Data'}
@@ -646,7 +646,7 @@ const AdminSettings = () => {
                         {clearing ? 'Clearing...' : 'Clear Demo Data'}
                       </Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent className="bg-[#0A1418] border border-cyan-400/15 rounded-md !transition-none">
+                    <AlertDialogContent className="bg-card border border-border rounded-md !transition-none">
                       <AlertDialogHeader>
                         <AlertDialogTitle>Clear all demo data?</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -655,7 +655,7 @@ const AdminSettings = () => {
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel className="bg-[#0A1418] border border-cyan-400/15 rounded-md">Cancel</AlertDialogCancel>
+                        <AlertDialogCancel className="bg-card border border-border rounded-md">Cancel</AlertDialogCancel>
                         <AlertDialogAction 
                           onClick={handleClearDemoData}
                           className="bg-[#FF3D6E] hover:bg-[#FF3D6E]/85"

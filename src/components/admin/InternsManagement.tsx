@@ -148,14 +148,14 @@ export default function InternsManagement() {
 
   return (
     <div className="space-y-6">
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide"><Upload className="h-5 w-5" /> 1. Upload CSV</CardTitle>
           <CardDescription>Required column: <code>email</code>. Optional: <code>full_name</code>, <code>program</code>, <code>company</code>.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-3 items-center flex-wrap">
-            <Input type="file" accept=".csv" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} className="max-w-md bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+            <Input type="file" accept=".csv" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} className="max-w-md bg-white/[0.03] border-white/10 focus:border-primary/50" />
             <Button variant="outline" onClick={downloadSample}><Download className="h-4 w-4 mr-2" /> Sample CSV</Button>
           </div>
 
@@ -164,7 +164,7 @@ export default function InternsManagement() {
               <div className="border border-white/[0.05] rounded-md max-h-80 overflow-auto">
                 <Table>
                   <TableHeader>
-                    <TableRow><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Email</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Name</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Program</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead></TableRow>
+                    <TableRow><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Email</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Name</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Program</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead></TableRow>
                   </TableHeader>
                   <TableBody>
                     {rows.slice(0, 100).map((r, i) => (
@@ -191,7 +191,7 @@ export default function InternsManagement() {
         </CardContent>
       </Card>
 
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
@@ -216,17 +216,17 @@ export default function InternsManagement() {
                     placeholder="Email, name, or program…"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="pl-9 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                    className="pl-9 bg-white/[0.03] border-white/10 focus:border-primary/50"
                   />
                 </div>
               </div>
               <div>
                 <Label htmlFor="date-from" className="mb-1.5 block text-xs text-muted-foreground">From</Label>
-                <Input id="date-from" type="date" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                <Input id="date-from" type="date" className="bg-white/[0.03] border-white/10 focus:border-primary/50" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
               </div>
               <div>
                 <Label htmlFor="date-to" className="mb-1.5 block text-xs text-muted-foreground">To</Label>
-                <Input id="date-to" type="date" className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                <Input id="date-to" type="date" className="bg-white/[0.03] border-white/10 focus:border-primary/50" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
               </div>
               <Button size="sm" variant="ghost" className="mb-0.5" onClick={() => { setSearch(""); setDateFrom(""); setDateTo(""); }}>
                 Clear
@@ -243,7 +243,7 @@ export default function InternsManagement() {
           <div className="border border-white/[0.05] rounded-md max-h-[500px] overflow-auto">
             <Table>
               <TableHeader>
-                <TableRow><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Email</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Name</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Program</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Sent</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]"></TableHead></TableRow>
+                <TableRow><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Email</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Name</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Program</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Sent</TableHead><TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground"></TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((inv) => (

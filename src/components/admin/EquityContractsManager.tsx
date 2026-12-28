@@ -407,7 +407,7 @@ export default function EquityContractsManager() {
 
   return (
     <div className="space-y-6">
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <FileSignature className="h-5 w-5 text-primary" />
@@ -452,7 +452,7 @@ export default function EquityContractsManager() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-2">
               <Label>Effective date</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 type="date"
                 value={values.effectiveDate}
                 onChange={(e) => set("effectiveDate")(e.target.value)}
@@ -460,7 +460,7 @@ export default function EquityContractsManager() {
             </div>
             <div className="space-y-2">
               <Label>{values.contractType === "international" ? "Local company legal name (leave blank to let the company fill it in)" : "Company name (leave blank to let the company fill it in)"}</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 value={values.companyName}
                 onChange={(e) => set("companyName")(e.target.value)}
                 placeholder="Acme Robotics Inc."
@@ -468,7 +468,7 @@ export default function EquityContractsManager() {
             </div>
             <div className="space-y-2">
               <Label>{values.contractType === "international" ? "Country of incorporation" : "Jurisdiction"}</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 value={values.jurisdiction}
                 onChange={(e) => set("jurisdiction")(e.target.value)}
                 placeholder={values.contractType === "international" ? "Chile" : "Delaware, USA"}
@@ -477,7 +477,7 @@ export default function EquityContractsManager() {
             {values.contractType === "international" && (
               <div className="space-y-2">
                 <Label>U.S. Parent name (optional — if already chosen)</Label>
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   value={values.usParentName}
                   onChange={(e) => set("usParentName")(e.target.value)}
                   placeholder="To be formed in Delaware"
@@ -486,7 +486,7 @@ export default function EquityContractsManager() {
             )}
             <div className="space-y-2 sm:col-span-2 lg:col-span-3">
               <Label>Company address</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 value={values.companyAddress}
                 onChange={(e) => set("companyAddress")(e.target.value)}
                 placeholder="Street, city, state, country"
@@ -494,19 +494,19 @@ export default function EquityContractsManager() {
             </div>
             <div className="space-y-2">
               <Label>{values.contractType === "international" ? "SFH % of the U.S. Parent (Schedule A — blank = as agreed)" : "Equity % (Section 2 right)"}</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" value={values.equityPercent} onChange={(e) => set("equityPercent")(e.target.value)} />
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" value={values.equityPercent} onChange={(e) => set("equityPercent")(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label>Company notice email</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" type="email" value={values.companyNoticeEmail} onChange={(e) => set("companyNoticeEmail")(e.target.value)} placeholder="founder@company.com" />
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" type="email" value={values.companyNoticeEmail} onChange={(e) => set("companyNoticeEmail")(e.target.value)} placeholder="founder@company.com" />
             </div>
             <div className="space-y-2">
               <Label>Total raised to date ($)</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" inputMode="numeric" value={values.totalRaised} onChange={(e) => set("totalRaised")(e.target.value)} placeholder="0" />
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" inputMode="numeric" value={values.totalRaised} onChange={(e) => set("totalRaised")(e.target.value)} placeholder="0" />
             </div>
             <div className="space-y-2">
               <Label>{values.contractType === "international" ? "Founder name" : "Company signer name"}</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 value={values.companySignerName}
                 onChange={(e) => set("companySignerName")(e.target.value)}
                 placeholder="Founder name"
@@ -514,7 +514,7 @@ export default function EquityContractsManager() {
             </div>
             <div className="space-y-2">
               <Label>Company signer title</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 value={values.companySignerTitle}
                 onChange={(e) => set("companySignerTitle")(e.target.value)}
                 placeholder="CEO"
@@ -522,7 +522,7 @@ export default function EquityContractsManager() {
             </div>
             <div className="space-y-2">
               <Label>Accelerator signer</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 value={values.acceleratorSignerName}
                 onChange={(e) => set("acceleratorSignerName")(e.target.value)}
               />
@@ -544,7 +544,7 @@ export default function EquityContractsManager() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-2">
               <Label>Phase 1 fundraising goal ($)</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" inputMode="numeric" value={values.phase1Financing} onChange={(e) => {
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" inputMode="numeric" value={values.phase1Financing} onChange={(e) => {
                 const goal = e.target.value;
                 const n = parseFloat(goal.replace(/[^0-9.]/g, ""));
                 setValues((prev) => ({
@@ -557,14 +557,14 @@ export default function EquityContractsManager() {
             </div>
             <div className="space-y-2">
               <Label>Phase One compensation ($) — automatic</Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" inputMode="numeric" value={values.phase1Compensation} disabled readOnly />
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" inputMode="numeric" value={values.phase1Compensation} disabled readOnly />
             </div>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
               {values.officeAddonElected === "yes" ? (
                 <div className="space-y-2">
                   <Label>Payment method for the office plan</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" value={values.paymentMethod} onChange={(e) => set("paymentMethod")(e.target.value)} placeholder="Wire transfer" />
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" value={values.paymentMethod} onChange={(e) => set("paymentMethod")(e.target.value)} placeholder="Wire transfer" />
                   <p className="text-xs text-muted-foreground">
                     Collected only because the office add-on is elected — the $950 plan itself is
                     billed monthly via Stripe when the company registers on the platform.
@@ -581,7 +581,7 @@ export default function EquityContractsManager() {
               )}
               <div className="space-y-2">
                 <Label>Custom payment terms (optional)</Label>
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" value={values.customPaymentTerms} onChange={(e) => set("customPaymentTerms")(e.target.value)} placeholder="Installments, deferrals, alternative milestones" />
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" value={values.customPaymentTerms} onChange={(e) => set("customPaymentTerms")(e.target.value)} placeholder="Installments, deferrals, alternative milestones" />
               </div>
             </div>
             <div className="flex flex-wrap items-end gap-4">
@@ -597,7 +597,7 @@ export default function EquityContractsManager() {
               {values.officeAddonElected === "yes" && (
                 <div className="space-y-2">
                   <Label>Add-on start date</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" type="date" value={values.officeAddonStart} onChange={(e) => set("officeAddonStart")(e.target.value)} />
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" type="date" value={values.officeAddonStart} onChange={(e) => set("officeAddonStart")(e.target.value)} />
                 </div>
               )}
             </div>
@@ -625,12 +625,12 @@ export default function EquityContractsManager() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="space-y-2">
                   <Label>Referrer name</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" value={values.referrerName} onChange={(e) => set("referrerName")(e.target.value)} placeholder="Spacely (Chile)" />
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" value={values.referrerName} onChange={(e) => set("referrerName")(e.target.value)} placeholder="Spacely (Chile)" />
                 </div>
                 <div className="space-y-2">
                   <Label>Referrer type</Label>
                   <select
-                    className="flex h-10 w-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-sm focus:border-[#00E5FF]/50 outline-none"
+                    className="flex h-10 w-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-sm focus:border-primary/50 outline-none"
                     value={values.referrerType}
                     onChange={(e) => set("referrerType")(e.target.value)}
                   >
@@ -640,7 +640,7 @@ export default function EquityContractsManager() {
                 </div>
                 <div className="space-y-2">
                   <Label>Referrer equity % (carved from SFH's share)</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" inputMode="decimal" value={values.referrerEquityPercent} onChange={(e) => set("referrerEquityPercent")(e.target.value)} placeholder="2" />
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50" inputMode="decimal" value={values.referrerEquityPercent} onChange={(e) => set("referrerEquityPercent")(e.target.value)} placeholder="2" />
                   <p className="text-xs text-muted-foreground">
                     The commission is the type's percentage of the company's FIRST payment only — one
                     time, never monthly.
@@ -657,7 +657,7 @@ export default function EquityContractsManager() {
               <Label className="flex items-center gap-2">
                 <Users className="h-4 w-4" /> Platform member
               </Label>
-              <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 value={selectedMember ? `${recipient.name} · ${recipient.email}` : memberQuery}
                 onChange={(e) => {
                   setSelectedMember(null);
@@ -666,7 +666,7 @@ export default function EquityContractsManager() {
                 placeholder="Search by name or email"
               />
               {filteredMembers.length > 0 && (
-                <div className="rounded-md border border-white/10 bg-[#0F1F25] divide-y divide-white/[0.05]">
+                <div className="rounded-md border border-white/10 bg-popover divide-y divide-white/[0.05]">
                   {filteredMembers.map((p) => (
                     <button
                       key={p.user_id}
@@ -692,7 +692,7 @@ export default function EquityContractsManager() {
                 <Mail className="h-4 w-4" /> External recipient
               </Label>
               <div className="grid gap-2 sm:grid-cols-2">
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   value={externalName}
                   onChange={(e) => {
                     setExternalName(e.target.value);
@@ -700,7 +700,7 @@ export default function EquityContractsManager() {
                   }}
                   placeholder="Full name"
                 />
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   type="email"
                   value={externalEmail}
                   onChange={(e) => {
@@ -717,12 +717,12 @@ export default function EquityContractsManager() {
                 <Mail className="h-4 w-4" /> Second recipient (optional)
               </Label>
               <div className="grid gap-2 sm:grid-cols-2">
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   value={secondName}
                   onChange={(e) => setSecondName(e.target.value)}
                   placeholder="Full name"
                 />
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   type="email"
                   value={secondEmail}
                   onChange={(e) => setSecondEmail(e.target.value)}
@@ -754,7 +754,7 @@ export default function EquityContractsManager() {
             {clauses.map((c, i) => (
               <div key={i} className="space-y-2 rounded-md border border-white/10 bg-white/[0.02] p-3">
                 <div className="flex items-center gap-2">
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     value={c.title}
                     onChange={(e) => setClause(i, "title", e.target.value)}
                     placeholder={`Clause ${11 + i} title (e.g. PAYMENT PLAN)`}
@@ -763,7 +763,7 @@ export default function EquityContractsManager() {
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
-                <Textarea className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Textarea className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   rows={4}
                   value={c.body}
                   onChange={(e) => setClause(i, "body", e.target.value)}
@@ -775,7 +775,7 @@ export default function EquityContractsManager() {
 
           <div className="space-y-2">
             <Label>Message for the recipient</Label>
-            <Textarea className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+            <Textarea className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               rows={3}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -828,7 +828,7 @@ export default function EquityContractsManager() {
         </CardContent>
       </Card>
 
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-lg font-['Space_Grotesk'] tracking-wide">Drafts & sent contracts</CardTitle>
           <Button variant="ghost" size="sm" onClick={loadContracts} disabled={loadingList}>

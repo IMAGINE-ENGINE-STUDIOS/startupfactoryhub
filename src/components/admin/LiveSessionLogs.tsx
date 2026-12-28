@@ -36,7 +36,7 @@ export default function LiveSessionLogs() {
   const del = async (id: string) => { await supabase.from('live_session_logs' as any).delete().eq('id', id); setRows((r) => r.filter((x) => x.id !== id)); };
 
   return (
-    <div className="bg-[#0A1418] border border-cyan-400/15 rounded-md p-5 space-y-4 mt-6">
+    <div className="bg-card border border-border rounded-md p-5 space-y-4 mt-6">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-lg font-semibold mr-auto font-['Space_Grotesk'] tracking-wide">Call transcripts and chat history</h3>
         <Badge variant="secondary">{rows.filter((r) => r.kind === 'transcript').length} transcript lines</Badge>
@@ -45,10 +45,10 @@ export default function LiveSessionLogs() {
       <div className="flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search words or speaker" className="pl-9 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search words or speaker" className="pl-9 bg-white/[0.03] border-white/10 focus:border-primary/50" />
         </div>
         {(['all', 'transcript', 'chat'] as const).map((k) => <Button key={k} size="sm" variant={kind === k ? 'default' : 'outline'} onClick={() => setKind(k)}>{k === 'all' ? 'All' : k === 'chat' ? 'Chat' : 'Transcript'}</Button>)}
-        <select value={room} onChange={(e) => setRoom(e.target.value)} className="h-9 rounded-md border border-white/10 bg-white/[0.03] px-2 text-sm focus:border-[#00E5FF]/50">
+        <select value={room} onChange={(e) => setRoom(e.target.value)} className="h-9 rounded-md border border-white/10 bg-white/[0.03] px-2 text-sm focus:border-primary/50">
           <option value="all">All rooms</option>
           {rooms.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>

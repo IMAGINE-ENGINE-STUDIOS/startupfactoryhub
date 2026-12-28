@@ -236,12 +236,12 @@ const UsersManagement = () => {
   const getRoleBadgeColor = (role: AppRole | null) => {
     const colors: Record<string, string> = {
       admin: 'bg-[#FF3D6E]/15 text-[#FF3D6E] border-[#FF3D6E]/30',
-      startup: 'bg-[#00E5FF]/15 text-[#00E5FF] border-[#00E5FF]/30',
+      startup: 'bg-primary/15 text-primary border-primary/30',
       investor: 'bg-[#FFB86A]/15 text-[#FFB86A] border-[#FFB86A]/30',
-      mentor: 'bg-[#00FFCC]/15 text-[#00FFCC] border-[#00FFCC]/30',
-      advisor: 'bg-[#7BC4B6]/15 text-[#7BC4B6] border-[#7BC4B6]/30',
-      student: 'bg-[#2EF8A0]/15 text-[#2EF8A0] border-[#2EF8A0]/30',
-      accelerator: 'bg-[#6FA99C]/15 text-[#6FA99C] border-[#6FA99C]/30'
+      mentor: 'bg-accent/15 text-accent border-accent/30',
+      advisor: 'bg-muted-foreground/15 text-muted-foreground border-muted-foreground/30',
+      student: 'bg-accent/15 text-accent border-accent/30',
+      accelerator: 'bg-muted-foreground/15 text-muted-foreground border-muted-foreground/30'
     };
     return colors[role || ''] || 'bg-muted text-muted-foreground';
   };
@@ -365,7 +365,7 @@ const UsersManagement = () => {
   return (
     <div className="space-y-6">
       {/* Filters */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
@@ -374,7 +374,7 @@ const UsersManagement = () => {
                 placeholder="Search users by name or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="pl-10 bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <Select value={roleFilter} onValueChange={setRoleFilter}>
@@ -393,11 +393,11 @@ const UsersManagement = () => {
                 <SelectItem value="admin">Admin</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={handleExportCSV} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+            <Button variant="outline" onClick={handleExportCSV} className="bg-card border border-border rounded-md">
               <Download className="h-4 w-4 mr-2" />
               Export CSV ({filteredUsers.length})
             </Button>
-            <Button variant="outline" onClick={fetchUsers} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+            <Button variant="outline" onClick={fetchUsers} className="bg-card border border-border rounded-md">
               <RefreshCw className="h-4 w-4 mr-2" />
               Refresh
             </Button>
@@ -406,7 +406,7 @@ const UsersManagement = () => {
       </Card>
 
       {/* Users Table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <Users className="h-5 w-5" />
@@ -418,12 +418,12 @@ const UsersManagement = () => {
             <Table>
               <TableHeader>
                 <TableRow className="border-white/[0.05]">
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">User</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Role</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Joined</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Last Seen</TableHead>
-                  <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Actions</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">User</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Role</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Joined</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Last Seen</TableHead>
+                  <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -452,8 +452,8 @@ const UsersManagement = () => {
                           Unverified
                         </Badge>
                       ) : user.is_online ? (
-                        <Badge className="bg-[#2EF8A0]/15 text-[#2EF8A0] border-[#2EF8A0]/30">
-                          <div className="h-2 w-2 rounded-full bg-[#2EF8A0] mr-1 animate-pulse" />
+                        <Badge className="bg-accent/15 text-accent border-accent/30">
+                          <div className="h-2 w-2 rounded-full bg-accent mr-1 animate-pulse" />
                           Online
                         </Badge>
                       ) : (
@@ -504,7 +504,7 @@ const UsersManagement = () => {
         setShowUserDialog(open);
         if (!open) setRoleSpecificData({});
       }}>
-        <DialogContent className="bg-[#0A1418] border border-cyan-400/15 rounded-md !transition-none max-w-2xl max-h-[85vh] overflow-hidden">
+        <DialogContent className="bg-card border border-border rounded-md !transition-none max-w-2xl max-h-[85vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle className="font-['Space_Grotesk'] tracking-wide">User Profile</DialogTitle>
             <DialogDescription>Comprehensive user details and activity</DialogDescription>
@@ -526,8 +526,8 @@ const UsersManagement = () => {
                         {selectedUser.role || 'No role'}
                       </Badge>
                       {selectedUser.is_online && (
-                        <Badge className="bg-[#2EF8A0]/15 text-[#2EF8A0] border-[#2EF8A0]/30">
-                          <div className="h-2 w-2 rounded-full bg-[#2EF8A0] mr-1" />
+                        <Badge className="bg-accent/15 text-accent border-accent/30">
+                          <div className="h-2 w-2 rounded-full bg-accent mr-1" />
                           Online
                         </Badge>
                       )}
@@ -790,7 +790,7 @@ const UsersManagement = () => {
           setUserToDelete(null);
         }
       }}>
-        <AlertDialogContent className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <AlertDialogContent className="bg-card border border-border rounded-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-[#FF3D6E]">⚠️ Permanently Delete User</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">

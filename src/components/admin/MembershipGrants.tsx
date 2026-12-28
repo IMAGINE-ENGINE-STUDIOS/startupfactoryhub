@@ -123,7 +123,7 @@ export default function MembershipGrants() {
 
   return (
     <div className="space-y-6">
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <ShieldCheck className="h-5 w-5 text-primary" />
@@ -141,13 +141,13 @@ export default function MembershipGrants() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
-              className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              className="bg-white/[0.03] border-white/10 focus:border-primary/50"
             />
             <Input
               placeholder="Note (optional)"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+              className="bg-white/[0.03] border-white/10 focus:border-primary/50"
             />
             <Button onClick={grant} disabled={saving || !email.trim()} className="gap-2">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
@@ -157,14 +157,14 @@ export default function MembershipGrants() {
         </CardContent>
       </Card>
 
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-base font-['Space_Grotesk'] tracking-wide">Active grants ({rows.length})</CardTitle>
           <Input
             placeholder="Search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="max-w-[220px] bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+            className="max-w-[220px] bg-white/[0.03] border-white/10 focus:border-primary/50"
           />
         </CardHeader>
         <CardContent>

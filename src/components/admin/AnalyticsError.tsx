@@ -2,7 +2,7 @@
 export function AnalyticsError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const code = (error as { code?: string })?.code;
   const text = code === 'PGRST202'
-    ? 'The analytics function is not in the database yet. Run the migration 20261228040000_admin_platform_analytics.sql, then try again.'
+    ? 'The analytics function is not in the database yet. Run the migration 20261228052820_admin_platform_analytics.sql, then try again.'
     : code === '42501'
       ? 'Your account does not have the admin role, so the platform totals are hidden.'
       : 'The platform totals did not load. Check your connection and try again.';

@@ -33,8 +33,8 @@ interface SendLog {
 
 const statusStyles: Record<string, string> = {
   pending: 'bg-[#FFB86A]/10 text-[#FFB86A] border-[#FFB86A]/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
-  processing: 'bg-[#00E5FF]/10 text-[#00E5FF] border-[#00E5FF]/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
-  sent: 'bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
+  processing: 'bg-primary/10 text-primary border-primary/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
+  sent: 'bg-accent/10 text-accent border-accent/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
   failed: 'bg-[#FF3D6E]/10 text-[#FF3D6E] border-[#FF3D6E]/25 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
 };
 
@@ -201,7 +201,7 @@ export const WeeklyNewsletterPanel = () => {
   const paused = isActive === false;
 
   return (
-    <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+    <Card className="bg-card border border-border rounded-md">
       <CardHeader>
         <CardTitle className="text-base flex items-center justify-between flex-wrap gap-2 font-['Space_Grotesk'] tracking-wide">
           <span className="flex items-center gap-2">
@@ -262,7 +262,7 @@ export const WeeklyNewsletterPanel = () => {
             <Badge variant="outline" className={statusStyles[log.status] || ''}>{log.status}</Badge>
             <span className="text-muted-foreground">Week of {log.week_of}</span>
             <span className="flex items-center gap-1 text-muted-foreground">
-              {log.error_count > 0 ? <XCircle className="h-3 w-3 text-[#FF3D6E]" /> : <CheckCircle className="h-3 w-3 text-[#2EF8A0]" />}
+              {log.error_count > 0 ? <XCircle className="h-3 w-3 text-[#FF3D6E]" /> : <CheckCircle className="h-3 w-3 text-accent" />}
               {log.sent_count}/{log.recipients_count} sent · {log.error_count} errors
             </span>
             {log.last_error && <span className="text-muted-foreground truncate max-w-[280px]">{log.last_error}</span>}
@@ -270,7 +270,7 @@ export const WeeklyNewsletterPanel = () => {
         )}
 
         <div>
-          <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73] mb-2">
+          <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground mb-2">
             Funding radar for this week ({news.length} round{news.length === 1 ? '' : 's'})
           </p>
           {news.length === 0 ? (

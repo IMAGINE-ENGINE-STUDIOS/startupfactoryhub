@@ -593,7 +593,7 @@ const Invoice = () => {
 
   if (authLoading || roleLoading) {
     return (
-      <div className="matrix-page min-h-screen bg-[#061016] flex items-center justify-center">
+      <div className="matrix-page min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -601,8 +601,8 @@ const Invoice = () => {
 
   if (role !== "admin") {
     return (
-      <div className="matrix-page min-h-screen bg-[#061016] flex items-center justify-center px-6">
-        <Card className="max-w-md w-full bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <div className="matrix-page min-h-screen bg-background flex items-center justify-center px-6">
+        <Card className="max-w-md w-full bg-card border border-border rounded-md">
           <CardHeader>
             <CardTitle className="font-['Space_Grotesk'] tracking-wide">Restricted</CardTitle>
           </CardHeader>
@@ -618,9 +618,9 @@ const Invoice = () => {
   const editableText = "bg-transparent border-0 border-b border-dashed border-slate-200 hover:border-slate-300 focus-visible:border-emerald-500 focus-visible:ring-0 px-1 h-auto py-0.5 text-slate-900 rounded-none";
 
   return (
-    <div className="matrix-page min-h-screen bg-[#061016]">
+    <div className="matrix-page min-h-screen bg-background">
       {/* Toolbar — hidden on print */}
-      <div className="print:hidden border-b border-cyan-400/15 bg-[#0A1418]/90 backdrop-blur sticky top-0 z-30">
+      <div className="print:hidden border-b border-border bg-card/90 backdrop-blur sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
             <FileText className="h-4 w-4" />
@@ -629,7 +629,7 @@ const Invoice = () => {
               <span className="text-xs flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />Autosaving…</span>
             )}
             {autoSaveStatus === "saved" && (
-              <span className="text-xs flex items-center gap-1 text-[#2EF8A0]"><CheckCircle2 className="h-3 w-3" />Autosaved</span>
+              <span className="text-xs flex items-center gap-1 text-accent"><CheckCircle2 className="h-3 w-3" />Autosaved</span>
             )}
             {autoSaveStatus === "error" && (
               <span className="text-xs text-destructive">Autosave failed</span>
@@ -869,10 +869,10 @@ const Invoice = () => {
             </table>
 
             <div className="print:hidden mt-3 flex gap-2">
-              <Button variant="outline" size="sm" onClick={addItem}>
+              <Button variant="outline" size="sm" className="text-foreground" onClick={addItem}>
                 <Plus className="h-4 w-4 mr-2" /> Add Item
               </Button>
-              <Button variant="outline" size="sm" onClick={addNote}>
+              <Button variant="outline" size="sm" className="text-foreground" onClick={addNote}>
                 <Plus className="h-4 w-4 mr-2" /> Add Note / Explanation
               </Button>
             </div>
@@ -1016,7 +1016,7 @@ const Invoice = () => {
 
       {/* Templates dialog */}
       <Dialog open={templateDialogOpen} onOpenChange={setTemplateDialogOpen}>
-        <DialogContent className="max-w-3xl bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <DialogContent className="max-w-3xl bg-card border border-border rounded-md">
           <DialogHeader>
             <DialogTitle className="font-['Space_Grotesk'] tracking-wide">Proposal Templates</DialogTitle>
             <DialogDescription>
@@ -1026,7 +1026,7 @@ const Invoice = () => {
           <div className="max-h-[65vh] overflow-y-auto -mx-2 px-2 space-y-6">
             {TEMPLATE_GROUPS.map((group) => (
               <div key={group}>
-                <div className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73] mb-2">
+                <div className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground mb-2">
                   {group}
                 </div>
                 <div className="grid gap-2">
@@ -1060,7 +1060,7 @@ const Invoice = () => {
 
       {/* Saved Proposals dialog */}
       <Dialog open={savedDialogOpen} onOpenChange={setSavedDialogOpen}>
-        <DialogContent className="max-w-2xl bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <DialogContent className="max-w-2xl bg-card border border-border rounded-md">
           <DialogHeader>
             <DialogTitle className="font-['Space_Grotesk'] tracking-wide">Saved Proposals</DialogTitle>
             <DialogDescription>Click a proposal to load it for editing.</DialogDescription>
@@ -1105,7 +1105,7 @@ const Invoice = () => {
 
       {/* SEND EMAIL DIALOG */}
       <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
-        <DialogContent className="max-w-2xl bg-[#0A1418] border border-cyan-400/15 rounded-md backdrop-blur-none">
+        <DialogContent className="max-w-2xl bg-card border border-border rounded-md backdrop-blur-none">
           <DialogHeader>
             <DialogTitle className="font-['Space_Grotesk'] tracking-wide">Send Proposal by Email</DialogTitle>
             <DialogDescription>
@@ -1115,13 +1115,13 @@ const Invoice = () => {
 
           <div className="space-y-4">
             <div>
-              <Label className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Recipients</Label>
+              <Label className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Recipients</Label>
               <div className="mt-2 flex flex-wrap gap-2 min-h-[36px] p-2 rounded-md border border-white/10 bg-white/[0.03]">
                 {emailRecipients.length === 0 && (
                   <span className="text-xs text-muted-foreground">No recipients yet</span>
                 )}
                 {emailRecipients.map((e) => (
-                  <span key={e} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2EF8A0]/15 text-[#2EF8A0] text-xs">
+                  <span key={e} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/15 text-accent text-xs">
                     {e}
                     <button
                       onClick={() => setEmailRecipients((p) => p.filter((x) => x !== e))}
@@ -1137,12 +1137,12 @@ const Invoice = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Add external email</Label>
+                <Label className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Add external email</Label>
                 <div className="mt-2 flex gap-2">
                   <Input
                     type="email"
                     placeholder="name@example.com"
-                    className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                    className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -1159,9 +1159,9 @@ const Invoice = () => {
               </div>
 
               <div>
-                <Label className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Search platform contacts</Label>
+                <Label className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Search platform contacts</Label>
                 <Input
-                  className="mt-2 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="mt-2 bg-white/[0.03] border-white/10 focus:border-primary/50"
                   placeholder="Search by name or email…"
                   value={contactSearch}
                   onChange={(e) => setContactSearch(e.target.value)}
@@ -1196,9 +1196,9 @@ const Invoice = () => {
             )}
 
             <div>
-              <Label className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Personal message (optional)</Label>
+              <Label className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Personal message (optional)</Label>
               <Textarea
-                className="mt-2 min-h-[100px] bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="mt-2 min-h-[100px] bg-white/[0.03] border-white/10 focus:border-primary/50"
                 placeholder="Add a short note for the recipient…"
                 value={emailMessage}
                 onChange={(e) => setEmailMessage(e.target.value)}

@@ -326,30 +326,30 @@ export default function CrmManagement() {
   };
 
   const kpiCards = [
-    { label: 'Total contacts', value: kpis.total, icon: ContactRound, color: '#00E5FF' },
-    { label: 'Replied & engaged', value: kpis.replied, icon: Reply, color: '#2EF8A0' },
-    { label: 'Investors', value: kpis.investors, icon: DollarSign, color: '#00E5FF' },
-    { label: 'Startups', value: kpis.startups, icon: Rocket, color: '#2EF8A0' },
-    { label: 'Platform members', value: kpis.members, icon: Users, color: '#00E5FF' },
-    { label: 'Partners / ecosystems', value: kpis.partners, icon: Handshake, color: '#2EF8A0' },
+    { label: 'Total contacts', value: kpis.total, icon: ContactRound, color: 'var(--a-accent)' },
+    { label: 'Replied & engaged', value: kpis.replied, icon: Reply, color: 'var(--a-good)' },
+    { label: 'Investors', value: kpis.investors, icon: DollarSign, color: 'var(--a-accent)' },
+    { label: 'Startups', value: kpis.startups, icon: Rocket, color: 'var(--a-good)' },
+    { label: 'Platform members', value: kpis.members, icon: Users, color: 'var(--a-accent)' },
+    { label: 'Partners / ecosystems', value: kpis.partners, icon: Handshake, color: 'var(--a-good)' },
   ];
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <div>
-          <p className="text-[9px] tracking-[0.25em] text-[#4E7A73]" style={MONO}>ADMIN // CRM</p>
-          <h2 className="text-xl font-semibold mt-1">CRM <span className="text-[#00E5FF]">//</span> All Contacts</h2>
+          <p className="text-[9px] tracking-[0.25em] text-muted-foreground" style={MONO}>ADMIN // CRM</p>
+          <h2 className="text-xl font-semibold mt-1">CRM <span className="text-primary">//</span> All Contacts</h2>
           <p className="text-xs text-white/50 mt-1">
             Clients, investors, startups and partners — platform members sync automatically, external contacts live in your CRM pipeline.
             {lastSync && <> Last synced {lastSync.toLocaleTimeString()} · auto-update ON</>}
           </p>
         </div>
         <div className="ml-auto flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={syncing} className="border-cyan-400/30 text-[#00E5FF]">
+          <Button variant="outline" size="sm" onClick={() => void load()} disabled={syncing} className="border-primary/30 text-primary">
             <RefreshCw className={`h-4 w-4 mr-2 ${syncing ? 'animate-spin' : ''}`} /> Sync now
           </Button>
-          <Button variant="outline" size="sm" onClick={exportCsv} className="border-[#2EF8A0]/30 text-[#2EF8A0]">
+          <Button variant="outline" size="sm" onClick={exportCsv} className="border-accent/30 text-accent">
             <Download className="h-4 w-4 mr-2" /> Export CSV
           </Button>
         </div>
@@ -357,7 +357,7 @@ export default function CrmManagement() {
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         {kpiCards.map(k => (
-          <Card key={k.label} className="bg-[#061016] border-cyan-400/15">
+          <Card key={k.label} className="bg-background border-border">
             <CardContent className="p-4">
               <k.icon className="h-5 w-5 mb-2" style={{ color: k.color }} />
               <p className="text-2xl font-bold">{k.value}</p>
@@ -370,7 +370,7 @@ export default function CrmManagement() {
       <div className="flex flex-wrap gap-1.5">
         {pipelineCounts.map(p => (
           <button key={p.stage} onClick={() => setStageFilter(stageFilter === p.stage ? 'all' : p.stage)}
-            className={`px-2.5 py-1 rounded-full border text-[11px] ${stageFilter === p.stage ? 'border-[#00E5FF] text-[#00E5FF] bg-[#00E5FF]/10' : 'border-white/15 text-white/60'}`} style={MONO}>
+            className={`px-2.5 py-1 rounded-full border text-[11px] ${stageFilter === p.stage ? 'border-primary text-primary bg-primary/10' : 'border-white/15 text-white/60'}`} style={MONO}>
             {p.stage} · {p.count}
           </button>
         ))}
@@ -379,10 +379,10 @@ export default function CrmManagement() {
       <div className="flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
-          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, company, email, reply…" className="pl-9 bg-[#061016] border-white/10" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, company, email, reply…" className="pl-9 bg-background border-white/10" />
         </div>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-[190px] bg-[#061016] border-white/10"><SelectValue placeholder="Type" /></SelectTrigger>
+          <SelectTrigger className="w-[190px] bg-background border-white/10"><SelectValue placeholder="Type" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All types</SelectItem>
             <SelectItem value="replied">Replied only</SelectItem>
@@ -395,7 +395,7 @@ export default function CrmManagement() {
           </SelectContent>
         </Select>
         <Select value={stageFilter} onValueChange={setStageFilter}>
-          <SelectTrigger className="w-[190px] bg-[#061016] border-white/10"><SelectValue placeholder="Stage" /></SelectTrigger>
+          <SelectTrigger className="w-[190px] bg-background border-white/10"><SelectValue placeholder="Stage" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All stages</SelectItem>
             {CRM_STAGES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -406,7 +406,7 @@ export default function CrmManagement() {
       {loading ? (
         <p className="text-white/50 text-sm py-10 text-center">Syncing your CRM…</p>
       ) : (
-        <div className="rounded-lg border border-cyan-400/15 bg-[#061016] overflow-x-auto">
+        <div className="rounded-lg border border-border bg-background overflow-x-auto">
           <table className="w-full text-sm min-w-[880px]">
             <thead>
               <tr className="border-b border-white/10 text-left text-[10px] uppercase tracking-[0.12em] text-white/45" style={MONO}>
@@ -416,14 +416,14 @@ export default function CrmManagement() {
             </thead>
             <tbody>
               {filtered.map(r => (
-                <tr key={r.key} className={`border-b border-white/5 hover:bg-white/[0.03] ${REPLIED_STAGES.has(r.stage) ? 'bg-[#2EF8A0]/[0.04]' : ''}`}>
+                <tr key={r.key} className={`border-b border-white/5 hover:bg-white/[0.03] ${REPLIED_STAGES.has(r.stage) ? 'bg-accent/[0.04]' : ''}`}>
                   <td className="p-3">
                     <p className="font-medium text-white">{r.name}</p>
                     <p className="text-xs text-white/45">{r.company}{r.email ? ` · ${r.email}` : ''}</p>
                   </td>
                   <td className="p-3"><Badge variant="outline" className="border-white/15 text-white/70">{r.type}</Badge></td>
                   <td className="p-3">
-                    <Badge className={REPLIED_STAGES.has(r.stage) ? 'bg-[#2EF8A0]/15 text-[#2EF8A0] border border-[#2EF8A0]/30' : 'bg-[#00E5FF]/10 text-[#00E5FF] border border-[#00E5FF]/25'}>{r.stage}</Badge>
+                    <Badge className={REPLIED_STAGES.has(r.stage) ? 'bg-accent/15 text-accent border border-accent/30' : 'bg-primary/10 text-primary border border-primary/25'}>{r.stage}</Badge>
                   </td>
                   <td className="p-3 text-white/65 max-w-[340px]"><span className="line-clamp-3">{r.reply}</span></td>
                   <td className="p-3 text-white/65 max-w-[260px]"><span className="line-clamp-3">{r.nextStep}</span></td>
@@ -451,7 +451,7 @@ export default function CrmManagement() {
       )}
 
       <div className="pt-2">
-        <p className="text-[9px] tracking-[0.25em] text-[#4E7A73] mb-1" style={MONO}>PIPELINE BOARD // ALL CRM FUNCTIONS</p>
+        <p className="text-[9px] tracking-[0.25em] text-muted-foreground mb-1" style={MONO}>PIPELINE BOARD // ALL CRM FUNCTIONS</p>
         <h3 className="text-base font-semibold mb-3">Your CRM board — drag cards, add contacts, sync the investor directory, scan business cards</h3>
         <CRMBoard />
       </div>
@@ -463,7 +463,7 @@ export default function CrmManagement() {
       </p>
 
       <Dialog open={!!editing} onOpenChange={o => { if (!o) setEditing(null); }}>
-        <DialogContent className="bg-[#061016] border-cyan-400/20">
+        <DialogContent className="bg-background border-primary/20">
           <DialogHeader><DialogTitle>{editing?.name} — {editing?.company}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
@@ -481,7 +481,7 @@ export default function CrmManagement() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button onClick={() => void saveEdit()} className="bg-[#00E5FF] text-black hover:bg-[#00E5FF]/85">Save</Button>
+            <Button onClick={() => void saveEdit()} className="bg-primary text-black hover:bg-primary/85">Save</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

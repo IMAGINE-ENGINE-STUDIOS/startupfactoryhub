@@ -150,7 +150,7 @@ const JobsManagement = () => {
 
   const getStatusBadge = (status: string | null) => {
     const styles: Record<string, string> = {
-      open: 'bg-[#2EF8A0]/15 text-[#2EF8A0] border-[#2EF8A0]/30 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
+      open: 'bg-accent/15 text-accent border-accent/30 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
       closed: 'bg-white/[0.06] text-white/50 border-white/15 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider',
       pending: 'bg-[#FFB86A]/15 text-[#FFB86A] border-[#FFB86A]/30 font-["JetBrains_Mono"] uppercase text-[10px] tracking-wider'
     };
@@ -187,38 +187,38 @@ const JobsManagement = () => {
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <Briefcase className="h-5 w-5 text-[#00E5FF] mb-2" />
+            <Briefcase className="h-5 w-5 text-primary mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{jobs.length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Jobs</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Jobs</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <GraduationCap className="h-5 w-5 text-[#00E5FF] mb-2" />
+            <GraduationCap className="h-5 w-5 text-primary mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{internships.length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Internships</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Internships</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <CheckCircle className="h-5 w-5 text-[#2EF8A0] mb-2" />
+            <CheckCircle className="h-5 w-5 text-accent mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{jobs.filter(j => j.status === 'open').length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Open Positions</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Open Positions</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <Users className="h-5 w-5 text-[#00E5FF] mb-2" />
+            <Users className="h-5 w-5 text-primary mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{totalApplications}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Applications</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Applications</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Filters */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
@@ -227,7 +227,7 @@ const JobsManagement = () => {
                 placeholder="Search jobs..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="pl-10 bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <Select value={viewType} onValueChange={(v: 'jobs' | 'internships') => setViewType(v)}>
@@ -250,7 +250,7 @@ const JobsManagement = () => {
                 <SelectItem value="pending">Pending</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={fetchData} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+            <Button variant="outline" onClick={fetchData} className="bg-card border border-border rounded-md">
               <RefreshCw className="h-4 w-4" />
             </Button>
           </div>
@@ -258,7 +258,7 @@ const JobsManagement = () => {
       </Card>
 
       {/* Jobs/Internships Table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             {viewType === 'jobs' ? <Briefcase className="h-5 w-5" /> : <GraduationCap className="h-5 w-5" />}
@@ -270,13 +270,13 @@ const JobsManagement = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Position</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Company</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Location</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">{viewType === 'jobs' ? 'Salary' : 'Compensation'}</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Applications</TableHead>
-                  <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Actions</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Position</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Company</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Location</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">{viewType === 'jobs' ? 'Salary' : 'Compensation'}</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Applications</TableHead>
+                  <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -322,7 +322,7 @@ const JobsManagement = () => {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => handleUpdateJobStatus(job.id, 'open')}>
-                              <CheckCircle className="h-4 w-4 mr-2 text-[#2EF8A0]" />
+                              <CheckCircle className="h-4 w-4 mr-2 text-accent" />
                               Approve
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleUpdateJobStatus(job.id, 'closed')}>

@@ -154,7 +154,7 @@ export default function ReferralPartnersManagement() {
             placeholder="Search by name, email, or code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+            className="pl-10 bg-white/[0.03] border-white/10 focus:border-primary/50"
           />
         </div>
         {["all", "pending", "approved", "rejected"].map((f) => (
@@ -179,10 +179,10 @@ export default function ReferralPartnersManagement() {
           { label: "Pending Applications", value: pendingCount, icon: Eye },
           { label: "Total Commissions", value: formatCents(accounts.reduce((sum, a) => sum + (a.total_earned_cents || 0), 0)), icon: DollarSign },
         ].map((stat, i) => (
-          <Card key={i} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+          <Card key={i} className="bg-card border border-border rounded-md">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">{stat.label}</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">{stat.label}</p>
                 <p className="text-xl font-bold font-['JetBrains_Mono']">{stat.value}</p>
               </div>
               <stat.icon className="h-6 w-6 text-primary" />
@@ -192,20 +192,20 @@ export default function ReferralPartnersManagement() {
       </div>
 
       {/* Table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Partner</TableHead>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Code</TableHead>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead>
-                <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Clicks</TableHead>
-                <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Referrals</TableHead>
-                <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Earned</TableHead>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Payout</TableHead>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Applied</TableHead>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]"></TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Partner</TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Code</TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead>
+                <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Clicks</TableHead>
+                <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Referrals</TableHead>
+                <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Earned</TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Payout</TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Applied</TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -254,7 +254,7 @@ export default function ReferralPartnersManagement() {
 
       {/* Detail Dialog */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto bg-card border border-border rounded-md">
           <DialogHeader>
             <DialogTitle className="font-['Space_Grotesk'] tracking-wide">Referral Partner Details</DialogTitle>
           </DialogHeader>
