@@ -33,12 +33,12 @@ function Label({ children, color = TEAL }: { children: React.ReactNode; color?: 
 
 function Panel({ title, right, children, className = '' }: { title: string; right?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-md border border-cyan-400/15 bg-[#0A1418] ${className}`}>
-      <header className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-white/[0.05]">
+    <section className={`admin-panel min-w-0 ${className}`}>
+      <header className="flex items-center justify-between px-4 lg:px-6 pt-4 pb-3 border-b border-white/[0.05]">
         <Label color={CYAN}>{title}</Label>
         {right ? <Label>{right}</Label> : null}
       </header>
-      <div className="p-4">{children}</div>
+      <div className="p-4 lg:p-6">{children}</div>
     </section>
   );
 }
@@ -95,9 +95,9 @@ const SuperAdminCommand = () => {
   ];
 
   return (
-    <div style={{ fontFamily: GROTESK }} className="rounded-lg border border-cyan-400/15 bg-[#061016] p-4 sm:p-5 space-y-4 text-white">
+    <div style={{ fontFamily: GROTESK }} className="text-white">
       {/* Header strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 lg:px-6 py-4 border-b border-white/[0.06]">
         <div>
           <p style={{ fontFamily: MONO, color: TEAL }} className="text-[10px] tracking-[0.25em]">STARTUP FACTORY</p>
           <h2 className="text-xl sm:text-2xl font-semibold tracking-wide">HUB <span style={{ color: CYAN }}>//</span> MATRIX</h2>
@@ -112,9 +112,9 @@ const SuperAdminCommand = () => {
       </div>
 
       {/* Stat band */}
-      <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
+      <div className="admin-grid grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-md border border-white/[0.07] bg-[#0A1418] p-4">
+          <div key={s.label} className="admin-panel min-w-0 p-4 lg:p-6">
             <Label color={s.color}>{s.label}</Label>
             <p className="text-2xl font-semibold mt-1.5" style={{ fontFamily: MONO }}>{s.value}</p>
             <p className="text-[11px] mt-1" style={{ color: TEAL }}>{s.sub}</p>
@@ -124,7 +124,7 @@ const SuperAdminCommand = () => {
 
       {/* Signals */}
       {d.insights.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 px-4 lg:px-6 py-4">
           {d.insights.slice(0, 4).map((ins, i) => (
             <p key={i} className="text-[11px] px-3 py-1.5 rounded border border-white/[0.08] bg-white/[0.02]" style={{ fontFamily: MONO, color: '#BFEFE7' }}>
               <span style={{ color: CYAN }}>▸ </span>{ins.text}
@@ -134,7 +134,7 @@ const SuperAdminCommand = () => {
       )}
 
       {/* Pipeline + right rail */}
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="admin-grid xl:grid-cols-3">
         <Panel title="PIPELINE OVERVIEW" right={`${fmt(d.totalCompanies)} VENTURES`} className="xl:col-span-2">
           {d.pipeline.length ? (
             <div className="overflow-x-auto">
@@ -167,7 +167,7 @@ const SuperAdminCommand = () => {
           ) : <p className="text-xs" style={{ color: TEAL }}>NO VENTURES LOGGED</p>}
         </Panel>
 
-        <div className="space-y-4">
+        <div className="admin-grid !mb-0 content-start">
           <Panel title="SPECIALISTS // ON-DECK" right="ROLES">
             <div className="space-y-2 text-sm" style={{ fontFamily: MONO }}>
               <p className="flex justify-between"><span className="text-white/80">MENTORS</span><span style={{ color: MINT }}>{fmt(d.mentors)}</span></p>
@@ -189,7 +189,7 @@ const SuperAdminCommand = () => {
       </div>
 
       {/* Growth + Imagine Engine */}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="admin-grid xl:grid-cols-2">
         <Panel title="GROWTH ORBITAL" right="SIGNUPS // 30D">
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
@@ -218,7 +218,7 @@ const SuperAdminCommand = () => {
       </div>
 
       {/* Demographics + industry + logs */}
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="admin-grid xl:grid-cols-3">
         <Panel title="DEMOGRAPHICS // USERS BY INDUSTRY">
           {d.usersByIndustry.length ? (
             <>
@@ -264,7 +264,7 @@ const SuperAdminCommand = () => {
           ) : null}
         </Panel>
 
-        <Panel title="SYSTEM LOGS" right="AI CREDIT LEDGER">
+        <Panel title="SYSTEM LOGS" right="YOUR AI CREDIT LEDGER">
           {d.activity.length ? (
             <div className="space-y-1.5" style={{ fontFamily: MONO }}>
               {d.activity.map((a, i) => (
