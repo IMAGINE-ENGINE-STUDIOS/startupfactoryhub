@@ -244,6 +244,16 @@ import {
   resumeOf,
   takeNextSteps,
 } from "./continuation.ts";
+import {
+  badAddress,
+  type Deps as BrowserDeps,
+  type Login,
+  memberAct,
+  memberView,
+  startRun,
+  sweepRuns,
+  workRun,
+} from "./browser/run.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -283,6 +293,18 @@ const clampTemp = (n: unknown) => {
 };
 const clip = (v: unknown, n: number) =>
   String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+
+// With Browserbase set up, one tool does everything in the browser. The
+// older fixed-plan tools stay for workspaces that only have the worker.
+const BROWSER_AGENT = Boolean(Deno.env.get("BROWSERBASE_API_KEY"));
+const BROWSER_RULES = BROWSER_AGENT
+  ? "You can also do a whole task on websites for the user, with the browser_task action: a real browser that looks at each page and decides what to do next. Use it to fill in forms, work inside web apps, compare sites, or read pages that need a real browser or a sign-in. It works like your other actions: using it only proposes the task, and the browser opens after the user approves. " +
+    "While it runs, the user can watch it, take over or stop it, and it asks them again before it sends, publishes, books or deletes anything. Payments, passwords and sign-in codes are always theirs to enter. When you propose a browser task, say in a sentence or two what it will do and where; never promise a result. " +
+    "Never say the browser did something until a later message tells you the outcome, and then report only what it says. "
+  : "You can also act on a website for the user, with the browser_act action — it works like your other actions: using it only proposes the plan, and the browser runs it only after the user approves it. " +
+  "When you propose a browser plan, show the user the FULL plan in your own message first — the site, the task, and every step with every value the browser will type — and say plainly that the browser follows exactly those steps and stops on its own if the flow reaches a payment or checkout step or the site asks for a sign-in code. The user approves the exact plan, never a summary alone. " +
+  "Never include a step that pays, buys, checks out or enters payment details, and never include a step that types a sign-in or verification code. If a run stops because a site asked for a code, tell the user plainly; a code is only ever typed when the user gives it to you and approves a new plan that contains it. " +
+  "Never say the browser did something on a site until a later message tells you the outcome of the approved run — and then report only what that outcome says the browser did, no more.";
 
 // Hard rules appended after the agent's own system prompt. These are
 // runtime law, not suggestions the agent can configure away.
@@ -331,10 +353,7 @@ const RUNTIME_PREAMBLE =
   "You can also draft a contract for the user, with the contract_draft action — it works like your other actions: using it only proposes the draft, and the draft is created only after the user approves it. Approving creates a DRAFT only: this action never sends the contract to anyone, and sending it for signature is a separate step that needs its own confirmation. " +
   "When you propose a contract draft, show the user the FULL draft in your own message first — the title, who the contract is for, and the complete contract text, exactly as the user gave it — and say plainly that approving creates a draft only and does not send it to anyone. Never write or invent contract terms yourself: the text must be the user's own words, and if the user has not given you the contract text, ask for it instead of using the action. Then ask whether to create the draft. The user approves the exact draft, never a summary alone. " +
   "Never say a contract is sent, shared or out for signature — this action cannot send anything. And never say a draft is created until a later message tells you the outcome of the approved creation. " +
-  "You can also act on a website for the user, with the browser_act action — it works like your other actions: using it only proposes the plan, and the browser runs it only after the user approves it. " +
-  "When you propose a browser plan, show the user the FULL plan in your own message first — the site, the task, and every step with every value the browser will type — and say plainly that the browser follows exactly those steps and stops on its own if the flow reaches a payment or checkout step or the site asks for a sign-in code. The user approves the exact plan, never a summary alone. " +
-  "Never include a step that pays, buys, checks out or enters payment details, and never include a step that types a sign-in or verification code. If a run stops because a site asked for a code, tell the user plainly; a code is only ever typed when the user gives it to you and approves a new plan that contains it. " +
-  "Never say the browser did something on a site until a later message tells you the outcome of the approved run — and then report only what that outcome says the browser did, no more." +
+  BROWSER_RULES +
   "You can also set up a scheduled job for the user, with the schedule_job action — it works like your other actions: using it only proposes the job, and the job is created only after the user approves it. A scheduled job runs the same instruction again on a repeating schedule — every day, or every week on one day — at a local time the user chooses, and each run reports back in the conversation it was created from. " +
   "When you propose a scheduled job, show the user the full job in your own message first — the instruction exactly as it will run, the schedule in plain words (every day, or every week on which day, at what time, in which timezone), and when the first run will happen — and then ask whether to set it up. The user approves the exact schedule, never a summary alone. " +
   "Never invent a time or a day for a scheduled job: if the user has not given the time of day — or, for a weekly job, the day of the week — ask for it instead of using the action. The timezone is the user's own unless they name another. " +
@@ -551,6 +570,34 @@ const TOOL_DEFS = [
             type: "string",
             description:
               "Optional: the exact label of the user's saved vault login to sign in with on that site, as they named it in their vault. Leave out for public pages.",
+          },
+        },
+        required: ["url", "goal"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "browser_task",
+      description:
+        "Propose doing a task in a real browser. It looks at each page and decides the steps itself, so describe the result wanted, not the clicks. This does NOT start immediately: it asks the user to approve first. The user can watch, take over or stop it, and is asked again before anything is sent, published, booked or deleted. It cannot pay, and it cannot enter passwords or codes other than a saved login. One task at a time, at most 40 steps, so keep it to one job. For a simple public page, web_fetch is faster.",
+      parameters: {
+        type: "object",
+        properties: {
+          url: {
+            type: "string",
+            description: "The full address to start on, including https://.",
+          },
+          goal: {
+            type: "string",
+            description:
+              "The task, in the user's language, with every detail the browser will need (names, dates, texts, limits) exactly as the user gave them, and what to report back. The browser sees nothing else of this conversation. Never invent a value.",
+          },
+          credential_label: {
+            type: "string",
+            description:
+              "Optional: the exact label of the user's saved login for that site. Leave it out for public sites, or when the user will sign in themselves.",
           },
         },
         required: ["url", "goal"],
@@ -2598,6 +2645,7 @@ const WRITE_TOOL_NAMES_LIST = [
   "event_publish",
   "contract_draft",
   "browser_act",
+  "browser_task",
   "schedule_job",
 ];
 
@@ -3093,6 +3141,20 @@ function summarizeWriteAction(
       );
       return lines.join("\n");
     }
+    case "browser_task": {
+      let host = "";
+      try {
+        host = new URL(String(args.url ?? "")).hostname;
+      } catch {
+        host = "a website";
+      }
+      const label = wClip(args.credential_label, 120);
+      return [
+        `Use the browser, starting on ${host}: ${wClip(args.goal, 1500)}`,
+        label ? `It signs in with your saved "${label}" login.` : "",
+        "You can watch it, take over or stop it. It asks you again before it sends, publishes, books or deletes anything, and it never pays.",
+      ].filter(Boolean).join("\n");
+    }
     case "browser_act": {
       // The summary carries the WHOLE plan — the site, the task
       // and every step with every value the browser will type —
@@ -3427,6 +3489,14 @@ function browserStepLines(steps: BrowserActStep[]): string[] {
 // WRITE_HELPERS_END
 
 const WRITE_TOOL_NAMES = new Set(WRITE_TOOL_NAMES_LIST);
+
+for (
+  const name of BROWSER_AGENT
+    ? ["browser_act", ...(browserWorkerConfig() ? [] : [BROWSER_TOOL_NAME])]
+    : ["browser_task"]
+) {
+  TOOL_DEFS.splice(TOOL_DEFS.findIndex((d) => d.function.name === name), 1);
+}
 
 // Every action that waits for approval can say what is left to do after
 // it (see continuation.ts).
@@ -5095,6 +5165,27 @@ async function proposeWriteAction(
   // BEFORE the proposal is built — a plan that is unreadable,
   // off-site or carrying a hard-stop step never becomes a
   // proposal; the model is told to fix it or ask instead.
+  if (tool === "browser_task") {
+    const url = String(args.url ?? "").trim().slice(0, 2000);
+    const goal = String(args.goal ?? "").trim().slice(0, 4000);
+    const label = clip(args.credential_label, 120);
+    const login = label ? await loadLogin(admin, userId, label) : null;
+    const wrong = badAddress(url)
+      ? `the address could not be used (${badAddress(url)})`
+      : !goal
+      ? "the task is missing"
+      : login && "error" in login
+      ? login.error
+      : "";
+    if (wrong) {
+      return {
+        summary: "Browser task not set up",
+        detail:
+          `Nothing was set up: ${wrong}. Correct it if you can, or tell the user plainly and ask for what is missing.`,
+      };
+    }
+    args = { url, goal, ...(label ? { credential_label: label } : {}) };
+  }
   if (tool === "browser_act") {
     const resolved = resolveBrowserActProposal(args);
     if ("outcome" in resolved) return resolved.outcome;
@@ -5237,6 +5328,7 @@ async function executeTool(
       case "event_publish":
       case "contract_draft":
       case "browser_act":
+      case "browser_task":
       case "schedule_job":
         // Defense in depth: the run loop intercepts write tools
         // and turns them into approval proposals before they can
@@ -5801,6 +5893,19 @@ interface CoreResult {
   payload: Record<string, any>;
 }
 
+async function isAdminUser(
+  admin: any,
+  user: { id: string; email?: string | null },
+): Promise<boolean> {
+  const { data: roleRow } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id)
+    .eq("role", "admin")
+    .maybeSingle();
+  return !!roleRow || user.email === "ceo@imagineengine.space";
+}
+
 async function runAgentCore(
   admin: any,
   providers: ProviderDef[],
@@ -5819,13 +5924,7 @@ async function runAgentCore(
     request: continuation?.request ?? task,
   };
   const startedAt = Date.now();
-  const { data: roleRow } = await admin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id)
-    .eq("role", "admin")
-    .maybeSingle();
-  const isAdmin = !!roleRow || user.email === "ceo@imagineengine.space";
+  const isAdmin = await isAdminUser(admin, user);
 
   // Reserve credits up front (admins pay 0, mirroring call-agents).
   const reserve = isAdmin ? 0 : RESERVE;
@@ -6375,9 +6474,131 @@ function startTaskNow(
   })().catch((e) => console.error("agent-runtime immediate run failed", e)));
 }
 
+// Starts an approved browser task. Null when it is under way, otherwise
+// what to tell the member.
+async function startBrowserTask(
+  admin: any,
+  providers: ProviderDef[],
+  user: { id: string; email?: string | null },
+  taskId: string,
+  args: Record<string, unknown>,
+  keep: Record<string, unknown>,
+): Promise<string | null> {
+  const browser = browserDeps(admin, providers);
+  if (!browser) {
+    return "The browser isn't set up yet on this workspace, so nothing was opened.";
+  }
+  const url = String(args.url ?? "");
+  const goal = String(args.goal ?? "").trim().slice(0, 4000);
+  if (badAddress(url) || !goal) {
+    return "That browser task couldn't be read, so nothing was opened.";
+  }
+  const started = await startRun(browser, {
+    taskId,
+    userId: user.id,
+    goal,
+    url,
+    label: clip(args.credential_label, 120),
+    isAdmin: await isAdminUser(admin, user),
+  });
+  if ("error" in started) return started.error;
+  await admin.from("agent_tasks").update({
+    result: { browser_run_id: started.id, ...keep },
+  }).eq("id", taskId).eq("status", "running");
+  await browser.kick(started.id);
+  return null;
+}
+
 // A worker that is stopped mid-task leaves its row "running" for good.
 // No run can last this long, so settle it and tell the member.
 const STALE_TASK_MS = 15 * 60_000;
+
+// ── Browser agent (see browser/run.ts) ──
+
+async function loadLogin(
+  admin: any,
+  userId: string,
+  label: string,
+): Promise<Login | { error: string }> {
+  const key = await vaultKey();
+  if (!key) return { error: "Your saved logins aren't available right now." };
+  const cred = (await loadCallerCredentials(admin, userId)).find((c) =>
+    String(c.label ?? "").trim().toLowerCase() === label.toLowerCase()
+  );
+  if (!cred) return { error: `You don't have a saved login labeled "${label}".` };
+  const username = String(cred.username ?? "").trim();
+  if (!username) {
+    return { error: `Your saved login "${label}" doesn't include a username.` };
+  }
+  try {
+    const secret = await decryptSecret(
+      String(cred.secret_ciphertext),
+      String(cred.secret_iv),
+      key,
+    );
+    return { username, secret, site_url: cred.site_url };
+  } catch {
+    return { error: `Your saved login "${label}" couldn't be read.` };
+  }
+}
+
+function browserDeps(admin: any, providers: ProviderDef[]): BrowserDeps | null {
+  const browserKey = Deno.env.get("BROWSERBASE_API_KEY");
+  if (!browserKey) return null;
+  return {
+    admin,
+    browserKey,
+    keys: {
+      gemini: Deno.env.get("GEMINI_API_KEY"),
+      openai: Deno.env.get("OPENAI_API_KEY"),
+    },
+    loadLogin: (userId, label) => loadLogin(admin, userId, label),
+    settle: async (run, ok, answer) => {
+      const { data } = await admin
+        .from("agent_tasks")
+        .select("*")
+        .eq("id", run.task_id)
+        .eq("user_id", run.user_id)
+        .maybeSingle();
+      if (!data) return;
+      const resume = resumeOf(data.result);
+      await finishTask(admin, run.task_id, ok ? "done" : "error", {
+        result: {
+          answer,
+          browser_run_id: run.id,
+          ...(resume ? { resume } : {}),
+        },
+        error: ok ? null : answer,
+      });
+      await reportTaskOutcomeToChat(admin, data, answer, [], null);
+      const nextId = await queueContinuation(admin, data);
+      if (nextId) startTaskNow(admin, providers, nextId);
+    },
+    // The next slice gets a worker, and so a time limit, of its own.
+    kick: async (runId) => {
+      try {
+        const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+        const resp = await fetch(
+          `${Deno.env.get("SUPABASE_URL")}/functions/v1/agent-runtime`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${key}`,
+              apikey: key,
+            },
+            body: JSON.stringify({ mode: "browser_work", run_id: runId }),
+            signal: AbortSignal.timeout(20_000),
+          },
+        );
+        await resp.body?.cancel();
+        if (!resp.ok) console.error("browser kick refused", resp.status);
+      } catch (e) {
+        console.error("browser kick failed", String(e)); // the queue has it
+      }
+    },
+  };
+}
 
 async function settleStaleTasks(admin: any): Promise<void> {
   const answer =
@@ -6391,6 +6612,8 @@ async function settleStaleTasks(admin: any): Promise<void> {
     })
     .eq("status", "running")
     .lt("started_at", new Date(Date.now() - STALE_TASK_MS).toISOString())
+    // Browser tasks end with their own run.
+    .is("result->browser_run_id", null)
     .select("*");
   if (error) console.error("agent-runtime stale sweep failed", error);
   for (const row of data ?? []) {
@@ -6814,7 +7037,7 @@ serve(async (req) => {
     // drainAcceptedKeys); a dedicated AGENT_DRAIN_TOKEN is accepted
     // too when configured. No user JWT is involved; a caller's JWT
     // can never drain the queue.
-    if (body?.mode === "drain") {
+    if (body?.mode === "drain" || body?.mode === "browser_work") {
       const bearer = (req.headers.get("Authorization") ?? "").replace(
         /^Bearer\s+/i,
         "",
@@ -6830,12 +7053,31 @@ serve(async (req) => {
       const admin = createClient(url, serviceKey, {
         auth: { persistSession: false },
       });
+      const browser = browserDeps(admin, providers);
+      if (body.mode === "browser_work") {
+        const work = browser
+          ? workRun(browser, String(body.run_id ?? ""))
+            .catch((e) => console.error("browser work failed", e))
+          : Promise.resolve();
+        const runtime = (globalThis as any).EdgeRuntime;
+        if (typeof runtime?.waitUntil === "function") runtime.waitUntil(work);
+        else await work;
+        return json({ status: "ok" });
+      }
+      const browserRuns = browser
+        ? await sweepRuns(browser).catch((e) => {
+          console.error("browser sweep failed", e);
+          return 0;
+        })
+        : 0;
       const drained = await drainTasks(admin, providers);
       // Says only whether the browser service is set up, never its details.
       return json({
         status: "ok",
         mode: "drain",
         browser_configured: browserWorkerConfig() !== null,
+        browser_agent: BROWSER_AGENT,
+        browser_runs: browserRuns,
         ...drained,
       });
     }
@@ -6853,6 +7095,29 @@ serve(async (req) => {
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false },
     });
+
+    // ── Browser agent: watch a run, or take part in it ──
+    if (body?.mode === "browser_view" || body?.mode === "browser_act") {
+      const taskId = String(body.task_id ?? "");
+      if (!/^[0-9a-fA-F-]{36}$/.test(taskId)) {
+        return json({ error: "task_id is required." }, 400);
+      }
+      const browser = browserDeps(admin, providers);
+      if (!browser) return json({ error: "The browser isn't set up." }, 503);
+      if (body.mode === "browser_act") {
+        const ok = await memberAct(
+          browser,
+          user.id,
+          taskId,
+          String(body.decision ?? ""),
+          String(body.text ?? "").trim().slice(0, 4000),
+          String(body.waiting_id ?? ""),
+        );
+        if (!ok) return json({ error: "That is no longer open." }, 409);
+      }
+      const view = await memberView(browser, user.id, taskId);
+      return view ? json(view) : json({ error: "Task not found." }, 404);
+    }
 
     // ── Approve / decline modes (Job 6) ──
     // Settle a write proposal the member was shown. Dispatched
@@ -6976,6 +7241,29 @@ serve(async (req) => {
           status: "error",
           answer: "That proposal couldn't be read back, so nothing was done.",
         });
+      }
+      // A browser task takes minutes: it starts now, and the run settles
+      // this task when it ends.
+      if (approval.tool === "browser_task") {
+        const answer = await startBrowserTask(
+          admin,
+          providers,
+          user,
+          taskId,
+          approval.args,
+          keepResume,
+        );
+        if (answer === null) {
+          return json({
+            status: "running",
+            answer: "I'm opening the browser. You can watch it here.",
+          });
+        }
+        await finishTask(admin, taskId, "error", {
+          error: answer,
+          result: { answer, ...keepResume },
+        });
+        return json({ status: "error", answer });
       }
       const outcome = await executeWriteAction(
         admin,

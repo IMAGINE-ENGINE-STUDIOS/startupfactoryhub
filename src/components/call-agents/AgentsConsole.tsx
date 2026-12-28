@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { callAgentsApi, personaForModel } from "./agentShared";
+import { BrowserRunPanel } from "./BrowserRunPanel";
 import type { CallAgent } from "./agentShared";
 
 // ── AgentsConsole: the Muse-style Agents tab ────────────────────────
@@ -138,6 +139,7 @@ interface BgTask {
     answer?: string;
     provider?: string | null;
     credits_charged?: number;
+    browser_run_id?: string; // a browser task that is under way
     approval?: {
       tool: string;
       args?: Record<string, unknown>;
@@ -993,6 +995,26 @@ export default function AgentsConsole({
           (decision === "approve"
             ? "Done."
             : "No problem — I didn't do it.");
+        // A browser task has only started: its answer comes with the
+        // poll below, when the run ends.
+        if (res.status === "running") {
+          setApprovalOutcomes((prev) => ({
+            ...prev,
+            [taskId]: { answer, ok: true },
+          }));
+          setBgTasks((prev) =>
+            prev.map((t) =>
+              t.id === taskId
+                ? {
+                    ...t,
+                    status: "running",
+                    result: { ...(t.result ?? {}), browser_run_id: taskId },
+                  }
+                : t,
+            ),
+          );
+          return;
+        }
         const ok = res.status === "done";
         // A decline is a normal outcome, not a failure: the runtime
         // answers it with status "declined" and settles the row as
@@ -1541,6 +1563,10 @@ export default function AgentsConsole({
   const persona = selectedAgent
     ? personaForModel(selectedAgent.model)
     : null;
+  // One browser at a time per member.
+  const browserTask = bgTasks.find(
+    (t) => t.status === "running" && t.result?.browser_run_id,
+  );
   const skillNeedle = skillQuery.trim().toLowerCase();
   const skillList = (skills ?? [])
     .filter(
@@ -2157,6 +2183,10 @@ export default function AgentsConsole({
               </div>
             )}
           </div>
+
+          {browserTask && (
+            <BrowserRunPanel key={browserTask.id} taskId={browserTask.id} />
+          )}
 
           {/* Composer */}
           <form
