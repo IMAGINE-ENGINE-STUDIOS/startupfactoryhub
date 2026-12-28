@@ -11,6 +11,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { aiKeysConfigured, costUsd, routeChat } from "../_shared/ai.ts";
+import { claimAgentEmail, releaseAgentEmail } from "../_shared/agent-email.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1652,6 +1653,8 @@ async function execSendEmail(
       "Email isn't set up on this workspace yet, so that email couldn't be sent.",
     );
   }
+  const claim = await claimAgentEmail(admin, userId, draft.to);
+  if (!claim.ok) return writeFail(claim.message);
   let resp: Response;
   try {
     resp = await fetchWithTimeout(
@@ -1665,6 +1668,7 @@ async function execSendEmail(
         body: JSON.stringify({
           from: RESEND_FROM,
           to: [draft.to],
+          reply_to: claim.replyTo,
           subject: draft.subject,
           text: draft.body,
           html: buildEmailHtml(draft.body),
@@ -1684,6 +1688,7 @@ async function execSendEmail(
     try {
       await resp.text();
     } catch { /* ignore */ }
+    await releaseAgentEmail(admin, claim.claimId);
     return writeFail(
       `Your email to ${draft.to} couldn't be sent — the mail service refused it (HTTP ${resp.status}). Nothing was sent.`,
     );
