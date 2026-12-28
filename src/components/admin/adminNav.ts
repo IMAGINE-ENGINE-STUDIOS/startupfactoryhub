@@ -1,7 +1,7 @@
 import {
-  Activity, Award, BarChart3, Briefcase, Building, Building2, Calendar, ContactRound, CreditCard, Crown,
+  Activity, Award, BarChart3, Bot, Briefcase, Building, Building2, Calendar, ContactRound, CreditCard, Crown,
   DollarSign, FileSignature, FileText, Gift, Globe, GraduationCap, Handshake, LayoutDashboard, type LucideIcon,
-  Mail, Megaphone, MessageSquare, Network, Plane, Rocket, Settings, ShieldCheck, ShoppingBag, Star, Users,
+  Mail, Megaphone, MessageSquare, Network, Plane, Plug, Rocket, Settings, ShieldCheck, ShoppingBag, Star, Users,
 } from 'lucide-react';
 
 export interface AdminNavItem { id: string; label: string; icon: LucideIcon }
@@ -13,6 +13,10 @@ export const ADMIN_NAV: { group: string; items: AdminNavItem[] }[] = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
     { id: 'analytics', label: 'Analytics', icon: Activity },
     { id: 'api-usage', label: 'API usage', icon: DollarSign },
+  ] },
+  { group: 'Assistant', items: [
+    { id: 'agents', label: 'AI agents', icon: Bot },
+    { id: 'apps', label: 'Connected apps', icon: Plug },
   ] },
   { group: 'People', items: [
     { id: 'users', label: 'Users', icon: Users },

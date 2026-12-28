@@ -1,6 +1,9 @@
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
+import { useToast } from "@/hooks/use-toast";
 
 export type IntegrationProvider = {
   id: string;
@@ -22,6 +25,35 @@ export type UserIntegration = {
   created_at: string;
   updated_at: string;
 };
+
+// Apps can be connected from Tools, the admin panel and any agents chat: the
+// provider sends people back to the page they started from.
+const RETURN_KEY = "sfh-connect-return";
+export const connectReturnPath = () => sessionStorage.getItem(RETURN_KEY) ?? "/tools";
+
+/** Says how a connection went when the provider sends the member back. */
+export function useConnectResult() {
+  const { toast } = useToast();
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const status = params.get("integration");
+    if (!status) return;
+    const provider = params.get("provider") ?? "the provider";
+    const message = params.get("message");
+    if (status === "success") {
+      toast({ title: "Connected", description: `${provider} is now linked to your account.` });
+    } else {
+      toast({
+        title: "Connection failed",
+        description: message ? `${provider}: ${message}` : `Could not connect ${provider}.`,
+        variant: "destructive",
+      });
+    }
+    const rest = new URLSearchParams(params);
+    ["integration", "provider", "message"].forEach((k) => rest.delete(k));
+    setParams(rest, { replace: true });
+  }, [params, setParams, toast]);
+}
 
 export function useIntegrations() {
   const qc = useQueryClient();
@@ -56,10 +88,12 @@ export function useIntegrations() {
 
   const startOAuth = useMutation({
     mutationFn: async (provider_id: string) => {
+      const here = window.location.pathname + window.location.search;
+      sessionStorage.setItem(RETURN_KEY, here);
       const { data, error } = provider_id === "google"
         ? await supabase.functions.invoke("google-connect", { body: { mode: "start" } })
         : await supabase.functions.invoke("integrations-start", {
-          body: { provider_id, redirect_to: `${window.location.origin}/tools` },
+          body: { provider_id, redirect_to: `${window.location.origin}${here}` },
         });
       if (error) throw error;
       if (!data?.url) throw new Error("No OAuth URL returned");

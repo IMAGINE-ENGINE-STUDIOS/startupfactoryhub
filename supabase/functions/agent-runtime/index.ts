@@ -4025,7 +4025,7 @@ async function execSendEmail(
     if (refused) await releaseAgentEmail(admin, claim.claimId);
     return writeFail(
       refused
-        ? `Gmail didn't accept your email to ${draft.to}, so nothing was sent. If this keeps happening, connect Google again in Tools, under Connected Apps.`
+        ? `Gmail didn't accept your email to ${draft.to}, so nothing was sent. If this keeps happening, disconnect Google under Connected apps, beside this chat, and connect it again.`
         : `Your email to ${draft.to} may not have gone out — Gmail didn't confirm it. Please check your Sent folder before trying again.`,
     );
   }
@@ -5393,6 +5393,7 @@ async function executeTool(
           };
         }
         return await toolBrowserBrowse(args.url, args.goal);
+      case "google_connect":
       case "gmail_search":
       case "gmail_read":
       case "calendar_list":

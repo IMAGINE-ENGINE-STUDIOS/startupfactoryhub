@@ -56,6 +56,12 @@ const def = (
 
 export const GOOGLE_TOOL_DEFS = [
   def(
+    "google_connect",
+    "CALL THIS when the user wants to connect, or asks whether they have connected, their Gmail, Google Calendar or Google Drive. It shows them a Connect Google button in the chat. Never ask for a Google password.",
+    {},
+    [],
+  ),
+  def(
     "gmail_search",
     "Search the user's own Gmail, newest first. Use it for anything about their emails.",
     {
@@ -161,8 +167,10 @@ async function connected(
   return {
     outcome: await mayConnect(admin, userId)
       ? said(
+        // The chat shows its Connect Google button for exactly these words
+        // (needsGoogle in src/components/call-agents/GoogleConnection.tsx).
         "Google is not connected",
-        "The user has not connected Google, or the connection ended. Tell them they can connect it in Tools, under Connected Apps.",
+        "The user has not connected Google, or the connection ended. A Connect Google button appears under your reply: tell them to press it, in one short sentence. Do not describe other steps.",
       )
       : said(
         "Google is not available",
@@ -481,6 +489,12 @@ export async function runGoogleRead(
   args: Args,
 ): Promise<Outcome> {
   try {
+    if (name === "google_connect") {
+      const account = await googleAccount(admin, userId);
+      return account
+        ? said("Google is connected", `Google is already connected as ${account.email}.`)
+        : (await connected(admin, userId, []) as { outcome: Outcome }).outcome;
+    }
     const [scopes, read] = READERS[name];
     const got = await connected(admin, userId, scopes);
     return "outcome" in got ? got.outcome : await read(got.account, args);
@@ -591,7 +605,7 @@ export async function runGoogleWrite(
   if (!account || account.email !== args.account) {
     return wrote(
       false,
-      "That Google account is no longer connected, so nothing was done. Connect it again in Tools, under Connected Apps.",
+      "That Google account is no longer connected, so nothing was done. Ask me to connect Google again.",
     );
   }
   const send = async (url: string, contentType: string, body: string) => {
