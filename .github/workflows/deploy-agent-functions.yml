@@ -1,0 +1,42 @@
+# Publishes the two agent functions when their code reaches main, so
+# shipping stays on GitHub (see deploy-generate-3d-model.yml). Nothing
+# else is deployed. Database migrations are not run here: apply them to
+# the live database before merging.
+#
+# Needs the GitHub secret SUPABASE_ACCESS_TOKEN (supabase.com → Account →
+# Access Tokens). Without it this fails and nothing is deployed.
+name: Deploy agent functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/agent-runtime/**"
+      - "supabase/functions/call-agents/**"
+      - "supabase/functions/_shared/agent-email.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-agent-functions
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        run: node --test supabase/functions/agent-runtime/continuation.test.mjs
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # Both functions check the caller themselves, and the background
+      # queue calls agent-runtime without a user session.
+      - name: Deploy agent-runtime and call-agents
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy agent-runtime call-agents --no-verify-jwt --project-ref zqiihhmdsdgwdcwmryym
