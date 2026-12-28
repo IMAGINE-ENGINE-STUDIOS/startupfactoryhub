@@ -81,9 +81,9 @@ export default function VCIntroductionsManagement() {
 
   const statusColors: Record<string, string> = {
     pending: 'bg-[#FFB86A]/15 text-[#FFB86A] border-[#FFB86A]/30',
-    approved: 'bg-[#00E5FF]/15 text-[#00E5FF] border-[#00E5FF]/30',
+    approved: 'bg-primary/15 text-primary border-primary/30',
     rejected: 'bg-[#FF3D6E]/15 text-[#FF3D6E] border-[#FF3D6E]/30',
-    completed: 'bg-[#2EF8A0]/15 text-[#2EF8A0] border-[#2EF8A0]/30',
+    completed: 'bg-accent/15 text-accent border-accent/30',
   };
 
   const statusIcons: Record<string, React.ReactNode> = {
@@ -112,7 +112,7 @@ export default function VCIntroductionsManagement() {
 
   return (
     <div className="space-y-6">
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <Rocket className="h-5 w-5 text-primary" />
@@ -132,7 +132,7 @@ export default function VCIntroductionsManagement() {
                 placeholder="Search by name, company, or industry..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="pl-9 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="pl-9 bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <Badge variant="outline" className="shrink-0 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">{requests.length} Total</Badge>
@@ -156,7 +156,7 @@ export default function VCIntroductionsManagement() {
           ) : (
             <div className="space-y-4">
               {filtered.map(req => (
-                <Card key={req.id} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+                <Card key={req.id} className="bg-card border border-border rounded-md">
                   <CardContent className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -219,7 +219,7 @@ export default function VCIntroductionsManagement() {
                         <label className="text-xs text-muted-foreground shrink-0">VC Firm:</label>
                         <Input
                           placeholder="Enter VC firm name..."
-                          className="h-7 text-xs bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                          className="h-7 text-xs bg-white/[0.03] border-white/10 focus:border-primary/50"
                           value={editingVcFirm[req.id] ?? req.vc_firm_name ?? ''}
                           onChange={e => setEditingVcFirm(prev => ({ ...prev, [req.id]: e.target.value }))}
                           onBlur={() => {
@@ -234,7 +234,7 @@ export default function VCIntroductionsManagement() {
                         <label className="text-xs text-muted-foreground">Admin Notes:</label>
                         <Textarea
                           placeholder="Add notes about this introduction..."
-                          className="text-xs mt-1 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                          className="text-xs mt-1 bg-white/[0.03] border-white/10 focus:border-primary/50"
                           rows={2}
                           value={editingNotes[req.id] ?? req.admin_notes ?? ''}
                           onChange={e => setEditingNotes(prev => ({ ...prev, [req.id]: e.target.value }))}

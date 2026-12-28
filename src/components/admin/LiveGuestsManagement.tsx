@@ -41,17 +41,17 @@ export default function LiveGuestsManagement() {
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-3">
         {[['Total guests', rows.length], ['Startups', count('startup')], ['Investors', count('investor')]].map(([l, v]) => (
-          <div key={l as string} className="bg-[#0A1418] border border-cyan-400/15 rounded-md p-4"><p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">{l}</p><p className="text-2xl font-semibold mt-1 font-['JetBrains_Mono']">{v}</p></div>
+          <div key={l as string} className="bg-card border border-border rounded-md p-4"><p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">{l}</p><p className="text-2xl font-semibold mt-1 font-['JetBrains_Mono']">{v}</p></div>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]"><Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or room" className="pl-9 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" /></div>
+        <div className="relative flex-1 min-w-[200px]"><Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or room" className="pl-9 bg-white/[0.03] border-white/10 focus:border-primary/50" /></div>
         {(['all', 'startup', 'investor'] as const).map((r) => <Button key={r} size="sm" variant={role === r ? 'default' : 'outline'} onClick={() => setRole(r)} className="capitalize">{r}</Button>)}
         <Button size="sm" variant="outline" onClick={exportCsv}><Download className="w-4 h-4 mr-1" />CSV</Button>
       </div>
-      <div className="bg-[#0A1418] border border-cyan-400/15 rounded-md overflow-x-auto">
+      <div className="bg-card border border-border rounded-md overflow-x-auto">
         <table className="w-full text-sm">
-          <thead><tr className="text-left font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73] border-b border-white/[0.05]"><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Role</th><th className="p-3">Room</th><th className="p-3">Joined</th><th /></tr></thead>
+          <thead><tr className="text-left font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground border-b border-white/[0.05]"><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Role</th><th className="p-3">Room</th><th className="p-3">Joined</th><th /></tr></thead>
           <tbody>
             {loading ? <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">Loading...</td></tr>
               : shown.length === 0 ? <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">No guests yet</td></tr>

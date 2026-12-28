@@ -186,7 +186,7 @@ export default function CorporatePartnersManagement() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'approved':
-        return <Badge className="bg-[#2EF8A0]/10 text-[#2EF8A0] border border-[#2EF8A0]/30 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider"><CheckCircle2 className="h-3 w-3 mr-1" />Approved</Badge>;
+        return <Badge className="bg-accent/10 text-accent border border-accent/30 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider"><CheckCircle2 className="h-3 w-3 mr-1" />Approved</Badge>;
       case 'rejected':
         return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" />Rejected</Badge>;
       default:
@@ -213,34 +213,34 @@ export default function CorporatePartnersManagement() {
     <div className="space-y-6">
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="pt-6">
             <div className="text-2xl font-bold font-['JetBrains_Mono']">{stats.total}</div>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Applications</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Applications</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="pt-6">
             <div className="text-2xl font-bold font-['JetBrains_Mono'] text-[#FFB86A]">{stats.pending}</div>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Pending Review</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Pending Review</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold font-['JetBrains_Mono'] text-[#2EF8A0]">{stats.approved}</div>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Approved</p>
+            <div className="text-2xl font-bold font-['JetBrains_Mono'] text-accent">{stats.approved}</div>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Approved</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="pt-6">
             <div className="text-2xl font-bold font-['JetBrains_Mono'] text-primary">{stats.featured}</div>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Featured</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Featured</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Filters */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <Building2 className="h-5 w-5" />
@@ -255,7 +255,7 @@ export default function CorporatePartnersManagement() {
                 placeholder="Search by company, contact, or email..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="pl-10 bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -281,13 +281,13 @@ export default function CorporatePartnersManagement() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Company</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Contact</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Type</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Featured</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Date</TableHead>
-                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Actions</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Company</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Contact</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Type</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Featured</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Date</TableHead>
+                    <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -340,7 +340,7 @@ export default function CorporatePartnersManagement() {
                               <Button 
                                 size="sm" 
                                 variant="ghost"
-                                className="text-[#2EF8A0] hover:text-[#2EF8A0]/80"
+                                className="text-accent hover:text-accent/80"
                                 onClick={() => updatePartnerStatus(partner.id, 'approved')}
                               >
                                 <CheckCircle2 className="h-4 w-4" />
@@ -450,7 +450,7 @@ export default function CorporatePartnersManagement() {
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Add internal notes about this partner..."
                   rows={3}
-                  className="mt-1 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="mt-1 bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
             </div>

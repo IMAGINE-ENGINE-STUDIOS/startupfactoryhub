@@ -42,7 +42,7 @@ export const UnverifiedUsersPanel = () => {
   };
 
   return (
-    <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+    <Card className="bg-card border border-border rounded-md">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
           <MailWarning className="h-4 w-4 text-[#FFB86A]" />
@@ -73,7 +73,7 @@ export const UnverifiedUsersPanel = () => {
               </Badge>
             )}
             {typeof result.sent === 'number' && (
-              <Badge variant="outline" className="bg-[#2EF8A0]/10 text-[#2EF8A0] border-[#2EF8A0]/25 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
+              <Badge variant="outline" className="bg-accent/10 text-accent border-accent/25 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
                 {result.sent} verification emails sent
               </Badge>
             )}

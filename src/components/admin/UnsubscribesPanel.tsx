@@ -41,7 +41,7 @@ export const UnsubscribesPanel = () => {
   }, [rows, query]);
 
   return (
-    <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+    <Card className="bg-card border border-border rounded-md">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
@@ -67,7 +67,7 @@ export const UnsubscribesPanel = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by email or source"
-            className="pl-9 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+            className="pl-9 bg-white/[0.03] border-white/10 focus:border-primary/50"
           />
         </div>
 

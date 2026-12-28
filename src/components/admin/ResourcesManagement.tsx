@@ -105,21 +105,21 @@ const RESOURCE_COLORS: Record<string, string> = {
   office: '#FF3D6E',
   lab: '#FF8A3D',
   venue: '#FFB86A',
-  perk: '#2EF8A0',
-  chamber_of_commerce: '#00E5FF',
-  technology_transfer: '#7BC4B6',
+  perk: '#6EE7B7',
+  chamber_of_commerce: '#10B77F',
+  technology_transfer: '#94A3B8',
   community: '#FF3D6E',
-  government_grant: '#00E5FF',
-  accelerator_incubator: '#7BC4B6',
+  government_grant: '#10B77F',
+  accelerator_incubator: '#94A3B8',
   university: '#FF3D6E',
-  coworking: '#00FFCC',
+  coworking: '#0F8A6A',
   investor_network: '#FFB86A',
-  human_capital: '#00E5FF',
+  human_capital: '#10B77F',
   event: '#FF3D6E',
   banking: '#FF3D6E',
-  national_archives: '#7BC4B6',
-  workplace: '#00FFCC',
-  other: '#4E7A73',
+  national_archives: '#94A3B8',
+  workplace: '#0F8A6A',
+  other: '#7B9A90',
 };
 
 const LOCATION_TYPES = ['physical', 'online', 'hybrid'];
@@ -228,10 +228,10 @@ const ResourcesManagement = () => {
     map.current.on('style.load', () => {
       if (!map.current) return;
       map.current.setFog({
-        color: '#061016',
-        'high-color': '#0A1418',
+        color: '#0B0E13',
+        'high-color': '#0F1219',
         'horizon-blend': 0.02,
-        'space-color': '#02070E',
+        'space-color': '#0B0E13',
         'star-intensity': 0.15
       });
     });
@@ -255,7 +255,7 @@ const ResourcesManagement = () => {
     allResources.forEach(resource => {
       if (!resource.latitude || !resource.longitude) return;
 
-      const color = RESOURCE_COLORS[resource.resource_type] || '#4E7A73';
+      const color = RESOURCE_COLORS[resource.resource_type] || '#7B9A90';
       const isFlagship = resource.is_flagship;
       const isPartner = resource.is_official_partner;
       const markerSize = isFlagship ? 44 : isPartner ? 32 : 28;
@@ -785,47 +785,47 @@ const ResourcesManagement = () => {
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <Globe className="h-5 w-5 text-[#00E5FF] mb-2" />
+            <Globe className="h-5 w-5 text-primary mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{resources.length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Resources</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Resources</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md cursor-pointer" onClick={() => setViewMode('pending')}>
+        <Card className="bg-card border border-border rounded-md cursor-pointer" onClick={() => setViewMode('pending')}>
           <CardContent className="p-4">
             <RefreshCw className="h-5 w-5 text-[#FFB86A] mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{pendingResources.length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Pending Approval</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Pending Approval</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
             <Star className="h-5 w-5 text-[#FFB86A] mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{partnerCount}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Official Partners</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Official Partners</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
             <Crown className="h-5 w-5 text-[#FFB86A] mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{flagshipCount}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Flagship Locations</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Flagship Locations</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
             <MapPin className="h-5 w-5 text-[#FF3D6E] mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">
               {resources.filter(r => r.latitude && r.longitude).length}
             </p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">With Locations</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">With Locations</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Map Viewport */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <Globe className="h-5 w-5" />
@@ -844,7 +844,7 @@ const ResourcesManagement = () => {
       </Card>
 
       {/* Filters */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
@@ -853,7 +853,7 @@ const ResourcesManagement = () => {
                 placeholder="Search resources..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="pl-10 bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <Select value={viewMode} onValueChange={(v: 'all' | 'pending') => setViewMode(v)}>
@@ -887,7 +887,7 @@ const ResourcesManagement = () => {
                 ))}
               </SelectContent>
             </Select>
-            <Button onClick={() => setShowAddDialog(true)} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+            <Button onClick={() => setShowAddDialog(true)} className="bg-card border border-border rounded-md">
               <Plus className="h-4 w-4 mr-2" />
               Add Resource
             </Button>
@@ -901,7 +901,7 @@ const ResourcesManagement = () => {
                 Categorize ({uncategorizedCount})
               </Button>
             )}
-            <Button variant="outline" onClick={fetchResources} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+            <Button variant="outline" onClick={fetchResources} className="bg-card border border-border rounded-md">
               <RefreshCw className="h-4 w-4" />
             </Button>
           </div>
@@ -909,7 +909,7 @@ const ResourcesManagement = () => {
       </Card>
 
       {/* Resources Table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <Globe className="h-5 w-5" />
@@ -926,12 +926,12 @@ const ResourcesManagement = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Resource</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Type</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Location</TableHead>
-                  {viewMode === 'all' && <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Partner</TableHead>}
-                  {viewMode === 'all' && <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Flagship</TableHead>}
-                  <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Actions</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Resource</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Type</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Location</TableHead>
+                  {viewMode === 'all' && <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Partner</TableHead>}
+                  {viewMode === 'all' && <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Flagship</TableHead>}
+                  <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -975,7 +975,7 @@ const ResourcesManagement = () => {
                           </Badge>
                         )}
                         {resource.location_type === 'online' && (
-                          <Badge variant="outline" className="text-[#00E5FF] border-[#00E5FF]/50 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider w-fit">
+                          <Badge variant="outline" className="text-primary border-primary/50 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider w-fit">
                             Online
                           </Badge>
                         )}
@@ -1001,7 +1001,7 @@ const ResourcesManagement = () => {
                         <div className="flex items-center gap-2 justify-end">
                           <Button 
                             size="sm" 
-                            className="bg-[#2EF8A0]/20 text-[#2EF8A0] hover:bg-[#2EF8A0]/30"
+                            className="bg-accent/20 text-accent hover:bg-accent/30"
                             onClick={() => handleApproveResource(resource)}
                           >
                             <CheckCircle className="h-4 w-4 mr-1" />
@@ -1056,7 +1056,7 @@ const ResourcesManagement = () => {
 
       {/* Add Resource Dialog - Full Fields */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="bg-[#0A1418] border border-cyan-400/15 rounded-md !transition-none max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-card border border-border rounded-md !transition-none max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-['Space_Grotesk'] tracking-wide">Add Resource</DialogTitle>
           </DialogHeader>
@@ -1066,7 +1066,7 @@ const ResourcesManagement = () => {
               <Input
                 value={newResource.title}
                 onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
-                className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <div>
@@ -1087,7 +1087,7 @@ const ResourcesManagement = () => {
               <Textarea
                 value={newResource.description}
                 onChange={(e) => setNewResource({ ...newResource, description: e.target.value })}
-                className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <div>
@@ -1096,7 +1096,7 @@ const ResourcesManagement = () => {
                 value={newResource.logo_url}
                 onChange={(e) => setNewResource({ ...newResource, logo_url: e.target.value })}
                 placeholder="https://..."
-                className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <div>
@@ -1105,7 +1105,7 @@ const ResourcesManagement = () => {
                 value={newResource.website_url}
                 onChange={(e) => setNewResource({ ...newResource, website_url: e.target.value })}
                 placeholder="https://..."
-                className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <div>
@@ -1113,7 +1113,7 @@ const ResourcesManagement = () => {
               <Input
                 value={newResource.contact_email}
                 onChange={(e) => setNewResource({ ...newResource, contact_email: e.target.value })}
-                className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <div>
@@ -1136,13 +1136,13 @@ const ResourcesManagement = () => {
                   value={newResource.address}
                   onChange={(e) => setNewResource({ ...newResource, address: e.target.value })}
                   placeholder="Full address for geocoding..."
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50 flex-1"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50 flex-1"
                 />
                 <Button 
                   variant="outline" 
                   onClick={() => geocodeAddress(newResource.address)}
                   disabled={isGeocoding}
-                  className="bg-[#0A1418] border border-cyan-400/15 rounded-md"
+                  className="bg-card border border-border rounded-md"
                 >
                   {isGeocoding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Locate className="h-4 w-4" />}
                 </Button>
@@ -1153,7 +1153,7 @@ const ResourcesManagement = () => {
               <Input
                 value={newResource.city}
                 onChange={(e) => setNewResource({ ...newResource, city: e.target.value })}
-                className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <div>
@@ -1161,7 +1161,7 @@ const ResourcesManagement = () => {
               <Input
                 value={newResource.country}
                 onChange={(e) => setNewResource({ ...newResource, country: e.target.value })}
-                className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <div>
@@ -1171,7 +1171,7 @@ const ResourcesManagement = () => {
                 step="any"
                 value={newResource.latitude || ''}
                 onChange={(e) => setNewResource({ ...newResource, latitude: e.target.value ? parseFloat(e.target.value) : null })}
-                className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <div>
@@ -1181,7 +1181,7 @@ const ResourcesManagement = () => {
                 step="any"
                 value={newResource.longitude || ''}
                 onChange={(e) => setNewResource({ ...newResource, longitude: e.target.value ? parseFloat(e.target.value) : null })}
-                className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -1231,7 +1231,7 @@ const ResourcesManagement = () => {
 
       {/* View Resource Dialog */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="bg-[#0A1418] border border-cyan-400/15 rounded-md !transition-none">
+        <DialogContent className="bg-card border border-border rounded-md !transition-none">
           <DialogHeader>
             <DialogTitle className="font-['Space_Grotesk'] tracking-wide">Resource Details</DialogTitle>
           </DialogHeader>
@@ -1278,7 +1278,7 @@ const ResourcesManagement = () => {
 
       {/* Edit Resource Dialog - Full Fields */}
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-        <DialogContent className="bg-[#0A1418] border border-cyan-400/15 rounded-md !transition-none max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-card border border-border rounded-md !transition-none max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-['Space_Grotesk'] tracking-wide">Edit Resource</DialogTitle>
           </DialogHeader>
@@ -1289,7 +1289,7 @@ const ResourcesManagement = () => {
                 <Input
                   value={editResource.title}
                   onChange={(e) => setEditResource({ ...editResource, title: e.target.value })}
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <div>
@@ -1310,7 +1310,7 @@ const ResourcesManagement = () => {
                 <Textarea
                   value={editResource.description || ''}
                   onChange={(e) => setEditResource({ ...editResource, description: e.target.value })}
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <div>
@@ -1319,7 +1319,7 @@ const ResourcesManagement = () => {
                   value={editResource.logo_url || ''}
                   onChange={(e) => setEditResource({ ...editResource, logo_url: e.target.value })}
                   placeholder="https://..."
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <div>
@@ -1328,7 +1328,7 @@ const ResourcesManagement = () => {
                   value={editResource.website_url || ''}
                   onChange={(e) => setEditResource({ ...editResource, website_url: e.target.value })}
                   placeholder="https://..."
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <div>
@@ -1336,7 +1336,7 @@ const ResourcesManagement = () => {
                 <Input
                   value={editResource.contact_email || ''}
                   onChange={(e) => setEditResource({ ...editResource, contact_email: e.target.value })}
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <div>
@@ -1359,13 +1359,13 @@ const ResourcesManagement = () => {
                     value={editResource.address || ''}
                     onChange={(e) => setEditResource({ ...editResource, address: e.target.value })}
                     placeholder="Full address for geocoding..."
-                    className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50 flex-1"
+                    className="bg-white/[0.03] border-white/10 focus:border-primary/50 flex-1"
                   />
                   <Button 
                     variant="outline" 
                     onClick={() => geocodeAddress(editResource.address || '', true)}
                     disabled={isGeocoding}
-                    className="bg-[#0A1418] border border-cyan-400/15 rounded-md"
+                    className="bg-card border border-border rounded-md"
                   >
                     {isGeocoding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Locate className="h-4 w-4" />}
                   </Button>
@@ -1376,7 +1376,7 @@ const ResourcesManagement = () => {
                 <Input
                   value={editResource.city || ''}
                   onChange={(e) => setEditResource({ ...editResource, city: e.target.value })}
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <div>
@@ -1384,7 +1384,7 @@ const ResourcesManagement = () => {
                 <Input
                   value={editResource.country || ''}
                   onChange={(e) => setEditResource({ ...editResource, country: e.target.value })}
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <div>
@@ -1394,7 +1394,7 @@ const ResourcesManagement = () => {
                   step="any"
                   value={editResource.latitude || ''}
                   onChange={(e) => setEditResource({ ...editResource, latitude: e.target.value ? parseFloat(e.target.value) : null })}
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <div>
@@ -1404,7 +1404,7 @@ const ResourcesManagement = () => {
                   step="any"
                   value={editResource.longitude || ''}
                   onChange={(e) => setEditResource({ ...editResource, longitude: e.target.value ? parseFloat(e.target.value) : null })}
-                  className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                 />
               </div>
               <div className="flex items-center gap-2">

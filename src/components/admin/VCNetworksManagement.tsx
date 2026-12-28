@@ -16,7 +16,7 @@ import { openDeckUrl } from '@/lib/deckUrl';
 function CriteriaRow({ icon: Icon, label, children }: { icon: any; label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3">
-      <Icon className="h-4 w-4 mt-0.5 shrink-0 text-cyan-400/80" />
+      <Icon className="h-4 w-4 mt-0.5 shrink-0 text-primary/80" />
       <div className="min-w-0">
         <p className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{label}</p>
         <div className="text-sm mt-0.5">{children}</div>
@@ -241,7 +241,7 @@ function StartupMatches() {
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <CardTitle className="text-base flex items-center gap-2">
-              <ScanSearch className="h-4 w-4 text-cyan-400" />
+              <ScanSearch className="h-4 w-4 text-primary" />
               Startup matches — automatic scan
             </CardTitle>
             <CardDescription>
@@ -266,7 +266,7 @@ function StartupMatches() {
           <div key={network.id}>
             <div className="flex items-center gap-2 flex-wrap">
               <p className="font-medium text-sm">{network.name}</p>
-              <Badge variant="outline" className={matches.length > 0 ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' : ''}>
+              <Badge variant="outline" className={matches.length > 0 ? 'bg-primary/15 text-primary border-primary/30' : ''}>
                 {matches.length} {matches.length === 1 ? 'match' : 'matches'}
               </Badge>
             </div>
@@ -295,7 +295,7 @@ function StartupMatches() {
                           {fit === 'strong' ? 'Strong fit' : 'Possible fit'}
                         </Badge>
                         {deckAnalyzed && (
-                          <Badge variant="outline" className="bg-violet-500/15 text-violet-300 border-violet-500/30">
+                          <Badge variant="outline" className="bg-muted-foreground/15 text-muted-foreground border-muted-foreground/30">
                             Deck analyzed
                           </Badge>
                         )}
@@ -348,7 +348,7 @@ export default function VCNetworksManagement() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Network className="h-5 w-5 text-cyan-400" />
+            <Network className="h-5 w-5 text-primary" />
             VC Networks
           </CardTitle>
           <CardDescription>

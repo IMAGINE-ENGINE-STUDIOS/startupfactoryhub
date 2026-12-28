@@ -35,6 +35,20 @@ import { CohortManagement } from '@/components/accelerator/CohortManagement';
 import AddStartupToPortfolioDialog from '@/components/accelerator/AddStartupToPortfolioDialog';
 
 const SFH_ACCELERATOR_ID = 'abd41d15-f707-4e36-b2f5-3a08d7b7b13a';
+const IGNITION_COHORT_ID = 'e55ea8ef-0381-4a1c-8815-2b63f824854f';
+
+// Revenue categorization for public (anonymous-form) applications — founder order 2026-12-28.
+// Categories persist on public_cohort_applications and are admin-editable; new rows default to 'not_reviewed'.
+const REVENUE_CATEGORY_META: Record<string, { label: string; order: number; badgeClass: string }> = {
+  revenue_generating: { label: 'Revenue Generating', order: 0, badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/30' },
+  paying_traction: { label: 'Paying Traction', order: 1, badgeClass: 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-400/30' },
+  claimed_not_verified: { label: 'Claimed – Not Verified', order: 2, badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-400/30' },
+  not_reviewed: { label: 'Not Reviewed', order: 3, badgeClass: 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-400/30' },
+  no_revenue: { label: 'No Revenue', order: 4, badgeClass: 'bg-white/[0.04] text-muted-foreground border-white/10' },
+};
+const REVENUE_CATEGORY_OPTIONS = Object.entries(REVENUE_CATEGORY_META)
+  .sort((a, b) => a[1].order - b[1].order)
+  .map(([value, meta]) => ({ value, label: meta.label }));
 
 interface SFHProfile {
   id: string;
@@ -54,6 +68,8 @@ interface SFHProfile {
 
 interface Cohort {
   id: string;
+  accelerator_id?: string;
+  accelerator_name?: string | null;
   name: string;
   description: string | null;
   start_date: string | null;
@@ -87,25 +103,35 @@ const SFHAcceleratorManager = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch profile
-      const { data: profileData, error: profileError } = await supabase
+      // Fetch ALL accelerator profiles — this manager now covers every SFH program,
+      // not only the MVP accelerator (founder order 2026-12-28). The overview/profile
+      // editor below still edits the MVP program profile.
+      const { data: allProfiles, error: profilesError } = await supabase
         .from('accelerator_profiles')
-        .select('*')
-        .eq('id', SFH_ACCELERATOR_ID)
-        .single();
+        .select('*');
 
-      if (profileError) throw profileError;
-      setProfile(profileData as SFHProfile);
-      setFormData(profileData as SFHProfile);
+      if (profilesError) throw profilesError;
 
-      // Fetch cohorts
+      const profilesList = (allProfiles || []) as SFHProfile[];
+      const acceleratorNames: Record<string, string> = {};
+      profilesList.forEach(p => { acceleratorNames[p.id] = p.organization_name; });
+
+      const profileData = profilesList.find(p => p.id === SFH_ACCELERATOR_ID) || null;
+      if (!profileData) throw new Error('SFH Accelerator profile not found');
+      setProfile(profileData);
+      setFormData(profileData);
+
+      // Fetch cohorts across ALL accelerators so every cohort and its
+      // applications are visible (Ignition, Sprint #1, Aerospace, MVP, ...).
       const { data: cohortsData } = await supabase
         .from('accelerator_cohorts')
         .select('*')
-        .eq('accelerator_id', SFH_ACCELERATOR_ID)
         .order('created_at', { ascending: false });
 
-      const cohortsList = (cohortsData || []) as Cohort[];
+      const cohortsList = ((cohortsData || []) as Cohort[]).map(c => ({
+        ...c,
+        accelerator_name: c.accelerator_id ? (acceleratorNames[c.accelerator_id] || null) : null,
+      }));
       setCohorts(cohortsList);
 
       // Fetch stats
@@ -284,9 +310,9 @@ const SFHAcceleratorManager = () => {
         equity: cohort.equity_percentage,
         enrollment_fee: cohort.enrollment_fee,
         industries: cohort.focus_industries,
-        accelerator_name: profile?.organization_name || 'SFH Accelerator',
+        accelerator_name: cohort.accelerator_name || profile?.organization_name || 'SFH Accelerator',
         accelerator_logo: profile?.logo_url,
-        accelerator_id: SFH_ACCELERATOR_ID,
+        accelerator_id: cohort.accelerator_id || SFH_ACCELERATOR_ID,
         application_url: applicationUrl,
       };
 
@@ -320,7 +346,7 @@ const SFHAcceleratorManager = () => {
 
   if (!profile) {
     return (
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardContent className="py-12 text-center">
           <p className="text-muted-foreground">SFH Accelerator profile not found. Please check the database.</p>
         </CardContent>
@@ -338,7 +364,7 @@ const SFHAcceleratorManager = () => {
           </div>
           <div>
             <h2 className="text-xl font-bold font-['Space_Grotesk'] tracking-wide">{profile.organization_name}</h2>
-            <p className="text-sm text-muted-foreground">Cohorts & Program Management</p>
+            <p className="text-sm text-muted-foreground">Cohorts & Program Management — all SFH programs</p>
           </div>
           <Badge variant={profile.is_accepting_applications ? 'default' : 'secondary'} className="ml-2 font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
             {profile.is_accepting_applications ? (
@@ -348,7 +374,7 @@ const SFHAcceleratorManager = () => {
             )}
           </Badge>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchData} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Button variant="outline" size="sm" onClick={fetchData} className="bg-card border border-border rounded-md">
           <RefreshCw className="h-4 w-4 mr-2" />
           Refresh
         </Button>
@@ -357,17 +383,17 @@ const SFHAcceleratorManager = () => {
       {/* Stats Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Cohorts', value: profile.total_cohorts || cohorts.length, icon: <BarChart3 className="h-5 w-5 text-primary" /> },
+          { label: 'Total Cohorts', value: cohorts.length, icon: <BarChart3 className="h-5 w-5 text-primary" /> },
           { label: 'Total Startups', value: profile.total_startups_supported || stats.totalStartups, icon: <Building2 className="h-5 w-5 text-primary" /> },
           { label: 'Applications', value: stats.totalApplications, icon: <FileText className="h-5 w-5 text-muted-foreground" /> },
           { label: 'Active Cohorts', value: cohorts.filter(c => c.status === 'in_progress' || c.status === 'applications_open').length, icon: <Users className="h-5 w-5 text-muted-foreground" /> },
         ].map(stat => (
-          <Card key={stat.label} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+          <Card key={stat.label} className="bg-card border border-border rounded-md">
             <CardContent className="p-4 flex items-center gap-3">
               {stat.icon}
               <div>
                 <p className="text-2xl font-bold font-['JetBrains_Mono']">{stat.value}</p>
-                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">{stat.label}</p>
+                <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">{stat.label}</p>
               </div>
             </CardContent>
           </Card>
@@ -377,21 +403,21 @@ const SFHAcceleratorManager = () => {
       {/* Platform Landing Page + External Link Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Platform public page — always shown */}
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md border-l-4 border-l-primary">
+        <Card className="bg-card border border-border rounded-md border-l-4 border-l-primary">
           <CardContent className="p-4">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2 min-w-0">
                 <Rocket className="h-4 w-4 text-primary shrink-0" />
                 <div className="min-w-0">
-                  <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73] mb-1">Platform Landing Page</p>
+                  <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground mb-1">Platform Landing Page</p>
                   <p className="text-sm font-medium truncate">{window.location.origin}/mvp-program</p>
                 </div>
               </div>
               <div className="flex gap-2 shrink-0">
-                <Button size="sm" variant="outline" className="bg-[#0A1418] border border-cyan-400/15 rounded-md" onClick={() => copyToClipboard(`${window.location.origin}/mvp-program`)}>
+                <Button size="sm" variant="outline" className="bg-card border border-border rounded-md" onClick={() => copyToClipboard(`${window.location.origin}/mvp-program`)}>
                   <Copy className="h-3.5 w-3.5 mr-1.5" /> Copy
                 </Button>
-                <Button size="sm" variant="outline" className="bg-[#0A1418] border border-cyan-400/15 rounded-md" onClick={() => window.open('/mvp-program', '_blank')}>
+                <Button size="sm" variant="outline" className="bg-card border border-border rounded-md" onClick={() => window.open('/mvp-program', '_blank')}>
                   <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Open
                 </Button>
               </div>
@@ -401,21 +427,21 @@ const SFHAcceleratorManager = () => {
 
         {/* Custom external link — only if set */}
         {profile.external_link && (
-          <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md border-l-4 border-l-accent">
+          <Card className="bg-card border border-border rounded-md border-l-4 border-l-accent">
             <CardContent className="p-4">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2 min-w-0">
                   <Link className="h-4 w-4 text-accent shrink-0" />
                   <div className="min-w-0">
-                    <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73] mb-1">External Program Link</p>
+                    <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground mb-1">External Program Link</p>
                     <p className="text-sm font-medium truncate">{profile.external_link}</p>
                   </div>
                 </div>
                 <div className="flex gap-2 shrink-0">
-                  <Button size="sm" variant="outline" className="bg-[#0A1418] border border-cyan-400/15 rounded-md" onClick={() => copyToClipboard(profile.external_link!)}>
+                  <Button size="sm" variant="outline" className="bg-card border border-border rounded-md" onClick={() => copyToClipboard(profile.external_link!)}>
                     <Copy className="h-3.5 w-3.5 mr-1.5" /> Copy
                   </Button>
-                  <Button size="sm" variant="outline" className="bg-[#0A1418] border border-cyan-400/15 rounded-md" onClick={() => window.open(profile.external_link!, '_blank')}>
+                  <Button size="sm" variant="outline" className="bg-card border border-border rounded-md" onClick={() => window.open(profile.external_link!, '_blank')}>
                     <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Open
                   </Button>
                 </div>
@@ -427,7 +453,7 @@ const SFHAcceleratorManager = () => {
 
       {/* Main Tabs */}
       <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <TabsList className="bg-card border border-border rounded-md">
           <TabsTrigger value="overview">Overview & Profile</TabsTrigger>
           <TabsTrigger value="cohorts">Cohorts ({cohorts.length})</TabsTrigger>
           <TabsTrigger value="applications">Applications ({stats.totalApplications})</TabsTrigger>
@@ -436,7 +462,7 @@ const SFHAcceleratorManager = () => {
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-6">
-          <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+          <Card className="bg-card border border-border rounded-md">
             <CardHeader>
               <CardTitle className="text-base font-['Space_Grotesk'] tracking-wide">Program Profile</CardTitle>
               <CardDescription>Edit the SFH MVP Accelerator program details</CardDescription>
@@ -445,14 +471,14 @@ const SFHAcceleratorManager = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Organization Name</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     value={formData.organization_name || ''}
                     onChange={e => setFormData(p => ({ ...p, organization_name: e.target.value }))}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label>Location</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     value={formData.location || ''}
                     onChange={e => setFormData(p => ({ ...p, location: e.target.value }))}
                     placeholder="e.g. Orlando, FL"
@@ -460,7 +486,7 @@ const SFHAcceleratorManager = () => {
                 </div>
                 <div className="space-y-2">
                   <Label>Website URL</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     value={formData.website || ''}
                     onChange={e => setFormData(p => ({ ...p, website: e.target.value }))}
                     placeholder="https://..."
@@ -471,7 +497,7 @@ const SFHAcceleratorManager = () => {
                     <Globe className="h-3.5 w-3.5 text-primary" />
                     External Program Link
                   </Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     value={formData.external_link || ''}
                     onChange={e => setFormData(p => ({ ...p, external_link: e.target.value }))}
                     placeholder="https://apply.startupfactoryhub.com/..."
@@ -479,7 +505,7 @@ const SFHAcceleratorManager = () => {
                 </div>
                 <div className="space-y-2">
                   <Label>Program Duration</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     value={formData.program_duration || ''}
                     onChange={e => setFormData(p => ({ ...p, program_duration: e.target.value }))}
                     placeholder="e.g. 4 weeks"
@@ -487,7 +513,7 @@ const SFHAcceleratorManager = () => {
                 </div>
                 <div className="space-y-2">
                   <Label>Equity Percentage (%)</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     type="number"
                     value={formData.equity_percentage ?? ''}
                     onChange={e => setFormData(p => ({ ...p, equity_percentage: e.target.value ? Number(e.target.value) : null }))}
@@ -496,7 +522,7 @@ const SFHAcceleratorManager = () => {
                 </div>
                 <div className="space-y-2">
                   <Label>Funding Offered ($)</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     type="number"
                     value={formData.funding_offered ?? ''}
                     onChange={e => setFormData(p => ({ ...p, funding_offered: e.target.value ? Number(e.target.value) : null }))}
@@ -514,7 +540,7 @@ const SFHAcceleratorManager = () => {
 
               <div className="space-y-2">
                 <Label>Description</Label>
-                <Textarea className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Textarea className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   value={formData.description || ''}
                   onChange={e => setFormData(p => ({ ...p, description: e.target.value }))}
                   rows={4}
@@ -538,7 +564,7 @@ const SFHAcceleratorManager = () => {
           <div className="flex justify-end">
             <Button
               variant="outline"
-              className="gap-2 bg-[#0A1418] border border-cyan-400/15 rounded-md"
+              className="gap-2 bg-card border border-border rounded-md"
               onClick={() => setAddStartupOpen(true)}
               disabled={cohorts.length === 0}
             >
@@ -560,7 +586,7 @@ const SFHAcceleratorManager = () => {
         {/* Applications Tab */}
         <TabsContent value="applications">
           {cohorts.length === 0 ? (
-            <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+            <Card className="bg-card border border-border rounded-md">
               <CardContent className="py-12 text-center">
                 <p className="text-muted-foreground">Create a cohort first to view applications.</p>
               </CardContent>
@@ -573,7 +599,7 @@ const SFHAcceleratorManager = () => {
         {/* Portfolio Tab */}
         <TabsContent value="portfolio">
           {cohorts.length === 0 ? (
-            <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+            <Card className="bg-card border border-border rounded-md">
               <CardContent className="py-12 text-center">
                 <p className="text-muted-foreground">No cohorts yet. Create a cohort to start building your portfolio.</p>
               </CardContent>
@@ -604,14 +630,14 @@ const SFHAcceleratorManager = () => {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Cohort Name</Label>
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   value={cohortEditData.name || ''}
                   onChange={e => setCohortEditData(p => ({ ...p, name: e.target.value }))}
                 />
               </div>
               <div className="space-y-2">
                 <Label>Description</Label>
-                <Textarea className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Textarea className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   value={cohortEditData.description || ''}
                   onChange={e => setCohortEditData(p => ({ ...p, description: e.target.value }))}
                   rows={3}
@@ -637,7 +663,7 @@ const SFHAcceleratorManager = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />Start Date</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     type="date"
                     value={cohortEditData.start_date?.split('T')[0] || ''}
                     onChange={e => setCohortEditData(p => ({ ...p, start_date: e.target.value }))}
@@ -645,7 +671,7 @@ const SFHAcceleratorManager = () => {
                 </div>
                 <div className="space-y-2">
                   <Label className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />End Date</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     type="date"
                     value={cohortEditData.end_date?.split('T')[0] || ''}
                     onChange={e => setCohortEditData(p => ({ ...p, end_date: e.target.value }))}
@@ -654,7 +680,7 @@ const SFHAcceleratorManager = () => {
               </div>
               <div className="space-y-2">
                 <Label className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />Application Deadline</Label>
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   type="date"
                   value={cohortEditData.application_deadline?.split('T')[0] || ''}
                   onChange={e => setCohortEditData(p => ({ ...p, application_deadline: e.target.value }))}
@@ -663,7 +689,7 @@ const SFHAcceleratorManager = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label>Max Startups</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     type="number"
                     value={cohortEditData.max_startups ?? ''}
                     onChange={e => setCohortEditData(p => ({ ...p, max_startups: Number(e.target.value) }))}
@@ -671,7 +697,7 @@ const SFHAcceleratorManager = () => {
                 </div>
                 <div className="space-y-2">
                   <Label>Funding per Startup ($)</Label>
-                  <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                  <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                     type="number"
                     value={cohortEditData.funding_per_startup ?? ''}
                     onChange={e => setCohortEditData(p => ({ ...p, funding_per_startup: e.target.value ? Number(e.target.value) : null }))}
@@ -680,7 +706,7 @@ const SFHAcceleratorManager = () => {
               </div>
               <div className="space-y-2">
                 <Label>Equity Percentage (%)</Label>
-                <Input className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                <Input className="bg-white/[0.03] border-white/10 focus:border-primary/50"
                   type="number"
                   value={cohortEditData.equity_percentage ?? ''}
                   onChange={e => setCohortEditData(p => ({ ...p, equity_percentage: e.target.value ? Number(e.target.value) : null }))}
@@ -709,6 +735,45 @@ const SFHApplicationsViewer = ({ cohorts, onRefresh, refreshKey }: { cohorts: Co
   const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<any | null>(null);
+  const [cohortFilter, setCohortFilter] = useState<string>('all');
+  const [revenueFilter, setRevenueFilter] = useState<string>('all');
+  const [revCategory, setRevCategory] = useState<string>('not_reviewed');
+  const [revNote, setRevNote] = useState<string>('');
+  const [revRank, setRevRank] = useState<string>('');
+  const [savingRevenue, setSavingRevenue] = useState(false);
+
+  // Keep the revenue editor in sync with the application opened in the review sheet.
+  useEffect(() => {
+    if (selected && selected.source === 'public') {
+      setRevCategory(selected.revenue_category || 'not_reviewed');
+      setRevNote(selected.revenue_note || '');
+      setRevRank(selected.revenue_rank != null ? String(selected.revenue_rank) : '');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.id]);
+
+  const saveRevenueCategory = async () => {
+    if (!selected || selected.source !== 'public') return;
+    setSavingRevenue(true);
+    const updates = {
+      revenue_category: revCategory,
+      revenue_note: revNote.trim() || null,
+      revenue_rank: revCategory === 'revenue_generating' && revRank ? parseInt(revRank, 10) : null,
+      has_revenue: revCategory === 'revenue_generating',
+    };
+    const { error } = await supabase
+      .from('public_cohort_applications')
+      .update(updates)
+      .eq('id', selected.id);
+    setSavingRevenue(false);
+    if (error) {
+      toast({ title: 'Error saving revenue category', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Revenue category saved' });
+    setApplications(prev => prev.map(a => a.id === selected.id ? { ...a, ...updates } : a));
+    setSelected((s: any) => (s ? { ...s, ...updates } : s));
+  };
   const [sendingInviteFor, setSendingInviteFor] = useState<string | null>(null);
 
   const sendInterviewInvite = async (app: any) => {
@@ -852,7 +917,7 @@ const SFHApplicationsViewer = ({ cohorts, onRefresh, refreshKey }: { cohorts: Co
 
   if (applications.length === 0) {
     return (
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardContent className="py-12 text-center">
           <FileText className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-muted-foreground">No applications yet.</p>
@@ -884,10 +949,81 @@ const SFHApplicationsViewer = ({ cohorts, onRefresh, refreshKey }: { cohorts: Co
     { label: 'Reviewer notes', key: 'reviewer_notes' },
   ];
 
+  const categoryOrder = (app: any) => REVENUE_CATEGORY_META[app.revenue_category]?.order ?? 99;
+
+  const visibleApps = applications
+    .filter(app => cohortFilter === 'all' || app.cohort_id === cohortFilter)
+    .filter(app => revenueFilter === 'all' || (app.source === 'public' && app.revenue_category === revenueFilter))
+    .sort((a, b) => {
+      if (cohortFilter === IGNITION_COHORT_ID) {
+        // Inside Ignition: Revenue Generating first (by verified rank), then Paying Traction,
+        // Claimed – Not Verified, Not Reviewed, No Revenue — founder order 2026-12-28.
+        const byCategory = categoryOrder(a) - categoryOrder(b);
+        if (byCategory !== 0) return byCategory;
+        const byRank = (a.revenue_rank ?? 999) - (b.revenue_rank ?? 999);
+        if (byRank !== 0) return byRank;
+      }
+      return new Date(b.applied_at || 0).getTime() - new Date(a.applied_at || 0).getTime();
+    });
+
+  const ignitionCategoryCounts = applications
+    .filter(app => app.cohort_id === IGNITION_COHORT_ID && app.source === 'public')
+    .reduce((acc: Record<string, number>, app) => {
+      const key = app.revenue_category || 'not_reviewed';
+      acc[key] = (acc[key] || 0) + 1;
+      return acc;
+    }, {});
+
   return (
     <div className="space-y-3">
-      {applications.map(app => (
-        <Card key={app.id} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      {/* Filters: cohort + revenue category */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={cohortFilter} onValueChange={setCohortFilter}>
+          <SelectTrigger className="w-[240px] bg-card border-border">
+            <SelectValue placeholder="All cohorts" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All cohorts ({applications.length})</SelectItem>
+            {cohorts.map(c => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name} ({applications.filter(a => a.cohort_id === c.id).length})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={revenueFilter} onValueChange={setRevenueFilter}>
+          <SelectTrigger className="w-[240px] bg-card border-border">
+            <SelectValue placeholder="All revenue categories" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All revenue categories</SelectItem>
+            {REVENUE_CATEGORY_OPTIONS.map(o => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {cohortFilter === IGNITION_COHORT_ID && (
+          <div className="flex flex-wrap gap-1.5">
+            {REVENUE_CATEGORY_OPTIONS.map(o => (
+              <Badge key={o.value} variant="outline" className={`font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider ${REVENUE_CATEGORY_META[o.value].badgeClass}`}>
+                {o.label}: {ignitionCategoryCounts[o.value] || 0}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {visibleApps.length === 0 && (
+        <Card className="bg-card border border-border rounded-md">
+          <CardContent className="py-12 text-center">
+            <FileText className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+            <p className="text-muted-foreground">No applications match the current filters.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {visibleApps.map(app => (
+        <Card key={app.id} className="bg-card border border-border rounded-md">
           <CardContent className="p-4 flex items-center gap-4">
             <div className="h-10 w-10 rounded-md bg-white/[0.04] flex items-center justify-center shrink-0">
               {app.companies?.logo_url
@@ -901,10 +1037,18 @@ const SFHApplicationsViewer = ({ cohorts, onRefresh, refreshKey }: { cohorts: Co
                 {app.accelerator_cohorts?.name} · {app.applied_at ? new Date(app.applied_at).toLocaleDateString() : '—'}
                 {app.source === 'public' && app.email ? ` · ${app.founder_name || ''} ${app.email}` : ''}
               </p>
+              {app.source === 'public' && app.revenue_note && (
+                <p className="text-xs text-emerald-300/90 truncate mt-0.5">{app.revenue_note}</p>
+              )}
             </div>
             <div className="flex items-center gap-2">
               {app.source === 'public' && (
                 <Badge variant="outline" className="font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">Public link</Badge>
+              )}
+              {app.source === 'public' && app.revenue_category && REVENUE_CATEGORY_META[app.revenue_category] && (
+                <Badge variant="outline" className={`font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider ${REVENUE_CATEGORY_META[app.revenue_category].badgeClass}`}>
+                  {app.revenue_category === 'revenue_generating' ? '✓ ' : ''}{REVENUE_CATEGORY_META[app.revenue_category].label}
+                </Badge>
               )}
               <Badge variant={(statusColors[app.status] || 'secondary') as any} className="font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
                 {(app.status || 'pending').replace('_', ' ')}
@@ -972,12 +1116,55 @@ const SFHApplicationsViewer = ({ cohorts, onRefresh, refreshKey }: { cohorts: Co
                 {selected.source === 'public' && <Badge variant="outline" className="font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">Public link</Badge>}
               </div>
 
+              {selected.source === 'public' && (
+                <div className="space-y-3 rounded-md border border-border bg-white/[0.02] p-3">
+                  <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Revenue — deck verified</p>
+                  <div className="space-y-1">
+                    <Label>Category</Label>
+                    <Select value={revCategory} onValueChange={setRevCategory}>
+                      <SelectTrigger className="bg-white/[0.03] border-white/10">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {REVENUE_CATEGORY_OPTIONS.map(o => (
+                          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Revenue figure (exactly as the deck states it)</Label>
+                    <Input className="bg-white/[0.03] border-white/10"
+                      value={revNote}
+                      onChange={e => setRevNote(e.target.value)}
+                      placeholder='e.g. $67K total revenue Jan–Dec 2026'
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Rank (Revenue Generating only, 1 = highest)</Label>
+                    <Input className="bg-white/[0.03] border-white/10"
+                      type="number"
+                      value={revRank}
+                      onChange={e => setRevRank(e.target.value)}
+                      placeholder="—"
+                    />
+                  </div>
+                  <Button size="sm" onClick={saveRevenueCategory} disabled={savingRevenue}>
+                    {savingRevenue ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1" />}
+                    Save revenue category
+                  </Button>
+                  {revCategory === 'revenue_generating' && (
+                    <p className="text-xs text-emerald-300">✓ This startup carries the “Revenue Generating” check on its company profile once claimed.</p>
+                  )}
+                </div>
+              )}
+
               {detailFields.map(f => {
                 const value = selected[f.key] ?? (f.key === 'startup_name' ? selected.companies?.name : null);
                 if (!value) return null;
                 return (
                   <div key={f.key} className="space-y-1">
-                    <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">{f.label}</p>
+                    <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">{f.label}</p>
                     {f.link === 'url' ? (
                       <a href={value} target="_blank" rel="noreferrer" className="text-sm text-primary break-all underline">{value}</a>
                     ) : f.link === 'email' ? (
@@ -991,7 +1178,7 @@ const SFHApplicationsViewer = ({ cohorts, onRefresh, refreshKey }: { cohorts: Co
 
               {selected.application_answers && (
                 <div className="space-y-1">
-                  <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Answers</p>
+                  <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Answers</p>
                   <pre className="text-xs whitespace-pre-wrap break-words bg-white/[0.03] rounded-md p-3">
                     {JSON.stringify(selected.application_answers, null, 2)}
                   </pre>
@@ -1069,7 +1256,7 @@ const SFHPortfolio = ({ cohorts }: { cohorts: Cohort[] }) => {
 
   if (startups.length === 0) {
     return (
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardContent className="py-12 text-center">
           <Building2 className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-muted-foreground">No startups in the portfolio yet.</p>
@@ -1081,7 +1268,7 @@ const SFHPortfolio = ({ cohorts }: { cohorts: Cohort[] }) => {
   return (
     <div className="space-y-3">
       {startups.map(s => (
-        <Card key={s.id} className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card key={s.id} className="bg-card border border-border rounded-md">
           <CardContent className="p-4 flex items-center gap-4">
             <div className="h-10 w-10 rounded-md bg-white/[0.04] flex items-center justify-center shrink-0">
               {s.companies?.logo_url

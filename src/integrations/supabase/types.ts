@@ -11492,6 +11492,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_platform_analytics: {
+        Args: { p_from: string; p_to: string; p_tz?: string }
+        Returns: Json
+      }
       ai_credits_consume: {
         Args: { _amount: number; _reason: string; _user_id: string }
         Returns: number

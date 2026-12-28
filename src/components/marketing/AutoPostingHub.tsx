@@ -85,7 +85,7 @@ export default function AutoPostingHub() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0A1418] border border-cyan-400/15 rounded-md p-6 relative overflow-hidden">
+      <div className="bg-card border border-border rounded-md p-6 relative overflow-hidden">
         <div
           className="absolute inset-0 opacity-[0.06] pointer-events-none"
           style={{
@@ -105,7 +105,7 @@ export default function AutoPostingHub() {
               published automatically — no manual approval required.
             </p>
           </div>
-          <Badge variant="outline" className="border-[#2EF8A0]/40 text-[#2EF8A0] self-center font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
+          <Badge variant="outline" className="border-primary/40 text-primary self-center font-['JetBrains_Mono'] uppercase text-[10px] tracking-wider">
             <Zap className="h-3 w-3 mr-1" /> Auto-publish ON
           </Badge>
         </div>
@@ -142,7 +142,8 @@ export default function AutoPostingHub() {
         </>)}
       </div>
 
-      {hub === 'socialite' && <SocialitePage embedded />}
+      {/* Socialite is designed dark only, so it keeps the dark theme when the admin is light. */}
+      {hub === 'socialite' && <div className="dark admin-embed"><SocialitePage embedded /></div>}
 
       {hub === 'campaigns' && active === 'mvp' && <MVPCampaignPanel />}
       {hub === 'campaigns' && active === 'partners' && <PartnersCampaignPanel />}

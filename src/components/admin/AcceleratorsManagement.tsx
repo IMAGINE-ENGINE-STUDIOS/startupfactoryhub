@@ -64,14 +64,14 @@ interface Cohort {
 }
 
 const CHART_COLORS = [
-  '#2EF8A0',
-  '#00E5FF',
-  '#7BC4B6',
+  '#6EE7B7',
+  '#10B77F',
+  '#94A3B8',
   '#FFB86A',
   '#FF8A3D',
   '#FF3D6E',
-  '#00FFCC',
-  '#00E5FF',
+  '#0F8A6A',
+  '#10B77F',
 ];
 
 const AcceleratorsManagement = () => {
@@ -198,36 +198,36 @@ const AcceleratorsManagement = () => {
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <Building2 className="h-5 w-5 text-[#2EF8A0] mb-2" />
+            <Building2 className="h-5 w-5 text-accent mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{accelerators.length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Accelerators</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Accelerators</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <Calendar className="h-5 w-5 text-[#00E5FF] mb-2" />
+            <Calendar className="h-5 w-5 text-primary mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">{cohorts.length}</p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Active Cohorts</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Active Cohorts</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <Rocket className="h-5 w-5 text-[#00E5FF] mb-2" />
+            <Rocket className="h-5 w-5 text-primary mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">
               {accelerators.reduce((sum, a) => sum + (a.total_startups_supported || 0), 0)}
             </p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Startups Supported</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Startups Supported</p>
           </CardContent>
         </Card>
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardContent className="p-4">
-            <DollarSign className="h-5 w-5 text-[#2EF8A0] mb-2" />
+            <DollarSign className="h-5 w-5 text-accent mb-2" />
             <p className="text-2xl font-bold font-['JetBrains_Mono']">
               {formatFunding(accelerators.reduce((sum, a) => sum + (a.funding_offered || 0), 0))}
             </p>
-            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-[#4E7A73]">Total Funding Offered</p>
+            <p className="font-['JetBrains_Mono'] uppercase tracking-[0.18em] text-[10px] text-muted-foreground">Total Funding Offered</p>
           </CardContent>
         </Card>
       </div>
@@ -235,10 +235,10 @@ const AcceleratorsManagement = () => {
       {/* Demographics Charts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Location Distribution */}
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
-              <MapPin className="h-4 w-4 text-[#2EF8A0]" />
+              <MapPin className="h-4 w-4 text-accent" />
               Accelerators by Location
             </CardTitle>
           </CardHeader>
@@ -264,7 +264,7 @@ const AcceleratorsManagement = () => {
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="rounded-md border border-[#00E5FF]/25 bg-[#0A1418] p-2 shadow-sm">
+                            <div className="rounded-md border border-primary/25 bg-card p-2 shadow-sm">
                               <p className="text-sm font-medium">{payload[0].name}</p>
                               <p className="text-sm text-muted-foreground">{payload[0].value} accelerators</p>
                             </div>
@@ -298,10 +298,10 @@ const AcceleratorsManagement = () => {
         </Card>
 
         {/* Industries Focus Distribution */}
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
-              <Briefcase className="h-4 w-4 text-[#00E5FF]" />
+              <Briefcase className="h-4 w-4 text-primary" />
               Industries Focus
             </CardTitle>
           </CardHeader>
@@ -318,12 +318,12 @@ const AcceleratorsManagement = () => {
                       width={90}
                       tickFormatter={(value) => value.length > 14 ? value.slice(0, 14) + '...' : value}
                     />
-                    <Bar dataKey="value" fill="#2EF8A0" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="value" fill="var(--a-s1)" radius={[0, 4, 4, 0]} />
                     <Tooltip 
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           return (
-                            <div className="rounded-md border border-[#00E5FF]/25 bg-[#0A1418] p-2 shadow-sm">
+                            <div className="rounded-md border border-primary/25 bg-card p-2 shadow-sm">
                               <p className="text-sm font-medium">{payload[0].payload.name}</p>
                               <p className="text-sm text-muted-foreground">{payload[0].value} accelerators</p>
                             </div>
@@ -345,7 +345,7 @@ const AcceleratorsManagement = () => {
       </div>
 
       {/* Filters */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
@@ -354,7 +354,7 @@ const AcceleratorsManagement = () => {
                 placeholder="Search accelerators..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="pl-10 bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <Button variant="outline" onClick={fetchData} className="bg-white/[0.03] border-white/10 hover:bg-white/[0.04]">
@@ -366,7 +366,7 @@ const AcceleratorsManagement = () => {
       </Card>
 
       {/* Accelerators Table */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <Building2 className="h-5 w-5" />
@@ -378,14 +378,14 @@ const AcceleratorsManagement = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Organization</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Location</TableHead>
-                  <TableHead className="hidden md:table-cell font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Industries</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Funding</TableHead>
-                  <TableHead className="hidden sm:table-cell font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Equity</TableHead>
-                  <TableHead className="hidden lg:table-cell font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Cohorts</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead>
-                  <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Actions</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Organization</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Location</TableHead>
+                  <TableHead className="hidden md:table-cell font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Industries</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Funding</TableHead>
+                  <TableHead className="hidden sm:table-cell font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Equity</TableHead>
+                  <TableHead className="hidden lg:table-cell font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Cohorts</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead>
+                  <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -443,7 +443,7 @@ const AcceleratorsManagement = () => {
                     </TableCell>
                     <TableCell>
                       {accelerator.is_accepting_applications ? (
-                        <Badge className="bg-[#2EF8A0]/20 text-[#2EF8A0] border-[#2EF8A0]/30 font-['JetBrains_Mono'] uppercase tracking-wider text-[10px]">
+                        <Badge className="bg-accent/20 text-accent border-accent/30 font-['JetBrains_Mono'] uppercase tracking-wider text-[10px]">
                           Open
                         </Badge>
                       ) : (
@@ -480,7 +480,7 @@ const AcceleratorsManagement = () => {
 
       {/* Accelerator Detail Dialog */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="bg-[#0A1418] border border-cyan-400/15 rounded-md !transition-none max-w-lg">
+        <DialogContent className="bg-card border border-border rounded-md !transition-none max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-['Space_Grotesk'] tracking-wide">Accelerator Details</DialogTitle>
           </DialogHeader>

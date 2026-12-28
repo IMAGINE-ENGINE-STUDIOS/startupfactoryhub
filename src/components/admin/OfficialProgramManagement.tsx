@@ -243,7 +243,7 @@ export default function OfficialProgramManagement() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'accepted': return <Badge className="bg-[#2EF8A0]/20 text-[#2EF8A0] border-[#2EF8A0]/30 font-['JetBrains_Mono'] uppercase tracking-wider text-[10px]">Accepted</Badge>;
+      case 'accepted': return <Badge className="bg-accent/20 text-accent border-accent/30 font-['JetBrains_Mono'] uppercase tracking-wider text-[10px]">Accepted</Badge>;
       case 'expired': return <Badge variant="destructive">Expired</Badge>;
       default: return <Badge variant="outline"><Clock className="h-3 w-3 mr-1" />Pending</Badge>;
     }
@@ -252,7 +252,7 @@ export default function OfficialProgramManagement() {
   return (
     <div className="space-y-6">
       {/* Select from Platform Mentors/Advisors */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 font-['Space_Grotesk'] tracking-wide">
             <UserPlus className="h-5 w-5 text-[#FFB86A]" />
@@ -267,7 +267,7 @@ export default function OfficialProgramManagement() {
                 value={mentorSearch}
                 onChange={(e) => setMentorSearch(e.target.value)}
                 placeholder="Search by name or email..."
-                className="pl-9 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="pl-9 bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
             </div>
             <div className="flex gap-2">
@@ -287,7 +287,7 @@ export default function OfficialProgramManagement() {
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             </div>
           ) : (
-            <ScrollArea className="h-[280px] border border-white/10 rounded-md bg-[#0A1418]">
+            <ScrollArea className="h-[280px] border border-white/10 rounded-md bg-card">
               <div className="divide-y divide-white/[0.05]">
                 {filteredMentors.map((m) => {
                   const alreadyInvited = invitedEmails.has(m.email.toLowerCase());
@@ -330,7 +330,7 @@ export default function OfficialProgramManagement() {
                 onChange={(e) => setExternalInput(e.target.value)}
                 placeholder="external@example.com"
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addExternalEmail())}
-                className="flex-1 bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50"
+                className="flex-1 bg-white/[0.03] border-white/10 focus:border-primary/50"
               />
               <Button variant="outline" size="sm" onClick={addExternalEmail} type="button">
                 <UserPlus className="h-4 w-4 mr-1" /> Add
@@ -352,7 +352,7 @@ export default function OfficialProgramManagement() {
 
           <div className="space-y-2">
             <Label>Personal Message (optional)</Label>
-            <Textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="We'd love to have you as an official mentor..." rows={2} className="bg-white/[0.03] border-white/10 focus:border-[#00E5FF]/50" />
+            <Textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="We'd love to have you as an official mentor..." rows={2} className="bg-white/[0.03] border-white/10 focus:border-primary/50" />
           </div>
 
           {(selectedMentors.size > 0 || externalEmails.length > 0) && (
@@ -370,7 +370,7 @@ export default function OfficialProgramManagement() {
       </Card>
 
       {/* Invitations List */}
-      <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+      <Card className="bg-card border border-border rounded-md">
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-base font-['Space_Grotesk'] tracking-wide">Invitations ({invitations.length})</CardTitle>
           <Button
@@ -387,12 +387,12 @@ export default function OfficialProgramManagement() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Email</TableHead>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Sent</TableHead>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Expires</TableHead>
-                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Reminders</TableHead>
-                <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Action</TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Email</TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Sent</TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Expires</TableHead>
+                <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Reminders</TableHead>
+                <TableHead className="text-right font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -438,7 +438,7 @@ export default function OfficialProgramManagement() {
 
       {/* Member Progress */}
       {statuses.length > 0 && (
-        <Card className="bg-[#0A1418] border border-cyan-400/15 rounded-md">
+        <Card className="bg-card border border-border rounded-md">
           <CardHeader>
             <CardTitle className="text-base font-['Space_Grotesk'] tracking-wide">Member Progress ({statuses.length})</CardTitle>
           </CardHeader>
@@ -446,20 +446,20 @@ export default function OfficialProgramManagement() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Member</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Profile</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Email</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Connection</TableHead>
-                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-[#4E7A73]">Status</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Member</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Profile</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Email</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Connection</TableHead>
+                  <TableHead className="font-['JetBrains_Mono'] uppercase tracking-[0.14em] text-[10px] text-muted-foreground">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {statuses.map((s) => (
                   <TableRow key={s.id}>
                     <TableCell className="font-medium">{s.profile?.full_name || s.profile?.email || s.user_id.slice(0, 8)}</TableCell>
-                    <TableCell>{s.profile_completed ? <CheckCircle className="h-4 w-4 text-[#2EF8A0]" /> : <Circle className="h-4 w-4 text-muted-foreground" />}</TableCell>
-                    <TableCell>{s.email_verified ? <CheckCircle className="h-4 w-4 text-[#2EF8A0]" /> : <Circle className="h-4 w-4 text-muted-foreground" />}</TableCell>
-                    <TableCell>{s.connection_invited ? <CheckCircle className="h-4 w-4 text-[#2EF8A0]" /> : <Circle className="h-4 w-4 text-muted-foreground" />}</TableCell>
+                    <TableCell>{s.profile_completed ? <CheckCircle className="h-4 w-4 text-accent" /> : <Circle className="h-4 w-4 text-muted-foreground" />}</TableCell>
+                    <TableCell>{s.email_verified ? <CheckCircle className="h-4 w-4 text-accent" /> : <Circle className="h-4 w-4 text-muted-foreground" />}</TableCell>
+                    <TableCell>{s.connection_invited ? <CheckCircle className="h-4 w-4 text-accent" /> : <Circle className="h-4 w-4 text-muted-foreground" />}</TableCell>
                     <TableCell>{s.is_official ? <Badge className="bg-[#FFB86A]/20 text-[#FFB86A] border-[#FFB86A]/30 font-['JetBrains_Mono'] uppercase tracking-wider text-[10px]">Official</Badge> : <Badge variant="outline">Pending</Badge>}</TableCell>
                   </TableRow>
                 ))}
