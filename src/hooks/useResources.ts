@@ -71,6 +71,11 @@ export interface ResourceFilters {
   includeUnverified?: boolean;
 }
 
+/** While the last load failed, keep trying so an open map recovers on its own. */
+const ERROR_RETRY_MS = 15_000;
+const retryWhileFailed = (query: { state: { status: string } }) =>
+  query.state.status === 'error' ? ERROR_RETRY_MS : false;
+
 export const useResources = (filters?: ResourceFilters) => {
   return useQuery({
     queryKey: ['resources', filters],
@@ -119,6 +124,7 @@ export const useResources = (filters?: ResourceFilters) => {
 
       return filteredData;
     },
+    refetchInterval: retryWhileFailed,
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
     gcTime: 1000 * 60 * 10, // Keep in cache for 10 minutes
   });
@@ -153,6 +159,7 @@ export const useResourceTypeCounts = (opts?: { emergency?: boolean; includeUnver
         return acc;
       }, {});
     },
+    refetchInterval: retryWhileFailed,
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 10,
   });
