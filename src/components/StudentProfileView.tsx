@@ -27,10 +27,14 @@ import {
   Image as ImageIcon,
   CalendarCheck,
   CreditCard,
-  Wallet
+  Wallet,
+  Calendar,
+  BarChart
 } from 'lucide-react';
 import ProfileSubscriptionTab from './ProfileSubscriptionTab';
 import ProfilePayoutsTab from './ProfilePayoutsTab';
+import { AvailabilityScheduleCard, BlockedTimesCard } from '@/components/AvailabilityManager';
+import AnalyticsDashboard from '@/components/AnalyticsDashboard';
 import { DangerZoneCard } from "@/components/DangerZoneCard";
 
 export default function StudentProfileView() {
@@ -218,6 +222,8 @@ export default function StudentProfileView() {
           <TabsList className="bg-transparent p-0 h-auto gap-2 flex">
             {([
               { value: 'profile', label: 'Profile', Icon: UserSquare2 },
+              { value: 'availability', label: 'Availability', Icon: Calendar },
+              { value: 'analytics', label: 'Analytics', Icon: BarChart },
               { value: 'posts', label: 'Posts', Icon: ImageIcon },
               ...(isSubscribed ? [{ value: 'bookings', label: 'Bookings', Icon: CalendarCheck }] : []),
               { value: 'subscription', label: 'Subscription', Icon: CreditCard },
@@ -554,6 +560,15 @@ export default function StudentProfileView() {
         </CardContent>
       </Card>
 
+        </TabsContent>
+
+        <TabsContent value="availability" className="space-y-4">
+          <AvailabilityScheduleCard />
+          <BlockedTimesCard />
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-4">
+          <AnalyticsDashboard />
         </TabsContent>
 
         <TabsContent value="posts" className="space-y-4">

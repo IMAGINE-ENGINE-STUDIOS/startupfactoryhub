@@ -32,6 +32,8 @@ import {
   CalendarCheck,
   CreditCard,
   Wallet,
+  Calendar,
+  BarChart,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -40,6 +42,8 @@ import AddStartupToPortfolioDialog from './accelerator/AddStartupToPortfolioDial
 import ProfileSubscriptionTab from './ProfileSubscriptionTab';
 import ProfilePostsMosaic from './ProfilePostsMosaic';
 import ProfilePayoutsTab from './ProfilePayoutsTab';
+import { AvailabilityScheduleCard, BlockedTimesCard } from '@/components/AvailabilityManager';
+import AnalyticsDashboard from '@/components/AnalyticsDashboard';
 import { DangerZoneCard } from "@/components/DangerZoneCard";
 
 const INDUSTRIES = ['Technology', 'Healthcare', 'Fintech', 'E-commerce', 'AI/ML', 'SaaS', 'Biotech', 'Clean Energy', 'Education', 'Real Estate'];
@@ -610,6 +614,8 @@ export default function AcceleratorProfileView() {
               { value: 'about', label: 'About', Icon: FileText },
               { value: 'program', label: 'Program', Icon: ProgramIcon },
               { value: 'alumni', label: 'Alumni', Icon: Trophy },
+              { value: 'availability', label: 'Availability', Icon: Calendar },
+              { value: 'analytics', label: 'Analytics', Icon: BarChart },
               { value: 'posts', label: 'Posts', Icon: ImageIcon },
               ...(isSubscribed ? [{ value: 'bookings', label: 'Bookings', Icon: CalendarCheck }] : []),
               { value: 'subscription', label: 'Subscription', Icon: CreditCard },
@@ -923,6 +929,15 @@ export default function AcceleratorProfileView() {
             </CardContent>
           </Card>
         </TabsContent>
+        <TabsContent value="availability" className="space-y-4">
+          <AvailabilityScheduleCard />
+          <BlockedTimesCard />
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-4">
+          <AnalyticsDashboard />
+        </TabsContent>
+
         <TabsContent value="posts" className="space-y-4">
           <Card className="tech-card border-0">
             <CardHeader>

@@ -28,10 +28,13 @@ import {
   CalendarCheck,
   CreditCard,
   Wallet,
+  BarChart,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import InvestorAvailabilityManager from './InvestorAvailabilityManager';
+import { AvailabilityScheduleCard, BlockedTimesCard } from './AvailabilityManager';
+import AnalyticsDashboard from '@/components/AnalyticsDashboard';
 import AvatarUpload from './AvatarUpload';
 import ProfileSubscriptionTab from './ProfileSubscriptionTab';
 import ProfilePostsMosaic from './ProfilePostsMosaic';
@@ -414,6 +417,7 @@ export default function InvestorProfileView() {
               { value: 'about', label: 'About', Icon: FileText },
               { value: 'preferences', label: 'Investment Focus', Icon: Target },
               { value: 'availability', label: 'Availability', Icon: Calendar },
+              { value: 'analytics', label: 'Analytics', Icon: BarChart },
               { value: 'posts', label: 'Posts', Icon: ImageIcon },
               ...(isSubscribed ? [{ value: 'bookings', label: 'Bookings', Icon: CalendarCheck }] : []),
               { value: 'subscription', label: 'Subscription', Icon: CreditCard },
@@ -668,6 +672,12 @@ export default function InvestorProfileView() {
               <InvestorAvailabilityManager />
             </CardContent>
           </Card>
+          <AvailabilityScheduleCard />
+          <BlockedTimesCard />
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-4">
+          <AnalyticsDashboard />
         </TabsContent>
 
         <TabsContent value="posts" className="space-y-4">
