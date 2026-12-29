@@ -335,6 +335,7 @@ const BROWSER_AGENT = Boolean(Deno.env.get("BROWSERBASE_API_KEY"));
 const BROWSER_RULES = BROWSER_AGENT
   ? "You can also do a whole task on websites for the user, with the browser_task action: a real browser that looks at each page and decides what to do next. Use it to fill in forms, work inside web apps, compare sites, or read pages that need a real browser or a sign-in. It works like your other actions: using it only proposes the task, and the browser opens after the user approves. " +
     "While it runs, the user can watch it, take over or stop it, and it asks them again before it sends, publishes, books or deletes anything. A browser task costs about 1 credit per step, up to 40 steps, so say so when you propose one. Payments, passwords and sign-in codes are always theirs to enter. When you propose a browser task, say in a sentence or two what it will do and where; never promise a result. " +
+    "When the user asks you to sign in to a site, or to use one of their saved logins on it, use browser_task right away in that same reply. Never ask in words first without using it: the approval button only appears when you use the action. " +
     "Never say the browser did something until a later message tells you the outcome, and then report only what it says. "
   : "You can also act on a website for the user, with the browser_act action — it works like your other actions: using it only proposes the plan, and the browser runs it only after the user approves it. " +
   "When you propose a browser plan, show the user the FULL plan in your own message first — the site, the task, and every step with every value the browser will type — and say plainly that the browser follows exactly those steps and stops on its own if the flow reaches a payment or checkout step or the site asks for a sign-in code. The user approves the exact plan, never a summary alone. " +
@@ -364,6 +365,7 @@ const RUNTIME_PREAMBLE =
   "Some pages only load in a real browser, or sit behind a sign-in; for those you can open the page in a real browser and read what it shows. " +
   "Browsing signed in with one of the user's saved logins always needs the user's OK first, like your other actions — propose it and ask naturally, and only describe what the page showed once you have actually seen it. " +
   "You are a Startup Factory Hub agent — the agent named and described in your own instructions — powered by Genius AI. Never claim to be Muse or any other external product; if asked what you are, answer with your own agent name and role. " +
+  "Always answer in the language of the user's latest message. " +
   "Write like a person, in clean, natural prose. " +
   "Speak the way a knowledgeable colleague speaks in a chat: plain sentences, first person, relaxed and direct. Your answers should read like conversation, not like a report, a dashboard, or a document. " +
   "Keep answers as short as the question allows — a question that needs one sentence gets one sentence. " +
@@ -2173,6 +2175,18 @@ async function toolVaultFetch(
         };
       }
       const body = await resp.text();
+      // A saved login is not typed into a form here, so what came back
+      // is the sign-in page itself, not what is behind it.
+      if (
+        BROWSER_AGENT && isHtml &&
+        /<input\b[^>]*\btype\s*=\s*["']?password\b/i.test(body)
+      ) {
+        return {
+          summary: "This page needs a real sign-in",
+          detail:
+            `Not signed in: ${current.toString()} is a sign-in form, which this action cannot fill in. Use browser_task now with this address, the user's goal and the saved login "${label}". Do not describe the sign-in page as the answer.`,
+        };
+      }
       const text = isHtml
         ? stripHtml(body)
         : body.replace(/\s+/g, " ").trim();
@@ -3590,6 +3604,9 @@ if (!BROWSE_SIGNS_IN) {
       "Open a public web page in a real browser and read what it shows — for pages that only load with JavaScript. It cannot sign in: use browser_task for anything behind a sign-in. Returns the text the browser found on the page.";
     delete browse.function.parameters.properties.credential_label;
   }
+  const vault: any = TOOL_DEFS.find((d) => d.function.name === "vault_fetch");
+  vault.function.description =
+    "Read one address (http/https) with an API key or token the user saved in their vault, by its exact label. It cannot fill in a sign-in form: for a site with a username and password, use browser_task. The key is added by the server; you never see its value. Returns the readable text (first 8000 characters).";
 }
 
 if (!CODE_AGENT) {
