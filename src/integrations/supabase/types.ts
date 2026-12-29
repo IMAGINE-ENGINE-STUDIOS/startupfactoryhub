@@ -10465,9 +10465,11 @@ export type Database = {
           balance: number
           bonus_claimed: boolean
           created_at: string
+          free_balance: number
           id: string
           last_daily_grant: string
           last_plan_period_end: string | null
+          paid_spent: number
           plan: string
           plan_credits_monthly: number
           updated_at: string
@@ -10478,9 +10480,11 @@ export type Database = {
           balance?: number
           bonus_claimed?: boolean
           created_at?: string
+          free_balance?: number
           id?: string
           last_daily_grant?: string
           last_plan_period_end?: string | null
+          paid_spent?: number
           plan?: string
           plan_credits_monthly?: number
           updated_at?: string
@@ -10490,9 +10494,11 @@ export type Database = {
           balance?: number
           bonus_claimed?: boolean
           created_at?: string
+          free_balance?: number
           id?: string
           last_daily_grant?: string
           last_plan_period_end?: string | null
+          paid_spent?: number
           plan?: string
           plan_credits_monthly?: number
           updated_at?: string

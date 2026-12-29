@@ -8,8 +8,8 @@ export const GENIUS_PLANS = {
     credits: 0,
     product_id: null as string | null,
     price_id: null as string | null,
-    allowance: "100 welcome credits + 5 free credits every day",
-    features: ["100 one-time welcome credits", "5 free credits every day", "Manual visual editing is always free", "Undo, redo and version restores free"],
+    allowance: "5 free credits every day",
+    features: ["5 free credits every day", "Manual visual editing is always free", "Undo, redo and version restores free"],
   },
   starter: {
     key: "starter",
