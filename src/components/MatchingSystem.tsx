@@ -1419,7 +1419,7 @@ export default function MatchingSystem() {
       <NetworkSearchEngine />
 
       {/* Compact role filters */}
-      <div className="flex gap-1 overflow-x-auto rounded-lg border border-border/50 bg-muted/20 p-1 scrollbar-hide">
+      <div className="flex gap-1 overflow-x-auto rounded-full border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl p-1 scrollbar-hide shadow-[0_18px_50px_-24px_rgba(0,0,0,0.7)]">
         {filterChips.map(chip => {
           const Icon = chip.icon;
           const active = activeTab === chip.key;
@@ -1431,17 +1431,17 @@ export default function MatchingSystem() {
               variant="ghost"
               size="sm"
               onClick={() => setActiveTab(chip.key)}
-              className={`shrink-0 gap-2 rounded-md px-3 ${
+              className={`shrink-0 gap-2 rounded-full px-3.5 border ${
                 active
-                  ? 'bg-background text-foreground shadow-sm hover:bg-background'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'bg-white/[0.10] border-white/10 text-foreground shadow-sm hover:bg-white/[0.10]'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-white/[0.05]'
               }`}
             >
               <Icon className="h-4 w-4" />
               <span className="text-xs font-medium">{chip.label}</span>
               {count >= 0 && (
-                <span className={`inline-flex min-w-5 h-5 items-center justify-center rounded px-1 text-[10px] font-medium ${
-                  active ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+                <span className={`inline-flex min-w-5 h-5 items-center justify-center rounded-full px-1.5 text-[10px] font-medium ${
+                  active ? 'bg-primary/15 text-primary' : 'bg-white/[0.06] text-muted-foreground'
                 }`}>
                     {count}
                 </span>

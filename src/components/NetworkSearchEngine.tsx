@@ -1,7 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Search, UserCheck, Users, Building, TrendingUp, Landmark, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -200,8 +199,7 @@ export default function NetworkSearchEngine() {
 
   return (
     <>
-    <Card className="tech-card border-0">
-      <CardContent className="p-3">
+    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl p-2.5 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.7)]">
         {/* Compact search input */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -209,7 +207,7 @@ export default function NetworkSearchEngine() {
             placeholder="Search people, companies, industries…"
             value={query}
             onChange={handleInputChange}
-            className="pl-9 pr-9 h-9 text-sm"
+            className="pl-10 pr-9 h-10 text-sm rounded-full border-white/[0.08] bg-white/[0.03] placeholder:text-muted-foreground/70 focus-visible:ring-primary/30"
           />
           {query && (
             <Button
@@ -287,8 +285,7 @@ export default function NetworkSearchEngine() {
             ))}
           </div>
         )}
-      </CardContent>
-    </Card>
+    </div>
 
     <UserProfileDialog
       userId={selectedUserId}
