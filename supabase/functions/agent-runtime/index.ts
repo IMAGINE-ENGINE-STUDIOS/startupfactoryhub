@@ -5687,9 +5687,10 @@ function parseRetryDelaySeconds(bodyText: string): number | null {
 }
 
 // True when a 429 is a permanent balance/quota failure that waiting
-// cannot fix (OpenAI credit exhaustion).
+// cannot fix (OpenAI credit exhaustion, Modal's spend limit).
 function isPermanentQuotaError(bodyText: string): boolean {
-  return /insufficient_quota|credit_balance_exhausted/i.test(bodyText ?? "");
+  return /insufficient_quota|credit_balance_exhausted|spend limit/i
+    .test(bodyText ?? "");
 }
 
 // The wait before the single same-provider retry of a failed call,
