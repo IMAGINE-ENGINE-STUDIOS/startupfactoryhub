@@ -234,6 +234,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { claimAgentEmail, releaseAgentEmail } from "../_shared/agent-email.ts";
+import { blanksIn } from "./placeholders.ts";
 import {
   type Continuation,
   continuationFacts,
@@ -5273,6 +5274,18 @@ async function proposeWriteAction(
     const resolved = resolveContractDraftProposal(args);
     if ("outcome" in resolved) return resolved.outcome;
     args = resolved.args;
+  }
+  // Nothing with a blank such as "[Your company]" in it goes out to
+  // other people: the model fills it in or asks first.
+  if (["send_email", "feed_post", "calendar_create"].includes(tool)) {
+    const blanks = blanksIn(...Object.values(args));
+    if (blanks.length) {
+      return {
+        summary: "Draft has blanks to fill in",
+        detail:
+          `Nothing was set up: the text still has blanks (${blanks.join(", ")}). Fill them in from what you know about the user, or leave that part out, and propose it again. If you need a detail only the user has, ask for it in one short question. Never invent it.`,
+      };
+    }
   }
   // The sender is settled here, never by the model, so the member
   // approves the address the email will really come from.
