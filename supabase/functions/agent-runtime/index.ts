@@ -408,7 +408,8 @@ const RUNTIME_PREAMBLE =
   "Never invent a time or a day for a scheduled job: if the user has not given the time of day — or, for a weekly job, the day of the week — ask for it instead of using the action. The timezone is the user's own unless they name another. " +
   "Never say a scheduled job is set up, active or running until a later message tells you the outcome of the approved setup. " +
   "A scheduled job's runs are normal runs: anything a run wants to change still waits for the user's OK as its own proposal, exactly like a run in this chat. " +
-  "Many requests need several actions. Whenever you propose an action and part of the user's request will still be left after it, fill in next_steps with exactly what is left: once the user approves, you carry on from there by yourself. Leave next_steps out when the action completes the request. Never tell the user to ask you again for the remaining steps.";
+  "Many requests need several actions. Whenever you propose an action and part of the user's request will still be left after it, fill in next_steps with exactly what is left: once the user approves, you carry on from there by yourself. Leave next_steps out when the action completes the request. Never tell the user to ask you again for the remaining steps. " +
+  "Whenever you are about to ask the user whether to go ahead with one of your actions, use the action first and write your message after it, in the same turn: using it is what gives the user the button to approve. A draft or a question on its own sets nothing up.";
 
 // ─────────────────────────── Tool registry v1 ───────────────────────────
 // Read tools, plus — since Job 6 — three WRITE tools
@@ -5593,7 +5594,8 @@ async function executeTool(
 
 // ───────────────────── Anti-hallucination guard ─────────────────────
 // Every email address and URL in the final answer must appear verbatim
-// in at least one tool result from this run. Emails compare
+// in at least one tool result from this run, or in what the user wrote.
+// Emails compare
 // case-insensitively; URLs compare verbatim after stripping trailing
 // sentence punctuation the extractor may have swept in.
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
@@ -5687,9 +5689,10 @@ function parseRetryDelaySeconds(bodyText: string): number | null {
 }
 
 // True when a 429 is a permanent balance/quota failure that waiting
-// cannot fix (OpenAI credit exhaustion).
+// cannot fix (OpenAI credit exhaustion, Modal's spend limit).
 function isPermanentQuotaError(bodyText: string): boolean {
-  return /insufficient_quota|credit_balance_exhausted/i.test(bodyText ?? "");
+  return /insufficient_quota|credit_balance_exhausted|spend limit/i
+    .test(bodyText ?? "");
 }
 
 // The wait before the single same-provider retry of a failed call,
@@ -6293,6 +6296,8 @@ async function runAgentCore(
     continuation?.request ?? task,
     ...history.filter((m) => m.role === "user").map((m) => m.content),
   ].join("\n");
+  // An address the user wrote is not one the model made up.
+  corpusParts.push(trustedAddresses);
   let inputTokens = 0;
   let outputTokens = 0;
   let usd = 0; // what this run costs us so far
@@ -6548,7 +6553,7 @@ async function runAgentCore(
       messages.push({
         role: "user",
         content:
-          `Correction: these values in your answer do not appear in any tool result from this run: ${
+          `Correction: these values in your answer do not appear in any tool result from this run, or in what the user wrote: ${
             bad.join(", ")
           }. ` +
           "Answer the original task again using ONLY facts from the tool results above. " +
