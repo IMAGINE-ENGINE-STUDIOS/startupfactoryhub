@@ -19,7 +19,7 @@ const SUBSCRIPTION_PRICES = new Set([
 // One-time credits, sold separately from plans: any amount >= $15, no cap.
 // Global Credit standard (founder, 2026-11-03): exactly $0.06 per Credit —
 // one price everywhere, no volume bonus. (Every account also always gets
-// 5 free credits daily, which never pile up, via ai_credits_sync.)
+// the 100 free welcome credits + 5 free credits daily via ai_credits_sync.)
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
