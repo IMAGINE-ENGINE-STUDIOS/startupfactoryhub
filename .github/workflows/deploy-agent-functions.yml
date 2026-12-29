@@ -14,6 +14,7 @@ on:
       - "supabase/functions/agent-runtime/**"
       - "supabase/functions/call-agents/**"
       - "supabase/functions/google-connect/**"
+      - "supabase/functions/_shared/ai.ts"
       - "supabase/functions/_shared/google.ts"
       - "supabase/functions/_shared/agent-email.ts"
       - "supabase/functions/_shared/plan-credits.ts"

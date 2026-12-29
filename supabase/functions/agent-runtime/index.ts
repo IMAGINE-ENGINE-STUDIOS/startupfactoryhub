@@ -275,6 +275,7 @@ import {
   sweepRuns,
   workRun,
 } from "./browser/run.ts";
+import { runCredits, stepUsd } from "./browser/price.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -290,7 +291,7 @@ const json = (body: unknown, status = 200) =>
 
 const MODEL = "gpt-4.1";
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_URL =
   `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const GROQ_MODEL = "openai/gpt-oss-120b";
@@ -299,7 +300,10 @@ const MAX_TURNS = 16; // model turns per task, tool calls included
 // After this long a run stops starting new turns and answers with what
 // it has, so it finishes inside the function's own time limit.
 const RUN_BUDGET_MS = 100_000;
-const CREDITS_PER_TASK = 1; // Global Credit: flat 1 Credit per run (mirrors call-agents)
+// Room for thinking on top of an agent's own answer limit: Gemini counts
+// both against the same maximum.
+const THINKING_ROOM = 4096;
+// Taken before a run; what the run really cost is settled at its end.
 const RESERVE = 1;
 
 const clampTokens = (n: unknown) => {
@@ -1972,7 +1976,7 @@ async function applyByokProviders(
         console.log(
           `agent-runtime: using caller vault key for ${p.name}`,
         );
-        out.push({ ...p, apiKey: plain });
+        out.push({ ...p, apiKey: plain, own: true });
         continue;
       }
     } catch {
@@ -4025,7 +4029,7 @@ async function execSendEmail(
     if (refused) await releaseAgentEmail(admin, claim.claimId);
     return writeFail(
       refused
-        ? `Gmail didn't accept your email to ${draft.to}, so nothing was sent. If this keeps happening, connect Google again in Tools, under Connected Apps.`
+        ? `Gmail didn't accept your email to ${draft.to}, so nothing was sent. If this keeps happening, disconnect Google under Connected apps, beside this chat, and connect it again.`
         : `Your email to ${draft.to} may not have gone out — Gmail didn't confirm it. Please check your Sent folder before trying again.`,
     );
   }
@@ -5393,6 +5397,7 @@ async function executeTool(
           };
         }
         return await toolBrowserBrowse(args.url, args.goal);
+      case "google_connect":
       case "gmail_search":
       case "gmail_read":
       case "calendar_list":
@@ -5475,6 +5480,7 @@ interface ProviderDef {
   apiKey: string;
   model: string;
   url: string;
+  own?: boolean; // the member's own key: their provider bills them, not us
 }
 
 interface ModelToolCall {
@@ -5595,7 +5601,7 @@ function geminiPartsToToolCalls(
         args: Record<string, unknown>;
         thoughtSignature?: string;
       } = {
-        id: `gemini-${crypto.randomUUID()}`,
+        id: String(p.functionCall.id || `gemini-${crypto.randomUUID()}`),
         name: String(p.functionCall.name ?? ""),
         args: (p.functionCall.args ?? {}) as Record<string, unknown>,
       };
@@ -5717,7 +5723,6 @@ async function callOpenAICompatible(
 function toGeminiBody(
   messages: any[],
   withTools: boolean,
-  temperature: number,
   maxTokens: number,
   forcedTool: string | null = null,
 ) {
@@ -5746,6 +5751,7 @@ function toGeminiBody(
     if (m?.role === "tool") {
       pendingResponses.push({
         functionResponse: {
+          id: String(m.tool_call_id ?? ""),
           name: callNames.get(String(m.tool_call_id ?? "")) ?? "tool",
           response: { result: String(m.content ?? "") },
         },
@@ -5770,7 +5776,11 @@ function toGeminiBody(
             args = {};
           }
           const part: any = {
-            functionCall: { name: String(tc?.function?.name ?? ""), args },
+            functionCall: {
+              id: String(tc?.id ?? ""),
+              name: String(tc?.function?.name ?? ""),
+              args,
+            },
           };
           // Gemini requires the thoughtSignature it issued with a
           // functionCall to come back on that same part; without it
@@ -5813,7 +5823,11 @@ function toGeminiBody(
           : { functionCallingConfig: { mode: "AUTO" } },
       }
       : {}),
-    generationConfig: { temperature, maxOutputTokens: maxTokens },
+    // No temperature: Gemini 3.5 ignores it and later models refuse it.
+    generationConfig: {
+      maxOutputTokens: maxTokens + THINKING_ROOM,
+      thinkingConfig: { thinkingLevel: "medium" },
+    },
   };
 }
 
@@ -5822,7 +5836,6 @@ async function callGemini(
   provider: ProviderDef,
   messages: any[],
   withTools: boolean,
-  temperature: number,
   maxTokens: number,
   forcedTool: string | null = null,
 ): Promise<ModelResult> {
@@ -5836,7 +5849,7 @@ async function callGemini(
         "x-goog-api-key": provider.apiKey,
       },
       body: JSON.stringify(
-        toGeminiBody(messages, withTools, temperature, maxTokens, forcedTool),
+        toGeminiBody(messages, withTools, maxTokens, forcedTool),
       ),
       signal: controller.signal,
     });
@@ -5870,7 +5883,9 @@ async function callGemini(
       text,
       toolCalls,
       promptTokens: Number(data?.usageMetadata?.promptTokenCount ?? 0),
-      completionTokens: Number(data?.usageMetadata?.candidatesTokenCount ?? 0),
+      // Thinking is billed as output.
+      completionTokens: Number(data?.usageMetadata?.candidatesTokenCount ?? 0) +
+        Number(data?.usageMetadata?.thoughtsTokenCount ?? 0),
     };
   } finally {
     clearTimeout(timer);
@@ -6009,6 +6024,7 @@ async function runAgentCore(
   };
   const startedAt = Date.now();
   const isAdmin = await isAdminUser(admin, user);
+  let budget = Infinity; // credits this run may use
 
   // Reserve credits up front (admins pay 0, mirroring call-agents).
   const reserve = isAdmin ? 0 : RESERVE;
@@ -6037,7 +6053,24 @@ async function runAgentCore(
         },
       };
     }
+    budget = reserve + Math.floor(Number(nb));
   }
+  // Charges what the run cost beyond the reserve, never more than the
+  // member had. Returns the credits the run took in all.
+  const settle = async (): Promise<number> => {
+    if (isAdmin) return 0;
+    const extra = Math.min(runCredits(usd), budget) - reserve;
+    if (extra <= 0) return reserve;
+    const { data, error } = await admin.rpc("ai_credits_consume", {
+      _user_id: user.id,
+      _amount: extra,
+      _reason: "agent-runtime:run",
+    });
+    if (!error && Number(data) >= 0) return reserve + extra;
+    // Another task of theirs spent the rest meanwhile.
+    console.error("agent-runtime run not fully charged:", extra, error);
+    return reserve;
+  };
   // ai_credits_grant returns a boolean (applied or not), never the balance.
   const refundReserve = async () => {
     if (reserve <= 0) return;
@@ -6111,6 +6144,8 @@ async function runAgentCore(
   ].join("\n");
   let inputTokens = 0;
   let outputTokens = 0;
+  let usd = 0; // what this run costs us so far
+  let lastUsd = 0; // and its latest call
   let finalAnswer = "";
 
   // BYOK (Job 4): for THIS run, the caller's own saved provider
@@ -6154,7 +6189,6 @@ async function runAgentCore(
             provider,
             messages,
             withTools,
-            temperature,
             maxTokens,
             forcedTool,
           )
@@ -6167,15 +6201,26 @@ async function runAgentCore(
             forcedTool,
           );
         servingProvider = provider.name;
+        inputTokens += result.promptTokens;
+        outputTokens += result.completionTokens;
+        lastUsd = provider.own ? 0 : stepUsd(
+          provider.model,
+          result.promptTokens,
+          result.completionTokens,
+        );
+        usd += lastUsd;
         return result;
       } catch (e) {
         // 429 with a short, non-permanent retry window: wait what
         // the provider asked for and retry THIS provider once
         // before falling back (Groq's TPM limit resets in seconds;
         // abandoning it instantly lost whole runs in the benchmark).
-        const delaySec = e instanceof ProviderCallError
-          ? retryDelayFor429(e.status, e.bodyText)
-          : null;
+        // An overloaded provider (500, 503) gets one more try too.
+        const delaySec = !(e instanceof ProviderCallError)
+          ? null
+          : e.status === 500 || e.status === 503
+          ? 2
+          : retryDelayFor429(e.status, e.bodyText);
         if (
           delaySec !== null &&
           !retriedProviders.has(providerIdx) &&
@@ -6184,7 +6229,7 @@ async function runAgentCore(
           retriedProviders.add(providerIdx);
           waitedMs += delaySec * 1000;
           console.error(
-            `agent-runtime provider ${provider.label} rate-limited (429); retrying in ${delaySec}s:`,
+            `agent-runtime provider ${provider.label} busy; retrying in ${delaySec}s:`,
             e instanceof Error ? e.message : e,
           );
           await sleepMs(delaySec * 1000);
@@ -6217,9 +6262,16 @@ async function runAgentCore(
     // ── The loop: model decides → tools run → results come back ──
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       if (Date.now() - startedAt > RUN_BUDGET_MS) break;
+      // Leave room for one more step and the closing answer.
+      if (turn > 0 && runCredits(usd + 2 * lastUsd) > budget) {
+        messages.push({
+          role: "user",
+          content:
+            "System note: the user's credits are about to run out, so no more tools can run. Answer now with what you have, and say plainly what is left to do and that buying credits lets you finish it.",
+        });
+        break;
+      }
       const res = await callWithFallback(true, turn === 0 ? forcedTool : null);
-      inputTokens += res.promptTokens;
-      outputTokens += res.completionTokens;
       // Normalize the reply back into the canonical transcript so a
       // later turn (possibly served by another provider after a
       // fallback) converts cleanly.
@@ -6312,8 +6364,6 @@ async function runAgentCore(
     // no-tools call so the task still gets an answer from real results.
     if (!finalAnswer) {
       const res = await callWithFallback(false);
-      inputTokens += res.promptTokens;
-      outputTokens += res.completionTokens;
       finalAnswer = res.text.trim();
     }
     if (!finalAnswer) {
@@ -6338,8 +6388,6 @@ async function runAgentCore(
           "Do not include any email address or URL that is not in the tool results.",
       });
       const res = await callWithFallback(false);
-      inputTokens += res.promptTokens;
-      outputTokens += res.completionTokens;
       const corrected = res.text.trim();
       if (corrected) finalAnswer = corrected;
       bad = unverifiedValues(finalAnswer, corpus);
@@ -6357,11 +6405,12 @@ async function runAgentCore(
             steps.map((s) => s.result_summary).join(" · ")
           }`
           : "No tool results were available to verify it against.");
+      const credits = await settle();
       await logRun(
         honest,
         inputTokens,
         outputTokens,
-        isAdmin ? 0 : CREDITS_PER_TASK,
+        credits,
         "unverified",
       );
       return {
@@ -6371,18 +6420,19 @@ async function runAgentCore(
           answer: honest,
           steps,
           usage,
-          credits_charged: isAdmin ? 0 : CREDITS_PER_TASK,
+          credits_charged: credits,
           provider: servingProvider,
           pending_approvals: pendingApprovals,
         },
       };
     }
 
+    const credits = await settle();
     await logRun(
       finalAnswer,
       inputTokens,
       outputTokens,
-      isAdmin ? 0 : CREDITS_PER_TASK,
+      credits,
       "ok",
     );
     return {
@@ -6392,7 +6442,7 @@ async function runAgentCore(
         answer: finalAnswer,
         steps,
         usage,
-        credits_charged: isAdmin ? 0 : CREDITS_PER_TASK,
+        credits_charged: credits,
         provider: servingProvider,
         pending_approvals: pendingApprovals,
       },

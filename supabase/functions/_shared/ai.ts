@@ -32,12 +32,12 @@ const brainUrl = () => {
 };
 
 export const CHAINS: Record<Tier, [Provider, string][]> = {
-  fast: [["groq", "openai/gpt-oss-20b"], ["groq", "llama-3.3-70b-versatile"], ["gemini", "gemini-2.5-flash-lite"], ["gemini", "gemini-2.0-flash"], ["openai", "gpt-4o-mini"]],
-  standard: [["groq", "openai/gpt-oss-120b"], ["groq", "llama-3.3-70b-versatile"], ["gemini", "gemini-2.5-flash"], ["gemini", "gemini-2.0-flash"], ["openai", "gpt-4o-mini"]],
-  vision: [["groq", "qwen/qwen3.8-27b"], ["gemini", "gemini-2.5-flash"], ["gemini", "gemini-2.0-flash"], ["openai", "gpt-4o-mini"]],
-  heavy: [["openai", "gpt-4.1"], ["gemini", "gemini-2.5-pro"], ["gemini", "gemini-2.5-flash"]],
+  fast: [["groq", "openai/gpt-oss-20b"], ["groq", "llama-3.3-70b-versatile"], ["gemini", "gemini-3.1-flash-lite"], ["openai", "gpt-4o-mini"]],
+  standard: [["groq", "openai/gpt-oss-120b"], ["groq", "llama-3.3-70b-versatile"], ["gemini", "gemini-3.5-flash-lite"], ["openai", "gpt-4o-mini"]],
+  vision: [["groq", "qwen/qwen3.8-27b"], ["gemini", "gemini-3.5-flash-lite"], ["openai", "gpt-4o-mini"]],
+  heavy: [["openai", "gpt-4.1"], ["gemini", "gemini-3.8-flash"], ["gemini", "gemini-3.5-flash-lite"]],
   // Groq free-plan models only (no paid OpenAI hop).
-  free: [["groq", "openai/gpt-oss-120b"], ["groq", "openai/gpt-oss-20b"], ["groq", "llama-3.3-70b-versatile"], ["groq", "qwen/qwen3.8-27b"], ["gemini", "gemini-2.5-flash"]],
+  free: [["groq", "openai/gpt-oss-120b"], ["groq", "openai/gpt-oss-20b"], ["groq", "llama-3.3-70b-versatile"], ["groq", "qwen/qwen3.8-27b"], ["gemini", "gemini-3.5-flash-lite"]],
   // Llama: the founder's own Genius Brain (Workers AI Llama 3.3 70B) first,
   // then self-hosted Ollama, then Groq-hosted Llama.
   llama: [["brain", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"], ["ollama", "llama3.1:8b"], ["groq", "llama-3.3-70b-versatile"], ["groq", "llama-3.1-8b-instant"]],
@@ -49,10 +49,9 @@ export const PRICES: Record<string, [number, number]> = {
   "openai/gpt-oss-120b": [0.15, 0.6],
   "llama-3.3-70b-versatile": [0.59, 0.79],
   "qwen/qwen3.8-27b": [0.8, 4],
-  "gemini-2.5-flash-lite": [0.1, 0.4],
-  "gemini-2.0-flash": [0.1, 0.4],
-  "gemini-2.5-flash": [0.3, 2.5],
-  "gemini-2.5-pro": [1.25, 10],
+  "gemini-3.1-flash-lite": [0.25, 1.5],
+  "gemini-3.5-flash-lite": [0.3, 2.5],
+  "gemini-3.8-flash": [1.5, 7.5], // full price; half until 2026-12-31
   "gpt-4o-mini": [0.15, 0.6],
   "gpt-4.1": [2, 8],
   "llama-3.1-8b-instant": [0.05, 0.08],
@@ -120,6 +119,7 @@ export async function routeChat(tier: Tier, body: Record<string, unknown>, keyOv
     if (prov === "groq" && /gpt-oss|qwen/.test(model)) { payload.reasoning_format = "hidden"; if (/gpt-oss/.test(model)) { delete payload.reasoning_format; payload.include_reasoning = false; /* gpt-oss reasons BEFORE its first visible token; at the default effort that was a minute of dead air in chat (founder report 2026-10-26). Pin effort low on these conversational routes — deep-reasoning work belongs on the heavy tier. */ payload.reasoning_effort = "low"; } }
     if (payload.stream) payload.stream_options = { include_usage: true };
     if (prov === "gemini") delete payload.stream_options;
+    if (model === "gemini-3.8-flash") payload.reasoning_effort = "low"; // its thinking counts against max_tokens
     try {
       const send = () => fetch(url, {
         method: "POST",
@@ -170,7 +170,7 @@ async function geminiParts(messages: any[]) {
 async function imageRequest(body: any): Promise<Response> {
   const gk = keyOf("gemini");
   if (gk) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${gk}`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${gk}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts: await geminiParts(body.messages) }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }),
     });
@@ -201,7 +201,7 @@ async function imageRequest(body: any): Promise<Response> {
 async function searchRequest(body: any): Promise<Response> {
   const gk = keyOf("gemini");
   if (!gk) return (await routeChat("standard", { messages: body.messages })).resp;
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${gk}`, {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${gk}`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ contents: [{ role: "user", parts: await geminiParts(body.messages) }], tools: [{ google_search: {} }] }),
   });

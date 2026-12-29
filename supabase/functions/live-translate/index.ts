@@ -32,7 +32,7 @@ async function chatComplete(messages: { role: string; content: string }[]): Prom
   }
   const gem = Deno.env.get("GEMINI_API_KEY");
   if (gem) {
-    for (const model of ["gemini-2.5-flash-lite", "gemini-2.0-flash"]) {
+    for (const model of ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]) {
       try {
         const prompt = messages.map((m) => m.content).join("\n\n");
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${gem}`, {

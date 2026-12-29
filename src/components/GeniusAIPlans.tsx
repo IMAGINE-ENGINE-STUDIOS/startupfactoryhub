@@ -229,8 +229,8 @@ export default function GeniusAIPlans() {
       <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-2">
         <p className="text-xs font-semibold text-foreground">How credits work</p>
         <ul className="space-y-1 text-[11px] text-muted-foreground">
-          <li>• Most AI actions cost 1 credit: a chat answer, a summary, a translation, an agent run, a small change to your app.</li>
-          <li>• Bigger jobs cost more: 3 credits for an image, about 1 credit per step for a browser task, and 1 credit or more for an app build, depending on its size.</li>
+          <li>• Most AI actions cost 1 credit: a chat answer, a summary, a translation, a short agent run, a small change to your app.</li>
+          <li>• Bigger jobs cost more: 3 credits for an image, 2 or more for a long agent run, about 1 credit per step for a browser task, and 1 credit or more for an app build, depending on its size.</li>
           <li>• Editing by hand, undo, redo and restoring versions are always free.</li>
           <li>• Everyone gets 100 welcome credits plus 5 free credits every day.</li>
           <li>• Monthly plans add credits each billing month. Unused credits roll over while you stay subscribed.</li>

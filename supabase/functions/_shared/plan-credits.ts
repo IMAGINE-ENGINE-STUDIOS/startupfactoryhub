@@ -9,8 +9,8 @@ const CREDIT_USD = 0.04;
 /** Credits that cover a cost to us. */
 export const creditsForCost = (usd: number) =>
   Math.ceil(Number((Math.max(0, usd) * MARGIN / CREDIT_USD).toFixed(6)));
-/** An image costs us $0.039 (Gemini 2.5 Flash Image). */
-export const IMAGE_CREDITS = creditsForCost(0.039);
+/** An image costs us $0.0336 (Gemini 3.1 Flash Lite Image). */
+export const IMAGE_CREDITS = creditsForCost(0.0336);
 
 const MONTH = 30.44 * 86400;
 

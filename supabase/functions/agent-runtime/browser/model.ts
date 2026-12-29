@@ -13,7 +13,7 @@ export interface Keys {
 
 const GEMINI_MODEL = "gemini-3.8-flash";
 // The model the rest of agent-runtime uses, for when the first is overloaded.
-const GEMINI_SPARE = "gemini-2.5-flash";
+const GEMINI_SPARE = "gemini-3.5-flash-lite";
 const OPENAI_MODEL = "gpt-4.1";
 
 const RULES = `You operate a real web browser for a member of Startup Factory Hub, one step at a time. You get the member's task, what has happened so far, a screenshot, the numbered controls in view and the page's text. Answer with exactly one browser_step call.
@@ -127,9 +127,7 @@ async function askGemini(key: string, model: string, s: Situation): Promise<Answ
       },
       generationConfig: {
         maxOutputTokens: 6000,
-        thinkingConfig: model === GEMINI_SPARE
-          ? { thinkingBudget: 1024 }
-          : { thinkingLevel: "low" },
+        thinkingConfig: { thinkingLevel: model === GEMINI_SPARE ? "medium" : "low" },
       },
     },
   );

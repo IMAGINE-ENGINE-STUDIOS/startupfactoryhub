@@ -30,7 +30,7 @@ type Stats = { requests: number; input_tokens: number; output_tokens: number; co
 const MODELS: Record<string, string[]> = {
   router: ["smart-router"],
   groq: ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.3-70b-versatile"],
-  gemini: ["gemini-2.5-flash", "gemini-2.5-pro"],
+  gemini: ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
   openai: ["gpt-5", "gpt-5-mini", "gpt-4.1"],
   anthropic: ["claude-sonnet-4-5", "claude-opus-4-1", "claude-haiku-4-5"],
   xai: ["grok-4", "grok-4-fast", "grok-code-fast-1"],
