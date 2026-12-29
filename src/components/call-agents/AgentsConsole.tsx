@@ -32,6 +32,7 @@ import {
   needsGoogle,
 } from "./GoogleConnection";
 import { MemorySection } from "./MemorySection";
+import { MorningBrief } from "./MorningBrief";
 import type { CallAgent } from "./agentShared";
 
 // ── AgentsConsole: the Muse-style Agents tab ────────────────────────
@@ -1649,6 +1650,7 @@ export default function AgentsConsole({
   return (
     <div className="relative">
       <style>{CONSOLE_CSS}</style>
+      <MorningBrief />
       <div
         className={`${GLASS_PANEL} relative flex h-[76dvh] min-h-[560px] overflow-hidden`}
       >

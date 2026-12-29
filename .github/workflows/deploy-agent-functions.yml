@@ -14,10 +14,12 @@ on:
       - "supabase/functions/agent-runtime/**"
       - "supabase/functions/call-agents/**"
       - "supabase/functions/google-connect/**"
+      - "supabase/functions/morning-brief/**"
       - "supabase/functions/_shared/ai.ts"
       - "supabase/functions/_shared/google.ts"
       - "supabase/functions/_shared/agent-email.ts"
       - "supabase/functions/_shared/plan-credits.ts"
+      - "supabase/functions/_shared/credit-gate.ts"
       - ".github/workflows/deploy-agent-functions.yml"
   workflow_dispatch:
 
@@ -35,13 +37,13 @@ jobs:
         with:
           node-version: 22
       - name: Test
-        run: node --test supabase/functions/agent-runtime/continuation.test.mjs supabase/functions/agent-runtime/memory.test.mjs supabase/functions/agent-runtime/google.test.mjs supabase/functions/agent-runtime/placeholders.test.mjs supabase/functions/agent-runtime/browser/policy.test.mjs supabase/functions/agent-runtime/browser/price.test.mjs supabase/functions/agent-runtime/code/run.test.mjs
+        run: node --test supabase/functions/agent-runtime/continuation.test.mjs supabase/functions/agent-runtime/memory.test.mjs supabase/functions/agent-runtime/google.test.mjs supabase/functions/agent-runtime/placeholders.test.mjs supabase/functions/agent-runtime/deepseek.test.mjs supabase/functions/morning-brief/brief.test.mjs supabase/functions/agent-runtime/browser/policy.test.mjs supabase/functions/agent-runtime/browser/price.test.mjs supabase/functions/agent-runtime/code/run.test.mjs
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      # All three check the caller themselves, and the background
-      # queue calls agent-runtime without a user session.
-      - name: Deploy agent-runtime, call-agents and google-connect
+      # They all check the caller themselves, and the background
+      # queue calls agent-runtime and morning-brief without a user session.
+      - name: Deploy the agent functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy agent-runtime call-agents google-connect --no-verify-jwt --yes --project-ref zqiihhmdsdgwdcwmryym
+        run: supabase functions deploy agent-runtime call-agents google-connect morning-brief --no-verify-jwt --yes --project-ref zqiihhmdsdgwdcwmryym

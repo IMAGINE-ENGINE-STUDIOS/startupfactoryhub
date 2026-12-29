@@ -13,6 +13,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useNavigate } from 'react-router-dom';
+import { useUserRole } from '@/hooks/useUserRole';
 
 interface Notification {
   id: string;
@@ -34,6 +36,8 @@ export default function NotificationCenter({ className, 'data-tour': dataTour }:
   const { toast } = useToast();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const navigate = useNavigate();
+  const { role } = useUserRole();
 
   useEffect(() => {
     if (user) {
@@ -111,6 +115,15 @@ export default function NotificationCenter({ className, 'data-tour': dataTour }:
       setNotifications(prev =>
         prev.map(n => n.id === notificationId ? { ...n, read: true } : n)
       );
+    }
+  };
+
+  const openNotification = (notification: Notification) => {
+    markAsRead(notification.id);
+    // The brief is at the top of the Agents tab.
+    if (notification.type === 'morning_brief') {
+      setIsOpen(false);
+      navigate(`/dashboard?tab=${role === 'admin' ? 'agents' : 'call-agents'}`);
     }
   };
 
@@ -195,7 +208,7 @@ export default function NotificationCenter({ className, 'data-tour': dataTour }:
                   className={`p-4 hover:bg-accent cursor-pointer transition-colors ${
                     !notification.read ? 'bg-accent/50' : ''
                   }`}
-                  onClick={() => markAsRead(notification.id)}
+                  onClick={() => openNotification(notification)}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 space-y-1">
