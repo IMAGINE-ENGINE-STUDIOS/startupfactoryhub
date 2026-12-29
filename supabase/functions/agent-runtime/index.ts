@@ -3580,6 +3580,18 @@ for (
   TOOL_DEFS.splice(TOOL_DEFS.findIndex((d) => d.function.name === name), 1);
 }
 
+// Signing in goes through browser_task, which the member can watch and
+// which is paid for. browser_browse is left for reading public pages.
+const BROWSE_SIGNS_IN = !BROWSER_AGENT;
+if (!BROWSE_SIGNS_IN) {
+  const browse: any = TOOL_DEFS.find((d) => d.function.name === BROWSER_TOOL_NAME);
+  if (browse) {
+    browse.function.description =
+      "Open a public web page in a real browser and read what it shows — for pages that only load with JavaScript. It cannot sign in: use browser_task for anything behind a sign-in. Returns the text the browser found on the page.";
+    delete browse.function.parameters.properties.credential_label;
+  }
+}
+
 if (!CODE_AGENT) {
   TOOL_DEFS.splice(TOOL_DEFS.findIndex((d) => d.function.name === CODE_TOOL), 1);
 }
@@ -3588,6 +3600,7 @@ if (!CODE_AGENT) {
 // it (see continuation.ts).
 for (const def of TOOL_DEFS as any[]) {
   if (!APPROVAL_TOOL_NAMES_LIST.includes(def.function.name)) continue;
+  if (def.function.name === BROWSER_TOOL_NAME && !BROWSE_SIGNS_IN) continue;
   def.function.parameters.properties.next_steps = {
     type: "string",
     description:
@@ -3659,6 +3672,40 @@ async function findOwnEvents(
   return data ?? [];
 }
 
+// The pipeline and stages CRMBoard makes on a member's first visit.
+async function createDefaultPipeline(
+  admin: any,
+  userId: string,
+): Promise<{ id: string; name: string } | null> {
+  const { data: made, error } = await admin
+    .from("crm_pipelines")
+    .insert({
+      user_id: userId,
+      name: "Sales Pipeline",
+      description: "Default sales pipeline",
+    })
+    .select("id, name")
+    .single();
+  if (error || !made) {
+    console.error("agent-runtime pipeline create failed", error);
+    return null;
+  }
+  const { error: stageErr } = await admin.from("crm_stages").insert([
+    { name: "Leads", color: "blue", position: 0 },
+    { name: "Contacted", color: "purple", position: 1 },
+    { name: "Meeting", color: "yellow", position: 2 },
+    { name: "Proposal", color: "orange", position: 3 },
+    { name: "Closed", color: "green", position: 4 },
+  ].map((stage) => ({ ...stage, pipeline_id: made.id })));
+  if (stageErr) {
+    console.error("agent-runtime stages create failed", stageErr);
+    // A pipeline without stages would block the CRM page too.
+    await admin.from("crm_pipelines").delete().eq("id", made.id);
+    return null;
+  }
+  return made;
+}
+
 async function execCrmCreateContact(
   admin: any,
   userId: string,
@@ -3674,8 +3721,8 @@ async function execCrmCreateContact(
   const company = clip(args.company_name, 120);
   const notes = clip(args.notes, 1000);
   // crm_cards.stage_id is NOT NULL: the card lands in the caller's
-  // FIRST pipeline's FIRST stage (created order). No pipeline — or
-  // a pipeline with no stages — is an honest dead end, not a guess.
+  // FIRST pipeline's FIRST stage (created order). A member who never
+  // opened the CRM has none, so it gets the same one that page makes.
   let { data: pipelines, error: pipeErr } = await admin
     .from("crm_pipelines")
     .select("id, name")
@@ -3689,10 +3736,11 @@ async function execCrmCreateContact(
       .eq("user_id", userId)
       .limit(1));
   }
-  const pipeline = (pipelines ?? [])[0];
+  const pipeline = (pipelines ?? [])[0] ??
+    await createDefaultPipeline(admin, userId);
   if (!pipeline) {
     return writeFail(
-      "You don't have a CRM pipeline yet, so there's nowhere to add a new contact. Once a pipeline exists, I can add people to it.",
+      "Your CRM couldn't be opened just now, so nothing was added. Please try again.",
     );
   }
   let { data: stages, error: stageErr } = await admin
@@ -5461,6 +5509,13 @@ async function executeTool(
         // this switch; if one ever lands here anyway, it still
         // does NOT execute (same defense as the write tools).
         if (String(args.credential_label ?? "").trim()) {
+          if (!BROWSE_SIGNS_IN) {
+            return {
+              summary: "Signing in needs browser_task",
+              detail:
+                "Nothing was opened: this action only reads public pages. Use browser_task with the same address, goal and saved login.",
+            };
+          }
           return {
             summary: "Signed-in browsing requires approval — not executed",
             detail:
@@ -6391,7 +6446,7 @@ async function runAgentCore(
         // signed-in browsing is write-class; public browsing runs
         // directly through executeTool.
         const gated = WRITE_TOOL_NAMES.has(name) ||
-          (name === BROWSER_TOOL_NAME &&
+          (BROWSE_SIGNS_IN && name === BROWSER_TOOL_NAME &&
             String(args.credential_label ?? "").trim().length > 0);
         const blocked = OPENS_ADDRESS.includes(name) &&
           !mayOpen(args.url, steps.map((s) => s.tool), trustedAddresses);
