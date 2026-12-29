@@ -533,13 +533,10 @@ const AcceleratorDashboard = () => {
 
             <UnifiedCalendar userRole="accelerator" filterTypes={['event', 'session', 'availability', 'pitch', 'accelerator']} />
 
-            {/* Booking Tools Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+            {/* Booking settings stay with the calendar; availability is
+                configured under Profile. */}
+            <div className="mt-6">
               <CalendarBookingSettings />
-              <div className="space-y-4">
-                <AvailabilityScheduleCard />
-                <BlockedTimesCard />
-              </div>
             </div>
 
             <div className="space-y-4">
@@ -593,6 +590,10 @@ const AcceleratorDashboard = () => {
                   <span className="text-xs font-semibold tracking-wide">Analytics</span>
                 </TabsTrigger>
               </TabsList>
+                <TabsTrigger value="availability" className="shrink-0 h-10 px-4 rounded-2xl gap-2 border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl text-muted-foreground hover:text-foreground hover:bg-white/[0.08] transition-all data-[state=active]:bg-white/[0.12] data-[state=active]:text-foreground data-[state=active]:shadow-[0_0_20px_hsl(var(--primary)/0.15)] data-[state=active]:border-white/[0.12]">
+                  <Clock className="h-4 w-4" />
+                  <span className="text-xs font-semibold tracking-wide">Availability</span>
+                </TabsTrigger>
               <TabsContent value="profile" className="space-y-4">
             <AcceleratorProfileView />
               </TabsContent>
@@ -600,6 +601,10 @@ const AcceleratorDashboard = () => {
             <AnalyticsDashboard />
               </TabsContent>
             </Tabs>
+              <TabsContent value="availability" className="space-y-4">
+                <AvailabilityScheduleCard />
+                <BlockedTimesCard />
+              </TabsContent>
           </TabsContent>
         </Tabs>
       </div>

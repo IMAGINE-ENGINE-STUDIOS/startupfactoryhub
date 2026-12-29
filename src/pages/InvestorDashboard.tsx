@@ -1,14 +1,12 @@
 import { useRememberedTab } from '@/lib/tabMemory';
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import CalendarBookingSettings from '@/components/CalendarBookingSettings';
 import BookingsList from '@/components/BookingsList';
 import PitchMeetingsSection from '@/components/PitchMeetingsSection';
 import { AvailabilityScheduleCard, BlockedTimesCard } from '@/components/AvailabilityManager';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -17,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useSearchParams } from 'react-router-dom';
-import { Bot, DollarSign, TrendingUp, Building, Target, User, Users, Calendar as CalendarIcon, ExternalLink, Plus, Clock, MapPin, MessageCircle, Network, BarChart, Brain, Wrench, Briefcase, Presentation, LineChart, Globe, Bell, Video, Trash2, FileText, ChevronDown } from 'lucide-react';
+import { Bot, DollarSign, TrendingUp, Building, Target, User, Users, Calendar as CalendarIcon, ExternalLink, Plus, Clock, Sparkles, MapPin, MessageCircle, Network, BarChart, Brain, Wrench, Briefcase, Presentation, LineChart, Globe, Bell, Video, Trash2, FileText, ChevronDown } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,6 +39,8 @@ import StartupProfileDialog from '@/components/StartupProfileDialog';
 import MatchingSystem from '@/components/MatchingSystem';
 
 import UnifiedCalendar from '@/components/UnifiedCalendar';
+import BookingLinkBar from '@/components/BookingLinkBar';
+import UpcomingFeed from '@/components/UpcomingFeed';
 import AnalyticsDashboard from '@/components/AnalyticsDashboard';
 import { IntelligenceHub } from '@/components/intelligence/IntelligenceHub';
 import InvestorProfileView from '@/components/InvestorProfileView';
@@ -86,6 +86,7 @@ export default function InvestorDashboard() {
   const [createSessionDialogOpen, setCreateSessionDialogOpen] = useState(false);
   const [createEventDialogOpen, setCreateEventDialogOpen] = useState(false);
   const [schedulePitchDialogOpen, setSchedulePitchDialogOpen] = useState(false);
+  const [calendarSelectedDate, setCalendarSelectedDate] = useState<Date | undefined>(undefined);
   const [showEventDetails, setShowEventDetails] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
   const [recordInvestmentDialogOpen, setRecordInvestmentDialogOpen] = useState(false);
@@ -782,91 +783,113 @@ export default function InvestorDashboard() {
 
           
 
-          {/* Calendar Tab - Merged Events & Pitches */}
-          <TabsContent value="calendar" className="space-y-6">
-            {/* Action buttons */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2">
-              <Button onClick={() => setSchedulePitchDialogOpen(true)} variant="outline" className="gap-2 w-full sm:w-auto">
-                <Presentation className="h-4 w-4" />
-                <span className="sm:inline">Schedule Pitch</span>
-              </Button>
-              <Button onClick={() => setCreateSessionDialogOpen(true)} variant="outline" data-tour="create-meeting" className="gap-2 w-full sm:w-auto">
-                <CalendarIcon className="h-4 w-4" />
-                <span className="sm:inline">Schedule Session</span>
-              </Button>
-              <Button onClick={() => setCreateEventDialogOpen(true)} data-tour="create-event" className="gap-2 w-full sm:w-auto">
-                <Plus className="h-4 w-4" />
-                <span className="sm:inline">Create Event</span>
-              </Button>
-            </div>
-
-            {/* Upcoming Events with Banners */}
-            {upcomingEvents.length > 0 && <Card className="tech-card border-0">
-                <CardHeader>
-                  <CardTitle>Upcoming Events</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ScrollArea className="w-full">
-                    <div className="flex gap-4 pb-4">
-                      {upcomingEvents.slice(0, 6).map((event) => <div key={event.id} className="group cursor-pointer flex-shrink-0 w-[300px] sm:w-[350px]" onClick={() => {
-                    setSelectedEvent(event);
-                    setShowEventDetails(true);
-                  }}>
-                          <div className="relative overflow-hidden rounded-lg border hover:border-primary transition-all">
-                            {event.banner_url ? <img src={event.banner_url} alt={event.title} className="w-full h-48 object-cover group-hover:scale-105 transition-transform" /> : <div className="w-full h-48 bg-gradient-to-br from-purple-500/20 to-purple-500/5 flex items-center justify-center">
-                                <CalendarIcon className="h-16 w-16 text-purple-500/30" />
-                              </div>}
-                            <div className="p-4 min-h-[120px] flex flex-col">
-                              <h3 className="font-semibold mb-2 line-clamp-1">{event.title}</h3>
-                              <div className="space-y-1 text-sm text-muted-foreground flex-1">
-                                <div className="flex items-center gap-2">
-                                  <Clock className="h-3 w-3" />
-                                  {format(parseISO(event.start_date), 'MMM d, h:mm a')}
-                                </div>
-                                {event.location && <div className="flex items-center gap-2">
-                                    <MapPin className="h-3 w-3" />
-                                    {event.location.startsWith('http') ? <a href={event.location} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline line-clamp-1" onClick={(e) => e.stopPropagation()}>
-                                        {event.location}
-                                      </a> : <span className="line-clamp-1">{event.location}</span>}
-                                  </div>}
-                                <div className="flex items-center gap-2">
-                                  <Users className="h-3 w-3" />
-                                  {event.attendees} attending
-                                  {event.max_attendees && ` / ${event.max_attendees}`}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>)}
+          {/* Calendar Tab - same structure as the startup profile calendar:
+              hero header, Schedule dropdown, Create Event, booking link bar,
+              UnifiedCalendar with UpcomingFeed side panel. Availability is
+              configured under Profile, not here. */}
+          <TabsContent value="calendar" className="space-y-5">
+            {/* Futuristic hero header */}
+            <div className="relative overflow-hidden rounded-2xl tech-card border-0 p-5 md:p-6">
+              <div className="absolute inset-0 pointer-events-none opacity-60">
+                <div className="absolute -top-24 -left-16 h-64 w-64 rounded-full bg-primary/20 blur-3xl" />
+                <div className="absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
+              </div>
+              <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative h-12 w-12 shrink-0 rounded-2xl bg-gradient-to-br from-primary/30 via-primary/10 to-accent/30 flex items-center justify-center ring-1 ring-primary/30">
+                    <CalendarIcon className="h-6 w-6 text-primary" />
+                    <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-primary animate-pulse" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-xl md:text-2xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                        Calendar
+                      </h2>
+                      <Badge variant="secondary" className="text-[10px] gap-1 bg-primary/10 text-primary border-primary/20">
+                        <Sparkles className="h-3 w-3" /> LIVE
+                      </Badge>
                     </div>
-                    <ScrollBar orientation="horizontal" />
-                  </ScrollArea>
-                </CardContent>
-              </Card>}
-            
-            {/* Unified Calendar - IN MIDDLE */}
-            <UnifiedCalendar showCreateButton={false} userRole="investor" filterTypes={['event', 'session', 'pitch', 'accelerator', 'booking']} onItemClick={(item) => {
-            if (item.type === 'event') {
-              setSelectedEvent(item);
-              setShowEventDetails(true);
-            } else if ((item.type === 'session' || item.type === 'pitch') && item.meeting_link) {
-              setActiveVideoUrl(item.meeting_link);
-            }
-          }} />
+                    <p className="text-xs md:text-sm text-muted-foreground truncate">
+                      Sessions, pitches, events and bookings — unified.
+                    </p>
+                  </div>
+                </div>
 
-            {/* Booking Tools Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-              <CalendarBookingSettings />
-              <div className="space-y-4">
-                <AvailabilityScheduleCard />
-                <BlockedTimesCard />
+                <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="gap-2 h-10 rounded-xl bg-background/40 backdrop-blur-xl border-border/60 w-full sm:w-auto">
+                        <CalendarIcon className="h-4 w-4" />
+                        <span>Schedule</span>
+                        <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                      <DropdownMenuLabel>Meeting Type</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => setSchedulePitchDialogOpen(true)} className="gap-2">
+                        <Presentation className="h-4 w-4" />
+                        <span>Pitch Meeting</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setCreateSessionDialogOpen(true)} className="gap-2">
+                        <Users className="h-4 w-4" />
+                        <span>Session</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <Button
+                    onClick={() => setCreateEventDialogOpen(true)}
+                    data-tour="create-event"
+                    className="gap-2 h-10 px-4 rounded-xl bg-gradient-to-br from-primary to-primary/70 hover:opacity-90 shadow-[0_8px_24px_-8px_hsl(var(--primary)/0.6)] w-full sm:w-auto"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Create Event</span>
+                  </Button>
+                </div>
+              </div>
+
+              {/* Booking link bar embedded */}
+              <div className="relative mt-4">
+                <BookingLinkBar
+                  selectedDate={calendarSelectedDate}
+                  onClearDate={() => setCalendarSelectedDate(undefined)}
+                />
               </div>
             </div>
+
+            {/* Unified Calendar with UpcomingFeed as side panel */}
+            <UnifiedCalendar
+              showCreateButton={false}
+              userRole="investor"
+              onItemClick={(item) => {
+                if (item.type === 'event') {
+                  setSelectedEvent(item);
+                  setShowEventDetails(true);
+                } else if ((item.type === 'session' || item.type === 'pitch') && item.meeting_link) {
+                  setActiveVideoUrl(item.meeting_link);
+                }
+              }}
+              filterTypes={['event', 'session', 'pitch', 'accelerator', 'booking']}
+              onSelectedDateChange={setCalendarSelectedDate}
+              sidePanel={
+                <UpcomingFeed
+                  events={upcomingEvents}
+                  cohorts={[]}
+                  selectedDate={calendarSelectedDate}
+                  onClearDate={() => setCalendarSelectedDate(undefined)}
+                  onEventClick={(event) => {
+                    setSelectedEvent(event);
+                    setShowEventDetails(true);
+                  }}
+                  onCohortApply={() => {}}
+                />
+              }
+            />
+
             <div className="space-y-4">
               <BookingsList variant="requests" />
               <BookingsList variant="scheduled" emptyLabel="No confirmed meetings yet." />
             </div>
-
           </TabsContent>
 
           <TabsContent value="profile" className="space-y-4">
@@ -879,6 +902,10 @@ export default function InvestorDashboard() {
                 <TabsTrigger value="analytics" className="shrink-0 h-10 px-4 rounded-2xl gap-2 border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl text-muted-foreground hover:text-foreground hover:bg-white/[0.08] transition-all data-[state=active]:bg-white/[0.12] data-[state=active]:text-foreground data-[state=active]:shadow-[0_0_20px_hsl(var(--primary)/0.15)] data-[state=active]:border-white/[0.12]">
                   <BarChart className="h-4 w-4" />
                   <span className="text-xs font-semibold tracking-wide">Analytics</span>
+                </TabsTrigger>
+                <TabsTrigger value="availability" className="shrink-0 h-10 px-4 rounded-2xl gap-2 border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl text-muted-foreground hover:text-foreground hover:bg-white/[0.08] transition-all data-[state=active]:bg-white/[0.12] data-[state=active]:text-foreground data-[state=active]:shadow-[0_0_20px_hsl(var(--primary)/0.15)] data-[state=active]:border-white/[0.12]">
+                  <Clock className="h-4 w-4" />
+                  <span className="text-xs font-semibold tracking-wide">Availability</span>
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="profile" className="space-y-4">
@@ -898,6 +925,10 @@ export default function InvestorDashboard() {
               </TabsContent>
               <TabsContent value="analytics" className="space-y-4">
             <AnalyticsDashboard />
+              </TabsContent>
+              <TabsContent value="availability" className="space-y-4">
+                <AvailabilityScheduleCard />
+                <BlockedTimesCard />
               </TabsContent>
             </Tabs>
           </TabsContent>

@@ -10,7 +10,6 @@ import { useCalendarSettings } from '@/hooks/useCalendarSettings';
 import { useToast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import CalendarBookingSettings from '@/components/CalendarBookingSettings';
-import { AvailabilityScheduleCard, BlockedTimesCard } from '@/components/AvailabilityManager';
 
 interface BookingLinkBarProps {
   /** When provided, the booking URL is suffixed with ?date=YYYY-MM-DD so anyone clicking it lands on that day's slots. */
@@ -51,8 +50,6 @@ export default function BookingLinkBar({ selectedDate, onClearDate }: BookingLin
   const SettingsPanel = (
     <div className="space-y-4">
       <CalendarBookingSettings />
-      <AvailabilityScheduleCard />
-      <BlockedTimesCard />
     </div>
   );
 

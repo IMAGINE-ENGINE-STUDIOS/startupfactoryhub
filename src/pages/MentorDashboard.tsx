@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import MVPReferralCard from "@/components/referral/MVPReferralCard";
 import CalendarBookingSettings from '@/components/CalendarBookingSettings';
 import BookingsList from '@/components/BookingsList';
-import { AvailabilityScheduleCard, BlockedTimesCard } from '@/components/AvailabilityManager';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -447,13 +446,10 @@ const MentorDashboard = () => {
             }
           }} filterTypes={['event', 'session', 'availability', 'accelerator', 'booking']} />
 
-            {/* Booking Tools Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+            {/* Booking settings stay with the calendar; availability is
+                configured under Profile. */}
+            <div className="mt-6">
               <CalendarBookingSettings />
-              <div className="space-y-4">
-                <AvailabilityScheduleCard />
-                <BlockedTimesCard />
-              </div>
             </div>
             <div className="space-y-4">
               <BookingsList variant="requests" />

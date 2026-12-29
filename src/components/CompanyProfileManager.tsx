@@ -8,13 +8,14 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Building, Users, TrendingUp, DollarSign, Edit, Plus, Globe, MapPin, FileText, Briefcase, Presentation, UserSquare2, Image as ImageIcon, CalendarCheck, CreditCard, Wallet, BarChart, Sparkles, HelpCircle, BadgeCheck } from 'lucide-react';
+import { Building, Users, TrendingUp, DollarSign, Edit, Plus, Globe, MapPin, FileText, Briefcase, Presentation, UserSquare2, Image as ImageIcon, CalendarCheck, CalendarClock, CreditCard, Wallet, BarChart, Sparkles, HelpCircle, BadgeCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import PitchDeckUpload from './PitchDeckUpload';
 import CompanyLogoUpload from './CompanyLogoUpload';
 import MyBookings from './MyBookings';
+import AvailabilityManager from './AvailabilityManager';
 import { useMembershipStatus } from '@/hooks/useMembershipStatus';
 import AvatarUpload from './AvatarUpload';
 import { useUserRole } from '@/hooks/useUserRole';
@@ -531,6 +532,7 @@ export default function CompanyProfileManager() {
     { value: 'subscription', label: 'Subscription', icon: CreditCard },
     { value: 'payouts', label: 'Payouts', icon: Wallet },
     { value: 'analytics', label: 'Analytics', icon: BarChart },
+    { value: 'availability', label: 'Availability', icon: CalendarClock },
   ];
 
   return (
@@ -808,6 +810,10 @@ export default function CompanyProfileManager() {
 
         <TabsContent value="analytics" className="space-y-4">
           <AnalyticsDashboard />
+        </TabsContent>
+
+        <TabsContent value="availability" className="space-y-4">
+          <AvailabilityManager />
         </TabsContent>
       </Tabs>
 
