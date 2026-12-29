@@ -142,7 +142,7 @@ const PrivacyPolicy = () => {
                 <li><strong>What we access:</strong> your Google email address, and the permissions you accept on Google's screen. These let your agents send email from your Gmail, view and create events in your Google Calendar, and create files in Google Drive and work with those files. If you are asked for and accept permission to read Gmail or Drive, your agents can also search and read your emails and files.</li>
                 <li><strong>How we use it:</strong> only to carry out what you ask your agents to do. An agent asks for your approval before it sends an email or creates an event or a file.</li>
                 <li><strong>What we store:</strong> your connection keys, encrypted, and the conversations with your agents, which can include information the agents found in your Google account.</li>
-                <li><strong>Who receives it:</strong> the AI providers that run your agents (such as Google, OpenAI and Groq) process the content needed to answer you, and our hosting provider stores it. We do not sell this data, use it for advertising, or use it to train general AI models.</li>
+                <li><strong>Who receives it:</strong> the AI providers that run your agents (such as Google, Modal, OpenAI and Groq) process the content needed to answer you, and our hosting provider stores it. We do not sell this data, use it for advertising, or use it to train general AI models.</li>
                 <li><strong>Who can read it:</strong> our staff do not read it unless you agree to it for a specific case, it is needed for security, or the law requires it.</li>
                 <li>
                   <strong>How to stop:</strong> disconnect Google at any time on the{" "}
