@@ -211,12 +211,14 @@
 // Models: a direct-provider fallback chain — no gateway. The loop
 // keeps ONE canonical transcript (OpenAI message format) and each
 // provider adapter converts to/from its own wire format:
-//   1. Google Gemini 2.5 Pro (GEMINI_API_KEY), native generateContent
-//      function calling — the working primary (founder, 2026-12-01).
-//   2. OpenAI gpt-4.1 (OPENAI_API_KEY, the same env var _shared/ai.ts
+//   1. Google Gemini (GEMINI_API_KEY), native generateContent function
+//      calling — the working primary (founder, 2026-12-01).
+//   2. DeepSeek on Modal (deepseek.ts), OpenAI-compatible; goes first
+//      for an agent whose model is set to DeepSeek.
+//   3. OpenAI gpt-4.1 (OPENAI_API_KEY, the same env var _shared/ai.ts
 //      uses for its heavy tier), native function calling — first
 //      fallback once the OpenAI account is funded.
-//   3. Groq openai/gpt-oss-120b (GROQ_API_KEY), OpenAI-compatible
+//   4. Groq openai/gpt-oss-120b (GROQ_API_KEY), OpenAI-compatible
 //      chat completions with native function calling.
 // If the active provider fails (throw, non-200, 429/402/quota), the
 // run switches to the next provider and retries the same turn; the
@@ -234,6 +236,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { claimAgentEmail, releaseAgentEmail } from "../_shared/agent-email.ts";
+import { deepseekConfig, preferredFirst } from "./deepseek.ts";
 import { blanksIn } from "./placeholders.ts";
 import {
   type Continuation,
@@ -310,8 +313,8 @@ const MAX_TURNS = 16; // model turns per task, tool calls included
 // After this long a run stops starting new turns and answers with what
 // it has, so it finishes inside the function's own time limit.
 const RUN_BUDGET_MS = 100_000;
-// Room for thinking on top of an agent's own answer limit: Gemini counts
-// both against the same maximum.
+// Room for thinking on top of an agent's own answer limit: Gemini and
+// DeepSeek count both against the same maximum.
 const THINKING_ROOM = 4096;
 // Taken before a run; what the run really cost is settled at its end.
 const RESERVE = 1;
@@ -5620,8 +5623,8 @@ function unverifiedValues(answer: string, corpus: string): string[] {
 type ToolDef = (typeof TOOL_DEFS)[number];
 
 interface ProviderDef {
-  name: "openai" | "gemini" | "groq"; // value surfaced in the response
-  label: string; // "OpenAI" | "Gemini" | "Groq" — for logs
+  name: "openai" | "gemini" | "groq" | "deepseek"; // value surfaced in the response
+  label: string; // "OpenAI", "Gemini"… — for logs
   kind: "openai" | "gemini"; // wire format
   apiKey: string;
   model: string;
@@ -5779,7 +5782,7 @@ class ProviderCallError extends Error {
 const sleepMs = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-// OpenAI-compatible chat completions (OpenAI itself + Groq).
+// OpenAI-compatible chat completions (OpenAI itself, Groq, DeepSeek).
 async function callOpenAICompatible(
   provider: ProviderDef,
   messages: any[],
@@ -5803,7 +5806,8 @@ async function callOpenAICompatible(
         // OpenAI-format providers must not receive that field.
         messages: stripThoughtSignatures(messages),
         temperature,
-        max_tokens: maxTokens,
+        max_tokens: maxTokens +
+          (provider.name === "deepseek" ? THINKING_ROOM : 0),
         ...(tools
           ? forcedTool
             ? {
@@ -6300,7 +6304,11 @@ async function runAgentCore(
   // where they have them (see applyByokProviders). Applies equally
   // to synchronous runs and to drained background tasks, which reach
   // this core as their owner.
-  const runProviders = await applyByokProviders(admin, providers, user.id);
+  const runProviders = await applyByokProviders(
+    admin,
+    preferredFirst(providers, (agent as any).model),
+    user.id,
+  );
 
   const runTools = isAdmin
     ? TOOL_DEFS
@@ -6362,6 +6370,15 @@ async function runAgentCore(
         usd += lastUsd;
         return result;
       } catch (e) {
+        // A model that thinks first may refuse to be told which tool to
+        // use: let it choose.
+        if (
+          provider.name === "deepseek" && forcedTool &&
+          e instanceof ProviderCallError && e.status === 400
+        ) {
+          forcedTool = null;
+          continue;
+        }
         // 429 with a short, non-permanent retry window: wait what
         // the provider asked for and retry THIS provider once
         // before falling back (Groq's TPM limit resets in seconds;
@@ -7369,6 +7386,15 @@ serve(async (req) => {
         url: GEMINI_URL,
       });
     }
+    const deepseek = deepseekConfig((name) => Deno.env.get(name));
+    if (deepseek) {
+      providers.push({
+        name: "deepseek",
+        label: "DeepSeek",
+        kind: "openai",
+        ...deepseek,
+      });
+    }
     if (openaiKey) {
       providers.push({
         name: "openai",
@@ -7453,6 +7479,7 @@ serve(async (req) => {
         browser_agent: BROWSER_AGENT,
         browser_runs: browserRuns,
         code_agent: CODE_AGENT,
+        deepseek: deepseek !== null,
         code_runs: codeRuns,
         ...drained,
       });

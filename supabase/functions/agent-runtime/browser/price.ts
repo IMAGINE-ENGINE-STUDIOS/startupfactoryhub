@@ -8,6 +8,8 @@ import { creditsForCost } from "../../_shared/plan-credits.ts";
 const TOKENS: Record<string, [number, number]> = {
   "gemini-3.8-flash": [1.5, 7.5],
   "gemini-3.5-flash-lite": [0.3, 2.5],
+  "deepseek-ai/DeepSeek-V4.1-Flash-1214": [0.25, 1], // on Modal
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017": [0.25, 1],
   "openai/gpt-oss-120b": [0.15, 0.6],
   "gpt-4.1": [2, 8],
 };
