@@ -25,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { callAgentsApi, personaForModel } from "./agentShared";
 import { useConnectResult } from "@/features/integrations/useIntegrations";
 import { BrowserRunPanel } from "./BrowserRunPanel";
+import { CodeRunPanel } from "./CodeRunPanel";
 import {
   ConnectedAppsSection,
   GoogleConnectCard,
@@ -133,6 +134,9 @@ interface Conversation {
   local: boolean;
 }
 
+// The last coding task whose panel the member closed.
+const CLOSED_CODE = "agents:closed-code-task";
+
 // A background task row (agent_tasks, migration 20261201030000). The
 // runtime's drain worker runs these through the same agent core as a
 // live chat run; the console polls for outcomes and delivers finished
@@ -148,6 +152,7 @@ interface BgTask {
     provider?: string | null;
     credits_charged?: number;
     browser_run_id?: string; // a browser task that is under way
+    code_run_id?: string; // a coding task: under way, or its files
     approval?: {
       tool: string;
       args?: Record<string, unknown>;
@@ -393,7 +398,7 @@ async function enqueueAgentTask(
 async function resolveApprovalRuntime(
   taskId: string,
   decision: "approve" | "decline",
-): Promise<{ status: string; answer: string }> {
+): Promise<{ status: string; answer: string; kind?: string }> {
   const { data, error } = await supabase.functions.invoke("agent-runtime", {
     body: { mode: decision, task_id: taskId },
   });
@@ -416,6 +421,7 @@ async function resolveApprovalRuntime(
   return {
     status: String(data?.status ?? "done"),
     answer: String(data?.answer ?? ""),
+    kind: data?.kind,
   };
 }
 
@@ -544,6 +550,13 @@ export default function AgentsConsole({
   const [runInBackground, setRunInBackground] = useState(false);
   const [bgAvailable, setBgAvailable] = useState(false);
   const [bgTasks, setBgTasks] = useState<BgTask[]>([]);
+  const [closedCode, setClosedCode] = useState(() => {
+    try {
+      return localStorage.getItem(CLOSED_CODE) ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [bgNote, setBgNote] = useState("");
 
   // Write-approval prompts (Job 6): proposals awaiting the member's
@@ -1026,7 +1039,7 @@ export default function AgentsConsole({
           (decision === "approve"
             ? "Done."
             : "No problem — I didn't do it.");
-        // A browser task has only started: its answer comes with the
+        // A browser or coding task has only started: its answer comes with the
         // poll below, when the run ends.
         if (res.status === "running") {
           setApprovalOutcomes((prev) => ({
@@ -1039,7 +1052,10 @@ export default function AgentsConsole({
                 ? {
                     ...t,
                     status: "running",
-                    result: { ...(t.result ?? {}), browser_run_id: taskId },
+                    result: {
+                      ...(t.result ?? {}),
+                      [res.kind === "code" ? "code_run_id" : "browser_run_id"]: taskId,
+                    },
                   }
                 : t,
             ),
@@ -1615,6 +1631,10 @@ export default function AgentsConsole({
   const browserTask = bgTasks.find(
     (t) => t.status === "running" && t.result?.browser_run_id,
   );
+  // The latest coding task stays until the member closes it, so its files
+  // can still be downloaded.
+  const latestCode = bgTasks.find((t) => t.result?.code_run_id);
+  const codeTask = latestCode?.id === closedCode ? null : latestCode;
   const skillNeedle = skillQuery.trim().toLowerCase();
   const skillList = (skills ?? [])
     .filter(
@@ -2254,6 +2274,20 @@ export default function AgentsConsole({
 
           {browserTask && (
             <BrowserRunPanel key={browserTask.id} taskId={browserTask.id} />
+          )}
+          {codeTask && (
+            <CodeRunPanel
+              key={codeTask.id}
+              taskId={codeTask.id}
+              onClose={() => {
+                setClosedCode(codeTask.id);
+                try {
+                  localStorage.setItem(CLOSED_CODE, codeTask.id);
+                } catch {
+                  /* it only comes back after a reload */
+                }
+              }}
+            />
           )}
 
           {/* Composer */}

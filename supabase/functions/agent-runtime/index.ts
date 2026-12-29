@@ -276,6 +276,15 @@ import {
   workRun,
 } from "./browser/run.ts";
 import { runCredits, stepUsd } from "./browser/price.ts";
+import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
+import {
+  codeFile,
+  codeView,
+  type Deps as CodeDeps,
+  startCode,
+  stopCode,
+  sweepCode,
+} from "./code/run.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -330,6 +339,15 @@ const BROWSER_RULES = BROWSER_AGENT
   "When you propose a browser plan, show the user the FULL plan in your own message first — the site, the task, and every step with every value the browser will type — and say plainly that the browser follows exactly those steps and stops on its own if the flow reaches a payment or checkout step or the site asks for a sign-in code. The user approves the exact plan, never a summary alone. " +
   "Never include a step that pays, buys, checks out or enters payment details, and never include a step that types a sign-in or verification code. If a run stops because a site asked for a code, tell the user plainly; a code is only ever typed when the user gives it to you and approves a new plan that contains it. " +
   "Never say the browser did something on a site until a later message tells you the outcome of the approved run — and then report only what that outcome says the browser did, no more.";
+
+// Coding tasks are open to admins only for now (see code/run.ts), so only
+// their agents are told about the tool.
+const CODE_TOOL = "code_task";
+const CODE_AGENT = Boolean(Deno.env.get("CLAUDE_AGENT_API_KEY"));
+const CODE_RULES =
+  "You can also program for the user, with the code_task action: a coding agent with a computer of its own writes the code, runs it, tests it and hands over the files. Use it to build an app, a web page, a script or a tool, or to work on data with code. It works like your other actions: using it only proposes the task, and it starts after the user approves. " +
+  "It cannot open websites, publish anything, or reach the user's GitHub, Supabase or other accounts yet, so say so plainly if the request needs that. When you propose a coding task, say in a sentence or two what will be made; never promise a result. " +
+  "Never say the code is ready until a later message tells you the outcome, and then report only what it says. ";
 
 // Hard rules appended after the agent's own system prompt. These are
 // runtime law, not suggestions the agent can configure away.
@@ -626,6 +644,25 @@ const TOOL_DEFS = [
           },
         },
         required: ["url", "goal"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "code_task",
+      description:
+        "Propose a coding task: a coding agent with its own computer writes, runs and tests code and hands over the files. This does NOT start immediately: it asks the user to approve first. It takes minutes. One task at a time. It cannot open websites, publish, or reach the user's accounts.",
+      parameters: {
+        type: "object",
+        properties: {
+          goal: {
+            type: "string",
+            description:
+              "What to build, in the user's language, with every detail the user gave (what it is for, who uses it, features, texts, look, language or framework if they named one) and the data it needs. The coding agent sees nothing else of this conversation. Never invent a requirement.",
+          },
+        },
+        required: ["goal"],
       },
     },
   },
@@ -2678,6 +2715,7 @@ const WRITE_TOOL_NAMES_LIST = [
   "contract_draft",
   "browser_act",
   "browser_task",
+  "code_task",
   "schedule_job",
   ...GOOGLE_WRITE_TOOLS,
 ];
@@ -3190,6 +3228,11 @@ function summarizeWriteAction(
         "You can watch it, take over or stop it. It asks you again before it sends, publishes, books or deletes anything, and it never pays.",
       ].filter(Boolean).join("\n");
     }
+    case "code_task":
+      return [
+        `Write and test code: ${wClip(args.goal, 1500)}`,
+        "It works in its own computer, without access to your accounts, and nothing is published. You can watch it or stop it, and you get the files at the end.",
+      ].join("\n");
     case "browser_act": {
       // The summary carries the WHOLE plan — the site, the task
       // and every step with every value the browser will type —
@@ -3534,6 +3577,10 @@ for (
     : ["browser_task"]
 ) {
   TOOL_DEFS.splice(TOOL_DEFS.findIndex((d) => d.function.name === name), 1);
+}
+
+if (!CODE_AGENT) {
+  TOOL_DEFS.splice(TOOL_DEFS.findIndex((d) => d.function.name === CODE_TOOL), 1);
 }
 
 // Every action that waits for approval can say what is left to do after
@@ -5264,6 +5311,17 @@ async function proposeWriteAction(
     }
     args = { url, goal, ...(label ? { credential_label: label } : {}) };
   }
+  if (tool === CODE_TOOL) {
+    const goal = String(args.goal ?? "").trim().slice(0, 8000);
+    if (!goal) {
+      return {
+        summary: "Coding task not set up",
+        detail:
+          "Nothing was set up: the task is missing. Ask the user what they want built.",
+      };
+    }
+    args = { goal };
+  }
   if (tool === "browser_act") {
     const resolved = resolveBrowserActProposal(args);
     if ("outcome" in resolved) return resolved.outcome;
@@ -5416,6 +5474,7 @@ async function executeTool(
       case "contract_draft":
       case "browser_act":
       case "browser_task":
+      case "code_task":
       case "schedule_job":
       case "calendar_create":
       case "drive_create":
@@ -5472,6 +5531,8 @@ function unverifiedValues(answer: string, corpus: string): string[] {
 // response back to a ModelResult. OpenAI and Groq share the
 // chat-completions wire format; Gemini uses generateContent with
 // functionCall / functionResponse parts.
+
+type ToolDef = (typeof TOOL_DEFS)[number];
 
 interface ProviderDef {
   name: "openai" | "gemini" | "groq"; // value surfaced in the response
@@ -5637,7 +5698,7 @@ const sleepMs = (ms: number) =>
 async function callOpenAICompatible(
   provider: ProviderDef,
   messages: any[],
-  withTools: boolean,
+  tools: ToolDef[] | null,
   temperature: number,
   maxTokens: number,
   forcedTool: string | null = null,
@@ -5658,16 +5719,16 @@ async function callOpenAICompatible(
         messages: stripThoughtSignatures(messages),
         temperature,
         max_tokens: maxTokens,
-        ...(withTools
+        ...(tools
           ? forcedTool
             ? {
-              tools: TOOL_DEFS,
+              tools,
               tool_choice: {
                 type: "function",
                 function: { name: forcedTool },
               },
             }
-            : { tools: TOOL_DEFS, tool_choice: "auto" }
+            : { tools, tool_choice: "auto" }
           : { tool_choice: "none" }),
       }),
       signal: controller.signal,
@@ -5722,7 +5783,7 @@ async function callOpenAICompatible(
 // turn per run of consecutive tool messages.
 function toGeminiBody(
   messages: any[],
-  withTools: boolean,
+  tools: ToolDef[] | null,
   maxTokens: number,
   forcedTool: string | null = null,
 ) {
@@ -5804,10 +5865,10 @@ function toGeminiBody(
       ? { systemInstruction: { parts: [{ text: systemParts.join("\n\n") }] } }
       : {}),
     contents,
-    ...(withTools
+    ...(tools
       ? {
         tools: [{
-          functionDeclarations: TOOL_DEFS.map((d: any) => ({
+          functionDeclarations: tools.map((d: any) => ({
             name: d.function.name,
             description: d.function.description,
             parameters: d.function.parameters,
@@ -5835,7 +5896,7 @@ function toGeminiBody(
 async function callGemini(
   provider: ProviderDef,
   messages: any[],
-  withTools: boolean,
+  tools: ToolDef[] | null,
   maxTokens: number,
   forcedTool: string | null = null,
 ): Promise<ModelResult> {
@@ -5849,7 +5910,7 @@ async function callGemini(
         "x-goog-api-key": provider.apiKey,
       },
       body: JSON.stringify(
-        toGeminiBody(messages, withTools, maxTokens, forcedTool),
+        toGeminiBody(messages, tools, maxTokens, forcedTool),
       ),
       signal: controller.signal,
     });
@@ -6109,6 +6170,7 @@ async function runAgentCore(
       content: [
         String((agent as any).system_prompt ?? "").trim(),
         RUNTIME_PREAMBLE,
+        CODE_AGENT && isAdmin ? CODE_RULES : "",
         `Right now it is ${
           new Date().toLocaleString("en-US", {
             timeZone: SCHEDULE_DEFAULT_TIMEZONE,
@@ -6155,6 +6217,10 @@ async function runAgentCore(
   // this core as their owner.
   const runProviders = await applyByokProviders(admin, providers, user.id);
 
+  const runTools = isAdmin
+    ? TOOL_DEFS
+    : TOOL_DEFS.filter((d) => d.function.name !== CODE_TOOL);
+
   // Sticky provider fallback: a failed call advances providerIdx
   // and retries the SAME turn on the next provider; later turns
   // start from the provider that last served. Only when every
@@ -6188,14 +6254,14 @@ async function runAgentCore(
           ? await callGemini(
             provider,
             messages,
-            withTools,
+            withTools ? runTools : null,
             maxTokens,
             forcedTool,
           )
           : await callOpenAICompatible(
             provider,
             messages,
-            withTools,
+            withTools ? runTools : null,
             temperature,
             maxTokens,
             forcedTool,
@@ -6707,6 +6773,75 @@ async function loadLogin(
   }
 }
 
+// Ends the agent task a browser or coding run belongs to, tells the member
+// and goes on with the rest of the job.
+async function settleRun(
+  admin: any,
+  providers: ProviderDef[],
+  run: { task_id: string; user_id: string },
+  link: Record<string, string>,
+  ok: boolean,
+  answer: string,
+): Promise<void> {
+  const { data } = await admin
+    .from("agent_tasks")
+    .select("*")
+    .eq("id", run.task_id)
+    .eq("user_id", run.user_id)
+    .maybeSingle();
+  if (!data) return;
+  const resume = resumeOf(data.result);
+  await finishTask(admin, run.task_id, ok ? "done" : "error", {
+    result: { answer, ...link, ...(resume ? { resume } : {}) },
+    error: ok ? null : answer,
+  });
+  await reportTaskOutcomeToChat(admin, data, answer, [], null);
+  const nextId = await queueContinuation(admin, data);
+  if (nextId) startTaskNow(admin, providers, nextId);
+}
+
+// ── Coding agent (see code/run.ts) ──
+
+function codeDeps(admin: any, providers: ProviderDef[]): CodeDeps | null {
+  const apiKey = Deno.env.get("CLAUDE_AGENT_API_KEY");
+  if (!apiKey) return null;
+  return {
+    admin,
+    client: new Anthropic({ apiKey, timeout: 40_000, maxRetries: 1 }),
+    settle: (run, ok, answer) =>
+      settleRun(admin, providers, run, { code_run_id: run.id }, ok, answer),
+  };
+}
+
+// Starts an approved coding task. Null when it is under way, otherwise what
+// to tell the member.
+async function startCodeTask(
+  admin: any,
+  providers: ProviderDef[],
+  user: { id: string; email?: string | null },
+  taskId: string,
+  args: Record<string, unknown>,
+  keep: Record<string, unknown>,
+): Promise<string | null> {
+  const code = codeDeps(admin, providers);
+  if (!code) {
+    return "Coding isn't set up yet on this workspace, so nothing was started.";
+  }
+  const goal = String(args.goal ?? "").trim().slice(0, 8000);
+  if (!goal) return "That coding task couldn't be read, so nothing was started.";
+  const started = await startCode(code, {
+    taskId,
+    userId: user.id,
+    goal,
+    isAdmin: await isAdminUser(admin, user),
+  });
+  if ("error" in started) return started.error;
+  await admin.from("agent_tasks").update({
+    result: { code_run_id: started.id, ...keep },
+  }).eq("id", taskId).eq("status", "running");
+  return null;
+}
+
 function browserDeps(admin: any, providers: ProviderDef[]): BrowserDeps | null {
   const browserKey = Deno.env.get("BROWSERBASE_API_KEY");
   if (!browserKey) return null;
@@ -6718,27 +6853,8 @@ function browserDeps(admin: any, providers: ProviderDef[]): BrowserDeps | null {
       openai: Deno.env.get("OPENAI_API_KEY"),
     },
     loadLogin: (userId, label) => loadLogin(admin, userId, label),
-    settle: async (run, ok, answer) => {
-      const { data } = await admin
-        .from("agent_tasks")
-        .select("*")
-        .eq("id", run.task_id)
-        .eq("user_id", run.user_id)
-        .maybeSingle();
-      if (!data) return;
-      const resume = resumeOf(data.result);
-      await finishTask(admin, run.task_id, ok ? "done" : "error", {
-        result: {
-          answer,
-          browser_run_id: run.id,
-          ...(resume ? { resume } : {}),
-        },
-        error: ok ? null : answer,
-      });
-      await reportTaskOutcomeToChat(admin, data, answer, [], null);
-      const nextId = await queueContinuation(admin, data);
-      if (nextId) startTaskNow(admin, providers, nextId);
-    },
+    settle: (run, ok, answer) =>
+      settleRun(admin, providers, run, { browser_run_id: run.id }, ok, answer),
     // The next slice gets a worker, and so a time limit, of its own.
     kick: async (runId) => {
       try {
@@ -6777,8 +6893,9 @@ async function settleStaleTasks(admin: any): Promise<void> {
     })
     .eq("status", "running")
     .lt("started_at", new Date(Date.now() - STALE_TASK_MS).toISOString())
-    // Browser tasks end with their own run.
+    // Browser and coding tasks end with their own run.
     .is("result->browser_run_id", null)
+    .is("result->code_run_id", null)
     .select("*");
   if (error) console.error("agent-runtime stale sweep failed", error);
   for (const row of data ?? []) {
@@ -7235,6 +7352,13 @@ serve(async (req) => {
           return 0;
         })
         : 0;
+      const code = codeDeps(admin, providers);
+      const codeRuns = code
+        ? await sweepCode(code).catch((e) => {
+          console.error("code sweep failed", e);
+          return 0;
+        })
+        : 0;
       const drained = await drainTasks(admin, providers);
       // Says only whether the browser service is set up, never its details.
       return json({
@@ -7243,6 +7367,8 @@ serve(async (req) => {
         browser_configured: browserWorkerConfig() !== null,
         browser_agent: BROWSER_AGENT,
         browser_runs: browserRuns,
+        code_agent: CODE_AGENT,
+        code_runs: codeRuns,
         ...drained,
       });
     }
@@ -7281,6 +7407,37 @@ serve(async (req) => {
         if (!ok) return json({ error: "That is no longer open." }, 409);
       }
       const view = await memberView(browser, user.id, taskId);
+      return view ? json(view) : json({ error: "Task not found." }, 404);
+    }
+
+    // ── Coding agent: watch a run, stop it, or get one of its files ──
+    if (["code_view", "code_stop", "code_file"].includes(body?.mode)) {
+      const taskId = String(body.task_id ?? "");
+      if (!/^[0-9a-fA-F-]{36}$/.test(taskId)) {
+        return json({ error: "task_id is required." }, 400);
+      }
+      const code = codeDeps(admin, providers);
+      if (!code) return json({ error: "Coding isn't set up." }, 503);
+      if (body.mode === "code_file") {
+        const file = await codeFile(
+          code,
+          user.id,
+          taskId,
+          String(body.file_id ?? ""),
+        );
+        if (!file) return json({ error: "File not found." }, 404);
+        // Always a download: the file was written by a program.
+        return new Response(file.body, {
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/octet-stream",
+            "Content-Disposition": "attachment",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      }
+      if (body.mode === "code_stop") await stopCode(code, user.id, taskId);
+      const view = await codeView(code, user.id, taskId);
       return view ? json(view) : json({ error: "Task not found." }, 404);
     }
 
@@ -7422,6 +7579,28 @@ serve(async (req) => {
           return json({
             status: "running",
             answer: "I'm opening the browser. You can watch it here.",
+          });
+        }
+        await finishTask(admin, taskId, "error", {
+          error: answer,
+          result: { answer, ...keepResume },
+        });
+        return json({ status: "error", answer });
+      }
+      if (approval.tool === CODE_TOOL) {
+        const answer = await startCodeTask(
+          admin,
+          providers,
+          user,
+          taskId,
+          approval.args,
+          keepResume,
+        );
+        if (answer === null) {
+          return json({
+            status: "running",
+            kind: "code",
+            answer: "I'm writing the code. You can watch it here.",
           });
         }
         await finishTask(admin, taskId, "error", {
