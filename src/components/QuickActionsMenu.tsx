@@ -72,7 +72,7 @@ export default function QuickActionsMenu() {
       icon: BarChart3,
       label: 'View Analytics',
       description: 'Check your progress',
-      onClick: () => navigate('/analytics'),
+      onClick: () => navigate('/dashboard?tab=analytics'),
       color: 'bg-cyan-500/10 text-cyan-500',
     },
     {
