@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ export function SearchDialog({
 
   const handleSearch = () => {
     if (!searchQuery.trim()) {
-      toast.error("Please enter a search query");
+      toast.error(tt("Please enter a search query"));
       return;
     }
     onSearch(searchQuery, { caseSensitive, wholeWord });
@@ -51,20 +52,20 @@ export function SearchDialog({
 
   const handleReplace = () => {
     if (!searchQuery.trim()) {
-      toast.error("Please enter a search query first");
+      toast.error(tt("Please enter a search query first"));
       return;
     }
     onReplace?.(replaceText);
-    toast.success("Text replaced");
+    toast.success(tt("Text replaced"));
   };
 
   const handleReplaceAll = () => {
     if (!searchQuery.trim()) {
-      toast.error("Please enter a search query first");
+      toast.error(tt("Please enter a search query first"));
       return;
     }
     onReplaceAll?.(replaceText);
-    toast.success(`Replaced ${matchCount} occurrences`);
+    toast.success(tt("Replaced {0} occurrences", matchCount));
   };
 
   if (!open) return null;
@@ -72,7 +73,7 @@ export function SearchDialog({
   return (
     <div
       role="dialog"
-      aria-label={showReplace ? "Find and Replace" : "Find"}
+      aria-label={showReplace ? tt("Find and Replace") : tt("Find")}
       className="
         fixed z-50 bg-background border shadow-2xl rounded-lg
         flex flex-col
@@ -88,14 +89,14 @@ export function SearchDialog({
       <div className="flex items-center justify-between px-4 py-3 border-b">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Search className="h-4 w-4" />
-          {showReplace ? "Find and Replace" : "Find"}
+          {showReplace ? tt("Find and Replace") : tt("Find")}
         </div>
         <Button
           variant="ghost"
           size="icon"
           className="h-7 w-7"
           onClick={() => onOpenChange(false)}
-          aria-label="Close"
+          aria-label={tt("Close")}
         >
           <X className="h-4 w-4" />
         </Button>
@@ -104,7 +105,7 @@ export function SearchDialog({
       {/* Body */}
       <div className="px-4 py-3 space-y-3 overflow-y-auto">
         <div className="space-y-1.5">
-          <Label htmlFor="search" className="text-xs">Find</Label>
+          <Label htmlFor="search" className="text-xs">{tt("Find")}</Label>
           <div className="flex gap-2">
             <Input
               id="search"
@@ -116,7 +117,7 @@ export function SearchDialog({
                   onSearch(e.target.value, { caseSensitive, wholeWord });
                 }
               }}
-              placeholder="Enter search text..."
+              placeholder={tt("Enter search text...")}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   if (e.shiftKey) onPrevious?.();
@@ -128,19 +129,19 @@ export function SearchDialog({
               className="h-8"
             />
             <Button onClick={handleSearch} size="sm" className="h-8">
-              Search
+              {tt("Search")}
             </Button>
           </div>
         </div>
 
         {showReplace && (
           <div className="space-y-1.5">
-            <Label htmlFor="replace" className="text-xs">Replace with</Label>
+            <Label htmlFor="replace" className="text-xs">{tt("Replace with")}</Label>
             <Input
               id="replace"
               value={replaceText}
               onChange={(e) => setReplaceText(e.target.value)}
-              placeholder="Enter replacement text..."
+              placeholder={tt("Enter replacement text...")}
               className="h-8"
             />
           </div>
@@ -154,7 +155,7 @@ export function SearchDialog({
               onCheckedChange={(checked) => setCaseSensitive(checked as boolean)}
             />
             <Label htmlFor="case-sensitive" className="text-xs cursor-pointer">
-              Case sensitive
+              {tt("Case sensitive")}
             </Label>
           </div>
           <div className="flex items-center space-x-2">
@@ -164,7 +165,7 @@ export function SearchDialog({
               onCheckedChange={(checked) => setWholeWord(checked as boolean)}
             />
             <Label htmlFor="whole-word" className="text-xs cursor-pointer">
-              Whole word
+              {tt("Whole word")}
             </Label>
           </div>
         </div>
@@ -172,7 +173,7 @@ export function SearchDialog({
         {searchQuery.trim() && (
           <div className="flex items-center justify-between bg-muted p-2 rounded-md">
             <span className="text-xs">
-              {matchCount > 0 ? `${currentMatch + 1} of ${matchCount} matches` : 'No matches'}
+              {matchCount > 0 ? tt("{0} of {1} matches", currentMatch + 1, matchCount) : tt("No matches")}
             </span>
             <div className="flex gap-1">
               <Button
@@ -181,7 +182,7 @@ export function SearchDialog({
                 className="h-7 w-7"
                 onClick={onPrevious}
                 disabled={matchCount === 0}
-                aria-label="Previous match"
+                aria-label={tt("Previous match")}
               >
                 <ChevronUp className="h-3.5 w-3.5" />
               </Button>
@@ -191,7 +192,7 @@ export function SearchDialog({
                 className="h-7 w-7"
                 onClick={onNext}
                 disabled={matchCount === 0}
-                aria-label="Next match"
+                aria-label={tt("Next match")}
               >
                 <ChevronDown className="h-3.5 w-3.5" />
               </Button>
@@ -202,10 +203,10 @@ export function SearchDialog({
         {showReplace && matchCount > 0 && (
           <div className="flex gap-2">
             <Button onClick={handleReplace} variant="outline" size="sm" className="flex-1 h-8">
-              Replace
+              {tt("Replace")}
             </Button>
             <Button onClick={handleReplaceAll} variant="outline" size="sm" className="flex-1 h-8">
-              Replace All
+              {tt("Replace All")}
             </Button>
           </div>
         )}

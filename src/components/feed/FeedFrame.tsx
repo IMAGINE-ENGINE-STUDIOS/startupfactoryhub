@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { memo, useEffect, useRef, useState, type TouchEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, Bookmark, Copy, ExternalLink, FileText, Heart, Linkedin, MessageCircle, MoreHorizontal,
@@ -12,7 +12,7 @@ import { postImageUrl, postVideoUrl, EVENT_WINDOW_DAYS } from "@/lib/feedMix";
 import { highResLogoUrl, isLogoImageUrl } from "@/lib/imageUrl";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { Decode, Meter } from "../dash/DashUI";
+import { Meter } from "../dash/DashUI";
 import { hasPicture, postOf, readProse, type FeedEvent, type FeedPost, type FocusItem, type Frame } from "./feedModel";
 import { useFeedText, type FeedText } from "./feedText";
 import { useAttendance, usePicks } from "./useFeed";
@@ -39,7 +39,7 @@ const siteOf = (url: string) => {
 };
 const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-export const frameTitle = (frame: Frame, ft: FeedText): string => {
+const frameTitle = (frame: Frame, ft: FeedText): string => {
   switch (frame.kind) {
     case "money": return frame.items.length === 1 ? ft("moneyTitleOne") : ft("moneyTitle", { n: frame.items.length });
     case "events": return ft("eventsTitle");
@@ -236,9 +236,9 @@ function Focus({
 }
 
 function ItemList({
-  frame, at, onOpen, handlers, picks,
+  frame, at, shown, onOpen, handlers, picks,
 }: {
-  frame: Frame; at: number; onOpen: (i: number) => void; handlers: FrameHandlers; picks: ReturnType<typeof usePicks>["picks"];
+  frame: Frame; at: number; shown: number; onOpen: (i: number) => void; handlers: FrameHandlers; picks: ReturnType<typeof usePicks>["picks"];
 }) {
   const ft = useFeedText();
   const { language } = useLanguage();
@@ -250,7 +250,7 @@ function ItemList({
   };
   return (
     <ol className="feed-list">
-      {frame.items.map((item, i) => {
+      {frame.items.slice(0, shown).map((item, i) => {
         const note = noteOf(item);
         const votes = picks?.counts[item.key] ?? 0;
         return (
@@ -345,7 +345,7 @@ function Story({ post, active, onRoom }: { post: FeedPost; active: boolean; onRo
   const ft = useFeedText();
   const [open, setOpen] = useState(false);
   const { body, tags, links } = readProse(post.content.replace(/^Reposted:\s*/, ""));
-  const long = body.length > 420 || body.split("\n").length > 8;
+  const long = body.length > 360 || body.split("\n").length > 6;
   const steps = post.post_type === "journey_completion" ? Number(post.details?.total_steps) || 0 : 0;
   const done = Number(post.details?.completed_steps) || 0;
   const others = post.media_urls.filter((u) => !postImageUrl({ ...post, media_urls: [u] }) && !postVideoUrl({ ...post, media_urls: [u] }));
@@ -428,29 +428,34 @@ function Actions({ post, question, handlers: h }: { post: FeedPost; question?: s
   );
 }
 
+/** Rows a list shows before it is opened. */
+const SHORT = 5;
+
 /* ── The frame ─────────────────────────────────────────────────────────── */
 
 function FeedFrame({
-  frame, active, linked, handlers, lead,
+  frame, active, linked, handlers,
 }: {
-  frame: Frame; active: boolean; linked: string | null; handlers: FrameHandlers; lead?: ReactNode;
+  frame: Frame; active: boolean; linked: string | null; handlers: FrameHandlers;
 }) {
   const ft = useFeedText();
   const [at, setAt] = useState(() => Math.max(0, frame.items.findIndex((i) => linked && i.post?.id === linked)));
-  const [touched, setTouched] = useState(false);
+  const [all, setAll] = useState(at >= SHORT);
   const ranking = frame.kind === "ranking";
-  const picks = usePicks(frame.post?.id, active && ranking);
+  // What needs the server is asked for once the post comes into view.
+  const box = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (seen || !box.current) return;
+    const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setSeen(true); });
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, [seen]);
+  const picks = usePicks(frame.post?.id, seen && ranking);
   const count = frame.items.length;
   const index = Math.min(at, Math.max(0, count - 1));
 
-  // A ranking plays by itself until somebody touches it.
-  useEffect(() => {
-    if (!active || !ranking || touched || still()) return;
-    const timer = window.setInterval(() => setAt((i) => (i + 1) % count), 4200);
-    return () => window.clearInterval(timer);
-  }, [active, ranking, touched, count]);
-
-  const open = (i: number) => { setTouched(true); setAt(i); };
+  const open = (i: number) => { if (i >= SHORT) setAll(true); setAt(i); };
   const step = (by: number) => open((index + by + count) % count);
   const title = frameTitle(frame, ft);
   const subtitle = subtitleOf(frame, ft);
@@ -460,22 +465,19 @@ function FeedFrame({
 
   return (
     <article
-      data-frame={frame.key} aria-label={title}
-      className={cn("feed-frame", count > 0 ? "feed-frame-focus" : pictured ? "feed-frame-picture" : "feed-frame-text")}
-      onPointerMove={(e) => { if (ranking && !touched && e.pointerType === "mouse" && (e.target as Element).closest(".feed-list, .feed-focus-in")) setTouched(true); }}
+      ref={box} data-frame={frame.key} aria-label={title}
+      className={cn("feed-frame", count > 0 && "feed-frame-focus")}
       onKeyDown={(e) => {
         if (count < 2 || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
         e.preventDefault();
         step(e.key === "ArrowRight" ? 1 : -1);
       }}
     >
-      {pictured && <Visual post={frame.post!} active={active} onPicture={handlers.onPicture} />}
       <header className="feed-head">
-        {lead}
         {frame.post && <Author post={frame.post} onPerson={handlers.onPerson} />}
         <div className="flex items-start justify-between gap-4">
           <h2 className={cn("feed-title", title.length > 48 && "feed-title-long")}>
-            {active ? <Decode text={title} /> : title}
+            {title}
           </h2>
           {count > 1 && (
             <div className="flex shrink-0 gap-1">
@@ -488,9 +490,14 @@ function FeedFrame({
       </header>
       {count > 0 ? (
         <>
-          <Focus frame={frame} item={frame.items[index]} active={active} handlers={handlers} step={step} picks={picks} />
+          <Focus frame={frame} item={frame.items[index]} active={seen} handlers={handlers} step={step} picks={picks} />
           <div className="feed-main">
-            {count > 1 && <ItemList frame={frame} at={index} onOpen={open} handlers={handlers} picks={picks.picks} />}
+            {count > 1 && <ItemList frame={frame} at={index} shown={all ? count : SHORT} onOpen={open} handlers={handlers} picks={picks.picks} />}
+            {count > SHORT && (
+              <button type="button" className="dash-link mt-3" aria-expanded={all} onClick={() => setAll(!all)}>
+                {all ? ft("showLess") : ft("showMore", { n: count })}
+              </button>
+            )}
             {picks.picks && (
               <p className="mt-3 text-sm text-muted-foreground">
                 {frame.question && /^(which|what|who would)/i.test(frame.question) ? frame.question : ft("pickAsk")}
@@ -500,7 +507,10 @@ function FeedFrame({
           </div>
         </>
       ) : (
-        <div className="feed-main"><Story post={frame.post!} active={active} onRoom={handlers.onRoom} /></div>
+        <>
+          <div className="feed-main"><Story post={frame.post!} active={seen} onRoom={handlers.onRoom} /></div>
+          {pictured && <Visual post={frame.post!} active={active} onPicture={handlers.onPicture} />}
+        </>
       )}
       {post && <Actions post={post} question={picks.picks ? undefined : frame.question} handlers={handlers} />}
     </article>

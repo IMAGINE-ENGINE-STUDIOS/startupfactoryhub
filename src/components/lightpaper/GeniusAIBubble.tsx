@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, X, Loader2, ChevronDown, Plus, Save, Trash2, BookOpen, CheckCircle2, Square, Play, Sparkles } from "lucide-react";
 import { addLightPaperMessage } from "./MessageCenter";
@@ -757,7 +758,7 @@ IMPORTANT:
       return (
         <div key={i} className="pl-2 border-l-2 border-emerald-500/40 space-y-2">
           <div className={`text-sm ${fg} opacity-90 leading-relaxed`}>
-            <span className="font-semibold text-emerald-500 text-xs">Genius:</span>
+            <span className="font-semibold text-emerald-500 text-xs">{tt("Genius:")}</span>
             <p className="mt-1 whitespace-pre-wrap">{questionText}</p>
           </div>
           {options && (
@@ -773,7 +774,7 @@ IMPORTANT:
                       : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200"
                     } hover:scale-[1.01] active:scale-95 disabled:opacity-40`}
                 >
-                  {opt.label}
+                  {tt(opt.label)}
                 </button>
               ))}
             </div>
@@ -785,7 +786,7 @@ IMPORTANT:
 
     return (
       <div key={i} className={`text-sm ${fg} opacity-60`}>
-        <span className="font-semibold">You:</span> {msg.content}
+        <span className="font-semibold">{tt("You:")}</span> {msg.content}
       </div>
     );
   };
@@ -824,7 +825,7 @@ IMPORTANT:
           }}
         >
           <div className="flex items-center gap-2.5">
-            <img src={geniusAILogo} alt="Genius AI" className="h-7 w-7 rounded-full flex-shrink-0 object-cover" />
+            <img src={geniusAILogo} alt={tt("Genius AI")} className="h-7 w-7 rounded-full flex-shrink-0 object-cover" />
             <span className={`text-sm font-medium ${fg}`}>
               {displayedGreeting}
               <span className="inline-block w-[2px] h-4 bg-emerald-500 ml-0.5 align-middle" style={{ animation: "geniusBlink 0.8s step-end infinite" }} />
@@ -850,12 +851,12 @@ IMPORTANT:
           {/* Header */}
           <div className="flex items-center justify-between px-4 pt-3 pb-1 flex-shrink-0">
             <div className="flex items-center gap-2">
-              <img src={geniusAILogo} alt="Genius AI" className="h-6 w-6 rounded-full object-cover" />
+              <img src={geniusAILogo} alt={tt("Genius AI")} className="h-6 w-6 rounded-full object-cover" />
               <span className={`text-xs font-semibold ${fg} opacity-70`}>{t("genius.title")}</span>
               <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-mono uppercase tracking-wider">{language}</span>
               {phase === "generating-chapters" && (
                 <span className="text-[10px] text-emerald-500 font-mono">
-                  Ch. {generatingChapter}/{totalChapters} • ~{totalTargetPages} pages
+                  {tt("Ch.")} {generatingChapter}/{totalChapters} • ~{totalTargetPages} {tt("pages")}
                 </span>
               )}
             </div>
@@ -905,25 +906,25 @@ IMPORTANT:
                 <input
                   value={newPresetName}
                   onChange={(e) => setNewPresetName(e.target.value)}
-                  placeholder="Preset name (e.g., Thesis, Proposal)..."
+                  placeholder={tt("Preset name (e.g., Thesis, Proposal)...")}
                   className={`w-full bg-transparent ${fg} text-xs outline-none border-b ${border} pb-1`}
                 />
                 <textarea
                   value={newPresetInstruction}
                   onChange={(e) => setNewPresetInstruction(e.target.value)}
-                  placeholder="AI instructions (tone, style, rules, length requirements...)"
+                  placeholder={tt("AI instructions (tone, style, rules, length requirements...)")}
                   className={`w-full bg-transparent ${fg} text-xs outline-none resize-none`}
                   rows={3}
                 />
                 <textarea
                   value={newPresetFormat}
                   onChange={(e) => setNewPresetFormat(e.target.value)}
-                  placeholder="Format template (optional — headings, sections structure in Markdown)..."
+                  placeholder={tt("Format template (optional — headings, sections structure in Markdown)...")}
                   className={`w-full bg-transparent ${fg} text-[10px] outline-none resize-none font-mono`}
                   rows={4}
                 />
                 <div className="flex gap-2">
-                  <button onClick={() => setShowNewPreset(false)} className={`text-[10px] ${fg} opacity-50 hover:opacity-100`}>Cancel</button>
+                  <button onClick={() => setShowNewPreset(false)} className={`text-[10px] ${fg} opacity-50 hover:opacity-100`}>{tt("Cancel")}</button>
                   <button onClick={handleSaveCustomPreset} className="text-[10px] text-emerald-500 font-semibold flex items-center gap-1">
                     <Save className="h-3 w-3" /> {t("genius.savePreset")}
                   </button>
@@ -955,7 +956,7 @@ IMPORTANT:
                   { label: t("genius.tone"), value: docTone, set: setDocTone, opts: ["executive", "legal", "academic", "friendly", "persuasive"].map(k => ({ key: k, label: t(`genius.tone.${k}`) })) },
                 ]).map((group) => (
                   <div key={group.label}>
-                    <div className={`text-[9px] uppercase tracking-widest ${fg} opacity-40 mb-1`}>{group.label}</div>
+                    <div className={`text-[9px] uppercase tracking-widest ${fg} opacity-40 mb-1`}>{tt(group.label)}</div>
                     <div className="flex flex-wrap gap-1.5">
                       {group.opts.map((o) => {
                         const active = group.value === o.label;
@@ -971,7 +972,7 @@ IMPORTANT:
                                 : "bg-black/5 border-black/10 text-black/60 hover:bg-black/10"
                             }`}
                           >
-                            {o.label}
+                            {tt(o.label)}
                           </button>
                         );
                       })}
@@ -1004,7 +1005,7 @@ IMPORTANT:
                 <div className="flex items-center gap-2 mb-2">
                   <BookOpen className="h-4 w-4 text-emerald-500" />
                   <span className={`text-xs font-semibold ${fg}`}>
-                    Chapter Outline ({chapterOutlines.length} chapters • ~{totalTargetPages} pages)
+                    {tt("Chapter Outline (")}{chapterOutlines.length} {tt("chapters • ~")}{totalTargetPages} {tt("pages)")}
                   </span>
                 </div>
                 <div className="max-h-[250px] overflow-auto space-y-1.5">
@@ -1014,7 +1015,7 @@ IMPORTANT:
                       <div>
                         <span className="font-semibold">{ch.title}</span>
                         <span className="opacity-60 block">{ch.summary}</span>
-                        <span className="text-[9px] text-emerald-500/70">~{ch.estimatedPages} pages</span>
+                        <span className="text-[9px] text-emerald-500/70">~{ch.estimatedPages} {tt("pages")}</span>
                       </div>
                     </div>
                   ))}
@@ -1022,7 +1023,7 @@ IMPORTANT:
                 <div className="flex gap-2 pt-2 border-t border-emerald-500/20">
                   <button
                     onClick={handleApproveOutline}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 text-white text-xs font-semibold hover:from-emerald-600 hover:to-cyan-600 transition-all"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:from-emerald-600 hover:to-cyan-600 transition-all"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" /> {t("genius.approveOutline")}
                   </button>
@@ -1030,7 +1031,7 @@ IMPORTANT:
                     onClick={() => { setPhase("conversation"); setChapterOutlines([]); }}
                     className={`px-3 py-2 rounded-lg text-xs ${fg} opacity-60 hover:opacity-100`}
                   >
-                    Edit
+                    {tt("Edit")}
                   </button>
                 </div>
               </div>
@@ -1050,7 +1051,7 @@ IMPORTANT:
                   </div>
                   <button
                     onClick={handleStop}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-500/20 text-red-500 text-[10px] font-semibold hover:bg-red-500/30 transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-destructive/20 text-destructive text-[10px] font-semibold hover:bg-destructive/30 transition-colors"
                   >
                     <Square className="h-3 w-3" /> {t("genius.stop")}
                   </button>
@@ -1078,7 +1079,7 @@ IMPORTANT:
                 </div>
 
                 <div className="flex justify-between text-[10px] text-muted-foreground mb-3">
-                  <span>~{totalTargetPages} pages targeted</span>
+                  <span>~{totalTargetPages} {tt("pages targeted")}</span>
                   <span>{Math.round((generatingChapter / totalChapters) * 100)}%</span>
                 </div>
 
@@ -1107,7 +1108,7 @@ IMPORTANT:
               <div className={`rounded-lg p-3 ${isDarkMode ? "bg-white/5" : "bg-black/5"}`}>
                 <div className="flex items-center justify-between mb-2">
                   <span className={`text-sm font-semibold ${fg}`}>
-                    ⏸ Paused at chapter {stoppedAtChapter}/{totalChapters}
+                    {tt("⏸ Paused at chapter")} {stoppedAtChapter}/{totalChapters}
                   </span>
                   <button
                     onClick={handleResume}
@@ -1118,7 +1119,7 @@ IMPORTANT:
                 </div>
                 <div className="w-full h-2 rounded-full bg-emerald-500/20 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-emerald-500 to-cyan-500 rounded-full"
+                    className="h-full bg-primary rounded-full"
                     style={{ width: `${(stoppedAtChapter / totalChapters) * 100}%` }}
                   />
                 </div>
@@ -1128,7 +1129,7 @@ IMPORTANT:
                       {i < stoppedAtChapter ? (
                         <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                       ) : i === stoppedAtChapter ? (
-                        <Square className="h-3 w-3 text-yellow-500" />
+                        <Square className="h-3 w-3 text-muted-foreground" />
                       ) : (
                         <span className="w-3 h-3 rounded-full border border-current flex-shrink-0" />
                       )}
@@ -1137,7 +1138,7 @@ IMPORTANT:
                   ))}
                 </div>
                 <p className={`text-[10px] ${fg} opacity-50 mt-2`}>
-                  💡 Use the input below to adjust upcoming chapters before resuming.
+                  {tt("💡 Use the input below to adjust upcoming chapters before resuming.")}
                 </p>
               </div>
             </div>
@@ -1159,7 +1160,7 @@ IMPORTANT:
               <div className="px-4 pb-3 pt-1 flex-shrink-0">
                 {showOptionsHint && (
                   <p className={`text-xs ${fg} opacity-40 text-center pb-2`}>
-                    👆 Select an option above, or just type
+                    {tt("👆 Select an option above, or just type")}
                   </p>
                 )}
                 {/* One-click document builders */}
@@ -1175,7 +1176,7 @@ IMPORTANT:
                             : "bg-black/5 border-black/10 text-black/70 hover:bg-emerald-500/10 hover:border-emerald-400/40"
                         }`}
                       >
-                        {q.label}
+                        {tt(q.label)}
                       </button>
                     ))}
                   </div>
@@ -1193,9 +1194,9 @@ IMPORTANT:
                   }}
                   placeholder={
                     phase === "stopped"
-                      ? "Adjust instructions for remaining chapters, then Resume..."
+                      ? tt("Adjust instructions for remaining chapters, then Resume...")
                       : selectedPreset
-                      ? `Describe your ${selectedPreset.name.toLowerCase()}... (mention page count for long docs)`
+                      ? tt("Describe your {0}... (mention page count for long docs)", String(selectedPreset.name.toLowerCase()))
                       : t("genius.placeholder")
                   }
                   disabled={phase === "loading"}
@@ -1205,12 +1206,12 @@ IMPORTANT:
                 />
                 <div className="flex items-center justify-between mt-2">
                   <span className={`text-[10px] ${fg} opacity-30`}>
-                    {phase === "stopped" ? "⏸ Stopped — edit or resume" : selectedPreset ? `${selectedPreset.icon} ${selectedPreset.name}` : "Shift+Enter for new line"}
+                    {phase === "stopped" ? tt("⏸ Stopped — edit or resume") : selectedPreset ? `${selectedPreset.icon} ${selectedPreset.name}` : tt("Shift+Enter for new line")}
                   </span>
                   <button
                     onClick={() => handleSubmit()}
                     disabled={phase === "loading" || !input.trim()}
-                    className="h-8 w-8 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 flex items-center justify-center disabled:opacity-40 transition-all"
+                    className="h-8 w-8 rounded-full bg-primary hover:bg-primary/85 flex items-center justify-center disabled:opacity-40 transition-all"
                   >
                     {phase === "loading" ? (
                       <Loader2 className="h-4 w-4 text-white animate-spin" />

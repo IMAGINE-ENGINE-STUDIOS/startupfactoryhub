@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Download, ImagePlus, Loader2, PowerOff, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -66,8 +67,8 @@ export default function Modeler3D() {
 
   const pickPhoto = (f: File | undefined) => {
     if (!f) return;
-    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { setNotice("Please choose a PNG, JPG or WebP photo."); return; }
-    if (f.size > 12 * 1024 * 1024) { setNotice("That photo is over 12MB — please pick a smaller one."); return; }
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { setNotice(tt("Please choose a PNG, JPG or WebP photo.")); return; }
+    if (f.size > 12 * 1024 * 1024) { setNotice(tt("That photo is over 12MB — please pick a smaller one.")); return; }
     const r = new FileReader();
     r.onload = () => { setPhoto(String(r.result)); setPhotoName(f.name); setNotice(null); setPhase("idle"); setModelUrl(null); };
     r.readAsDataURL(f);
@@ -84,7 +85,7 @@ export default function Modeler3D() {
       if (data.status === "done") { stopPolling(); setPhase("done"); setModelUrl(data.modelUrl); }
       if (data.status === "failed") {
         stopPolling(); setPhase("failed");
-        setNotice("The model couldn't be built from that photo. Your Credits were refunded — try a clearer photo of a single object.");
+        setNotice(tt("The model couldn't be built from that photo. Your Credits were refunded — try a clearer photo of a single object."));
       }
     }, 4000);
   }, []);
@@ -96,10 +97,10 @@ export default function Modeler3D() {
       body: { action: "create", imageDataUrl: photo, tier },
     });
     const code = (data as { error?: string } | null)?.error || (error ? "failed" : "");
-    if (code === "engine_offline") { setPhase("idle"); setNotice("The 3D engine just went offline — nothing was charged."); checkEngine(); return; }
-    if (code === "limit_reached") { setPhase("idle"); setNotice("You're out of Global Credits. Top up or upgrade your plan to keep creating."); return; }
-    if (code === "tier_unavailable") { setPhase("idle"); setNotice("That quality tier isn't available on the connected engine."); return; }
-    if (!data?.jobId) { setPhase("idle"); setNotice("Something went wrong starting your model — you were not charged."); return; }
+    if (code === "engine_offline") { setPhase("idle"); setNotice(tt("The 3D engine just went offline — nothing was charged.")); checkEngine(); return; }
+    if (code === "limit_reached") { setPhase("idle"); setNotice(tt("You're out of Global Credits. Top up or upgrade your plan to keep creating.")); return; }
+    if (code === "tier_unavailable") { setPhase("idle"); setNotice(tt("That quality tier isn't available on the connected engine.")); return; }
+    if (!data?.jobId) { setPhase("idle"); setNotice(tt("Something went wrong starting your model — you were not charged.")); return; }
     if (typeof data.credits === "number") setCredits(data.credits);
     setJobId(data.jobId);
     poll(data.jobId);
@@ -113,22 +114,20 @@ export default function Modeler3D() {
       <div className="flex items-center gap-3 flex-wrap">
         <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${engine?.online ? "border-emerald-500/40 text-emerald-500" : "border-border text-muted-foreground"}`}>
           <span className={`h-2 w-2 rounded-full ${engine?.online ? "bg-emerald-500" : "bg-muted-foreground/50"}`} />
-          {checking ? "Checking the 3D engine…" : engine?.online ? `Engine online · ${engine.gpu}${engine.vramGb ? ` · ${engine.vramGb}GB` : ""}` : "Engine offline"}
+          {checking ? tt("Checking the 3D engine…") : engine?.online ? tt("Engine online · {0}{1}", engine.gpu, String(engine.vramGb ? ` · ${engine.vramGb}GB` : "")) : tt("Engine offline")}
         </span>
-        {credits !== null && <span className="text-xs text-muted-foreground">Balance: {credits} Credits</span>}
+        {credits !== null && <span className="text-xs text-muted-foreground">{tt("Balance:")} {credits} {tt("Credits")}</span>}
         <Button variant="ghost" size="sm" onClick={checkEngine} disabled={checking} className="h-7 px-2 text-xs">
-          <RefreshCw className={`h-3.5 w-3.5 mr-1 ${checking ? "animate-spin" : ""}`} /> Check again
+          <RefreshCw className={`h-3.5 w-3.5 mr-1 ${checking ? "animate-spin" : ""}`} /> {tt("Check again")}
         </Button>
       </div>
 
       {!checking && engine && !engine.online && (
         <div className="rounded-xl border border-dashed p-6 text-center space-y-2">
           <PowerOff className="h-8 w-8 mx-auto text-muted-foreground" />
-          <p className="font-medium">The 3D engine is offline</p>
+          <p className="font-medium">{tt("The 3D engine is offline")}</p>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            Your models are made by TRELLIS 2, an open-source AI that runs on the Startup Factory
-            computer — and that computer is switched off right now. Nothing is charged while it's
-            offline. Check back when it's on.
+            {tt("Your models are made by TRELLIS 2, an open-source AI that runs on the Startup Factory computer — and that computer is switched off right now. Nothing is charged while it's offline. Check back when it's on.")}
           </p>
         </div>
       )}
@@ -137,25 +136,25 @@ export default function Modeler3D() {
         <>
           {/* Photo picker */}
           <div className="space-y-2">
-            <p className="text-sm font-medium">1 · One photo of one object</p>
+            <p className="text-sm font-medium">{tt("1 · One photo of one object")}</p>
             <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 cursor-pointer hover:bg-accent/40 transition-colors">
               {photo ? (
                 <img src={photo} alt={photoName} className="max-h-48 rounded-lg object-contain" />
               ) : (
                 <>
                   <ImagePlus className="h-8 w-8 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">Tap to choose a photo — a single object on a plain background works best</span>
+                  <span className="text-sm text-muted-foreground">{tt("Tap to choose a photo — a single object on a plain background works best")}</span>
                 </>
               )}
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
                 onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
-            {photo && <p className="text-xs text-muted-foreground">{photoName} — tap the photo to change it</p>}
+            {photo && <p className="text-xs text-muted-foreground">{photoName} {tt("— tap the photo to change it")}</p>}
           </div>
 
           {/* Tier picker */}
           <div className="space-y-2">
-            <p className="text-sm font-medium">2 · Quality</p>
+            <p className="text-sm font-medium">{tt("2 · Quality")}</p>
             <div className="grid grid-cols-3 gap-2">
               {["512", "1024", "1536"].map((t) => {
                 const available = engine.tiers.includes(t);
@@ -165,7 +164,7 @@ export default function Modeler3D() {
                     className={`rounded-xl border p-3 text-left transition-colors ${active ? "border-primary bg-primary/10" : "border-border"} ${available ? "hover:bg-accent/40" : "opacity-40 cursor-not-allowed"}`}>
                     <span className="block text-sm font-medium">{TIER_LABEL[t]}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {available ? `${engine.prices[t] ?? ""} Credits` : "Not on this engine"}
+                      {available ? tt("{0} Credits", String(engine.prices[t] ?? "")) : tt("Not on this engine")}
                     </span>
                   </button>
                 );
@@ -175,31 +174,30 @@ export default function Modeler3D() {
 
           <Button onClick={generate} disabled={!photo || phase === "queued" || phase === "running"} className="w-full sm:w-auto">
             {phase === "queued" || phase === "running"
-              ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> {phase === "queued" ? "Waiting for the engine…" : "Building your model…"}</>
-              : <><Sparkles className="h-4 w-4 mr-2" /> Create my 3D model</>}
+              ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> {phase === "queued" ? tt("Waiting for the engine…") : tt("Building your model…")}</>
+              : <><Sparkles className="h-4 w-4 mr-2" /> {tt("Create my 3D model")}</>}
           </Button>
           {(phase === "queued" || phase === "running") && (
             <p className="text-xs text-muted-foreground">
-              The engine builds your model on the Startup Factory computer — this can take a few
-              minutes. You can leave this open; the model appears here when it's ready.
+              {tt("The engine builds your model on the Startup Factory computer — this can take a few minutes. You can leave this open; the model appears here when it's ready.")}
             </p>
           )}
         </>
       )}
 
-      {notice && <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">{notice}</p>}
+      {notice && <p className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">{notice}</p>}
 
       {phase === "done" && modelUrl && (
         <div className="space-y-3">
-          <p className="text-sm font-medium flex items-center gap-2"><Box className="h-4 w-4" /> Your 3D model</p>
+          <p className="text-sm font-medium flex items-center gap-2"><Box className="h-4 w-4" /> {tt("Your 3D model")}</p>
           <div className="rounded-xl border overflow-hidden">
             <SpaceModelViewer models={[{ name: "Your 3D model", src: modelUrl, alt: "Your generated 3D model" }]} />
           </div>
           <div className="flex gap-2 flex-wrap">
-            <Button asChild><a href={modelUrl} download="my-3d-model.glb"><Download className="h-4 w-4 mr-2" /> Download GLB</a></Button>
-            <Button variant="outline" onClick={reset}>Create another</Button>
+            <Button asChild><a href={modelUrl} download="my-3d-model.glb"><Download className="h-4 w-4 mr-2" /> {tt("Download GLB")}</a></Button>
+            <Button variant="outline" onClick={reset}>{tt("Create another")}</Button>
           </div>
-          {jobId && <p className="text-[11px] text-muted-foreground">Job {jobId.slice(0, 8)} · Made by TRELLIS 2 (open source) on the Startup Factory computer</p>}
+          {jobId && <p className="text-[11px] text-muted-foreground">{tt("Job")} {jobId.slice(0, 8)} {tt("· Made by TRELLIS 2 (open source) on the Startup Factory computer")}</p>}
         </div>
       )}
     </div>

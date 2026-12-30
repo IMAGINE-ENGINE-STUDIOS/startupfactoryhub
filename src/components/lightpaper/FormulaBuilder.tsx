@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -52,7 +53,7 @@ const CATEGORY_ICONS: Record<string, any> = {
 export function FormulaBuilder({ onSelectFormula }: FormulaBuilderProps) {
   return (
     <Card className="p-4">
-      <h3 className="font-semibold mb-3">Formula Library</h3>
+      <h3 className="font-semibold mb-3">{tt("Formula Library")}</h3>
       <ScrollArea className="h-[400px]">
         <div className="space-y-4">
           {Object.entries(FORMULAS).map(([category, formulas]) => {
@@ -74,7 +75,7 @@ export function FormulaBuilder({ onSelectFormula }: FormulaBuilderProps) {
                     >
                       <div className="flex-1">
                         <div className="font-mono text-xs font-semibold">{formula.name}</div>
-                        <div className="text-xs text-muted-foreground">{formula.desc}</div>
+                        <div className="text-xs text-muted-foreground">{tt(formula.desc)}</div>
                         <div className="text-xs font-mono text-primary mt-1">{formula.syntax}</div>
                       </div>
                     </Button>

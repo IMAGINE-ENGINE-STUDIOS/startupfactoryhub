@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -80,7 +81,7 @@ export function CommentsSidebar({
       <div className="p-4 border-b">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-5 w-5 text-primary" />
-          <h3 className="font-semibold">Comments</h3>
+          <h3 className="font-semibold">{tt("Comments")}</h3>
           <span className="ml-auto text-sm text-muted-foreground">
             {comments.length}
           </span>
@@ -93,8 +94,8 @@ export function CommentsSidebar({
           {comments.length === 0 ? (
             <div className="text-center text-muted-foreground py-8">
               <MessageSquare className="h-12 w-12 mx-auto mb-2 opacity-50" />
-              <p>No comments yet</p>
-              <p className="text-sm">Be the first to comment!</p>
+              <p>{tt("No comments yet")}</p>
+              <p className="text-sm">{tt("Be the first to comment!")}</p>
             </div>
           ) : (
             comments.map((comment) => (
@@ -119,7 +120,7 @@ export function CommentsSidebar({
                           value={editContent}
                           onChange={(e) => setEditContent(e.target.value)}
                           className="min-h-[60px] text-sm"
-                          placeholder="Edit comment..."
+                          placeholder={tt("Edit comment...")}
                         />
                         <div className="flex gap-2">
                           <Button
@@ -127,7 +128,7 @@ export function CommentsSidebar({
                             onClick={() => handleUpdate(comment.id)}
                             disabled={isSubmitting || !editContent.trim()}
                           >
-                            Save
+                            {tt("Save")}
                           </Button>
                           <Button
                             size="sm"
@@ -178,7 +179,7 @@ export function CommentsSidebar({
           <Textarea
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
-            placeholder="Add a comment..."
+            placeholder={tt("Add a comment...")}
             className="min-h-[80px] resize-none"
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -193,7 +194,7 @@ export function CommentsSidebar({
             size="sm"
           >
             <Send className="h-4 w-4 mr-2" />
-            Comment
+            {tt("Comment")}
           </Button>
         </div>
       </div>

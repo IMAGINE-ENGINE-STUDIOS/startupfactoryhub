@@ -1,78 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
-import { Award, CheckCircle2, ChevronLeft, MonitorPlay, PlayCircle } from 'lucide-react';
+// The course catalog of the Learn tab.
+// Founder order 2026-12-16: courses are taken INSIDE startupfactoryhub.com, no
+// link-out cards. Every lesson is a YouTube video from the source's official
+// channel, verified embeddable (oEmbed HTTP 200) before being added.
 
-// ── Embedded video courses — the ONLY course format in the Learn tab ────────
-// Founder order 2026-12-16: courses are taken INSIDE startupfactoryhub.com.
-// No link-out cards. Every lesson below is a YouTube video from the source's
-// official channel, verified embeddable (oEmbed HTTP 200) before being added.
-// Points are earned by WATCHING: when a lesson ends (or is ≥90% watched) the
-// completion is written automatically (+50 XP, same completions table and
-// leaderboard) — no self-report button. When a member completes 100% of a
-// course, SFH issues its OWN certificate (see course_certificates).
-
-declare global {
-  interface Window {
-    YT?: any;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
-let ytApiPromise: Promise<any> | null = null;
-function loadYouTubeApi(): Promise<any> {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (ytApiPromise) return ytApiPromise;
-  ytApiPromise = new Promise(resolve => {
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      prev?.();
-      resolve(window.YT);
-    };
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(tag);
-  });
-  return ytApiPromise;
-}
-
-interface EmbeddedLesson {
+export interface Lesson {
   videoId: string;
   title: string;
   durationSec: number;
 }
 
-export type EmbeddedCategory = 'Entrepreneurship' | 'Business' | 'Science' | 'Technology';
+export type Category = 'Entrepreneurship' | 'Business' | 'Science' | 'Technology' | 'Finance' | 'Marketing';
 
-interface EmbeddedCourse {
+export interface Course {
   courseKey: string;
   title: string;
   provider: string;
-  category: EmbeddedCategory;
-  description: string;
+  category: Category;
+  description: { en: string; es: string };
   playlistId: string | null;
   totalHours: number;
-  lessons: EmbeddedLesson[];
+  /** Empty for a playlist whose videos we do not follow one by one. */
+  lessons: Lesson[];
+  /** Playlists only: the id their completion is stored under, and what YouTube embeds. */
+  playlist?: { id: string; embed: string };
 }
 
-export interface EmbeddedCourseSummary {
-  courseKey: string;
-  title: string;
-  provider: string;
-  lessonsCount: number;
-  totalHours: number;
-}
-
-const CATEGORY_ORDER: EmbeddedCategory[] = ['Entrepreneurship', 'Business', 'Science', 'Technology'];
-
-const COURSES: EmbeddedCourse[] = [
+const VIDEO_COURSES: Course[] = [
   {
     courseKey: 'yc-how-to-start-a-startup',
     title: 'How to Start a Startup',
     provider: 'Y Combinator · Stanford CS183B',
     category: 'Entrepreneurship',
-    description:
-      'The legendary Stanford lecture series from Sam Altman, Paul Graham, Peter Thiel, Marc Andreessen and more — ideas, product, growth, fundraising, culture and operations.',
+    description: {
+      en: 'The legendary Stanford lecture series from Sam Altman, Paul Graham, Peter Thiel, Marc Andreessen and more — ideas, product, growth, fundraising, culture and operations.',
+      es: 'Las clases de Stanford con Sam Altman, Paul Graham, Peter Thiel, Marc Andreessen y más: ideas, producto, crecimiento, inversión, cultura y operaciones.',
+    },
     playlistId: 'PL5q_lef6zVkaTY_cT1k7qFNF2TidHCe-1',
     totalHours: 16.6,
     lessons: [
@@ -104,8 +66,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Startup School',
     provider: 'Y Combinator',
     category: 'Entrepreneurship',
-    description:
-      'Y Combinator’s Startup School curriculum as video lessons: whether to start, getting and evaluating ideas, talking to users, building an MVP, launching, pricing, metrics, sales, hiring and fundraising.',
+    description: {
+      en: 'Y Combinator’s Startup School curriculum as video lessons: whether to start, getting and evaluating ideas, talking to users, building an MVP, launching, pricing, metrics, sales, hiring and fundraising.',
+      es: 'El programa Startup School de Y Combinator en video: si empezar, encontrar y evaluar ideas, hablar con usuarios, crear un MVP, lanzar, precios, métricas, ventas, contratación e inversión.',
+    },
     playlistId: 'PLQ-uHSnFig5M9fW16o2l35jrfdsxGknNB',
     totalHours: 12.5,
     lessons: [
@@ -149,8 +113,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Getting Started with Databricks',
     provider: 'Databricks · official channel',
     category: 'Technology',
-    description:
-      'Databricks’ own getting-started video tutorials: workspaces on AWS and Azure, getting data in, ETL pipelines, Delta Sharing, Lakeflow Connect, Genie, AutoML and more.',
+    description: {
+      en: 'Databricks’ own getting-started video tutorials: workspaces on AWS and Azure, getting data in, ETL pipelines, Delta Sharing, Lakeflow Connect, Genie, AutoML and more.',
+      es: 'Los tutoriales de Databricks para empezar: espacios de trabajo en AWS y Azure, carga de datos, procesos ETL, Delta Sharing, Lakeflow Connect, Genie, AutoML y más.',
+    },
     playlistId: 'PLTPXxbhUt-YU-uQmJ4WQRwIz5nh-sTF0Q',
     totalHours: 3.5,
     lessons: [
@@ -181,8 +147,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Official Shopify Tutorial Course',
     provider: 'Learn With Shopify · official channel',
     category: 'Business',
-    description:
-      'Shopify’s official beginner tutorial course: build your store step by step, then optimize it — taught by Shopify’s own team.',
+    description: {
+      en: 'Shopify’s official beginner tutorial course: build your store step by step, then optimize it — taught by Shopify’s own team.',
+      es: 'El curso oficial de Shopify para principiantes: crea tu tienda paso a paso y luego mejórala, con el propio equipo de Shopify.',
+    },
     playlistId: 'PL1BMWTNEcBEpAf0YF2oQNgO3vSP1OTw7k',
     totalHours: 2.0,
     lessons: [
@@ -197,8 +165,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'CS50x Lectures',
     provider: 'Harvard CS50',
     category: 'Technology',
-    description:
-      'Harvard’s introduction to computer science and the art of programming — the full CS50x lecture series.',
+    description: {
+      en: 'Harvard’s introduction to computer science and the art of programming — the full CS50x lecture series.',
+      es: 'La introducción de Harvard a la informática y al arte de programar: todas las clases de CS50x.',
+    },
     playlistId: 'PLhQjrBD2T380hlTqAU8HfvVepCcjCqTg6',
     totalHours: 24.6,
     lessons: [
@@ -222,8 +192,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'MIT 6.S191: Introduction to Deep Learning',
     provider: 'MIT 6.S191',
     category: 'Technology',
-    description:
-      'MIT’s Introduction to Deep Learning (6.S191): foundations of deep learning, sequence models, deep computer vision, generative models and more.',
+    description: {
+      en: 'MIT’s Introduction to Deep Learning (6.S191): foundations of deep learning, sequence models, deep computer vision, generative models and more.',
+      es: 'La introducción del MIT al aprendizaje profundo (6.S191): fundamentos, modelos de secuencias, visión por computadora, modelos generativos y más.',
+    },
     playlistId: 'PLtBw6njQRU-rwp5__7C0oIVt26ZgjG9NI',
     totalHours: 73.3,
     lessons: [
@@ -324,8 +296,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Learn Python - Full Course for Beginners [Tutorial]',
     provider: 'freeCodeCamp',
     category: 'Technology',
-    description:
-      'freeCodeCamp’s complete Python course for beginners, as one full video lesson.',
+    description: {
+      en: 'freeCodeCamp’s complete Python course for beginners, as one full video lesson.',
+      es: 'El curso completo de Python para principiantes de freeCodeCamp, en un solo video.',
+    },
     playlistId: null,
     totalHours: 4.4,
     lessons: [
@@ -337,8 +311,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Learn JavaScript - Full Course for Beginners',
     provider: 'freeCodeCamp',
     category: 'Technology',
-    description:
-      'freeCodeCamp’s complete JavaScript course for beginners, as one full video lesson.',
+    description: {
+      en: 'freeCodeCamp’s complete JavaScript course for beginners, as one full video lesson.',
+      es: 'El curso completo de JavaScript para principiantes de freeCodeCamp, en un solo video.',
+    },
     playlistId: null,
     totalHours: 3.4,
     lessons: [
@@ -350,8 +326,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Generative AI for Developers',
     provider: 'Google Cloud Tech',
     category: 'Technology',
-    description:
-      'Google Cloud Tech’s Generative AI for Developers series: Vertex AI, prompting, models and building AI applications.',
+    description: {
+      en: 'Google Cloud Tech’s Generative AI for Developers series: Vertex AI, prompting, models and building AI applications.',
+      es: 'La serie de Google Cloud Tech sobre IA generativa para desarrolladores: Vertex AI, instrucciones, modelos y creación de aplicaciones con IA.',
+    },
     playlistId: 'PLIivdWyY5sqLRCzKJyixrIDPQKwU6XHpn',
     totalHours: 0.8,
     lessons: [
@@ -372,8 +350,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Generative AI for Beginners',
     provider: 'Microsoft Reactor',
     category: 'Technology',
-    description:
-      'Microsoft’s Generative AI for Beginners lesson series, from Microsoft Reactor.',
+    description: {
+      en: 'Microsoft’s Generative AI for Beginners lesson series, from Microsoft Reactor.',
+      es: 'La serie de Microsoft Reactor sobre IA generativa para principiantes.',
+    },
     playlistId: 'PLmsFUfdnGr3zAgBMu4l1W713a0W__zAMl',
     totalHours: 1.6,
     lessons: [
@@ -392,8 +372,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'View From The Top',
     provider: 'Stanford Graduate School of Business',
     category: 'Entrepreneurship',
-    description:
-      'Stanford GSB’s View From The Top: the dean’s flagship speaker series — founders, CEOs and investors on building companies.',
+    description: {
+      en: 'Stanford GSB’s View From The Top: the dean’s flagship speaker series — founders, CEOs and investors on building companies.',
+      es: 'La serie de conferencias de Stanford GSB: fundadores, CEOs e inversionistas hablan de crear empresas.',
+    },
     playlistId: 'PLxq_lXOUlvQAwaY_9K4ZFH9Xdar9WzCaL',
     totalHours: 142.4,
     lessons: [
@@ -571,8 +553,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Startup Secrets with Michael Skok at the Harvard i-lab',
     provider: 'Harvard Innovation Labs',
     category: 'Entrepreneurship',
-    description:
-      'Startup Secrets with Michael Skok at the Harvard Innovation Labs: the founder workshop series on turning ideas into fundable startups.',
+    description: {
+      en: 'Startup Secrets with Michael Skok at the Harvard Innovation Labs: the founder workshop series on turning ideas into fundable startups.',
+      es: 'Startup Secrets con Michael Skok en Harvard Innovation Labs: talleres para convertir ideas en startups que consiguen inversión.',
+    },
     playlistId: 'PLxpB5Hi17Tp1QSXJhyJEH1dJlWEct_81q',
     totalHours: 12.5,
     lessons: [
@@ -590,8 +574,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Google Digital Marketing & E-commerce Certificate',
     provider: 'Grow with Google',
     category: 'Business',
-    description:
-      'Grow with Google’s Digital Marketing & E-commerce Certificate: the actual course lesson videos, in course order.',
+    description: {
+      en: 'Grow with Google’s Digital Marketing & E-commerce Certificate: the actual course lesson videos, in course order.',
+      es: 'Las clases del certificado de Marketing digital y comercio electrónico de Grow with Google, en el orden del curso.',
+    },
     playlistId: 'PLTZYG7bZ1u6qDuyxKfDrvzJRFnjalX32r',
     totalHours: 15.0,
     lessons: [
@@ -640,8 +626,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Learn With HubSpot Academy',
     provider: 'HubSpot',
     category: 'Business',
-    description:
-      'HubSpot Academy lessons: inbound strategy, growth marketing, SEO, sales, negotiation and enablement.',
+    description: {
+      en: 'HubSpot Academy lessons: inbound strategy, growth marketing, SEO, sales, negotiation and enablement.',
+      es: 'Clases de HubSpot Academy: estrategia inbound, marketing de crecimiento, SEO, ventas, negociación y capacitación.',
+    },
     playlistId: 'PLlw9qxNtFom3TbRIC41-Sa7DZrs3SAuPK',
     totalHours: 3.6,
     lessons: [
@@ -662,8 +650,10 @@ const COURSES: EmbeddedCourse[] = [
     title: 'Salesforce Explained',
     provider: 'Salesforce',
     category: 'Business',
-    description:
-      'Salesforce Explained: the CRM concept-lesson series — leads, pipelines, and small-business CRM with Starter Suite.',
+    description: {
+      en: 'Salesforce Explained: the CRM concept-lesson series — leads, pipelines, and small-business CRM with Starter Suite.',
+      es: 'La serie Salesforce Explained sobre qué es un CRM: contactos, ventas en curso y CRM para empresas pequeñas con Starter Suite.',
+    },
     playlistId: 'PLnobS_RgN7Ja-kEYeJ2Z6DoHIkHQjaPRj',
     totalHours: 5.9,
     lessons: [
@@ -722,437 +712,40 @@ const COURSES: EmbeddedCourse[] = [
   },
 ];
 
-export const EMBEDDED_ITEM_COUNT = COURSES.reduce((sum, c) => sum + c.lessons.length, 0);
+const PLAYLISTS: Course[] = [
+  {
+    courseKey: 'crashcourse-entrepreneurship', title: 'CrashCourse Business Entrepreneurship', provider: 'CrashCourse', category: 'Entrepreneurship',
+    description: {
+      en: 'Engaging series covering entrepreneurship fundamentals, from idea validation to scaling.',
+      es: 'Serie amena sobre los fundamentos del emprendimiento, desde validar la idea hasta crecer.',
+    },
+    playlistId: 'PL8dPuuaLjXtNamNKW5qlS-nKgA0on7Qze', totalHours: 8, lessons: [], playlist: { id: '2', embed: 'videoseries?list=PL8dPuuaLjXtNamNKW5qlS-nKgA0on7Qze' },
+  },
+  {
+    courseKey: 'cfi-financial-modeling', title: 'Financial Modeling for Startups', provider: 'Corporate Finance Institute', category: 'Finance',
+    description: {
+      en: 'Financial modeling techniques for startup founders and finance teams.',
+      es: 'Técnicas de modelos financieros para fundadores y equipos de finanzas.',
+    },
+    playlistId: null, totalHours: 2, lessons: [], playlist: { id: '4', embed: 'WEDIj9JBTC8' },
+  },
+  {
+    courseKey: 'garyvee-marketing', title: 'GaryVee Marketing Masterclass', provider: 'Gary Vaynerchuk', category: 'Marketing',
+    description: {
+      en: 'Digital marketing strategies and growth tactics for early-stage startups.',
+      es: 'Estrategias de marketing digital y tácticas de crecimiento para startups que empiezan.',
+    },
+    playlistId: 'PLfA33-E9P7FAvnrOcgy4MvIcCXxoyjuku', totalHours: 15, lessons: [], playlist: { id: '5', embed: 'videoseries?list=PLfA33-E9P7FAvnrOcgy4MvIcCXxoyjuku' },
+  },
+];
 
-/** Tags for one embedded course: its category + its provider's lead name. */
-export function embeddedCourseTags(c: EmbeddedCourse): string[] {
-  const providerHead = c.provider.split('·')[0].trim();
-  return Array.from(new Set([c.category, providerHead].filter(Boolean)));
-}
+const ORDER: Category[] = ['Entrepreneurship', 'Business', 'Marketing', 'Finance', 'Science', 'Technology'];
+export const COURSES = [...VIDEO_COURSES, ...PLAYLISTS].sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category));
+/** The topics that have a course. */
+export const CATEGORIES = ORDER.filter((c) => COURSES.some((k) => k.category === c));
 
-export function getEmbeddedTags(): string[] {
-  return Array.from(new Set(COURSES.flatMap(embeddedCourseTags)));
-}
-
-function filterEmbeddedCourses(list: EmbeddedCourse[], search: string, tag: string): EmbeddedCourse[] {
-  const q = (search || '').toLowerCase();
-  return list.filter(c => {
-    const matchesTag = !tag || tag === 'all' || embeddedCourseTags(c).includes(tag);
-    const matchesSearch =
-      !q ||
-      c.title.toLowerCase().includes(q) ||
-      c.provider.toLowerCase().includes(q) ||
-      c.description.toLowerCase().includes(q) ||
-      embeddedCourseTags(c).some(t => t.toLowerCase().includes(q));
-    return matchesTag && matchesSearch;
-  });
-}
-
-export function embeddedMatchCount(search: string, tag: string): number {
-  return filterEmbeddedCourses(COURSES, search, tag).length;
-}
-export const EMBEDDED_POINTS_PER_LESSON = 50;
-
-export const embeddedLessonId = (videoId: string) => `yt-${videoId}`;
-
-function formatDuration(sec: number): string {
-  if (!sec) return '';
-  const m = Math.round(sec / 60);
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  const rest = m % 60;
-  return rest ? `${h}h ${rest}m` : `${h}h`;
-}
-
-interface EmbeddedCoursesProps {
-  isCompleted: (id: string) => boolean;
-  onComplete: (id: string, title: string) => void;
-  onCourseComplete?: (course: EmbeddedCourseSummary) => void;
-  selectedTag?: string;
-  searchQuery?: string;
-  certificates?: { course_key: string; certificate_id: string }[];
-}
-
-export default function EmbeddedCourses({
-  isCompleted,
-  onComplete,
-  onCourseComplete,
-  selectedTag,
-  searchQuery,
-  certificates,
-}: EmbeddedCoursesProps) {
-  const visible = filterEmbeddedCourses(COURSES, searchQuery ?? '', selectedTag ?? 'all')
-    .slice()
-    .sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
-  const certByCourse = new Map((certificates ?? []).map(c => [c.course_key, c.certificate_id]));
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const openCourse = visible.find(c => c.courseKey === openKey) ?? null;
-  const playerWrapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (openCourse) {
-      playerWrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [openKey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  return (
-    <section className="space-y-4">
-      <div className="space-y-1">
-        <h3 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
-          <MonitorPlay className="w-5 h-5 text-red-400" /> Embedded courses
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          Watch inside SFH — +50 XP per finished lesson, an SFH certificate when you finish a
-          course. Tap a course to open it and enter.
-        </p>
-      </div>
-
-      {visible.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {visible.map(course => {
-            const doneCount = course.lessons.filter(l => isCompleted(embeddedLessonId(l.videoId))).length;
-            const allDone = doneCount === course.lessons.length && course.lessons.length > 0;
-            const cert = certByCourse.get(course.courseKey);
-            return (
-              <button
-                key={course.courseKey}
-                onClick={() => setOpenKey(course.courseKey)}
-                className="group relative text-left tech-card border-0 rounded-2xl p-4 transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_32px_hsl(var(--primary)/0.25)]"
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 ${
-                      allDone
-                        ? 'bg-gradient-to-br from-primary to-emerald-500 text-white shadow-[0_0_20px_hsl(var(--primary)/0.45)]'
-                        : 'bg-red-500/10 text-red-400'
-                    }`}
-                  >
-                    {allDone ? <CheckCircle2 className="w-5 h-5" /> : <MonitorPlay className="w-5 h-5" />}
-                  </div>
-                  <span className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                    {course.lessons.length} lessons
-                  </span>
-                </div>
-
-                <h4 className="font-semibold text-sm sm:text-base leading-snug line-clamp-2 group-hover:text-primary transition-colors">
-                  {course.title}
-                </h4>
-                <p className="text-xs text-muted-foreground line-clamp-2 mt-1.5">
-                  {course.description}
-                </p>
-                <p className="text-[11px] text-muted-foreground mt-1.5">{course.provider}</p>
-
-                <div className="flex flex-wrap gap-1 mt-2.5">
-                  {embeddedCourseTags(course).slice(0, 3).map(t => (
-                    <span key={t} className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/40 text-xs text-muted-foreground">
-                  <span>{course.totalHours} hours</span>
-                  <span className="text-primary font-medium">
-                    {cert ? 'Certificate earned' : doneCount > 0 ? `${doneCount}/${course.lessons.length} done` : 'Start'}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {openCourse && (
-        <div ref={playerWrapRef} className="space-y-2 scroll-mt-4">
-          <button
-            onClick={() => setOpenKey(null)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4" /> All courses
-          </button>
-          <EmbeddedCoursePlayer
-            key={openCourse.courseKey}
-            course={openCourse}
-            isCompleted={isCompleted}
-            onComplete={onComplete}
-            onCourseComplete={onCourseComplete}
-            certificateId={certByCourse.get(openCourse.courseKey)}
-          />
-        </div>
-      )}
-    </section>
-  );
-}
-
-function EmbeddedCoursePlayer({
-  course,
-  isCompleted,
-  onComplete,
-  onCourseComplete,
-  certificateId,
-}: {
-  course: EmbeddedCourse;
-  isCompleted: (id: string) => boolean;
-  onComplete: (id: string, title: string) => void;
-  onCourseComplete?: (course: EmbeddedCourseSummary) => void;
-  certificateId?: string;
-}) {
-  const mountRef = useRef<HTMLDivElement>(null);
-  const playerRef = useRef<any>(null);
-  const completedRef = useRef<Set<string>>(new Set());
-  const courseFiredRef = useRef(false);
-  const indexRef = useRef(0);
-  const pendingIndexRef = useRef<number | null>(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [ready, setReady] = useState(false);
-  const [activated, setActivated] = useState(false);
-
-  const resumeKey = `sfh-embedded-resume-${course.courseKey}`;
-
-  const setIndex = (i: number) => {
-    indexRef.current = i;
-    setCurrentIndex(i);
-  };
-
-  const saveResume = () => {
-    const p = playerRef.current;
-    if (!p?.getCurrentTime) return;
-    try {
-      localStorage.setItem(
-        resumeKey,
-        JSON.stringify({
-          index: indexRef.current,
-          videoId: course.lessons[indexRef.current]?.videoId,
-          time: Math.floor(p.getCurrentTime() ?? 0),
-        }),
-      );
-    } catch {
-      /* storage unavailable */
-    }
-  };
-
-  const maybeFireCourseComplete = () => {
-    if (courseFiredRef.current || !onCourseComplete) return;
-    const all = course.lessons.every(l => {
-      const id = embeddedLessonId(l.videoId);
-      return completedRef.current.has(id) || isCompleted(id);
-    });
-    if (all) {
-      courseFiredRef.current = true;
-      onCourseComplete({
-        courseKey: course.courseKey,
-        title: course.title,
-        provider: course.provider,
-        lessonsCount: course.lessons.length,
-        totalHours: course.totalHours,
-      });
-    }
-  };
-
-  const completeCurrent = () => {
-    const lesson = course.lessons[indexRef.current];
-    if (!lesson) return;
-    const id = embeddedLessonId(lesson.videoId);
-    if (!completedRef.current.has(id) && !isCompleted(id)) {
-      completedRef.current.add(id);
-      onComplete(id, lesson.title);
-    }
-    maybeFireCourseComplete();
-  };
-
-  useEffect(() => {
-    if (!activated) return;
-    let interval: ReturnType<typeof setInterval> | undefined;
-    let destroyed = false;
-
-    loadYouTubeApi().then(YT => {
-      if (destroyed || !mountRef.current) return;
-
-      let resume = { index: 0, time: 0 };
-      try {
-        const raw = localStorage.getItem(resumeKey);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.index >= 0 && parsed.index < course.lessons.length) {
-            resume = { index: parsed.index, time: parsed.time ?? 0 };
-          }
-        }
-      } catch {
-        /* ignore */
-      }
-      if (pendingIndexRef.current !== null && pendingIndexRef.current !== resume.index) {
-        resume = { index: pendingIndexRef.current, time: 0 };
-      }
-      pendingIndexRef.current = null;
-
-      const player = new YT.Player(mountRef.current, {
-        host: 'https://www.youtube-nocookie.com',
-        width: '100%',
-        height: '100%',
-        videoId: course.lessons[resume.index]?.videoId,
-        playerVars: {
-          playsinline: 1,
-          rel: 0,
-          modestbranding: 1,
-          cc_load_policy: 1,
-          start: resume.time > 5 ? resume.time : undefined,
-        },
-        events: {
-          onReady: (e: any) => {
-            if (destroyed) return;
-            playerRef.current = e.target;
-            setIndex(resume.index);
-            setReady(true);
-            interval = setInterval(() => {
-              const p = playerRef.current;
-              if (!p?.getPlayerState) return;
-              if (p.getPlayerState() === YT.PlayerState.PLAYING) {
-                saveResume();
-                const d = p.getDuration?.() ?? 0;
-                const t = p.getCurrentTime?.() ?? 0;
-                if (d > 0 && t / d >= 0.9) completeCurrent();
-              }
-            }, 5000);
-          },
-          onStateChange: (e: any) => {
-            if (e.data === YT.PlayerState.ENDED) {
-              completeCurrent();
-              const next = indexRef.current + 1;
-              if (next < course.lessons.length) {
-                setIndex(next);
-                e.target.loadVideoById(course.lessons[next].videoId);
-              }
-            }
-            if (e.data === YT.PlayerState.PAUSED) saveResume();
-          },
-        },
-      });
-      playerRef.current = player;
-    });
-
-    return () => {
-      destroyed = true;
-      if (interval) clearInterval(interval);
-      try {
-        playerRef.current?.destroy?.();
-      } catch {
-        /* ignore */
-      }
-      playerRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activated, course.courseKey]);
-
-  const playLesson = (index: number) => {
-    if (!activated) {
-      pendingIndexRef.current = index;
-      setIndex(index);
-      setActivated(true);
-      return;
-    }
-    setIndex(index);
-    playerRef.current?.loadVideoById?.(course.lessons[index].videoId);
-  };
-
-  const completedCount = course.lessons.filter(l => isCompleted(embeddedLessonId(l.videoId))).length;
-  const firstVideoId = course.lessons[0]?.videoId;
-
-  return (
-    <div className="tech-card border-0 rounded-2xl overflow-hidden">
-      <div className="p-5 pb-4 space-y-1.5">
-        <div className="flex items-center gap-2 flex-wrap">
-          <h4 className="font-bold text-base sm:text-lg">{course.title}</h4>
-          <Badge variant="outline" className="text-[10px] uppercase tracking-wider">
-            {course.provider}
-          </Badge>
-          <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 text-[10px] uppercase tracking-wider">
-            Free · Embedded
-          </Badge>
-          {certificateId && (
-            <Link
-              to={`/verify-certificate/${certificateId}`}
-              className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider hover:bg-amber-500/25 transition-colors"
-            >
-              <Award className="w-3 h-3" /> Certificate earned
-            </Link>
-          )}
-        </div>
-        <p className="text-sm text-muted-foreground max-w-3xl">{course.description}</p>
-        <p className="text-xs text-muted-foreground">
-          {course.lessons.length} lessons · {course.totalHours} hours · +{EMBEDDED_POINTS_PER_LESSON} XP
-          per lesson, awarded automatically
-          {completedCount > 0 && (
-            <> · <span className="text-emerald-400">{completedCount} completed</span></>
-          )}
-        </p>
-      </div>
-
-      <div className="flex flex-col lg:flex-row">
-        <div className="flex-1 min-w-0 bg-black">
-          <div className="aspect-video w-full">
-            {activated ? (
-              <div ref={mountRef} className="w-full h-full" />
-            ) : (
-              <button
-                type="button"
-                onClick={() => setActivated(true)}
-                className="relative block w-full h-full group"
-                aria-label={`Start ${course.title}`}
-              >
-                {firstVideoId && (
-                  <img
-                    src={`https://i.ytimg.com/vi/${firstVideoId}/hqdefault.jpg`}
-                    alt=""
-                    className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-opacity"
-                    loading="lazy"
-                  />
-                )}
-                <span className="absolute inset-0 flex items-center justify-center">
-                  <span className="flex items-center gap-2 rounded-full bg-black/70 text-white px-5 py-2.5 text-sm font-medium">
-                    <PlayCircle className="w-5 h-5" /> Start course
-                  </span>
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="lg:w-80 shrink-0 border-t lg:border-t-0 lg:border-l border-border/50">
-          <div className="max-h-72 lg:max-h-[420px] overflow-y-auto p-2 space-y-1">
-            {course.lessons.map((lesson, i) => {
-              const done = isCompleted(embeddedLessonId(lesson.videoId));
-              const active = i === currentIndex;
-              return (
-                <button
-                  key={lesson.videoId}
-                  type="button"
-                  onClick={() => playLesson(i)}
-                  className={`w-full text-left flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-                    active && activated
-                      ? 'bg-primary/15 text-foreground'
-                      : 'hover:bg-muted/60 text-muted-foreground'
-                  }`}
-                >
-                  {done ? (
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
-                  ) : (
-                    <PlayCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  )}
-                  <span className="leading-snug flex-1">
-                    <span className="text-xs opacity-70 mr-1.5">{i + 1}.</span>
-                    {lesson.title}
-                  </span>
-                  {lesson.durationSec > 0 && (
-                    <span className="text-[11px] opacity-60 shrink-0 mt-0.5">
-                      {formatDuration(lesson.durationSec)}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+export const POINTS = 50;
+export const lessonId = (videoId: string) => `yt-${videoId}`;
+/** The ids a member completes to finish the course. */
+export const stepsOf = (c: Course) => (c.playlist ? [c.playlist.id] : c.lessons.map((l) => lessonId(l.videoId)));
+export const providerOf = (c: Course) => c.provider.split('·')[0].trim();

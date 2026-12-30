@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState, useEffect, useCallback } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -54,8 +55,8 @@ const changeTypeConfig = {
   autosave: {
     icon: Zap,
     label: "Auto-saved",
-    color: "text-blue-500",
-    bg: "bg-blue-500/10 border-blue-500/20",
+    color: "text-primary",
+    bg: "bg-primary/10 border-primary/20",
   },
   manual: {
     icon: Save,
@@ -66,14 +67,14 @@ const changeTypeConfig = {
   upload: {
     icon: Upload,
     label: "Uploaded",
-    color: "text-purple-500",
-    bg: "bg-purple-500/10 border-purple-500/20",
+    color: "text-primary",
+    bg: "bg-primary/10 border-primary/20",
   },
   restore: {
     icon: RotateCcw,
     label: "Restored",
-    color: "text-orange-500",
-    bg: "bg-orange-500/10 border-orange-500/20",
+    color: "text-primary",
+    bg: "bg-primary/10 border-primary/20",
   },
   initial: {
     icon: FileText,
@@ -146,7 +147,7 @@ export function VersionHistoryPanel({
   const handleRestore = (version: DocumentVersion) => {
     setSelectedVersionId(version.id);
     onRestoreVersion(version);
-    toast.success(`Restored to version ${version.version_number + 1} — ${formatDistanceToNow(new Date(version.created_at), { addSuffix: true })}`);
+    toast.success(tt("Restored to version {0} — {1}", version.version_number + 1, formatDistanceToNow(new Date(version.created_at), { addSuffix: true })));
     onClose();
   };
 
@@ -178,18 +179,18 @@ export function VersionHistoryPanel({
               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
                 <History className="h-4 w-4 text-primary" />
               </div>
-              <SheetTitle className="text-lg">Version History</SheetTitle>
+              <SheetTitle className="text-lg">{tt("Version History")}</SheetTitle>
             </div>
           </SheetHeader>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <div className="flex items-center gap-1">
               <Clock className="h-3 w-3" />
-              <span>{totalVersions} versions saved</span>
+              <span>{totalVersions} {tt("versions saved")}</span>
             </div>
             <div className="h-3 w-px bg-border" />
             <div className="flex items-center gap-1">
-              <Zap className="h-3 w-3 text-blue-500" />
-              <span>Auto-saves every 2s</span>
+              <Zap className="h-3 w-3 text-primary" />
+              <span>{tt("Auto-saves every 2s")}</span>
             </div>
           </div>
 
@@ -200,7 +201,7 @@ export function VersionHistoryPanel({
               return (
                 <div key={type} className={cn("flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs", cfg.bg, cfg.color)}>
                   <Icon className="h-2.5 w-2.5" />
-                  <span>{cfg.label}</span>
+                  <span>{tt(cfg.label)}</span>
                 </div>
               );
             })}
@@ -213,15 +214,15 @@ export function VersionHistoryPanel({
             <div className="flex items-center justify-center py-16 text-muted-foreground">
               <div className="text-center space-y-2">
                 <Clock className="h-8 w-8 mx-auto animate-spin opacity-50" />
-                <p className="text-sm">Loading version history...</p>
+                <p className="text-sm">{tt("Loading version history...")}</p>
               </div>
             </div>
           ) : versions.length === 0 ? (
             <div className="flex items-center justify-center py-16 text-muted-foreground">
               <div className="text-center space-y-2">
                 <History className="h-10 w-10 mx-auto opacity-30" />
-                <p className="text-sm font-medium">No versions yet</p>
-                <p className="text-xs opacity-70">Start typing — versions are saved automatically</p>
+                <p className="text-sm font-medium">{tt("No versions yet")}</p>
+                <p className="text-xs opacity-70">{tt("Start typing — versions are saved automatically")}</p>
               </div>
             </div>
           ) : (
@@ -274,11 +275,11 @@ export function VersionHistoryPanel({
                                   <div className="flex items-center gap-1.5 mb-1">
                                     <div className={cn("flex items-center gap-1 text-xs font-medium", cfg.color)}>
                                       <Icon className="h-3 w-3" />
-                                      <span>{cfg.label}</span>
+                                      <span>{tt(cfg.label)}</span>
                                     </div>
                                     {isLatest && (
                                       <Badge variant="secondary" className="text-[10px] h-4 px-1.5 bg-primary/10 text-primary border-0">
-                                        Latest
+                                        {tt("Latest")}
                                       </Badge>
                                     )}
                                   </div>
@@ -290,7 +291,7 @@ export function VersionHistoryPanel({
                                     {wordCount !== undefined && (
                                       <>
                                         <span className="text-[10px] text-muted-foreground">·</span>
-                                        <span className="text-[10px] text-muted-foreground">{wordCount} words</span>
+                                        <span className="text-[10px] text-muted-foreground">{wordCount} {tt("words")}</span>
                                       </>
                                     )}
                                     <span className="text-[10px] text-muted-foreground">·</span>
@@ -305,7 +306,7 @@ export function VersionHistoryPanel({
                                       variant="ghost"
                                       size="icon"
                                       className="h-6 w-6"
-                                      title="Preview this version"
+                                      title={tt("Preview this version")}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         handlePreview(version);
@@ -318,7 +319,7 @@ export function VersionHistoryPanel({
                                     variant="ghost"
                                     size="icon"
                                     className="h-6 w-6 text-primary"
-                                    title="Restore this version"
+                                    title={tt("Restore this version")}
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       handleRestore(version);
@@ -356,7 +357,7 @@ export function VersionHistoryPanel({
         <div className="p-4 border-t bg-muted/30">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <AlertCircle className="h-3 w-3 flex-shrink-0" />
-            <span>Restoring a version replaces current content. Unsaved changes may be lost.</span>
+            <span>{tt("Restoring a version replaces current content. Unsaved changes may be lost.")}</span>
           </div>
         </div>
       </SheetContent>

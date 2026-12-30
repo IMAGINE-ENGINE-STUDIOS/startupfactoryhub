@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Globe, Hand, Loader2, Maximize2, Minimize2, Square } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,8 +132,8 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
 
   return (
     <section
-      aria-label="Live browser"
-      className="max-h-[62%] shrink-0 overflow-y-auto border-t border-border bg-card/60 px-4 py-3"
+      aria-label={tt("Live browser")}
+      className="max-h-[62%] shrink-0 overflow-y-auto border-t border-border bg-background px-4 py-3"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Globe className="h-4 w-4 shrink-0 text-primary" />
@@ -140,7 +141,7 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
           {status}
           {view?.credits != null && (
             <span className="font-normal text-muted-foreground">
-              {` · ${view.credits} ${view.credits === 1 ? "credit" : "credits"} used`}
+              {tt(" · {0} {1} used", view.credits, String(view.credits === 1 ? "credit" : "credits"))}
             </span>
           )}
         </p>
@@ -150,36 +151,36 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 rounded-full px-2"
-                aria-label={large ? "Make the browser smaller" : "Make the browser larger"}
+                className="h-7 rounded-md px-2"
+                aria-label={large ? tt("Make the browser smaller") : tt("Make the browser larger")}
                 onClick={() => setLarge((v) => !v)}
               >
                 {large ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
               </Button>
             )}
             {theirs ? (
-              <Button size="sm" className="h-7 rounded-full px-3 text-xs" disabled={busy} onClick={() => void act("give_back")}>
-                Give it back
+              <Button size="sm" className="h-7 rounded-md px-3 text-xs" disabled={busy} onClick={() => void act("give_back")}>
+                {tt("Give it back")}
               </Button>
             ) : (
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 rounded-full px-3 text-xs"
+                className="h-7 rounded-md px-3 text-xs"
                 disabled={busy || !frame}
                 onClick={() => void act("take_over")}
               >
-                <Hand className="mr-1 h-3.5 w-3.5" /> Take over
+                <Hand className="mr-1 h-3.5 w-3.5" /> {tt("Take over")}
               </Button>
             )}
             <Button
               size="sm"
               variant="outline"
-              className="h-7 rounded-full px-3 text-xs text-destructive"
+              className="h-7 rounded-md px-3 text-xs text-destructive"
               disabled={busy || !view}
               onClick={() => void act("stop")}
             >
-              <Square className="mr-1 h-3 w-3" /> Stop
+              <Square className="mr-1 h-3 w-3" /> {tt("Stop")}
             </Button>
           </>
         )}
@@ -192,7 +193,7 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
       )}
 
       {waiting && (
-        <div role="status" className="mt-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5">
+        <div role="status" className="mt-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2.5">
           <p className="whitespace-pre-wrap break-words text-sm font-medium text-foreground">
             {waiting.kind === "confirm" ? `${waiting.text}?` : waiting.text}
           </p>
@@ -200,7 +201,7 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
             <dl className="mt-1.5 space-y-0.5 text-xs">
               {waiting.details.map((d, i) => (
                 <div key={i} className="flex gap-2">
-                  <dt className="shrink-0 text-muted-foreground">{d.label || "Field"}:</dt>
+                  <dt className="shrink-0 text-muted-foreground">{d.label || tt("Field")}:</dt>
                   <dd className="min-w-0 break-words text-foreground">{d.value}</dd>
                 </div>
               ))}
@@ -209,11 +210,11 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
           {waiting.why && <p className="mt-1 text-xs text-muted-foreground">{waiting.why}</p>}
           {waiting.kind === "confirm" && (
             <div className="mt-2 flex gap-2">
-              <Button size="sm" className="h-7 rounded-full px-3 text-xs" disabled={busy} onClick={() => void act("yes")}>
-                Yes, do it
+              <Button size="sm" className="h-7 rounded-md px-3 text-xs" disabled={busy} onClick={() => void act("yes")}>
+                {tt("Yes, do it")}
               </Button>
-              <Button size="sm" variant="outline" className="h-7 rounded-full px-3 text-xs" disabled={busy} onClick={() => void act("no")}>
-                No
+              <Button size="sm" variant="outline" className="h-7 rounded-md px-3 text-xs" disabled={busy} onClick={() => void act("no")}>
+                {tt("No")}
               </Button>
             </div>
           )}
@@ -228,12 +229,12 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
               <Input
                 value={reply}
                 onChange={(e) => setReply(e.target.value)}
-                placeholder="Your answer"
-                aria-label="Your answer"
-                className="h-8 rounded-full text-xs"
+                placeholder={tt("Your answer")}
+                aria-label={tt("Your answer")}
+                className="h-8 rounded-md text-xs"
               />
-              <Button size="sm" type="submit" className="h-8 rounded-full px-3 text-xs" disabled={busy || !reply.trim()}>
-                Send
+              <Button size="sm" type="submit" className="h-8 rounded-md px-3 text-xs" disabled={busy || !reply.trim()}>
+                {tt("Send")}
               </Button>
             </form>
           )}
@@ -241,10 +242,10 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
       )}
 
       <div className={`mt-2 grid gap-3 ${large ? "" : "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
-        <div className="aspect-[16/10] overflow-hidden rounded-xl border border-border bg-muted">
+        <div className="aspect-[16/10] overflow-hidden rounded-md border border-border bg-muted">
           {frame && !ended ? (
             <iframe
-              title="Live browser"
+              title={tt("Live browser")}
               src={frame}
               sandbox="allow-same-origin allow-scripts"
               allow="clipboard-read; clipboard-write"
@@ -254,7 +255,7 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
             />
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-              {ended ? "The browser is closed." : <Loader2 className="h-4 w-4 animate-spin" aria-label="Opening the browser" />}
+              {ended ? tt("The browser is closed.") : <Loader2 className="h-4 w-4 animate-spin" aria-label={tt("Opening the browser")} />}
             </div>
           )}
         </div>

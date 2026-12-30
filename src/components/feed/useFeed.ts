@@ -331,17 +331,3 @@ export const useIsAdmin = (userId: string) =>
     staleTime: Infinity,
     queryFn: async () => (await rows(supabase.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin"))).length > 0,
   }).data ?? false;
-
-/** When this member last opened the feed, fixed for as long as it stays open. */
-export function useLastVisit(userId: string) {
-  return useMemo(() => {
-    const key = `sfh-feed-visit:${userId}`;
-    try {
-      const before = localStorage.getItem(key);
-      localStorage.setItem(key, new Date().toISOString());
-      return before;
-    } catch {
-      return null;
-    }
-  }, [userId]);
-}

@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useEffect, useRef, useState } from "react";
 import { Code2, Download, Loader2, Square, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -103,7 +104,7 @@ export function CodeRunPanel({ taskId, onClose }: { taskId: string; onClose: () 
   };
 
   return (
-    <section aria-label="Coding task" className="max-h-[50%] shrink-0 overflow-y-auto border-t border-border bg-card/60 px-4 py-3">
+    <section aria-label={tt("Coding task")} className="max-h-[50%] shrink-0 overflow-y-auto border-t border-border bg-background px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         {running ? (
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
@@ -111,12 +112,12 @@ export function CodeRunPanel({ taskId, onClose }: { taskId: string; onClose: () 
           <Code2 className="h-4 w-4 shrink-0 text-primary" />
         )}
         <p role="status" className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" title={view?.goal}>
-          {view ? (STATUS[view.status] ?? view.status) : error ? "Coding task" : "Opening the coding task…"}
+          {view ? (STATUS[view.status] ?? view.status) : error ? tt("Coding task") : tt("Opening the coding task…")}
           {view?.credits != null && (
             <span className="font-normal text-muted-foreground">
               {running
-                ? ` · ${view.credits} of up to ${view.max_credits} credits`
-                : ` · ${view.credits} ${view.credits === 1 ? "credit" : "credits"} used`}
+                ? tt(" · {0} of up to {1} credits", view.credits, view.max_credits)
+                : tt(" · {0} {1} used", view.credits, String(view.credits === 1 ? "credit" : "credits"))}
             </span>
           )}
         </p>
@@ -124,15 +125,15 @@ export function CodeRunPanel({ taskId, onClose }: { taskId: string; onClose: () 
           <Button
             size="sm"
             variant="outline"
-            className="h-7 rounded-full px-3 text-xs text-destructive"
+            className="h-7 rounded-md px-3 text-xs text-destructive"
             disabled={!!busy}
             onClick={() => void stop()}
           >
-            <Square className="mr-1 h-3 w-3" /> Stop
+            <Square className="mr-1 h-3 w-3" /> {tt("Stop")}
           </Button>
         )}
         {(!running || error) && (
-          <Button size="sm" variant="ghost" className="h-7 rounded-full px-2" aria-label="Close the coding panel" onClick={onClose}>
+          <Button size="sm" variant="ghost" className="h-7 rounded-md px-2" aria-label={tt("Close the coding panel")} onClick={onClose}>
             <X className="h-3.5 w-3.5" />
           </Button>
         )}
@@ -151,7 +152,7 @@ export function CodeRunPanel({ taskId, onClose }: { taskId: string; onClose: () 
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 max-w-full rounded-full px-3 text-xs"
+                className="h-8 max-w-full rounded-md px-3 text-xs"
                 disabled={!!busy}
                 onClick={() => void download(f)}
               >

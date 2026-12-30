@@ -99,7 +99,7 @@ export default function OfficialMentorChecklist() {
 
   if (status.is_official) {
     return (
-      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <span className="flex items-center gap-2 font-medium"><OfficialBadge size="lg" />{ft("badgeDone")}</span>
         <button type="button" className="dash-link" onClick={() => setShowCelebration(true)}>{ft("badgeShare")}</button>
         {celebration}
@@ -114,7 +114,7 @@ export default function OfficialMentorChecklist() {
   ];
 
   return (
-    <section className="mb-6 border-b border-border pb-5 text-sm">
+    <section className="text-sm">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <h3 className="font-semibold">
           {ft("badgeTitle")}{" "}
