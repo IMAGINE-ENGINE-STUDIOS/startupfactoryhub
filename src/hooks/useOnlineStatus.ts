@@ -59,12 +59,20 @@ export const useOnlineStatus = (user?: User | null) => {
 
     // Only set offline when the browser tab/window is actually closed or the user navigates away entirely.
     // Tab switching fires visibilitychange but NOT beforeunload, so we intentionally ignore it.
+    // The request has to carry the session (sendBeacon can't, so it was always refused),
+    // and there is no time to look it up while the page closes.
+    let token: string | undefined;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      token = session?.access_token;
+    });
     const handleBeforeUnload = () => {
-      // Use sendBeacon for reliability on unload
-      navigator.sendBeacon(
-        `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/update_user_online_status`,
-        JSON.stringify({ p_user_id: user.id, p_is_online: false })
-      );
+      if (!token) return;
+      void fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/update_user_online_status`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ p_user_id: user.id, p_is_online: false }),
+      });
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
@@ -78,6 +86,7 @@ export const useOnlineStatus = (user?: User | null) => {
         document.removeEventListener(event, updateActivity);
       });
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      subscription.unsubscribe();
       // Only mark offline if user is truly logging out (user object disappears)
       setOffline();
     };
