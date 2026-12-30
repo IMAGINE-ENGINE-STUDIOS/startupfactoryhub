@@ -2,9 +2,12 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { VideoTrack, useTracks, useSpeakingParticipants, isTrackReference } from '@livekit/components-react';
 import type { TrackReferenceOrPlaceholder } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { Pin, PinOff, Mic, MicOff, VideoOff, Crown, Megaphone, UserX, X, Video } from 'lucide-react';
+import { Pin, PinOff, Mic, MicOff, Hand, VideoOff, Crown, Megaphone, UserX, X, Video } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
-const initials = (n: string) => n.split(/[\s@._-]+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+export const initials = (n: string) => n.split(/[\s@._-]+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+
+export type Moderate = (to: string, action: 'mute' | 'cam' | 'unmute' | 'camon' | 'allow' | 'revoke' | 'kick') => void;
 
 type Props = {
   isHost: boolean;
@@ -14,7 +17,9 @@ type Props = {
   autoFollow: boolean;
   audience: boolean;
   allowed: string[];
-  onMod: (to: string, action: 'mute' | 'cam' | 'unmute' | 'camon' | 'allow' | 'revoke' | 'kick') => void;
+  onMod: Moderate;
+  /** Who has a hand up. */
+  hands: string[];
   hero: ReactNode | null;
   localAvatar?: string;
   mobile?: boolean;
@@ -28,6 +33,7 @@ type Props = {
 const colsFor = (n: number) => (n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4);
 
 export default function LiveStage(p: Props) {
+  const { t } = useLanguage();
   const cams = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], { onlySubscribed: false });
   const shares = useTracks([Track.Source.ScreenShare], { onlySubscribed: false }).filter((t) => !t.participant.isLocal && isTrackReference(t) && !!t.publication?.track);
   const speaking = useSpeakingParticipants();
@@ -87,7 +93,7 @@ export default function LiveStage(p: Props) {
     : pinnedTile ? <Tile t={pinnedTile} {...p} onPin={handlePin} speaking={speakingIds.has(pinnedTile.participant.identity)} big />
     : null;
 
-  const suggestName = suggest ? (tiles.find((t) => t.participant.identity === suggest)?.participant.name || 'Someone') : '';
+  const suggestName = suggest ? (tiles.find((t) => t.participant.identity === suggest)?.participant.name || t('room.someone')) : '';
 
   // Mobile big view follows the stable speaker, not the raw speaking order.
   const mobileHeroTile = (stableSpeaker && tiles.find((t) => t.participant.identity === stableSpeaker && !t.participant.isLocal)) || tiles.find((t) => !t.participant.isLocal) || tiles[0];
@@ -102,11 +108,10 @@ export default function LiveStage(p: Props) {
   return (
     <div className="relative w-full h-full min-h-0">
       {suggest && suggest !== p.pinned && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full bg-white/95 shadow-2xl text-sm text-zinc-900">
-          <Mic className="w-3.5 h-3.5 text-emerald-600" />
-          <span className="max-w-[180px] truncate">{suggestName} is speaking</span>
-          <button onClick={() => { handlePin(suggest); setSuggest(null); }} className="flex items-center gap-1 px-3 py-1 rounded-full bg-zinc-900 text-white text-xs"><Pin className="w-3 h-3" />{p.isHost ? 'Pin for everyone' : 'Pin'}</button>
-          <button aria-label="Dismiss" onClick={() => { setDismissed(suggest); setSuggest(null); }} className="w-6 h-6 rounded-full hover:bg-zinc-100 flex items-center justify-center"><X className="w-3.5 h-3.5" /></button>
+        <div className="room-note absolute left-1/2 top-3 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 !py-2">
+          <span className="min-w-0 truncate">{t('room.speaking').replace('{name}', suggestName)}</span>
+          <button type="button" onClick={() => { handlePin(suggest); setSuggest(null); }} className="room-link shrink-0">{t(p.isHost ? 'room.pinAll' : 'room.pin')}</button>
+          <button type="button" aria-label={t('room.dismiss')} onClick={() => { setDismissed(suggest); setSuggest(null); }} className="room-icon !h-8 !w-8"><X className="h-4 w-4" /></button>
         </div>
       )}
 
@@ -117,11 +122,11 @@ export default function LiveStage(p: Props) {
         // instead of the fixed w-56 side rail. Screen shares keep their
         // object-contain hero (see heroNode); camera heroes fill the area.
         <div className="relative h-full">
-          <div className="absolute inset-0 rounded-2xl overflow-hidden bg-zinc-900">
+          <div className="absolute inset-0 overflow-hidden">
             {heroNode || <Tile t={mobileHeroTile} {...p} onPin={handlePin} speaking={speakingIds.has(mobileHeroTile.participant.identity)} big />}
           </div>
           {portalStripTiles.length > 0 && (
-            <div className="absolute inset-x-0 bottom-0 z-20 flex gap-1.5 overflow-x-auto p-1.5 bg-gradient-to-t from-black/70 via-black/30 to-transparent">
+            <div className="absolute inset-x-0 bottom-0 z-20 flex gap-1 overflow-x-auto p-1.5">
               {portalStripTiles.map((t) => (
                 <div key={t.participant.identity} className="h-20 aspect-video shrink-0">
                   <Tile t={t} {...p} onPin={handlePin} speaking={speakingIds.has(t.participant.identity)} />
@@ -131,16 +136,16 @@ export default function LiveStage(p: Props) {
           )}
         </div>
       ) : p.mobile && tiles.length > 1 && !heroNode && tiles.length === 2 ? (
-        <div className="grid h-full gap-1.5 grid-rows-2">
+        <div className="grid h-full gap-1 grid-rows-2">
           {tiles.map((t) => <Tile key={t.participant.identity} t={t} {...p} onPin={handlePin} speaking={speakingIds.has(t.participant.identity)} />)}
         </div>
       ) : p.mobile && (heroNode || tiles.length > 2) ? (
         // Phones: one big view on top, everyone else in a sideways swipe row.
-        <div className="flex flex-col h-full gap-1.5">
-          <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden bg-zinc-900">
+        <div className="flex h-full flex-col gap-1">
+          <div className="relative flex-1 min-h-0 overflow-hidden">
             {heroNode || <Tile t={mobileHeroTile} {...p} onPin={handlePin} speaking big />}
           </div>
-          <div className="h-28 shrink-0 flex gap-1.5 overflow-x-auto snap-x">
+          <div className="h-28 shrink-0 flex gap-1 overflow-x-auto snap-x">
             {tiles.filter((t) => heroNode ? true : t !== mobileHeroTile).map((t) => (
               <div key={t.participant.identity} className="w-24 h-full shrink-0 snap-start">
                 <Tile t={t} {...p} onPin={handlePin} speaking={speakingIds.has(t.participant.identity)} />
@@ -149,9 +154,9 @@ export default function LiveStage(p: Props) {
           </div>
         </div>
       ) : heroNode ? (
-        <div className="flex h-full gap-3">
-          <div className="relative flex-1 min-w-0 h-full rounded-2xl overflow-hidden bg-zinc-900">{heroNode}</div>
-          <div className="w-56 shrink-0 h-full overflow-y-auto flex flex-col gap-2 pr-1">
+        <div className="flex h-full gap-1">
+          <div className="relative flex-1 min-w-0 h-full overflow-hidden">{heroNode}</div>
+          <div className="w-56 shrink-0 h-full overflow-y-auto flex flex-col gap-1">
             {tiles.filter((t) => p.hero || share || t.participant.identity !== p.pinned).map((t) => (
               <div key={t.participant.identity} className="aspect-video shrink-0">
                 <Tile t={t} {...p} onPin={handlePin} speaking={speakingIds.has(t.participant.identity)} />
@@ -161,11 +166,11 @@ export default function LiveStage(p: Props) {
         </div>
       ) : tiles.length > 4 ? (
         // More than 4 people: tiles stop shrinking; the first 4 fill the stage, the rest scroll in a slider.
-        <div className="flex h-full gap-3">
-          <div className="grid flex-1 min-w-0 h-full gap-3 grid-cols-2 grid-rows-2">
+        <div className="flex h-full gap-1">
+          <div className="grid flex-1 min-w-0 h-full gap-1 grid-cols-2 grid-rows-2">
             {tiles.slice(0, 4).map((t) => <Tile key={t.participant.identity} t={t} {...p} onPin={handlePin} speaking={speakingIds.has(t.participant.identity)} />)}
           </div>
-          <div className="w-56 shrink-0 h-full overflow-y-auto flex flex-col gap-2 pr-1">
+          <div className="w-56 shrink-0 h-full overflow-y-auto flex flex-col gap-1">
             {tiles.slice(4).map((t) => (
               <div key={t.participant.identity} className="aspect-video shrink-0">
                 <Tile t={t} {...p} onPin={handlePin} speaking={speakingIds.has(t.participant.identity)} />
@@ -174,7 +179,7 @@ export default function LiveStage(p: Props) {
           </div>
         </div>
       ) : (
-        <div className="grid h-full gap-3" style={{ gridTemplateColumns: `repeat(${colsFor(tiles.length)}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${Math.ceil(Math.max(1, tiles.length) / colsFor(tiles.length))}, minmax(0, 1fr))` }}>
+        <div className="grid h-full gap-1" style={{ gridTemplateColumns: `repeat(${colsFor(tiles.length)}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${Math.ceil(Math.max(1, tiles.length) / colsFor(tiles.length))}, minmax(0, 1fr))` }}>
           {tiles.map((t) => <Tile key={t.participant.identity} t={t} {...p} onPin={handlePin} speaking={speakingIds.has(t.participant.identity)} />)}
         </div>
       )}
@@ -182,52 +187,50 @@ export default function LiveStage(p: Props) {
   );
 }
 
-function Tile({ t, speaking, big, isHost, hostId, pinned, onPin, audience, allowed, onMod, localAvatar, mobile }: Props & { t: TrackReferenceOrPlaceholder; speaking: boolean; big?: boolean }) {
+function Tile({ t: track, speaking, big, isHost, hostId, pinned, onPin, audience, allowed, onMod, hands, localAvatar, mobile }: Props & { t: TrackReferenceOrPlaceholder; speaking: boolean; big?: boolean }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
-  const pt = t.participant;
+  const pt = track.participant;
   const id = pt.identity;
   const local = pt.isLocal;
   const name = pt.name || id;
-  const live = isTrackReference(t) && !!t.publication?.track && !t.publication.isMuted;
+  const live = isTrackReference(track) && !!track.publication?.track && !track.publication.isMuted;
   const micOn = pt.isMicrophoneEnabled;
   const isPinned = pinned === id;
   const onStage = !audience || id === hostId || allowed.includes(id);
   return (
-    <div onDoubleClick={() => onPin(isPinned ? null : id)} onClick={() => mobile && setOpen((v) => !v)}
-      className={`group relative w-full h-full min-h-0 rounded-2xl overflow-hidden bg-gradient-to-b from-zinc-800 to-zinc-900 border transition-shadow ${speaking ? 'border-emerald-400 ring-2 ring-emerald-400/60' : 'border-white/[0.06]'}`}>
+    <div onDoubleClick={() => onPin(isPinned ? null : id)} onClick={() => mobile && setOpen((v) => !v)} data-speaking={speaking || undefined} className="room-tile group">
       {live
-        ? <VideoTrack trackRef={t as any} className={`absolute inset-0 w-full h-full object-cover ${local ? '-scale-x-100' : ''}`} />
+        ? <VideoTrack trackRef={track as any} className={`absolute inset-0 w-full h-full object-cover ${local ? '-scale-x-100' : ''}`} />
         : <div className="absolute inset-0 flex items-center justify-center">
-            {local && localAvatar ? <img src={localAvatar} alt="" className={`${big ? 'w-28 h-28' : 'w-14 h-14'} rounded-full object-cover`} />
-              : <span className={`${big ? 'w-28 h-28 text-3xl' : 'w-14 h-14'} rounded-full bg-white/10 text-zinc-200 flex items-center justify-center`}>{initials(name)}</span>}
+            {local && localAvatar
+              ? <img src={localAvatar} alt="" className="room-face" data-big={big || undefined} />
+              : <span className="room-face" data-big={big || undefined}>{initials(name)}</span>}
           </div>}
 
-      <div className="absolute inset-x-0 bottom-0 p-2.5 flex items-center gap-1.5 bg-gradient-to-t from-black/70 to-transparent">
-        <span className="font-mono text-xs text-white truncate">{name}{local ? ' (You)' : ''}</span>
-        {id === hostId && <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
-        {isPinned && <Pin className="w-3 h-3 text-white shrink-0" />}
-        <span className={`ml-auto w-6 h-6 shrink-0 rounded-full flex items-center justify-center ${micOn ? 'bg-white/15' : 'bg-red-500'}`}>{micOn ? <Mic className="w-3 h-3 text-white" /> : <MicOff className="w-3 h-3 text-white" />}</span>
+      <div className="absolute inset-x-1.5 bottom-1.5 flex">
+        <span className="room-name">
+          {!micOn && <MicOff aria-label={t('room.micOff')} className="h-3.5 w-3.5 shrink-0" />}
+          <span data-name className="truncate">{name}{local ? ` (${t('room.you')})` : ''}</span>
+          {id === hostId && <Crown aria-label={t('room.host')} className="h-3.5 w-3.5 shrink-0" />}
+          {isPinned && <Pin aria-hidden="true" className="h-3 w-3 shrink-0" />}
+        </span>
       </div>
+      {hands.includes(id) && <span className="room-name absolute left-1.5 top-1.5 !p-1.5"><Hand aria-label={t('room.handUp')} className="h-4 w-4 text-accent" /></span>}
 
-      <div className={`absolute top-2 right-2 flex flex-wrap justify-end gap-1 transition-opacity ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'} group-hover:opacity-100 group-hover:pointer-events-auto`}>
-        <TileBtn label={isPinned ? 'Unpin' : isHost ? 'Pin for everyone' : 'Pin'} onClick={() => onPin(isPinned ? null : id)}>{isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}</TileBtn>
+      <div className={`absolute right-1.5 top-1.5 flex flex-wrap justify-end gap-1 transition-opacity ${open ? 'opacity-100' : 'opacity-0 pointer-events-none'} group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto`}>
+        <ToolButton label={t(isPinned ? 'room.unpin' : isHost ? 'room.pinAll' : 'room.pin')} onClick={() => onPin(isPinned ? null : id)}>{isPinned ? <PinOff /> : <Pin />}</ToolButton>
         {isHost && !local && <>
-          {micOn
-            ? <TileBtn label="Mute microphone" onClick={() => onMod(id, 'mute')}><MicOff className="w-3.5 h-3.5" /></TileBtn>
-            : <TileBtn label="Ask to turn mic on" onClick={() => onMod(id, 'unmute')}><Mic className="w-3.5 h-3.5" /></TileBtn>}
-          {pt.isCameraEnabled
-            ? <TileBtn label="Turn camera off" onClick={() => onMod(id, 'cam')}><VideoOff className="w-3.5 h-3.5" /></TileBtn>
-            : <TileBtn label="Ask to turn camera on" onClick={() => onMod(id, 'camon')}><Video className="w-3.5 h-3.5" /></TileBtn>}
-          {audience && (onStage
-            ? <TileBtn label="Move to audience" onClick={() => onMod(id, 'revoke')}><UserX className="w-3.5 h-3.5" /></TileBtn>
-            : <TileBtn label="Invite to speak" onClick={() => onMod(id, 'allow')}><Megaphone className="w-3.5 h-3.5" /></TileBtn>)}
-          {id !== hostId && <TileBtn label="Remove from call" onClick={() => onMod(id, 'kick')}><X className="w-3.5 h-3.5 text-red-400" /></TileBtn>}
+          <ToolButton label={t(micOn ? 'room.mute' : 'room.askMic')} onClick={() => onMod(id, micOn ? 'mute' : 'unmute')}>{micOn ? <MicOff /> : <Mic />}</ToolButton>
+          <ToolButton label={t(pt.isCameraEnabled ? 'room.stopCam' : 'room.askCam')} onClick={() => onMod(id, pt.isCameraEnabled ? 'cam' : 'camon')}>{pt.isCameraEnabled ? <VideoOff /> : <Video />}</ToolButton>
+          {audience && <ToolButton label={t(onStage ? 'room.toAudience' : 'room.invite')} onClick={() => onMod(id, onStage ? 'revoke' : 'allow')}>{onStage ? <UserX /> : <Megaphone />}</ToolButton>}
+          {id !== hostId && <ToolButton label={t('room.remove')} onClick={() => onMod(id, 'kick')}><X /></ToolButton>}
         </>}
       </div>
     </div>
   );
 }
 
-function TileBtn({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
-  return <button aria-label={label} title={label} onClick={(e) => { e.stopPropagation(); onClick(); }} onDoubleClick={(e) => e.stopPropagation()} className="w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80">{children}</button>;
+export function ToolButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return <button type="button" aria-label={label} title={label} onClick={(e) => { e.stopPropagation(); onClick(); }} onDoubleClick={(e) => e.stopPropagation()} className="room-tool [&_svg]:h-4 [&_svg]:w-4">{children}</button>;
 }
