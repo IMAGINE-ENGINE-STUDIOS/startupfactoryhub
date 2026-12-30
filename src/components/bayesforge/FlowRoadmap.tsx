@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 import {
   Flag,
   Lock,
@@ -7,7 +8,6 @@ import {
   Plus,
   Rocket,
   Trophy,
-  Zap,
   Target,
   Loader2,
   X,
@@ -44,6 +44,7 @@ const SUGGESTED_QUESTS = [
  * NO chat bubbles. NO chat input. Looks like a quest map.
  */
 export default function FlowRoadmap({ api, onJump }: Props) {
+  const { f: tx } = useFlowText();
   const { messages, asking, askQuestion, sessionId } = api;
   const trackRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -141,13 +142,6 @@ export default function FlowRoadmap({ api, onJump }: Props) {
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-emerald-400/20 bg-gradient-to-b from-background/70 via-background/50 to-background/70 ">
-      {/* Ambient glow */}
-      <div className="pointer-events-none absolute inset-0 opacity-80">
-        <div className="absolute -left-10 top-0 h-40 w-40 rounded-full bg-emerald-500/15 blur-3xl" />
-        <div className="absolute right-0 bottom-0 h-48 w-48 rounded-full bg-teal-400/15 blur-3xl" />
-        <div className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-500/10 blur-3xl" />
-      </div>
-
       {/* Header HUD */}
       <div className="relative flex items-center justify-between gap-3 border-b border-white/10 bg-background/30 px-4 py-2.5">
         <div className="flex items-center gap-2">
@@ -159,10 +153,10 @@ export default function FlowRoadmap({ api, onJump }: Props) {
           </div>
           <div>
             <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-emerald-200">
-              Investigation Roadmap
+              {tx("Question map")}
             </div>
             <div className="text-[10px] font-mono text-muted-foreground/70">
-              Place a marker · Conquer the path · Build your map
+              {tx("Ask about the analysis and keep every answer")}
             </div>
           </div>
         </div>
@@ -170,12 +164,8 @@ export default function FlowRoadmap({ api, onJump }: Props) {
           <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-white/10 bg-background/40 px-2.5 py-1">
             <Trophy className="h-3 w-3 text-amber-300" />
             <span className="text-[10px] font-mono text-amber-200">
-              {cleared} / {turns.length || 0} cleared
+              {tx("{n} of {total} answered", { n: cleared, total: turns.length })}
             </span>
-          </div>
-          <div className="flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-500/10 px-2.5 py-1">
-            <Zap className="h-3 w-3 text-teal-300" />
-            <span className="text-[10px] font-mono text-teal-200">XP {cleared * 100}</span>
           </div>
         </div>
       </div>
@@ -302,7 +292,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
 
                   {/* Hover hint */}
                   <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-background/80 px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider text-muted-foreground opacity-0 group-hover:opacity-100 transition">
-                    {turn.answered ? "View loot" : "In progress"}
+                    {tx(turn.answered ? "View answer" : "In progress")}
                   </span>
                 </button>
 
@@ -335,7 +325,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
                     <div className="mt-2 max-h-48 overflow-auto rounded-lg border border-white/10 bg-background/60 p-2.5 text-[11px] leading-relaxed text-foreground/90 whitespace-pre-wrap">
                       {turn.answer || (
                         <span className="italic text-amber-300/80">
-                          FLOW is forging the answer…
+                          {tx("Flow is answering…")}
                         </span>
                       )}
                     </div>
@@ -380,7 +370,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
                       <Lock className="h-6 w-6 text-muted-foreground" />
                     )}
                     <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-mono uppercase tracking-wider text-emerald-300/80">
-                      {sessionId ? "Place marker" : "Run analysis"}
+                      {tx(sessionId ? "Ask a question" : "Run analysis")}
                     </span>
                   </button>
                 )}
@@ -397,7 +387,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
               <div className="flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 backdrop-blur">
                 <Flag className="h-3 w-3 text-emerald-300" />
                 <span className="text-[9px] font-mono uppercase tracking-wider text-emerald-200">
-                  Start
+                  {tx("Start")}
                 </span>
               </div>
             </div>
@@ -411,7 +401,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
           <div className="flex items-center gap-2 mb-2.5">
             <MapPin className="h-3.5 w-3.5 text-teal-300" />
             <span className="text-[10px] font-mono uppercase tracking-[0.22em] text-teal-200">
-              Place a new milestone on the map
+              {tx("New question")}
             </span>
             <button
               type="button"
@@ -421,7 +411,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
               }}
               className="ml-auto text-[10px] font-mono text-muted-foreground hover:text-foreground"
             >
-              cancel
+              {tx("cancel")}
             </button>
           </div>
           <div className="flex items-center gap-2">
@@ -430,7 +420,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKey}
-              placeholder="What do you want to investigate next?"
+              placeholder={tx("What do you want to investigate next?")}
               className="h-11 bg-background/70 border-emerald-400/30 focus-visible:ring-emerald-400/50"
             />
             <button
@@ -444,13 +434,13 @@ export default function FlowRoadmap({ api, onJump }: Props) {
               )}
             >
               <Rocket className="h-3.5 w-3.5" />
-              Launch
+              {tx("Ask")}
             </button>
           </div>
 
           {/* Quick quest chips */}
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {SUGGESTED_QUESTS.map((s) => (
+            {SUGGESTED_QUESTS.map((en) => tx(en)).map((s) => (
               <button
                 key={s}
                 type="button"
@@ -468,7 +458,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
       {!adding && turns.length === 0 && !asking && sessionId && (
         <div className="relative border-t border-white/10 px-4 py-3 flex items-center justify-center gap-2">
           <span className="text-[11px] text-muted-foreground">
-            Your map is empty —
+            {tx("Your map is empty.")}
           </span>
           <button
             type="button"
@@ -476,7 +466,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
             className="flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-emerald-200 hover:bg-emerald-500/20 transition"
           >
             <Plus className="h-3 w-3" />
-            Place first milestone
+            {tx("Ask the first question")}
           </button>
         </div>
       )}

@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { useFlowText } from "@/components/bayesforge/flowText";
+import { getLanguageName } from "@/lib/aiLanguage";
 
 export interface BayesForgeResult {
   network: { nodes: any[]; edges: any[] };
@@ -25,6 +27,7 @@ export interface CompanyContext {
 
 export function useBayesForgeState() {
   const { toast } = useToast();
+  const { f, language } = useFlowText();
   const { user } = useAuth();
   const [idea, setIdea] = useState("");
   const [domain, setDomain] = useState("");
@@ -100,12 +103,12 @@ export function useBayesForgeState() {
 
   const runAnalysis = async () => {
     if (!idea.trim()) {
-      toast({ title: "Error", description: "Please enter a startup idea", variant: "destructive" });
+      toast({ title: f("Enter a startup idea first."), variant: "destructive" });
       return;
     }
     setIsLoading(true);
     try {
-      const body: any = { idea, domain, region, constraints };
+      const body: any = { idea, domain, region, constraints, language: getLanguageName(language) };
       if (includeCompanyData && companyContext) body.companyContext = companyContext;
 
       const { data, error } = await supabase.functions.invoke("bayesforge-analyze", { body });
@@ -114,10 +117,10 @@ export function useBayesForgeState() {
 
       setResult(data);
       setActiveTab("summary");
-      toast({ title: "Analysis Complete", description: "Flow model generated successfully" });
+      toast({ title: f("Your analysis is ready.") });
     } catch (err: any) {
       console.error("BayesForge error:", err);
-      toast({ title: "Error", description: err.message || "Failed to run analysis", variant: "destructive" });
+      toast({ title: f("The analysis failed. Try again."), variant: "destructive" });
     } finally {
       setIsLoading(false);
     }

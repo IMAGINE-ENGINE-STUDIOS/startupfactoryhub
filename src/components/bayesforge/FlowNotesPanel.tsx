@@ -4,12 +4,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { StickyNote, Plus, Pin, PinOff, Trash2, Save } from "lucide-react";
 import type { FlowSessionApi } from "@/hooks/useFlowSession";
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 
 interface Props {
   api: FlowSessionApi;
 }
 
 export default function FlowNotesPanel({ api }: Props) {
+  const { f: tx, language } = useFlowText();
   const { notes, addNote, updateNote, deleteNote, togglePin, sessionId } = api;
   const [draft, setDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -39,10 +41,10 @@ export default function FlowNotesPanel({ api }: Props) {
         </div>
         <div className="flex-1">
           <h3 className="text-sm font-semibold text-foreground">
-            Investigation Notes
+            {tx("Notes")}
           </h3>
           <p className="text-[11px] text-muted-foreground">
-            Personal annotations attached to this investigation. Saved permanently.
+            {tx("Your notes on this analysis. They stay saved.")}
           </p>
         </div>
       </div>
@@ -52,7 +54,7 @@ export default function FlowNotesPanel({ api }: Props) {
         <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={sessionId ? "Write a note — insights, decisions, hypotheses…" : "Run an analysis first to start taking notes."}
+          placeholder={sessionId ? tx("Write a note — insights, decisions, hypotheses…") : tx("Run an analysis first to start taking notes.")}
           disabled={!sessionId}
           rows={3}
           className="resize-none border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm"
@@ -65,7 +67,7 @@ export default function FlowNotesPanel({ api }: Props) {
             disabled={!sessionId || !draft.trim()}
             className="gap-1.5 bg-gradient-to-r from-amber-400 to-rose-400 hover:from-amber-500 hover:to-rose-500 text-background border-0 font-semibold"
           >
-            <Plus className="h-3.5 w-3.5" /> Add note
+            <Plus className="h-3.5 w-3.5" /> {tx("Add note")}
           </Button>
         </div>
       </div>
@@ -74,7 +76,7 @@ export default function FlowNotesPanel({ api }: Props) {
       <div className="space-y-2">
         {sortedNotes.length === 0 ? (
           <div className="text-center py-8 text-xs text-muted-foreground border border-dashed border-white/10 rounded-2xl">
-            No notes yet. Add your first observation above.
+            {tx("No notes yet. Add your first observation above.")}
           </div>
         ) : (
           sortedNotes.map((n) => (
@@ -99,7 +101,7 @@ export default function FlowNotesPanel({ api }: Props) {
                       variant="ghost"
                       onClick={() => setEditingId(null)}
                     >
-                      Cancel
+                      {tx("Cancel")}
                     </Button>
                     <Button
                       size="sm"
@@ -109,7 +111,7 @@ export default function FlowNotesPanel({ api }: Props) {
                       }}
                       className="gap-1.5"
                     >
-                      <Save className="h-3.5 w-3.5" /> Save
+                      <Save className="h-3.5 w-3.5" /> {tx("Save")}
                     </Button>
                   </div>
                 </div>
@@ -126,7 +128,7 @@ export default function FlowNotesPanel({ api }: Props) {
                   </div>
                   <div className="mt-2 flex items-center justify-between">
                     <span className="text-[10px] font-mono text-muted-foreground">
-                      {new Date(n.updated_at).toLocaleString()}
+                      {new Date(n.updated_at).toLocaleString(language)}
                     </span>
                     <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition">
                       <Button
@@ -135,7 +137,7 @@ export default function FlowNotesPanel({ api }: Props) {
                         variant="ghost"
                         className="h-7 w-7"
                         onClick={() => togglePin(n.id, !n.pinned)}
-                        title={n.pinned ? "Unpin" : "Pin"}
+                        title={tx(n.pinned ? "Unpin" : "Pin")}
                       >
                         {n.pinned ? (
                           <PinOff className="h-3.5 w-3.5 text-amber-400" />
@@ -149,7 +151,7 @@ export default function FlowNotesPanel({ api }: Props) {
                         variant="ghost"
                         className="h-7 w-7 hover:text-rose-400"
                         onClick={() => deleteNote(n.id)}
-                        title="Delete"
+                        title={tx("Delete")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
