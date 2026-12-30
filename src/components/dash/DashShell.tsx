@@ -84,7 +84,7 @@ export default function DashShell({
   badges,
   avatarUrl,
   children,
-}: NavProps & { avatarUrl?: string | null; children: ReactNode }) {
+}: NavProps & { avatarUrl?: string | null; children?: ReactNode }) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const { profile, loading: profileLoading } = useProfileWithRole();

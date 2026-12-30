@@ -12,9 +12,9 @@
  *   event              — CreateEventDialog
  *   live_room          — useLiveRooms
  *   short              — ShortsCreator reels
- *   cohort             — useAcceleratorProfile cohort posts
+ *   cohort             — createCohort in dash/work/useAccelerator
  *   internship         — InternshipBoard cross-posts
- *   journey_completion — JourneyCompletionDialog
+ *   journey_completion — the Journey tab
  *   update             — the member composer (and reposts)
  * Anything unknown or missing lands in Community, the default section.
  */

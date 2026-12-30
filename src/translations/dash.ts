@@ -2,6 +2,7 @@
 // Consumed through useLanguage().t(); languages missing here fall back to English.
 import { analyticsText } from "./dashAnalytics";
 import { profileText } from "./dashProfile";
+import { scheduleText } from "./schedule";
 
 const en = {
   "dash.groupWork": "Your work",
@@ -242,6 +243,6 @@ const es: DashStrings = {
 };
 
 export const dashTranslations: { en: DashStrings } & Partial<Record<string, DashStrings>> = {
-  en: { ...en, ...analyticsText.en, ...profileText.en },
-  es: { ...es, ...analyticsText.es, ...profileText.es },
+  en: { ...en, ...analyticsText.en, ...profileText.en, ...scheduleText.en },
+  es: { ...es, ...analyticsText.es, ...profileText.es, ...scheduleText.es },
 };
