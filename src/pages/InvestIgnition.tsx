@@ -1,3 +1,4 @@
+import SitePage, { SiteLoading, SiteMessage } from '@/components/site/SitePage';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -109,47 +110,6 @@ function rowToProfile(row: InvestorAgreementRow): InvestorProfileData {
 /** Ignition program branding band — treatment taken from src/pages/Ignition.tsx
  *  (deep-navy gradient, teal→cyan→indigo hairline, emerald gradient wordmark,
  *  SFH emblem). Present on every state of this page. */
-function IgnitionHeader() {
-  return (
-    <div
-      className="relative w-full overflow-hidden"
-      style={{ background: 'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)' }}
-    >
-      <div
-        className="pointer-events-none absolute left-0 right-0 top-0 h-px"
-        style={{ background: 'linear-gradient(90deg,#14b8a6,#22d3ee,#818cf8)' }}
-      />
-      <div
-        className="pointer-events-none absolute -left-24 top-0 h-56 w-56 rounded-full blur-3xl"
-        style={{ background: 'radial-gradient(circle,rgba(20,184,166,0.25),transparent 70%)' }}
-      />
-      <div
-        className="pointer-events-none absolute -right-16 bottom-0 h-56 w-56 rounded-full blur-3xl"
-        style={{ background: 'radial-gradient(circle,rgba(129,140,248,0.22),transparent 70%)' }}
-      />
-      <div className="relative z-10 flex w-full flex-wrap items-center gap-4 px-4 py-6 sm:px-8 lg:px-12">
-        <img src={sfhEmblem} alt="Startup Factory Hub logo" className="h-14 w-auto sm:h-16" />
-        <div>
-          <span
-            aria-hidden="true"
-            className="block text-3xl font-extrabold uppercase leading-none tracking-tight sm:text-4xl"
-            style={{
-              backgroundImage: 'linear-gradient(180deg, #ecfdf5 0%, #10b981 100%)',
-              WebkitBackgroundClip: 'text',
-              backgroundClip: 'text',
-              color: 'transparent',
-            }}
-          >
-            Ignition
-          </span>
-          <p className="mt-1 font-mono text-[11px] font-bold tracking-[0.22em] text-emerald-300">
-            INVESTOR PORTAL · STARTUP FACTORY HUB
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function InvestIgnition() {
   const { user, loading: authLoading } = useAuth();
@@ -217,63 +177,49 @@ export default function InvestIgnition() {
 
   if (authLoading || (user && roleLoading) || (isInvestor && agreementLoading)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <SitePage>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
   if (!isInvestor) {
     return (
-      <div className="min-h-screen bg-background">
-        <IgnitionHeader />
-        <div className="w-full px-4 py-16 sm:px-8 lg:px-12">
-          <div className="w-full">
-            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-              <Lock className="h-7 w-7 text-primary" />
-            </div>
-            <h1 className="text-3xl font-bold tracking-tight">Ignition — Investor Access</h1>
-            <p className="mt-4 text-muted-foreground">
-              This page is reserved for registered Startup Factory Hub investors. It shows the
-              Ignition and cohort companies that are already generating revenue — verified from
-              their own pitch decks — with their full profiles.
-            </p>
-            {!user ? (
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Button asChild size="lg">
-                  <Link to="/auth">Log in to the platform</Link>
-                </Button>
-                <Button asChild size="lg" variant="outline">
-                  <Link to="/investor-plan">View the Investor Plan</Link>
-                </Button>
-              </div>
+      <SitePage>
+        <SiteMessage
+          shape="quantum"
+          title="Ignition, for investors"
+          actions={
+            !user ? (
+              <>
+                <Link to="/auth" className="site-btn">Sign in</Link>
+                <Link to="/investor-plan" className="site-link">View the Investor Plan</Link>
+              </>
             ) : (
-              <div className="mt-8">
-                <p className="text-sm text-muted-foreground">
-                  Your account does not have investor access yet. Subscribe to the Investor Plan
-                  to unlock this page — or, if you are joining as an Ignition program investor,
-                  you will be asked to sign the Ignition investor agreement.
-                </p>
-                <Button asChild size="lg" className="mt-5">
-                  <Link to="/investor-plan">Subscribe — Investor Plan</Link>
-                </Button>
-              </div>
-            )}
-            <p className="mt-10 text-xs text-muted-foreground">
-              Startup Factory Hub · Orlando, Florida · startupfactoryhub.com
+              <Link to="/investor-plan" className="site-btn">Subscribe to the Investor Plan</Link>
+            )
+          }
+        >
+          <p>
+            Reserved for registered Startup Factory Hub investors. Inside are the Ignition and cohort companies that
+            already generate revenue, verified from their own pitch decks, with their full profiles.
+          </p>
+          {user && (
+            <p className="mt-4 text-base">
+              Your account does not have investor access yet. Subscribe to the Investor Plan to unlock this page. If
+              you are joining as an Ignition program investor, you will be asked to sign the investor agreement.
             </p>
-          </div>
-        </div>
-      </div>
+          )}
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   // ---- Pre-entry gate: profile (Step 1) then contract signing (Step 2) ----
   if (!isSigned) {
     return (
-      <div className="min-h-screen bg-background">
-        <IgnitionHeader />
-        <div className="w-full px-4 py-10 sm:px-8 lg:px-12">
+      <SitePage>
+        <div className="container mx-auto px-4 py-10 sm:px-6">
           {!profileComplete(agreement) ? (
             <InvestorProfileStep
               userId={user!.id}
@@ -289,7 +235,7 @@ export default function InvestIgnition() {
             />
           )}
         </div>
-      </div>
+      </SitePage>
     );
   }
 
@@ -315,14 +261,10 @@ export default function InvestIgnition() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <IgnitionHeader />
-      <div className="w-full px-4 py-10 sm:px-8 lg:px-12">
-        <div className="flex items-center gap-3">
-          <Rocket className="h-7 w-7 text-primary" />
-          <h1 className="text-3xl font-bold tracking-tight">Invest in Ignition</h1>
-        </div>
-        <p className="mt-3 text-muted-foreground">
+    <SitePage>
+      <div className="container mx-auto px-4 py-10 sm:px-6">
+        <h1 className="site-title">Invest in Ignition</h1>
+        <p className="mt-5 max-w-3xl leading-relaxed text-foreground/80">
           The cohort companies in three groups — already generating revenue, with paying
           traction, and at idea stage. Revenue figures are taken from each company's own pitch
           deck and verified by our team. As more companies earn the Revenue Generating check
@@ -613,7 +555,7 @@ export default function InvestIgnition() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </SitePage>
   );
 }
 

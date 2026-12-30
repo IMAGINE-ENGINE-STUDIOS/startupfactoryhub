@@ -1,3 +1,5 @@
+import SitePage, { SiteHero } from "@/components/site/SitePage";
+import { SitePoints, SiteSection } from "@/components/site/Program";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -11,9 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Building2, Handshake, Globe, Mail, Phone, Users, CheckCircle2, Rocket } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import Navigation from "@/components/Navigation";
-import Footer from "@/components/Footer";
-import MatrixBackground from "@/components/MatrixBackground";
 import { WEBSITE_PARTNERS } from "@/config/partners";
 
 const FEATURED_PARTNERS = WEBSITE_PARTNERS.map(p => ({ ...p, tier: `${p.tier} Partner` }));
@@ -132,234 +131,86 @@ export default function CorporatePartners() {
   };
 
   return (
-    <div className="min-h-screen bg-background relative">
-      {/* Matrix Background */}
-      <div className="fixed inset-0 z-0">
-        <MatrixBackground />
-      </div>
-      
-      <div className="relative z-10">
-        <Navigation />
-        
-        {/* Hero Section */}
-        <section className="relative py-20 px-4 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
-          <div className="max-w-6xl mx-auto relative z-10">
-            <Button 
-              variant="ghost" 
-              onClick={() => navigate(-1)}
-              className="mb-6"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            
-            <div className="text-center space-y-6">
-              <Badge variant="secondary" className="text-sm px-4 py-1">
-                <Handshake className="h-4 w-4 mr-2" />
-                Strategic Partnerships
-              </Badge>
-              
-              <h1 className="text-4xl md:text-6xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
-                Corporate Partners & Collaborators
-              </h1>
-              
-              <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-                Join our ecosystem of leading organizations supporting the next generation of innovative startups.
-              </p>
-            </div>
-          </div>
-        </section>
+    <SitePage>
+      <SiteHero
+        shape="network"
+        title="Build the next generation of startups with us"
+        lead="Join an ecosystem of leading organizations that support innovative startups worldwide."
+      >
+        <a href="#become-a-partner" className="site-btn">Become a partner</a>
+      </SiteHero>
 
-        {/* Featured Partners Grid */}
-        <section className="py-16 px-4 bg-background/80 backdrop-blur-sm">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold mb-4">Our Trusted Partners</h2>
-              <p className="text-muted-foreground">
-                Working together to accelerate startup success worldwide
-              </p>
-            </div>
-            
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {visiblePartners.map((partner, index) => (
-                <div 
-                  key={partner.name}
-                  className="group relative animate-fade-in"
-                  style={{ animationDelay: `${index * 0.05}s` }}
-                >
-                  {/* Tech card with glowing border */}
-                  <div className="relative p-[1px] rounded-lg bg-gradient-to-br from-primary/50 via-accent/30 to-primary/50 overflow-hidden">
-                    {/* Animated border glow */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-primary via-accent to-primary opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-sm" />
-                    
-                    {/* Card content */}
-                    <div className="relative bg-background/95 backdrop-blur-md rounded-lg p-6 h-full">
-                      {/* Corner accents */}
-                      <div className="absolute top-0 left-0 w-3 h-3 border-l-2 border-t-2 border-primary/60" />
-                      <div className="absolute top-0 right-0 w-3 h-3 border-r-2 border-t-2 border-primary/60" />
-                      <div className="absolute bottom-0 left-0 w-3 h-3 border-l-2 border-b-2 border-primary/60" />
-                      <div className="absolute bottom-0 right-0 w-3 h-3 border-r-2 border-b-2 border-primary/60" />
-                      
-                      {/* Scan line effect */}
-                      <div className="absolute inset-0 overflow-hidden rounded-lg pointer-events-none">
-                        <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent top-0 group-hover:animate-pulse" />
-                      </div>
-                      
-                      {partner.url && (
-                        <a
-                          href={partner.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="absolute inset-0 z-10"
-                          aria-label={`${partner.name} — official partner offer`}
-                        />
-                      )}
-                      {/* Logo container with hex pattern */}
-                      <div className={`h-16 flex items-center justify-center mb-4 relative ${partner.logoPlate ? "rounded-lg bg-neutral-100 px-4 py-2" : ""}`}>
-                        <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,_hsl(var(--primary))_1px,_transparent_1px)] bg-[length:8px_8px]" />
-                        <img
-                          src={partner.logo}
-                          alt={partner.name}
-                          className="max-h-full max-w-full object-contain filter group-hover:brightness-125 group-hover:drop-shadow-[0_0_8px_hsl(var(--primary)/0.5)] transition-all duration-300"
-                          onError={() => handleLogoError(partner.name)}
-                        />
-                      </div>
-                      
-                      {/* Partner name with tech styling */}
-                      <h3 className="font-mono font-semibold text-sm text-center tracking-wide group-hover:text-primary transition-colors">
-                        {partner.name}
-                      </h3>
-                      
-                      {/* Status indicator */}
-                      <div className="absolute top-3 right-3 flex items-center gap-1">
-                        <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                        <span className="text-[8px] font-mono text-primary/70 uppercase">Active</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+      <SiteSection wide title="Our partners">
+        <ul className="site-grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {visiblePartners.map((partner) => {
+            const card = (
+              <>
+                <span className={`flex h-16 w-full items-center justify-center ${partner.logoPlate ? "rounded bg-neutral-100 px-4 py-2" : ""}`}>
+                  <img
+                    src={partner.logo}
+                    alt=""
+                    className="max-h-full max-w-full object-contain"
+                    onError={() => handleLogoError(partner.name)}
+                  />
+                </span>
+                <span className="mt-5 block text-center text-sm font-medium">{partner.name}</span>
+              </>
+            );
+            return (
+              <li key={partner.name} className="!p-0">
+                {partner.url ? (
+                  <a href={partner.url} target="_blank" rel="noopener noreferrer" className="block h-full p-6 transition-colors hover:bg-primary/10">{card}</a>
+                ) : (
+                  <div className="p-6">{card}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </SiteSection>
 
-      {/* Benefits Section */}
-      <section className="py-16 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold mb-4">Partnership Benefits</h2>
-            <p className="text-muted-foreground">
-              Discover the advantages of partnering with Startup Factory Hub
-            </p>
-          </div>
-          
-          <div className="grid md:grid-cols-3 gap-8">
-            <Card className="p-6 text-center">
-              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                <Rocket className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="font-semibold text-lg mb-2">Access to Innovation</h3>
-              <p className="text-sm text-muted-foreground">
-                Connect with cutting-edge startups and emerging technologies in your industry
-              </p>
-            </Card>
-            
-            <Card className="p-6 text-center">
-              <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center mx-auto mb-4">
-                <Users className="h-6 w-6 text-accent" />
-              </div>
-              <h3 className="font-semibold text-lg mb-2">Talent Pipeline</h3>
-              <p className="text-sm text-muted-foreground">
-                Discover and recruit top talent from our network of ambitious entrepreneurs
-              </p>
-            </Card>
-            
-            <Card className="p-6 text-center">
-              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                <Globe className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="font-semibold text-lg mb-2">Brand Visibility</h3>
-              <p className="text-sm text-muted-foreground">
-                Enhance your brand presence within the global startup ecosystem
-              </p>
-            </Card>
-          </div>
-        </div>
-      </section>
+      <SiteSection title="What partners get">
+        <SitePoints
+          columns={1}
+          points={[
+            { title: "Access to innovation", desc: "Connect with startups and emerging technologies in your industry." },
+            { title: "Talent pipeline", desc: "Discover and recruit from our network of ambitious entrepreneurs." },
+            { title: "Brand visibility", desc: "Strengthen your presence within the global startup ecosystem." },
+          ]}
+        />
+      </SiteSection>
 
-      {/* Application Form */}
-      <section className="py-16 px-4">
-        <div className="max-w-5xl mx-auto">
-          {/* Tech-style card wrapper */}
-          <div className="relative p-[1px] rounded-xl bg-gradient-to-br from-primary/60 via-accent/40 to-primary/60 overflow-hidden">
-            {/* Animated border glow */}
-            <div className="absolute inset-0 bg-gradient-to-r from-primary via-accent to-primary opacity-30 blur-sm animate-pulse" />
-            
-            {/* Main card content */}
-            <div className="relative bg-background/95 backdrop-blur-md rounded-xl p-8 md:p-12">
-              {/* Corner accents */}
-              <div className="absolute top-0 left-0 w-6 h-6 border-l-2 border-t-2 border-primary/70" />
-              <div className="absolute top-0 right-0 w-6 h-6 border-r-2 border-t-2 border-primary/70" />
-              <div className="absolute bottom-0 left-0 w-6 h-6 border-l-2 border-b-2 border-primary/70" />
-              <div className="absolute bottom-0 right-0 w-6 h-6 border-r-2 border-b-2 border-primary/70" />
-              
-              {/* Scan lines effect */}
-              <div className="absolute inset-0 overflow-hidden rounded-xl pointer-events-none">
-                <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent top-0" />
-                <div className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent bottom-0" />
-                <div className="absolute inset-y-0 w-px bg-gradient-to-b from-transparent via-primary/30 to-transparent left-0" />
-                <div className="absolute inset-y-0 w-px bg-gradient-to-b from-transparent via-primary/30 to-transparent right-0" />
-              </div>
-              
-              {/* Hex pattern background */}
-              <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,_hsl(var(--primary))_1px,_transparent_1px)] bg-[length:20px_20px] rounded-xl" />
-              
-              {/* Header */}
-              <div className="text-center mb-10 relative">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-primary/10 border border-primary/30 mb-4 relative">
-                  <Building2 className="h-8 w-8 text-primary" />
-                  <div className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-primary animate-pulse" />
-                </div>
-                <h2 className="text-3xl font-bold mb-3 font-mono tracking-tight">
-                  <span className="text-primary">&lt;</span>
-                  Become_Partner
-                  <span className="text-primary">/&gt;</span>
-                </h2>
-                <p className="text-muted-foreground font-mono text-sm">
-                  // Initialize partnership connection
-                </p>
-              </div>
-
+      <SiteSection id="become-a-partner" title="Become a partner" lead="Tell us about your company and what you would like to do together. We reply by email.">
+        <div className="site-panel rounded-xl p-5 sm:p-8">
               <form onSubmit={handleSubmit} className="space-y-8 relative">
                 {/* Section divider */}
                 <div className="flex items-center gap-4 mb-6">
                   <div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-                  <span className="text-xs font-mono text-primary/70 uppercase tracking-wider">Company Info</span>
+                  <span className="font-display text-lg font-semibold">Your company</span>
                   <div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label htmlFor="companyName" className="font-mono text-sm text-primary/80">Company_Name *</Label>
+                    <Label htmlFor="companyName" >Company name *</Label>
                     <Input
                       id="companyName"
                       value={formData.companyName}
                       onChange={(e) => setFormData(prev => ({ ...prev, companyName: e.target.value }))}
                       placeholder="Your organization name"
-                      className="bg-background/50 border-primary/30 focus:border-primary font-mono"
+                      className=""
                       required
                     />
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="contactName" className="font-mono text-sm text-primary/80">Contact_Name *</Label>
+                    <Label htmlFor="contactName" >Contact name *</Label>
                     <Input
                       id="contactName"
                       value={formData.contactName}
                       onChange={(e) => setFormData(prev => ({ ...prev, contactName: e.target.value }))}
                       placeholder="Your full name"
-                      className="bg-background/50 border-primary/30 focus:border-primary font-mono"
+                      className=""
                       required
                     />
                   </div>
@@ -367,7 +218,7 @@ export default function CorporatePartners() {
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label htmlFor="contactEmail" className="font-mono text-sm text-primary/80">Email_Address *</Label>
+                    <Label htmlFor="contactEmail" >Email *</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-3 h-4 w-4 text-primary/60" />
                       <Input
@@ -376,14 +227,14 @@ export default function CorporatePartners() {
                         value={formData.contactEmail}
                         onChange={(e) => setFormData(prev => ({ ...prev, contactEmail: e.target.value }))}
                         placeholder="email@company.com"
-                        className="pl-10 bg-background/50 border-primary/30 focus:border-primary font-mono"
+                        className="pl-10 "
                         required
                       />
                     </div>
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="contactPhone" className="font-mono text-sm text-primary/80">Phone_Number</Label>
+                    <Label htmlFor="contactPhone" >Phone</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-3 h-4 w-4 text-primary/60" />
                       <Input
@@ -392,7 +243,7 @@ export default function CorporatePartners() {
                         value={formData.contactPhone}
                         onChange={(e) => setFormData(prev => ({ ...prev, contactPhone: e.target.value }))}
                         placeholder="+1 (555) 000-0000"
-                        className="pl-10 bg-background/50 border-primary/30 focus:border-primary font-mono"
+                        className="pl-10 "
                       />
                     </div>
                   </div>
@@ -400,7 +251,7 @@ export default function CorporatePartners() {
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label htmlFor="companyWebsite" className="font-mono text-sm text-primary/80">Company_Website</Label>
+                    <Label htmlFor="companyWebsite" >Company website</Label>
                     <div className="relative">
                       <Globe className="absolute left-3 top-3 h-4 w-4 text-primary/60" />
                       <Input
@@ -409,18 +260,18 @@ export default function CorporatePartners() {
                         value={formData.companyWebsite}
                         onChange={(e) => setFormData(prev => ({ ...prev, companyWebsite: e.target.value }))}
                         placeholder="https://company.com"
-                        className="pl-10 bg-background/50 border-primary/30 focus:border-primary font-mono"
+                        className="pl-10 "
                       />
                     </div>
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="companySize" className="font-mono text-sm text-primary/80">Company_Size</Label>
+                    <Label htmlFor="companySize" >Company size</Label>
                     <Select
                       value={formData.companySize}
                       onValueChange={(value) => setFormData(prev => ({ ...prev, companySize: value }))}
                     >
-                      <SelectTrigger className="bg-background/50 border-primary/30 focus:border-primary font-mono">
+                      <SelectTrigger className="">
                         <SelectValue placeholder="Select size" />
                       </SelectTrigger>
                       <SelectContent>
@@ -437,18 +288,18 @@ export default function CorporatePartners() {
                 {/* Section divider */}
                 <div className="flex items-center gap-4 pt-4">
                   <div className="h-px flex-1 bg-gradient-to-r from-transparent via-accent/40 to-transparent" />
-                  <span className="text-xs font-mono text-accent/70 uppercase tracking-wider">Partnership Details</span>
+                  <span className="font-display text-lg font-semibold">The partnership</span>
                   <div className="h-px flex-1 bg-gradient-to-r from-transparent via-accent/40 to-transparent" />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="partnershipType" className="font-mono text-sm text-primary/80">Partnership_Type *</Label>
+                  <Label htmlFor="partnershipType" >Partnership type *</Label>
                   <Select
                     value={formData.partnershipType}
                     onValueChange={(value) => setFormData(prev => ({ ...prev, partnershipType: value }))}
                     required
                   >
-                    <SelectTrigger className="bg-background/50 border-primary/30 focus:border-primary font-mono">
+                    <SelectTrigger className="">
                       <SelectValue placeholder="Select partnership type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -462,7 +313,7 @@ export default function CorporatePartners() {
                 </div>
 
                 <div className="space-y-4">
-                  <Label className="font-mono text-sm text-primary/80">Areas_of_Interest</Label>
+                  <Label >Areas of interest</Label>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     {INTEREST_AREAS.map(interest => (
                       <div 
@@ -480,7 +331,7 @@ export default function CorporatePartners() {
                           onCheckedChange={() => handleInterestToggle(interest)}
                           className="border-primary/50 data-[state=checked]:bg-primary"
                         />
-                        <Label htmlFor={interest} className="text-xs font-mono cursor-pointer">
+                        <Label htmlFor={interest} className="cursor-pointer text-sm">
                           {interest}
                         </Label>
                       </div>
@@ -489,49 +340,38 @@ export default function CorporatePartners() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="message" className="font-mono text-sm text-primary/80">Additional_Info</Label>
+                  <Label htmlFor="message" >Anything else we should know?</Label>
                   <Textarea
                     id="message"
                     value={formData.message}
                     onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))}
                     placeholder="// Tell us about your partnership goals and how you'd like to collaborate..."
                     rows={4}
-                    className="bg-background/50 border-primary/30 focus:border-primary font-mono resize-none"
+                    className=" resize-none"
                   />
                 </div>
 
                 <Button 
                   type="submit" 
-                  className="w-full font-mono text-base py-6 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 border border-primary/50 shadow-[0_0_20px_hsl(var(--primary)/0.3)] hover:shadow-[0_0_30px_hsl(var(--primary)/0.5)] transition-all duration-300" 
+                  className="w-full" 
                   size="lg"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? (
                     <>
-                      <span className="animate-spin mr-2">⏳</span>
-                      Initializing...
+                      Sending
                     </>
                   ) : (
                     <>
                       <CheckCircle2 className="h-5 w-5 mr-2" />
-                      Execute_Partnership_Request()
+                      Send your request
                     </>
                   )}
                 </Button>
                 
-                {/* Status indicator */}
-                <div className="flex items-center justify-center gap-2 text-xs font-mono text-muted-foreground">
-                  <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                  <span>System ready for new connections</span>
-                </div>
               </form>
-            </div>
-          </div>
         </div>
-      </section>
-
-        <Footer />
-      </div>
-    </div>
+      </SiteSection>
+    </SitePage>
   );
 }

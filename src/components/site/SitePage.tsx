@@ -38,11 +38,14 @@ export default function SitePage({
 /** Opening of a page: what it is on the left, its 3D model of code on the right. */
 export function SiteHero({
   shape,
+  visual,
   title,
   lead,
   children,
 }: {
-  shape: ShapeName;
+  shape?: ShapeName;
+  /** A page's own moving picture, in place of a model. */
+  visual?: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
   children?: ReactNode;
@@ -55,7 +58,11 @@ export function SiteHero({
           {lead && <div className="mt-5 max-w-xl text-base leading-relaxed text-foreground/80 sm:text-lg">{lead}</div>}
           {children && <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">{children}</div>}
         </div>
-        <Model shape={shape} className="order-1 h-[15rem] sm:h-[20rem] lg:order-none lg:h-[31rem]" />
+        {visual ? (
+          <div className="order-1 min-w-0 py-6 lg:order-none">{visual}</div>
+        ) : (
+          <Model shape={shape ?? "orb"} className="order-1 h-[15rem] sm:h-[20rem] lg:order-none lg:h-[31rem]" />
+        )}
       </div>
     </header>
   );

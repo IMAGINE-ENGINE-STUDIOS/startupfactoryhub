@@ -107,3 +107,30 @@
 .site-panel > .tech-card > * + * { margin-top: 1.5rem; }
 .site-page .site-panel button[type="submit"]:not(.site-btn) { min-height: 3rem; font-size: 1rem; font-weight: 600; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: none; }
 .site-page .site-panel button[type="submit"]:not(.site-btn):hover { background: hsl(var(--foreground)); }
+
+/* Key figures: two per row on phones, one row on a computer. */
+.site-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.site-facts > *:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 1024px) {
+  .site-facts { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+  .site-facts > *:last-child:nth-child(odd) { grid-column: auto; }
+}
+.site-page :is([role="checkbox"], [role="radio"]) { border-color: hsl(220 15% 52%); }
+
+/* Older marketing sections, kept for their content (add "site-flat" to the
+   page): their glows, grids, brackets, scan lines and pills are switched off. */
+.site-flat section { background: none !important; border-bottom: 1px solid var(--site-line); }
+.site-flat section:is(.py-20, .py-24, .py-28, .py-32) { padding-block: clamp(3.5rem, 7vw, 6rem); }
+.site-flat section > .absolute, .site-flat [class*="blur-["], .site-flat .blur-3xl, .site-flat .blur-2xl, .site-flat .blur-xl, .site-flat .blur-lg,
+.site-flat .absolute[class*="-inset-"], .site-flat .absolute.border-l-2, .site-flat .absolute.border-r-2, .site-flat .absolute.border-b-2.w-6,
+.site-flat .absolute.inset-0:not(iframe, video, img, canvas):not(:has(img, canvas, video, iframe, button, a, input, p, h2, h3)) { display: none; }
+.site-flat :is([class*="bg-card/"], [class*="bg-gradient-to"]):not(button, a, svg, [class*="bg-clip-text"]):is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-lg) {
+  background: hsl(var(--card)); border-color: var(--site-line); box-shadow: none; backdrop-filter: none;
+}
+.site-flat h2:not(.site-h2) { font-size: clamp(1.6rem, 2.8vw, 2.5rem); line-height: 1.12; }
+.site-flat h2 + p { font-size: 1.05rem; }
+.site-flat .inline-flex.rounded-full:not(button, a) { background: none; border: 0; padding: 0; margin-bottom: 0.75rem; box-shadow: none; }
+.site-flat .inline-flex.rounded-full:not(button, a) > svg { display: none; }
+.site-flat [class*="drop-shadow"] { filter: none; }
+.site-flat [class*="shadow-["] { box-shadow: none; }
+.site-flat .text-red-400, .site-flat .text-red-500 { color: hsl(36 100% 68%); }

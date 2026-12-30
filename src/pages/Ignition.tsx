@@ -1,10 +1,11 @@
+import SitePage, { SiteHero } from '@/components/site/SitePage';
+import { SiteFacts, SiteSection } from '@/components/site/Program';
 import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Rocket,
@@ -30,9 +31,6 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import PartnersCarousel from '@/components/PartnersCarousel';
 import { toast } from 'sonner';
-import accelBg from '@/assets/accelerated-fundraising-bg.jpg';
-import { HardwareRig } from '@/pages/AcceleratedFundraising';
-import sfhEmblem from '@/assets/sfh-logo-emblem.png';
 import orlandoWeekVideo from '@/assets/ignition/orlando-week.mp4.asset.json';
 import pitchDayVideo from '@/assets/ignition/pitch-day.mp4.asset.json';
 import mentorshipVideo from '@/assets/ignition/mentorship.mp4.asset.json';
@@ -106,15 +104,6 @@ interface CohortRow {
   status: string | null;
 }
 
-
-const HERO_PILLARS = [
-  { n: '01', t: 'LAND' },
-  { n: '02', t: 'CONNECT' },
-  { n: '03', t: 'BUILD' },
-  { n: '04', t: 'RAISE' },
-  { n: '05', t: 'HIRE' },
-  { n: '06', t: 'DEMO DAY' },
-];
 
 const Ignition = () => {
   const [cohort, setCohort] = useState<CohortRow | null>(null);
@@ -229,403 +218,80 @@ const Ignition = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
-      {/* ===================== HERO — full-bleed animated scene ===================== */}
-      <section className="relative isolate overflow-hidden">
-        <style>{`
-          @keyframes ign-title-pulse {
-            0%, 100% { filter: drop-shadow(0 0 16px rgba(16,185,129,0.45)); }
-            50% { filter: drop-shadow(0 0 36px rgba(16,185,129,0.8)); }
-          }
-          @keyframes ign-pillar-wave {
-            0%, 100% { color: rgba(110,231,183,0.65); text-shadow: none; }
-            10% { color: #ecfdf5; text-shadow: 0 0 24px rgba(16,185,129,0.95); }
-            22% { color: rgba(110,231,183,0.65); text-shadow: none; }
-          }
-          @keyframes af-gear-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-          @keyframes af-gear-spin-rev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-          @keyframes af-drone-hover { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-          @keyframes af-rotor { from { transform: scaleX(1); } 50% { transform: scaleX(0.3); } to { transform: scaleX(1); } }
-          @keyframes mvp-trace { 0% { stroke-dashoffset: 400; } 100% { stroke-dashoffset: 0; } }
-          @keyframes mvp-node { 0%,100% { opacity:.25; transform: scale(.85);} 50% { opacity:1; transform: scale(1.15);} }
-          @keyframes ign-badge-pulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0.55); }
-            50% { box-shadow: 0 0 22px 3px rgba(52,211,153,0.45); }
-          }
-        `}</style>
+    <SitePage>
+      <SiteHero
+        shape="quantum"
+        title={<><span className="text-accent">Ignition</span>: scale your startup in the U.S.</>}
+        lead="Build, connect, raise and hire. For U.S. and international seed-stage founders ready to scale in the United States."
+      >
+        <button type="button" onClick={scrollToApply} className="site-btn">Apply to the cohort</button>
+        <a href="#what-you-get" className="site-link">View program details</a>
+      </SiteHero>
+      <SiteFacts
+        facts={[
+          ['Applications', cohort?.status === 'applications_open' ? 'Open now' : 'Coming soon'],
+          ['Program starts', 'Early 2027'],
+          ['In person', 'Orlando, Florida'],
+          ['Closes with', 'Demo Day'],
+        ]}
+      />
 
-        {/* Top status ribbon */}
-        <div className="relative z-20 border-b border-emerald-500/30 bg-emerald-950/40 backdrop-blur-sm">
-          <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between text-[11px] font-mono text-emerald-300/90">
-            <span className="truncate">
-              &gt; SYS://IGNITION_PROGRAM.INIT &nbsp;●&nbsp; STATUS:{' '}
-              {cohort?.status === 'applications_open' ? 'ACCEPTING_APPLICATIONS' : (cohort?.status || 'COMING_SOON').toUpperCase()}
-              &nbsp;●&nbsp; COHORT_2027
-            </span>
-          </div>
-        </div>
-
-        {/* Scene */}
-        <div className="relative">
-          {/* Background treatment synced with the Accelerated Fundraising hero */}
-          {/* deep-navy base — the Accelerated Fundraising page gradient */}
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{ background: 'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)' }}
-          />
-          <HardwareRig />
-          {/* banner background plate */}
-          <div
-            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-40"
-            style={{ backgroundImage: `url(${accelBg})` }}
-          />
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(90deg, rgba(0,8,20,0.97) 0%, rgba(0,10,25,0.92) 45%, rgba(0,10,25,0.72) 70%, rgba(0,5,15,0.5) 100%)',
-            }}
-          />
-          {/* tech grid + intersection dots */}
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage:
-                'linear-gradient(rgba(20,184,166,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(20,184,166,0.07) 1px, transparent 1px), radial-gradient(rgba(20,184,166,0.28) 1.4px, transparent 1.5px)',
-              backgroundSize: '50px 50px, 50px 50px, 50px 50px',
-            }}
-          />
-          {/* circuit traces */}
-          <svg className="pointer-events-none absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 1200 630" aria-hidden>
-            {[
-              'M0,180 L440,620', 'M60,0 L560,500', 'M660,0 L1200,540', 'M456,630 L1200,126', 'M0,346 L360,0',
-            ].map((d, i) => (
-              <path
-                key={d}
-                d={d}
-                stroke="rgba(34,211,238,0.18)"
-                strokeWidth="1.2"
-                fill="none"
-                strokeDasharray="6 14"
-                style={{ animation: `mvp-trace ${14 + i * 3}s linear infinite` }}
-              />
-            ))}
-            {[[245, 165], [460, 390], [130, 420], [880, 180], [1040, 470]].map(([cx, cy], i) => (
-              <circle key={`${cx}`} cx={cx} cy={cy} r="4" fill={i % 2 ? '#22d3ee' : '#14b8a6'}
-                style={{ animation: `mvp-node ${3 + i * 0.6}s ease-in-out infinite` }} />
-            ))}
-          </svg>
-          <div className="pointer-events-none absolute left-0 right-0 top-0 h-px" style={{ background: 'linear-gradient(90deg,#14b8a6,#22d3ee,#818cf8)' }} />
-          <div className="pointer-events-none absolute -left-32 top-10 h-72 w-72 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle,rgba(20,184,166,0.28),transparent 70%)' }} />
-          <div className="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle,rgba(129,140,248,0.25),transparent 70%)' }} />
-
-          {/* corner brackets */}
-          <span aria-hidden className="pointer-events-none absolute left-5 top-5 h-8 w-8 border-l-2 border-t-2" style={{ borderColor: 'rgba(20,184,166,0.6)' }} />
-          <span aria-hidden className="pointer-events-none absolute right-5 top-5 h-8 w-8 border-r-2 border-t-2" style={{ borderColor: 'rgba(20,184,166,0.6)' }} />
-          <span aria-hidden className="pointer-events-none absolute bottom-5 left-5 h-8 w-8 border-b-2 border-l-2" style={{ borderColor: 'rgba(20,184,166,0.6)' }} />
-          <span aria-hidden className="pointer-events-none absolute bottom-5 right-5 h-8 w-8 border-b-2 border-r-2" style={{ borderColor: 'rgba(20,184,166,0.6)' }} />
-
-          {/* content composed into the scene */}
-          <div className="relative z-10 mx-auto grid min-h-[100svh] w-full max-w-7xl items-center gap-10 px-4 py-20 md:py-28 lg:grid-cols-[auto,1fr] lg:gap-16">
-            {/* SFH orb logo — no ring, no halo */}
-            <div className="mx-auto lg:mx-0">
-              <img
-                src={sfhEmblem}
-                alt="Startup Factory Hub logo"
-                className="h-auto w-52 sm:w-64 lg:w-80"
-                style={{ filter: 'drop-shadow(0 18px 44px rgba(0,0,0,0.55))' }}
-              />
-            </div>
-
-            <div className="text-center lg:text-left">
-              <h1 className="sr-only">Ignition Startup Accelerator Cohort by Startup Factory Hub</h1>
-
-              <div aria-hidden="true">
-                <span
-                  className="block font-extrabold uppercase leading-[0.95] tracking-tight text-[76px] sm:text-[104px] lg:text-[136px]"
-                  style={{
-                    backgroundImage: 'linear-gradient(180deg, #ecfdf5 0%, #10b981 100%)',
-                    WebkitBackgroundClip: 'text',
-                    backgroundClip: 'text',
-                    color: 'transparent',
-                    animation: 'ign-title-pulse 3.2s ease-in-out infinite',
-                  }}
-                >
-                  Ignition
-                </span>
-                <span
-                  className="mt-1 block text-5xl font-black uppercase italic tracking-wide sm:text-6xl"
-                  style={{
-                    backgroundImage: 'linear-gradient(180deg, #ffffff 0%, rgba(167,243,208,0.9) 100%)',
-                    WebkitBackgroundClip: 'text',
-                    backgroundClip: 'text',
-                    color: 'transparent',
-                    filter: 'drop-shadow(0 0 14px rgba(16,185,129,0.5))',
-                  }}
-                >
-                  Program
-                </span>
-              </div>
-
-              <div
-                className="mx-auto mt-6 h-[2px] w-full max-w-md lg:mx-0"
-                style={{ background: 'linear-gradient(90deg, rgba(34,197,94,0.9), rgba(34,197,94,0))' }}
-              />
-
-              <p className="mt-6 text-xl font-medium text-white sm:text-2xl">
-                Scale in the U.S. — Build · Connect · Raise · Hire
-              </p>
-              <p className="mt-2 text-sm text-emerald-200/85 sm:text-[15px]">
-                For U.S. and international seed-stage founders ready to scale in the United States
-              </p>
-              <p className="mt-3 font-mono text-[11px] font-bold tracking-[0.22em] text-emerald-300 sm:text-xs">
-                APPLICATIONS OPEN NOW&nbsp;&nbsp;●&nbsp;&nbsp;PROGRAM STARTS EARLY 2027
-              </p>
-
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
-                <span
-                  className="inline-flex items-center rounded px-3.5 py-1.5 font-mono text-xs font-bold tracking-[0.22em] text-emerald-950"
-                  style={{ background: '#10b981', animation: 'ign-badge-pulse 3s ease-in-out infinite' }}
-                >
-                  DEMO DAY
-                </span>
-              </div>
-
-              <div className="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start">
-                {INDUSTRIES.filter((i) => i !== 'Other').map((tag) => (
-                  <Badge
-                    key={tag}
-                    variant="outline"
-                    className="border-emerald-400/50 bg-emerald-950/40 text-emerald-200 font-mono text-[11px] tracking-wider"
-                  >
-                    {tag.toUpperCase()}
-                  </Badge>
-                ))}
-              </div>
-
-              <div className="mt-9 flex flex-wrap justify-center gap-x-8 gap-y-4 lg:justify-start">
-                {HERO_PILLARS.map((p, i) => (
-                  <div key={p.n} className="flex flex-col items-center lg:items-start">
-                    <span
-                      className="text-3xl font-extrabold leading-none"
-                      style={{ animation: `ign-pillar-wave 4.2s ease-in-out ${i * 0.7}s infinite` }}
-                    >
-                      {p.n}
-                    </span>
-                    <span className="mt-1.5 text-[11px] font-semibold tracking-[0.18em] text-white/85">
-                      {p.t}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-10 flex flex-wrap justify-center gap-3 lg:justify-start">
-                <Button
-                  size="lg"
-                  onClick={scrollToApply}
-                  className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold"
-                >
-                  <Flame className="w-4 h-4 mr-2" />
-                  Apply to Cohort
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={() => document.getElementById('what-you-get')?.scrollIntoView({ behavior: 'smooth' })}
-                  className="border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/10"
-                >
-                  View program details
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== PARTNERS CAROUSEL — directly under the hero ===================== */}
       <PartnersCarousel />
 
-      {/* ===================== WHAT YOU GET ===================== */}
-      <section id="what-you-get" className="relative overflow-hidden border-b border-white/10">
-
-        <div className="relative z-10 mx-auto max-w-7xl px-4 py-24 md:py-32">
-        <div className="mb-14 text-center md:text-left">
-          <p className="text-emerald-400 font-mono text-sm tracking-[0.25em] uppercase">
-            What You Get — Specific Deliverables
-          </p>
-          <h2 className="mt-3 text-4xl font-black tracking-tight md:text-6xl">
-            Everything{' '}
-            <span
-              style={{
-                backgroundImage: 'linear-gradient(180deg, #ecfdf5 0%, #10b981 90%)',
-                WebkitBackgroundClip: 'text',
-                backgroundClip: 'text',
-                color: 'transparent',
-              }}
-            >
-              Ignition
-            </span>{' '}
-            delivers, no fluff.
-          </h2>
-          <p className="mt-4 max-w-3xl text-lg text-white/70">
-            A focused, in-person U.S. expansion sprint with measurable outputs across mentorship,
-            access, infrastructure and exposure.
-          </p>
-        </div>
-
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {DELIVERABLES.map(({ video, title, desc }, i) => (
-            <Card
-              key={title}
-              className="tech-card border-0 group relative overflow-hidden transition hover:-translate-y-1"
-            >
-              <video
-                src={video}
-                autoPlay
-                loop
-                muted
-                playsInline
-                preload="metadata"
-                aria-hidden="true"
-                className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-70 transition-opacity duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/85 to-background/40" />
-              <CardContent className="relative z-10 flex min-h-[280px] flex-col justify-end space-y-3 p-8">
-                <span className="font-mono text-sm font-bold tracking-[0.25em] text-emerald-400">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <h3 className="text-xl font-bold text-foreground">{title}</h3>
-                <p className="text-[15px] leading-relaxed text-white/70">{desc}</p>
-              </CardContent>
-            </Card>
-          ))}
-
-        </div>
-        </div>
-      </section>
-
-      {/* ===================== WHO IT'S FOR ===================== */}
-      <section className="relative overflow-hidden border-b border-white/10">
-        <div className="relative z-10 mx-auto max-w-5xl space-y-7 px-4 py-24 text-center md:py-32">
-          <p className="text-emerald-400 font-mono text-sm tracking-[0.25em] uppercase">Who it's for</p>
-          <h2 className="text-4xl font-black tracking-tight md:text-5xl lg:text-6xl">
-            Seed-stage founders ready to scale in the United States
-          </h2>
-          <p className="mx-auto max-w-3xl text-lg text-white/75">
-            U.S. and international Aerospace, Deep Tech, Photonics and A.I. companies that want a
-            fast, structured path to U.S. growth — customers, capital, talent and presence.
-          </p>
-          <div className="flex flex-wrap justify-center gap-2 pt-2">
-            {INDUSTRIES.filter((i) => i !== 'Other').map((tag) => (
-              <Badge
-                key={tag}
-                variant="outline"
-                className="border-emerald-400/50 bg-emerald-950/40 text-emerald-200 font-mono text-[11px] tracking-wider"
-              >
-                {tag.toUpperCase()}
-              </Badge>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ===================== APPLY ===================== */}
-      <section id="apply" className="relative overflow-hidden border-b border-white/10">
-
-        <div className="relative z-10 mx-auto max-w-5xl px-4 py-24 md:py-32">
-        {/* READY TO BUILD — the intake section, founder's design */}
-        <div className="relative mb-14 text-center">
-          <h2 className="sr-only">Apply to the Ignition Cohort</h2>
-          {/* radar rings */}
-          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[46%] h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.05]" />
-          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[46%] h-[580px] w-[580px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.04]" />
-          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[46%] h-[800px] w-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.03]" />
-          <span aria-hidden="true" className="pointer-events-none absolute left-[16%] top-[26%] h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,255,160,0.9)]" />
-          <span aria-hidden="true" className="pointer-events-none absolute right-[14%] top-[52%] h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_14px_rgba(52,255,160,0.9)]" />
-
-          <div className="relative mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-8 gap-y-1 rounded-full border border-emerald-400/25 bg-white/[0.03] px-6 py-2.5 font-mono text-[10px] tracking-[0.3em] sm:text-[11px]">
-            <span className="flex items-center gap-2.5 text-emerald-300">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
-              LAUNCH SEQUENCE · ARMED
-            </span>
-            <span className="text-white/40">INTAKE OPEN</span>
-          </div>
-
-          <div aria-hidden="true" className="relative mt-10 font-black uppercase leading-[0.92]">
-            <span
-              className="block text-[54px] sm:text-[80px] lg:text-[104px]"
-              style={{
-                backgroundImage: 'linear-gradient(180deg, #ffffff 0%, #9aa7b4 100%)',
-                WebkitBackgroundClip: 'text',
-                backgroundClip: 'text',
-                color: 'transparent',
-              }}
-            >
-              Ready to
-            </span>
-            <span
-              className="block text-[54px] sm:text-[80px] lg:text-[104px]"
-              style={{
-                backgroundImage: 'linear-gradient(90deg, #2dd4bf 0%, #38bdf8 55%, #818cf8 100%)',
-                WebkitBackgroundClip: 'text',
-                backgroundClip: 'text',
-                color: 'transparent',
-                filter: 'drop-shadow(0 0 26px rgba(56,189,248,0.35))',
-              }}
-            >
-              Build
-            </span>
-            <span className="mt-4 block font-mono text-xs font-bold tracking-[0.85em] text-teal-200/90 sm:text-sm">
-              Your&nbsp;MVP
-            </span>
-          </div>
-
-          <p className="relative mx-auto mt-8 max-w-xl text-base leading-relaxed text-white/60 md:text-lg">
-            Create your free Startup Factory Hub account and submit your application through the
-            platform. Applications are reviewed on a rolling basis.
-          </p>
-
-          <div className="relative mt-9 flex flex-wrap items-center justify-center gap-4">
-            <button
-              type="button"
-              onClick={scrollToForm}
-              className="rounded-full px-10 py-4 font-mono text-sm font-bold tracking-[0.2em] text-white shadow-[0_0_36px_rgba(45,212,191,0.35)] transition hover:brightness-110"
-              style={{ background: 'linear-gradient(90deg, #2dd4bf, #14b8a6)' }}
-            >
-              Apply Now →
-            </button>
-            <a
-              href="/auth"
-              className="rounded-full px-10 py-4 font-mono text-sm font-bold tracking-[0.2em] text-white shadow-[0_0_36px_rgba(129,140,248,0.35)] transition hover:brightness-110"
-              style={{ background: 'linear-gradient(90deg, #8b5cf6, #6366f1)' }}
-            >
-              Sign In
-            </a>
-          </div>
-
-          <div className="relative mx-auto mt-14 grid max-w-4xl grid-cols-2 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] text-left lg:grid-cols-4">
-            {[
-              ['01', 'Create account'],
-              ['02', 'Submit application'],
-              ['03', 'Selection review'],
-              ['04', 'Batch onboarding'],
-            ].map(([n, label], i) => (
-              <div
-                key={n}
-                className={`relative px-6 py-6 ${i > 0 ? 'border-white/[0.06] max-lg:odd:border-l lg:border-l' : ''}`}
-              >
-                <span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-3 w-3 border-l border-t border-emerald-400/50" />
-                <p className="font-mono text-[11px] tracking-[0.3em] text-emerald-300/80">STEP {n}</p>
-                <p className="mt-2.5 font-semibold text-white">{label}</p>
-                <div className="mt-4 h-px w-full bg-gradient-to-r from-emerald-400/50 to-transparent" />
+      <SiteSection
+        id="what-you-get"
+        wide
+        title="Everything Ignition delivers, no fluff"
+        lead="A focused, in-person U.S. expansion sprint with measurable outputs across mentorship, access, infrastructure and exposure."
+      >
+        <div className="grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+          {DELIVERABLES.map(({ video, title, desc }) => (
+            <article key={title} className="group flex flex-col bg-background">
+              <div className="aspect-video overflow-hidden bg-card">
+                <video
+                  src={video}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="metadata"
+                  aria-hidden="true"
+                  className="h-full w-full object-cover"
+                />
               </div>
-            ))}
-          </div>
+              <div className="p-6 sm:p-7">
+                <h3 className="text-xl">{title}</h3>
+                <p className="mt-2 leading-relaxed text-foreground/75">{desc}</p>
+              </div>
+            </article>
+          ))}
         </div>
+      </SiteSection>
 
-        <Card id="apply-form" className="mx-auto max-w-4xl border border-emerald-500/25 bg-black/60 shadow-[0_0_60px_rgba(16,185,129,0.12)] backdrop-blur-md">
-          <CardContent className="p-6 md:p-10">
+      <SiteSection
+        title="Seed-stage founders ready to scale in the United States"
+        lead="U.S. and international companies that want a fast, structured path to U.S. growth: customers, capital, talent and presence."
+      >
+        <ul className="grid sm:grid-cols-2">
+          {INDUSTRIES.filter((i) => i !== 'Other').map((tag) => (
+            <li key={tag} className="border-t border-border py-4 font-display text-xl font-semibold sm:text-2xl">{tag}</li>
+          ))}
+        </ul>
+      </SiteSection>
+
+      <SiteSection
+        id="apply"
+        title="Apply to the Ignition cohort"
+        lead={
+          <>
+            <p>Applications are reviewed on a rolling basis. After the selection review, accepted startups go through batch onboarding.</p>
+            <p className="mt-6">Already have an account? <a href="/auth" className="site-link">Sign in</a></p>
+          </>
+        }
+      >
+        <div className="site-panel rounded-xl p-5 sm:p-8">
+        <Card id="apply-form" >
+          <CardContent>
             {loadingCohort ? (
               <div className="flex items-center justify-center py-10 text-muted-foreground">
                 <Loader2 className="w-5 h-5 animate-spin mr-2" />
@@ -739,7 +405,7 @@ const Ignition = () => {
                   type="submit"
                   size="lg"
                   disabled={submitting}
-                  className="w-full bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold"
+                  className="w-full"
                 >
                   {submitting ? (
                     <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting…</>
@@ -752,15 +418,8 @@ const Ignition = () => {
           </CardContent>
         </Card>
         </div>
-      </section>
-
-      {/* ===================== FOOTER ===================== */}
-      <footer className="border-t border-border/50 py-8 text-center text-xs text-muted-foreground">
-        <p>
-          Ignition Program — operated by Startup Factory Hub · Orlando, FL · Demo Day
-        </p>
-      </footer>
-    </div>
+      </SiteSection>
+    </SitePage>
   );
 };
 
