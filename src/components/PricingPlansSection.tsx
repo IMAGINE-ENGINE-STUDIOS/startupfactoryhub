@@ -1,4 +1,3 @@
-import { INVESTOR_BENEFITS } from "@/features/investor-plan/config/benefits";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Loader2 } from "lucide-react";
@@ -10,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import CodeModel from "@/components/about/CodeModel";
+import InvestorPriority from "@/components/InvestorPriority";
 import PlanBrochureOverlay, { type PlanOverlayKind } from "@/components/PlanBrochureOverlay";
 // One 3D render per plan, all from the same scene kit in the brand's colors.
 // The AI plans show one cube of code that grows with the plan's credits.
@@ -26,7 +26,6 @@ import imgInstitutional from "@/assets/plans/institutional.webp";
 import imgMvp from "@/assets/plans/mvp.webp";
 import imgAaas from "@/assets/plans/aaas.webp";
 import imgCohorts from "@/assets/plans/cohorts.webp";
-import imgInvestor from "@/assets/plans/investor.webp";
 
 const AI_PLAN_IMAGES: Record<keyof typeof GENIUS_PLANS, string> = {
   free: imgFree,
@@ -162,7 +161,7 @@ const acceleratorMemberships: {
     price: 5000,
     priceUnit: "per startup · one-time payment",
     image: imgMvp,
-    bestFor: "From idea to market-ready product in 4 weeks",
+    bestFor: "From idea to market-ready product",
     features: [
       "Build your MVP with our studio team",
       "10 hours of 1:1 mentor sessions",
@@ -513,7 +512,7 @@ const PricingPlansSection = () => {
       </div>
 
       {/* The plans run edge to edge, across the whole screen. */}
-      <div className="border-t border-border">
+      <div className={planTab === "investor" ? "hidden" : "border-t border-border"}>
           <div className={`grid grid-cols-1 sm:grid-cols-2 ${planTab === "startup" ? "lg:grid-cols-3 xl:grid-cols-5" : "lg:grid-cols-4"}`}>
             {planTab === "featured" && (
               <>
@@ -526,47 +525,10 @@ const PricingPlansSection = () => {
             {planTab === "startup" && startupMemberships.map(renderStartup)}
             {planTab === "accelerator" && acceleratorMemberships.map(renderAcc)}
           </div>
-          {planTab === "investor" && (
-            <div className="bg-card py-12 sm:py-16"><div className="container mx-auto px-4 sm:px-6">
-              <h3 className="text-xl sm:text-2xl font-bold mb-1">Investor Priority</h3>
-              <p className="text-sm text-muted-foreground mb-4">Priority membership for angels, funds and syndicates.</p>
-              <ul className="grid gap-2 sm:grid-cols-2 mb-6">
-                {INVESTOR_BENEFITS.map((b) => (
-                  <li key={b.key} className="flex gap-2 text-sm"><Check className="h-4 w-4 text-primary shrink-0 mt-0.5" /><span><span className="font-medium">{b.label}</span> — <span className="text-muted-foreground">{b.description}</span></span></li>
-                ))}
-              </ul>
-              <button onClick={() => navigate("/investor-plan")} className="w-full sm:w-auto rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground">View Investor Plan</button>
-            </div></div>
-          )}
       </div>
 
-      {/* Investor Priority: opens the brochure over this page */}
-      <button
-        type="button"
-        onClick={() => setPlanOverlay("investor")}
-        className="group relative block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary"
-      >
-        <img
-          src={imgInvestor}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover object-right"
-          loading="lazy"
-        />
-        <span className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/55 to-transparent" />
-        <span className="container relative mx-auto block px-4 py-20 sm:px-6 sm:py-36">
-          <span className="block font-semibold text-accent">Invitation only</span>
-          <span className="mt-3 block font-display text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
-            Investor Priority
-          </span>
-          <span className="mt-5 block max-w-xl text-base leading-relaxed text-foreground/85 sm:text-lg">
-            Unique dealflow before it goes public, early-stage allocations, shared-risk syndicates and a seat inside every
-            cohort we run.
-          </span>
-          <span className="mt-8 inline-flex min-h-[52px] items-center rounded-lg bg-primary px-8 py-3 font-semibold text-primary-foreground transition-colors group-hover:bg-foreground">
-            Open the Investor Priority brochure
-          </span>
-        </span>
-      </button>
+      {/* The only place for the investor plan: its tab opens the full list of benefits here. */}
+      <InvestorPriority expanded={planTab === "investor"} onOpenBrochure={() => setPlanOverlay("investor")} />
 
       <PlanBrochureOverlay plan={planOverlay} onClose={() => setPlanOverlay(null)} />
     </section>
