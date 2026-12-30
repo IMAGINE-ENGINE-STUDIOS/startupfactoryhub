@@ -1,0 +1,123 @@
+/* The Equity, MVP and Ignition pages. Each has its own look inside .site-page:
+   Equity is gold on black (one gold share), MVP is a circuit board set in the
+   typeface of code, Ignition is film from edge to edge. */
+.site-page .prg-link { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; text-decoration-color: hsl(var(--accent) / 0.5); }
+.site-page .prg-link:hover { text-decoration-color: currentColor; }
+.site-page .prg :is(a, button, input, select, textarea):focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 3px; }
+
+/* ---------- Equity ---------- */
+.eq {
+  --background: 228 32% 4%; --card: 226 26% 8%; --border: 224 18% 18%;
+  --primary: 37 100% 66%; --primary-foreground: 228 40% 6%; --accent: 37 100% 66%;
+  background: hsl(var(--background));
+}
+.site-page .eq :is(h1, h2) { font-weight: 300; letter-spacing: -0.045em; line-height: 1.03; }
+.eq-h2 { font-size: clamp(2.2rem, 5.4vw, 5rem); }
+.eq-hero { display: grid; overflow: hidden; }
+.eq-share { font-family: Sora, Manrope, sans-serif; font-weight: 200; line-height: 0.85; letter-spacing: -0.07em; font-size: clamp(4.6rem, 14.5vw, 14.5rem); font-variant-numeric: tabular-nums; }
+.eq-share small { font-size: 0.42em; letter-spacing: -0.02em; vertical-align: 0.72em; margin-inline-start: 0.08em; }
+.eq-stage { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: end; }
+.eq-stage > .eq-model { grid-column: 1 / -1; height: 19rem; }
+@media (min-width: 1024px) {
+  .eq-stage { grid-template-columns: 1fr minmax(28rem, min(46vw, 42rem)) 1fr; align-items: center; min-height: min(62svh, 40rem); }
+  .eq-stage > .eq-model { grid-column: 2; grid-row: 1; height: min(62svh, 40rem); margin-inline: -4vw; }
+  .eq-stage > .eq-ours { text-align: end; }
+}
+/* The flight path: five steps that climb. */
+.eq-path { position: relative; }
+.eq-path ol { position: relative; display: grid; gap: 0; }
+.eq-step { position: relative; padding: 0 0 2.75rem 2.75rem; }
+.eq-step::before { content: ""; position: absolute; left: 0.5rem; top: 0.75rem; bottom: -0.75rem; width: 2px; background: hsl(var(--border)); }
+.eq-step:last-child::before { display: none; }
+.eq-dot { position: absolute; left: 0; top: 0.3rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid hsl(var(--border)); background: hsl(var(--background)); transition: background-color 0.4s, border-color 0.4s, box-shadow 0.4s; }
+.eq-step[data-lit="true"] .eq-dot { background: hsl(var(--accent)); border-color: hsl(var(--accent)); box-shadow: 0 0 0 7px hsl(var(--accent) / 0.16); }
+.eq-path svg { display: none; }
+@media (min-width: 1024px) {
+  .eq-path { height: 33rem; }
+  .eq-path svg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .eq-path ol { position: absolute; inset: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .eq-step { padding: 0 1.5rem 0 0; margin-top: var(--y); }
+  .eq-step::before { display: none; }
+  .eq-dot { position: static; display: block; margin-bottom: 1.4rem; }
+}
+.eq-pick { display: block; width: 100%; text-align: start; border-top: 1px solid hsl(var(--border)); padding: 1.05rem 0; }
+.eq-pick > span { display: block; font-family: Sora, Manrope, sans-serif; font-size: clamp(1.2rem, 2vw, 1.75rem); font-weight: 300; letter-spacing: -0.025em; color: hsl(var(--foreground) / 0.62); transition: color 0.25s; }
+.eq-pick:hover > span { color: hsl(var(--foreground)); }
+.eq-pick[aria-expanded="true"] > span { color: hsl(var(--accent)); }
+
+/* ---------- MVP ---------- */
+.mvp {
+  --background: 164 52% 6%; --card: 163 48% 9%; --border: 162 38% 19%; --muted-foreground: 156 22% 68%;
+  --accent: 160 90% 52%;
+  background-color: hsl(var(--background));
+  background-image: radial-gradient(circle at center, hsl(162 45% 17%) 0 1.5px, transparent 2px);
+  background-size: 28px 28px;
+}
+.site-page .mvp :is(h1, h2, h3, .mvp-mono) { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; letter-spacing: -0.045em; }
+.mvp-h1 { font-size: clamp(2.1rem, 4.3vw, 4.1rem); line-height: 1.08; }
+.mvp-h2 { font-size: clamp(1.7rem, 3.3vw, 3.1rem); line-height: 1.12; }
+.site-page .mvp-input { width: 100%; min-height: 3.5rem; border: 0; border-bottom: 2px solid hsl(var(--accent)); background: hsl(var(--card)); padding: 0.75rem 1rem; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 1.15rem; color: hsl(var(--foreground)); caret-color: hsl(37 100% 66%); }
+.mvp-input::placeholder { color: hsl(var(--muted-foreground)); }
+.mvp-kind { min-height: 2.75rem; padding: 0.5rem 1rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.95rem; transition: background-color 0.2s, color 0.2s; }
+.mvp-kind:hover { border-color: hsl(var(--accent)); }
+.mvp-kind[aria-pressed="true"] { background: hsl(var(--accent)); border-color: hsl(var(--accent)); color: hsl(var(--background)); font-weight: 700; }
+/* A component soldered to the board: square, with pins along two sides. */
+.mvp-part { position: relative; background: hsl(163 50% 8%); border: 1px solid hsl(160 50% 30%); }
+.mvp-part::before, .mvp-part::after { content: ""; position: absolute; left: 1rem; right: 1rem; height: 9px; background: repeating-linear-gradient(90deg, hsl(37 75% 58%) 0 7px, transparent 7px 20px); }
+.mvp-part::before { top: -10px; }
+.mvp-part::after { bottom: -10px; }
+.mvp-board { position: relative; }
+.mvp-pin { position: relative; border-inline-start: 2px solid hsl(var(--border)); padding: 0.25rem 0 1.75rem 1.4rem; }
+.mvp-pin::before { content: ""; position: absolute; inset-inline-start: -7px; top: 0.7rem; width: 12px; height: 12px; background: hsl(37 80% 60%); }
+.mvp-traces { display: none; }
+@media (min-width: 1100px) {
+  .mvp-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 34vw) minmax(0, 1fr); grid-template-rows: repeat(4, minmax(11rem, 1fr)); grid-auto-flow: column; }
+  .mvp-board > .mvp-chip { grid-column: 2; grid-row: 1 / 5; position: relative; display: grid; align-items: center; }
+  .mvp-traces { display: block; position: absolute; top: 0; height: 100%; left: 0; width: 100%; pointer-events: none; }
+  .mvp-traces path { fill: none; stroke: hsl(160 45% 30%); stroke-width: 2; vector-effect: non-scaling-stroke; transition: stroke 0.25s; }
+  .mvp-traces path[data-hot="true"] { stroke: hsl(37 100% 66%); stroke-dasharray: 10 8; animation: mvp-current 0.6s linear infinite; }
+  .mvp-pin { border: 0; padding: 0 1.5rem; align-self: center; }
+  .mvp-pin::before { top: calc(50% - 6px); inset-inline-start: auto; inset-inline-end: -6px; }
+  .mvp-pin[data-side="right"]::before { inset-inline-end: auto; inset-inline-start: -6px; }
+  .mvp-pin[data-side="left"] { text-align: end; }
+}
+@keyframes mvp-current { to { stroke-dashoffset: -18; } }
+.mvp-steps { counter-reset: s; display: grid; gap: 2rem; }
+.mvp-steps li { counter-increment: s; border-top: 2px solid hsl(160 50% 30%); padding-top: 1.4rem; position: relative; }
+.mvp-steps li::before { content: counter(s); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 1.1rem; font-weight: 700; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; background: hsl(37 80% 60%); color: hsl(164 60% 7%); margin-top: calc(-1.4rem - 1.25rem); margin-bottom: 1.2rem; }
+@media (min-width: 768px) { .mvp-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; } .mvp-steps li { padding-inline-end: 1.75rem; } }
+
+/* ---------- Ignition ---------- */
+.site-page .ign :is(h1, h2, h3, .ign-face) { font-family: "Space Grotesk", Sora, sans-serif; font-weight: 700; letter-spacing: -0.045em; }
+.ign-h1 { font-size: clamp(4.4rem, 17vw, 17.5rem); line-height: 0.8; margin-inline-start: -0.05em; }
+.site-page .ign h1 { letter-spacing: -0.07em; }
+.ign-h2 { font-size: clamp(2.5rem, 6.4vw, 6.25rem); line-height: 0.95; }
+.ign-reel { position: relative; isolation: isolate; background: #04070a; }
+.ign-reel video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: opacity 0.5s; }
+.ign-names { display: flex; gap: 0.5rem; overflow-x: auto; padding: 1rem; scroll-padding: 1rem; scrollbar-width: none; }
+.ign-names::-webkit-scrollbar { display: none; }
+.ign-names button { flex: none; min-height: 2.75rem; padding: 0.4rem 1rem; background: hsl(var(--card)); font-weight: 600; white-space: nowrap; }
+.ign-names button[aria-pressed="true"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+@media (min-width: 1024px) {
+  .ign-reel { min-height: max(100svh, 46rem); display: flex; }
+  .ign-reel video { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; z-index: -2; }
+  .ign-reel::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, hsl(200 40% 3% / 0.9), hsl(200 40% 3% / 0.62) 38%, transparent 68%), linear-gradient(0deg, hsl(200 40% 3% / 0.75), transparent 45%); }
+  [dir="rtl"] .ign-reel::before { transform: scaleX(-1); }
+  .ign-names { display: block; padding: 0; overflow: visible; }
+  .ign-names button { display: block; min-height: 0; padding: 0.42rem 0; background: none; white-space: normal; text-align: start; font-size: clamp(1.35rem, 2.05vw, 2.05rem); line-height: 1.12; color: hsl(0 0% 100% / 0.66); transition: color 0.2s, transform 0.3s; }
+  .ign-names button:hover { color: #fff; }
+  .ign-names button[aria-pressed="true"] { background: none; color: hsl(160 100% 72%); transform: translateX(1rem); }
+  [dir="rtl"] .ign-names button[aria-pressed="true"] { transform: translateX(-1rem); }
+}
+.ign-apply { background: hsl(160 84% 39%); color: hsl(200 45% 5%); }
+.ign-field { display: block; }
+.ign-field > span { display: block; margin-bottom: 0.45rem; font-weight: 600; }
+.ign-field > span small { font-weight: 400; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+.site-page .ign-field :is(input, select, textarea) { width: 100%; min-height: 3.1rem; border: 1px solid hsl(215 15% 38%); border-radius: 0; background: hsl(var(--background)); color: hsl(var(--foreground)); padding: 0.7rem 0.9rem; font-size: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .prg *, .prg *::before, .prg *::after { animation: none !important; transition: none !important; }
+}
+
+/* The menu lies over the emerald band, so it can't be see-through here. */
+.ign-page > nav, .ign-page > header { background: hsl(var(--background) / 0.96); }

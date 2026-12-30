@@ -1,5 +1,5 @@
 /**
- * Draws the 3D models of the main and About pages out of Matrix code. Between
+ * Draws the 3D models of the public pages out of Matrix code. Between
  * two models the points let go, become falling code, and settle into the next.
  * The "screen" model is a wall of characters that plays a video in relief.
  *
@@ -19,6 +19,7 @@ const RAIN_COLUMNS = 64;
 type Pose = { yaw: number; pitch: number; scale: number };
 /** Models with spin 0 swing around their front; the others keep turning. */
 const POSES: Record<ShapeName, Pose & { spin: number }> = {
+  shares: { yaw: -0.55, pitch: 0.42, scale: 0.98, spin: 0 },
   screen: { yaw: 0, pitch: 0, scale: 1, spin: 0 },
   orb: { yaw: 0, pitch: 0.12, scale: 1, spin: 0 },
   brain: { yaw: 1.05, pitch: 0.12, scale: 1.02, spin: 0 },
@@ -29,6 +30,11 @@ const POSES: Record<ShapeName, Pose & { spin: number }> = {
   spacecraft: { yaw: -0.5, pitch: 0.55, scale: 0.92, spin: 0 },
   chip: { yaw: 0.7, pitch: 0.75, scale: 0.86, spin: 0.12 },
   quantum: { yaw: 0.2, pitch: 0.22, scale: 1, spin: 0.22 },
+  ticket: { yaw: -0.4, pitch: 0.12, scale: 0.92, spin: 0 },
+  lock: { yaw: 0.45, pitch: 0.14, scale: 1, spin: 0 },
+  pages: { yaw: 0.5, pitch: 0.1, scale: 0.98, spin: 0 },
+  trophy: { yaw: 0.3, pitch: 0.16, scale: 1, spin: 0.25 },
+  network: { yaw: 0.2, pitch: 0.2, scale: 0.95, spin: 0.12 },
 };
 const VIDEO_ASPECT = 16 / 9;
 
