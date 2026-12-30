@@ -1,20 +1,16 @@
-import { useRememberedTab } from '@/lib/tabMemory';
-import { Link } from 'react-router-dom';
+import DashShell from '@/components/dash/DashShell';
+import { useDashTab } from '@/components/dash/useDashTab';
 import { useState, useEffect } from 'react';
 import BookingsList from '@/components/BookingsList';
-import PitchMeetingsSection from '@/components/PitchMeetingsSection';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import RoleBasedAvatar from '@/components/RoleBasedAvatar';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { useSearchParams } from 'react-router-dom';
-import { Bot, DollarSign, TrendingUp, Building, Target, User, Users, Calendar as CalendarIcon, ExternalLink, Plus, Sparkles, MapPin, MessageCircle, Network, Brain, Wrench, Briefcase, Presentation, LineChart, Globe, Bell, Video, Trash2, FileText, ChevronDown } from 'lucide-react';
+import { DollarSign, TrendingUp, Building, Target, Users, Calendar as CalendarIcon, ExternalLink, Plus, Sparkles, Briefcase, Presentation, LineChart, Video, Trash2, ChevronDown } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,31 +21,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import UnifiedCommunityFeed from '@/components/UnifiedCommunityFeed';
-import InvestorCommunity from '@/components/InvestorCommunity';
-import LiveRooms from '@/components/LiveRooms';
-import MVPReferralCard from "@/components/referral/MVPReferralCard";
-import AIFeaturesHub from '@/components/AIFeaturesHub';
-import SFHCallAgents from '@/components/call-agents/SFHCallAgents';
-import { LightPaperWorkspace } from '@/components/lightpaper/LightPaperWorkspace';
 import { format, parseISO } from 'date-fns';
 
 import StartupProfileDialog from '@/components/StartupProfileDialog';
-import MatchingSystem from '@/components/MatchingSystem';
 
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import BookingLinkBar from '@/components/BookingLinkBar';
 import UpcomingFeed from '@/components/UpcomingFeed';
-import { IntelligenceHub } from '@/components/intelligence/IntelligenceHub';
 import InvestorProfileView from '@/components/InvestorProfileView';
-import PitchMeetingCard from '@/components/PitchMeetingCard';
 import VideoConferencing from '@/components/VideoConferencing';
-import ProfilePostsMosaic from '@/components/ProfilePostsMosaic';
-import { useProfileWithRole } from '@/hooks/useProfileWithRole';
-import { DashboardHeader } from '@/components/DashboardHeader';
 import IgnitionAgreementSection from '@/components/IgnitionAgreementSection';
-import { DashboardTabsNav } from '@/components/DashboardTabsNav';
-import MeetingsHubHeader from '@/components/MeetingsHubHeader';
 import MeetingsConsole from '@/components/MeetingsConsole';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -60,7 +41,6 @@ import InvestorSchedulePitchDialog from '@/components/InvestorSchedulePitchDialo
 import RecordInvestmentDialog from '@/components/RecordInvestmentDialog';
 import ValuationTracker from '@/components/ValuationTracker';
 import { useEvents } from '@/hooks/useEvents';
-import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
 interface Investment {
   id: string;
   investment_id?: string;
@@ -76,9 +56,7 @@ export default function InvestorDashboard() {
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [opportunities, setOpportunities] = useState<Investment[]>([]);
   const [investorProfile, setInvestorProfile] = useState<any>(null);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const urlTab = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useRememberedTab('investor', urlTab, 'social');
+  const [activeTab, setActiveTab] = useDashTab('investor');
   const [pitchMeetings, setPitchMeetings] = useState<any[]>([]);
   const [pendingPitchesCount, setPendingPitchesCount] = useState(0);
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | undefined>();
@@ -103,16 +81,6 @@ export default function InvestorDashboard() {
     toast
   } = useToast();
 
-  // Sync URL tab param to activeTab
-  useEffect(() => {
-    if (urlTab && urlTab !== activeTab) {
-      setActiveTab(urlTab);
-      setSearchParams({});
-    }
-  }, [urlTab, activeTab, setSearchParams]);
-  const {
-    profile: profileWithRole
-  } = useProfileWithRole();
   const {
     upcomingEvents
   } = useEvents();
@@ -606,47 +574,8 @@ export default function InvestorDashboard() {
     icon: Target,
     color: 'text-yellow-500'
   }];
-  return <div className="min-h-screen bg-gradient-hero pb-6 relative">
-      <DashboardHeader />
-      <div className="w-full max-w-none px-4 sm:px-6 xl:px-8 pt-2 sm:pt-4 space-y-4 sm:space-y-6">
-
-        <div className="tech-card border-0 rounded-xl p-4 mt-24 sm:mt-14 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-semibold">Investor Priority</p>
-            <p className="text-sm text-muted-foreground">Proprietary dealflow, priority allocation windows, syndication and direct founder access.</p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-            <Link to="/investor-plan" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground text-center whitespace-nowrap">View Investor Plan</Link>
-            <Link to="/invest-ignition" className="rounded-lg border border-primary/50 px-4 py-2 text-sm font-semibold text-center whitespace-nowrap inline-flex items-center justify-center gap-2 hover:bg-primary/10 transition-colors"><Sparkles className="h-4 w-4" />See Ignition Startups</Link>
-          </div>
-        </div>
-
-        {/* User avatar */}
-        <div className="mb-4 sm:mb-6 flex justify-start">
-          <RoleBasedAvatar
-            avatarUrl={profileWithRole?.avatar_url}
-            role="investor"
-            fallbackText={user?.email || 'I'}
-            className="h-14 w-14 sm:h-16 sm:w-16"
-          />
-        </div>
-
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <DashboardTabsNav
-            items={[
-              { value: 'social', icon: MessageCircle, label: 'Social' },
-              { value: 'meetings', icon: Video, label: 'Meetings' },
-              { value: 'network', icon: Network, label: 'Net' },
-              { value: 'portfolio', icon: Building, label: 'Portfolio' },
-              { value: 'ignition-agreement', icon: FileText, label: 'Ignition Agreement' },
-              { value: 'intelligence', icon: Brain, label: 'Intelligence' },
-              { value: 'tools', icon: Wrench, label: 'Tools' },
-              { value: 'calendar', icon: CalendarIcon, label: 'Calendar' },
-              { value: 'call-agents', icon: Bot, label: 'Agents' },
-              { value: 'lightpaper', icon: FileText, label: 'LightPaper' },
-              { value: 'resources', icon: Globe, label: 'Resources' },
-            ]}
-          />
+  return <>
+      <DashShell role="investor" tab={activeTab} onSelect={setActiveTab}>
 
 
           <TabsContent value="portfolio" className="space-y-4">
@@ -780,9 +709,6 @@ export default function InvestorDashboard() {
             </div>
           </TabsContent>
 
-          <TabsContent value="network" className="space-y-6">
-            <MatchingSystem />
-          </TabsContent>
 
           
 
@@ -903,9 +829,6 @@ export default function InvestorDashboard() {
             <InvestorProfileView />
           </TabsContent>
 
-          <TabsContent value="social" className="space-y-4">
-            <UnifiedCommunityFeed interstitialContent={<InvestorCommunity />} interstitialAfterIndex={3} />
-          </TabsContent>
 
           <TabsContent value="meetings" className="space-y-4">
             <MeetingsConsole subtitle="Incoming pitches, scheduled calls & live rooms." icon={Presentation} action={
@@ -937,31 +860,7 @@ export default function InvestorDashboard() {
             } pitchSets={[{ meetings: pitchMeetings, viewerType: 'investor', onAccept: handleAcceptPitch, onReject: handleRejectPitch, onJoin: setActiveVideoUrl, onOutcomeChange: handleOutcomeChange }]} />
           </TabsContent>
 
-          <TabsContent value="intelligence" className="space-y-4">
-            <IntelligenceHub />
-          </TabsContent>
-
-          <TabsContent value="tools" className="space-y-4">
-            <MVPReferralCard />
-            <AIFeaturesHub />
-          </TabsContent>
-
-          <TabsContent value="call-agents" className="space-y-4">
-            <SFHCallAgents />
-          </TabsContent>
-
-          {/* LightPaper Tab */}
-          <TabsContent value="lightpaper" className="space-y-4">
-            <LightPaperWorkspace />
-          </TabsContent>
-
-
-          <TabsContent value="resources" className="mt-0 relative overflow-hidden" style={{ height: 'calc(100vh - 12rem)', minHeight: '500px' }}>
-            <div className="absolute inset-0">
-              <GlobalResourcesMap />
-            </div>
-          </TabsContent>
-        </Tabs>
+      </DashShell>
 
         {/* Video Conferencing Dialog */}
         <Dialog open={!!activeVideoUrl} onOpenChange={(open) => !open && setActiveVideoUrl(undefined)}>
@@ -974,7 +873,6 @@ export default function InvestorDashboard() {
             </div>
           </DialogContent>
         </Dialog>
-      </div>
 
       {/* Dialogs */}
       <CreateEventDialog open={createEventDialogOpen} onOpenChange={setCreateEventDialogOpen} onEventCreated={() => {
@@ -1071,5 +969,5 @@ export default function InvestorDashboard() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>;
+    </>;
 }

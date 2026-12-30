@@ -58,16 +58,13 @@ export default function Tracker() {
   return (
     <div
       className={cn(
-        "fixed bottom-4 left-4 z-[80] w-[360px] max-w-[calc(100vw-2rem)]",
-        "rounded-2xl border border-violet-400/40 bg-background/90 backdrop-blur-xl",
-        "shadow-[0_20px_60px_-20px_hsl(263_70%_60%)] animate-scale-in"
+        "fixed bottom-20 left-4 z-[80] lg:bottom-4 lg:left-64 w-[360px] max-w-[calc(100vw-2rem)]",
+        "rounded-xl border border-border bg-popover text-popover-foreground",
+        "shadow-[0_20px_60px_-20px_hsl(220_25%_4%/0.7)] animate-scale-in"
       )}
       role="alertdialog"
       aria-label="App update available"
     >
-      {/* Glow ribbon */}
-      <div className="absolute inset-x-0 top-0 h-0.5 rounded-t-2xl bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400" />
-
       <button
         onClick={() => dismiss(false)}
         aria-label="Close"
@@ -79,13 +76,12 @@ export default function Tracker() {
       <div className="p-4">
         <div className="flex items-center gap-2 mb-2">
           <div className="relative">
-            <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-400 blur-md opacity-70 animate-pulse" />
-            <div className="relative h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center">
-              <Sparkles className="h-3.5 w-3.5 text-white" />
+            <div className="relative h-7 w-7 rounded-lg bg-primary flex items-center justify-center">
+              <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
             </div>
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-violet-300">
+            <div className="text-xs text-muted-foreground">
               Tracker · v{APP_VERSION}
             </div>
             <h4 className="text-sm font-semibold leading-tight truncate">{latest.title}</h4>
@@ -103,7 +99,7 @@ export default function Tracker() {
                 key={h}
                 className="text-[11px] text-foreground/80 flex items-start gap-1.5"
               >
-                <span className="mt-1 h-1 w-1 rounded-full bg-violet-400 shrink-0" />
+                <span className="mt-1 h-1 w-1 rounded-full bg-primary shrink-0" />
                 <span className="leading-snug">{h}</span>
               </li>
             ))}
@@ -122,7 +118,7 @@ export default function Tracker() {
           <Button
             size="sm"
             onClick={startTour}
-            className="gap-1.5 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 hover:from-indigo-600 hover:via-violet-600 hover:to-cyan-600 text-white border-0"
+            className="gap-1.5"
           >
             Take the tour <ArrowRight className="h-3.5 w-3.5" />
           </Button>

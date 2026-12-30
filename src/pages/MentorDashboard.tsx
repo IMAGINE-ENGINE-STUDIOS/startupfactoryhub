@@ -1,48 +1,26 @@
-import { useRememberedTab } from '@/lib/tabMemory';
-import { useState, useEffect } from 'react';
-import MVPReferralCard from "@/components/referral/MVPReferralCard";
+import DashShell from '@/components/dash/DashShell';
+import { useDashTab } from '@/components/dash/useDashTab';
+import { useState } from 'react';
 import CalendarBookingSettings from '@/components/CalendarBookingSettings';
 import BookingsList from '@/components/BookingsList';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import UnifiedCommunityFeed from "@/components/UnifiedCommunityFeed";
-import InvestorCommunity from '@/components/InvestorCommunity';
-import NotificationsPanel from '@/components/NotificationsPanel';
-import LiveRooms from '@/components/LiveRooms';
-import AIFeaturesHub from "@/components/AIFeaturesHub";
-import SFHCallAgents from "@/components/call-agents/SFHCallAgents";
-import { LightPaperWorkspace } from '@/components/lightpaper/LightPaperWorkspace';
-import MentorshipRequests from "@/components/MentorshipRequests";
 
-import JobsSection from "@/components/JobsSection";
-import AdvisorJobTaskViewer from "@/components/AdvisorJobTaskViewer";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate, useSearchParams } from "react-router-dom";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useMentorDashboard } from "@/hooks/useMentorDashboard";
 import AnalyticsDashboard from "@/components/AnalyticsDashboard";
 import AdvisorProfileView from "@/components/AdvisorProfileView";
-import { IntelligenceHub } from "@/components/intelligence/IntelligenceHub";
 
-import ProfilePostsMosaic from "@/components/ProfilePostsMosaic";
 import { useProfileWithRole } from "@/hooks/useProfileWithRole";
-import MatchingSystem from "@/components/MatchingSystem";
-import MentorOffersBoard from "@/components/MentorOffersBoard";
-import MenteeSessions from "@/components/MenteeSessions";
 import MentorSessionHistory from "@/components/MentorSessionHistory";
-import ActiveMenteesCards from "@/components/ActiveMenteesCards";
-import { DashboardHeader } from "@/components/DashboardHeader";
-import { DashboardTabsNav } from "@/components/DashboardTabsNav";
-import MeetingsHubHeader from "@/components/MeetingsHubHeader";
 import MeetingsConsole from '@/components/MeetingsConsole';
 import MentorMeetingsSection from "@/components/MentorMeetingsSection";
-import RoleBasedAvatar from "@/components/RoleBasedAvatar";
 
-import { Bot, User, Users, Calendar as CalendarIcon, Plus, Clock, MapPin, Bell, MessageCircle, Network, BarChart, Brain, Wrench, Briefcase, Globe, Video, ChevronDown, TrendingUp, FileText} from "lucide-react";
+import { User, Users, Calendar as CalendarIcon, Plus, Clock, MapPin, MessageCircle, BarChart, Video } from "lucide-react";
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import CreateAdvisorSessionDialog from '@/components/CreateAdvisorSessionDialog';
 import { CreateEventDialog } from '@/components/CreateEventDialog';
@@ -51,16 +29,12 @@ import { useEvents } from '@/hooks/useEvents';
 import { format, parseISO } from 'date-fns';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import VideoConferencing from '@/components/VideoConferencing';
-import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
-import OfficialMentorChecklist from '@/components/OfficialMentorChecklist';
 import { DangerZoneCard } from "@/components/DangerZoneCard";
 const MentorDashboard = () => {
   const {
     user
   } = useAuth();
-  const navigate = useNavigate();
   const {
     role,
     loading: roleLoading
@@ -70,7 +44,6 @@ const MentorDashboard = () => {
   } = useProfileWithRole();
   const {
     activeMentees,
-    pastMentees,
     todaySessions
   } = useMentorDashboard();
   const [createSessionDialogOpen, setCreateSessionDialogOpen] = useState(false);
@@ -78,65 +51,15 @@ const MentorDashboard = () => {
   const [createEventDialogOpen, setCreateEventDialogOpen] = useState(false);
   const [showEventDetails, setShowEventDetails] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const urlTab = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useRememberedTab('mentor', urlTab, "social");
+  const [activeTab, setActiveTab] = useDashTab('mentor');
   const [activeVideoSession, setActiveVideoSession] = useState<any>(null);
   const {
     upcomingEvents
   } = useEvents();
 
-  // Sync URL tab param to activeTab
-  useEffect(() => {
-    if (urlTab && urlTab !== activeTab) {
-      setActiveTab(urlTab);
-      setSearchParams({});
-    }
-  }, [urlTab, activeTab, setSearchParams]);
 
-  // Redirect if wrong role
-  useEffect(() => {
-    if (!roleLoading && role && role !== 'mentor' && role !== 'advisor') {
-      /* routed by DashboardRouter */
-    }
-  }, [role, roleLoading, navigate]);
-  return <div className="min-h-screen bg-background pb-6 relative">
-      <DashboardHeader />
-      
-      <div className="w-full max-w-none px-4 sm:px-6 xl:px-8 pt-2 sm:pt-4 pb-4 sm:pb-8">
-
-        {/* User avatar */}
-        <div className="mb-4 sm:mb-6 flex justify-start">
-          <RoleBasedAvatar
-            avatarUrl={profileWithRole?.avatar_url}
-            role="mentor"
-            fallbackText={user?.email || 'M'}
-            className="h-14 w-14 sm:h-16 sm:w-16"
-          />
-        </div>
-
-        {/* Tabbed Dashboard Content */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <DashboardTabsNav
-            items={[
-              { value: 'social', icon: MessageCircle, label: 'Social' },
-              { value: 'meetings', icon: Video, label: 'Meetings' },
-              { value: 'network', icon: Network, label: 'Net' },
-              { value: 'jobs', icon: Briefcase, label: 'Jobs' },
-              { value: 'intelligence', icon: Brain, label: 'Intelligence' },
-              { value: 'tools', icon: Wrench, label: 'Tools' },
-              { value: 'calendar', icon: CalendarIcon, label: 'Calendar' },
-              { value: 'call-agents', icon: Bot, label: 'Agents' },
-              { value: 'lightpaper', icon: FileText, label: 'LightPaper' },
-              { value: 'resources', icon: Globe, label: 'Resources' },
-            ]}
-          />
-
-
-          <TabsContent value="social" className="space-y-6">
-            <OfficialMentorChecklist />
-            <UnifiedCommunityFeed showCreatePost={true} interstitialContent={<InvestorCommunity />} interstitialAfterIndex={3} />
-          </TabsContent>
+  return <>
+      <DashShell role="mentor" tab={activeTab} onSelect={setActiveTab}>
 
           <TabsContent value="meetings" className="space-y-4">
             <MeetingsConsole subtitle="Sessions, mentees & live rooms — all in one place." action={
@@ -370,17 +293,6 @@ const MentorDashboard = () => {
             />), }} />
           </TabsContent>
 
-
-          <TabsContent value="network" className="space-y-4">
-            <MatchingSystem />
-          </TabsContent>
-
-          <TabsContent value="jobs" className="space-y-4">
-            <JobsSection />
-            <AdvisorJobTaskViewer />
-          </TabsContent>
-
-
           <TabsContent value="calendar" className="space-y-6">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 mb-4">
               <Button onClick={() => setCreateSessionDialogOpen(true)} variant="outline" data-tour="create-meeting" className="gap-2 w-full sm:w-auto">
@@ -457,34 +369,6 @@ const MentorDashboard = () => {
             </div>
 
           </TabsContent>
-          <TabsContent value="intelligence" className="space-y-6">
-            <IntelligenceHub />
-          </TabsContent>
-
-          <TabsContent value="tools" className="space-y-6">
-            <MVPReferralCard />
-            <AIFeaturesHub />
-          </TabsContent>
-
-          <TabsContent value="call-agents" className="space-y-6">
-            <SFHCallAgents />
-          </TabsContent>
-
-          {/* LightPaper Tab */}
-          <TabsContent value="lightpaper" className="space-y-4">
-            <LightPaperWorkspace />
-          </TabsContent>
-
-
-
-          <TabsContent value="resources" className="mt-0 relative overflow-hidden" style={{
-          height: 'calc(100vh - 12rem)',
-          minHeight: '500px'
-        }}>
-            <div className="absolute inset-0">
-              <GlobalResourcesMap />
-            </div>
-          </TabsContent>
 
           <TabsContent value="profile" className="space-y-6">
             <Tabs defaultValue="profile" className="space-y-4">
@@ -510,8 +394,7 @@ const MentorDashboard = () => {
               </TabsContent>
             </Tabs>
           </TabsContent>
-        </Tabs>
-      </div>
+      </DashShell>
 
       {/* Video Conferencing Dialog */}
       <Dialog open={!!activeVideoSession} onOpenChange={open => !open && setActiveVideoSession(null)}>
@@ -538,6 +421,6 @@ const MentorDashboard = () => {
       {selectedEvent && <EventDetailsDialog event={selectedEvent} open={showEventDetails} onOpenChange={setShowEventDetails} onEventUpdated={() => {
       setShowEventDetails(false);
     }} />}
-    </div>;
+    </>;
 };
 export default MentorDashboard;

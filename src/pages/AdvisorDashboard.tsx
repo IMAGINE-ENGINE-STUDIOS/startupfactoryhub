@@ -1,62 +1,37 @@
-import { useRememberedTab } from '@/lib/tabMemory';
+import DashShell from '@/components/dash/DashShell';
+import { useDashTab } from '@/components/dash/useDashTab';
 import { useState, useEffect } from 'react';
-import MVPReferralCard from "@/components/referral/MVPReferralCard";
 import CalendarBookingSettings from '@/components/CalendarBookingSettings';
 import BookingsList from '@/components/BookingsList';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
-import { useUserRole } from '@/hooks/useUserRole';
 import { useRealtime } from '@/hooks/useRealtime';
-import { Bot, Calendar as CalendarIcon, User, Users, TrendingUp, Star, Clock, Plus, MapPin, Bell, MessageCircle, Network, FileText, BarChart, Brain, Wrench, Briefcase, Globe, Video, ExternalLink, XCircle, CheckCircle, ChevronDown } from 'lucide-react';
-import UnifiedCommunityFeed from '@/components/UnifiedCommunityFeed';
-import InvestorCommunity from '@/components/InvestorCommunity';
-import NotificationsPanel from '@/components/NotificationsPanel';
-import LiveRooms from '@/components/LiveRooms';
+import { Calendar as CalendarIcon, User, Users, TrendingUp, Star, Clock, Plus, MapPin, MessageCircle, BarChart, Video } from 'lucide-react';
 
 import AnalyticsDashboard from '@/components/AnalyticsDashboard';
-import { IntelligenceHub } from '@/components/intelligence/IntelligenceHub';
-import AIFeaturesHub from '@/components/AIFeaturesHub';
-import SFHCallAgents from '@/components/call-agents/SFHCallAgents';
-import { LightPaperWorkspace } from '@/components/lightpaper/LightPaperWorkspace';
-import JobsSection from '@/components/JobsSection';
-import AdvisorJobTaskViewer from '@/components/AdvisorJobTaskViewer';
 import { useProfileWithRole } from '@/hooks/useProfileWithRole';
 import StartupProfileDialog from '@/components/StartupProfileDialog';
-import MatchingSystem from '@/components/MatchingSystem';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
-import { DashboardHeader } from '@/components/DashboardHeader';
-import { DashboardTabsNav } from '@/components/DashboardTabsNav';
-import MeetingsHubHeader from '@/components/MeetingsHubHeader';
 import MeetingsConsole from '@/components/MeetingsConsole';
 import MentorMeetingsSection from '@/components/MentorMeetingsSection';
-import RoleBasedAvatar from '@/components/RoleBasedAvatar';
 
 import CreateAdvisorSessionDialog from '@/components/CreateAdvisorSessionDialog';
 import { CreateEventDialog } from '@/components/CreateEventDialog';
 import { EventDetailsDialog } from '@/components/EventDetailsDialog';
 import { useMentorDashboard } from '@/hooks/useMentorDashboard';
 import AdvisorProfileView from '@/components/AdvisorProfileView';
-import MenteeSessions from '@/components/MenteeSessions';
 import MentorSessionHistory from '@/components/MentorSessionHistory';
-import ActiveMenteesCards from '@/components/ActiveMenteesCards';
-import ProfilePostsMosaic from '@/components/ProfilePostsMosaic';
 import { useEvents } from '@/hooks/useEvents';
 import { format, parseISO } from 'date-fns';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import VideoConferencing from '@/components/VideoConferencing';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
-import MentorOffersBoard from '@/components/MentorOffersBoard';
-import OfficialMentorChecklist from '@/components/OfficialMentorChecklist';
 import { DangerZoneCard } from "@/components/DangerZoneCard";
 
 export default function AdvisorDashboard() {
@@ -69,9 +44,7 @@ export default function AdvisorDashboard() {
   const [createEventDialogOpen, setCreateEventDialogOpen] = useState(false);
   const [showEventDetails, setShowEventDetails] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const urlTab = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useRememberedTab('advisor', urlTab, "social");
+  const [activeTab, setActiveTab] = useDashTab('advisor');
   const [activeVideoSession, setActiveVideoSession] = useState<any>(null);
   const {
     user
@@ -79,19 +52,7 @@ export default function AdvisorDashboard() {
   const {
     toast
   } = useToast();
-  const navigate = useNavigate();
-  const {
-    role,
-    loading: roleLoading
-  } = useUserRole();
 
-  // Sync URL tab param to activeTab
-  useEffect(() => {
-    if (urlTab && urlTab !== activeTab) {
-      setActiveTab(urlTab);
-      setSearchParams({});
-    }
-  }, [urlTab, activeTab, setSearchParams]);
   const {
     profile: profileWithRole
   } = useProfileWithRole();
@@ -120,12 +81,6 @@ export default function AdvisorDashboard() {
     }
   }, [user]);
 
-  // Redirect if wrong role
-  useEffect(() => {
-    if (!roleLoading && role && role !== 'advisor' && role !== 'mentor') {
-      /* routed by DashboardRouter */
-    }
-  }, [role, roleLoading, navigate]);
   const fetchMentorStats = async () => {
     if (!user) return;
     try {
@@ -256,41 +211,8 @@ export default function AdvisorDashboard() {
       hour12: true
     });
   };
-  return <div className="min-h-screen bg-gradient-hero pb-6 relative">
-      <DashboardHeader />
-      <div className="w-full max-w-none px-4 sm:px-6 xl:px-8 pt-2 sm:pt-4 space-y-4 sm:space-y-6">
-
-        {/* User avatar */}
-        <div className="mb-4 sm:mb-6 flex justify-start">
-          <RoleBasedAvatar
-            avatarUrl={profileWithRole?.avatar_url}
-            role="advisor"
-            fallbackText={user?.email || 'A'}
-            className="h-14 w-14 sm:h-16 sm:w-16"
-          />
-        </div>
-
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <DashboardTabsNav
-            items={[
-              { value: 'social', icon: MessageCircle, label: 'Social' },
-              { value: 'meetings', icon: Video, label: 'Meetings' },
-              { value: 'network', icon: Network, label: 'Net' },
-              { value: 'jobs', icon: Briefcase, label: 'Jobs' },
-              { value: 'intelligence', icon: Brain, label: 'Intelligence' },
-              { value: 'tools', icon: Wrench, label: 'Tools' },
-              { value: 'calendar', icon: CalendarIcon, label: 'Calendar' },
-              { value: 'call-agents', icon: Bot, label: 'Agents' },
-              { value: 'lightpaper', icon: FileText, label: 'LightPaper' },
-              { value: 'resources', icon: Globe, label: 'Resources' },
-            ]}
-          />
-
-
-          <TabsContent value="social" className="space-y-6">
-            <OfficialMentorChecklist />
-            <UnifiedCommunityFeed showCreatePost={true} interstitialContent={<InvestorCommunity />} interstitialAfterIndex={3} />
-          </TabsContent>
+  return <>
+      <DashShell role="advisor" tab={activeTab} onSelect={setActiveTab}>
 
           <TabsContent value="meetings" className="space-y-4">
             <MeetingsConsole subtitle="Sessions, mentees & live rooms — all in one place." action={
@@ -354,7 +276,7 @@ export default function AdvisorDashboard() {
                         </p>
                       </div>
                     </div>
-                    <Button size="sm" className="gap-1.5 shrink-0">
+                    <Button size="sm" className="gap-1.5 shrink-0" onClick={() => setActiveVideoSession(session)}>
                       <Video className="h-3.5 w-3.5" />
                       Join
                     </Button>
@@ -524,17 +446,6 @@ export default function AdvisorDashboard() {
             />), }} />
           </TabsContent>
 
-
-          <TabsContent value="network" className="space-y-4">
-            <MatchingSystem />
-          </TabsContent>
-
-          <TabsContent value="jobs" className="space-y-4">
-            <JobsSection />
-            <AdvisorJobTaskViewer />
-          </TabsContent>
-
-
           <TabsContent value="calendar" className="space-y-4">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 mb-4">
               <Button onClick={() => setCreateSessionDialogOpen(true)} variant="outline" data-tour="create-meeting" className="gap-2 w-full sm:w-auto">
@@ -612,32 +523,6 @@ export default function AdvisorDashboard() {
 
           </TabsContent>
 
-          <TabsContent value="intelligence" className="space-y-4">
-            <IntelligenceHub />
-          </TabsContent>
-
-          <TabsContent value="tools" className="space-y-4">
-            <MVPReferralCard />
-            <AIFeaturesHub />
-          </TabsContent>
-
-          <TabsContent value="call-agents" className="space-y-4">
-            <SFHCallAgents />
-          </TabsContent>
-
-          {/* LightPaper Tab */}
-          <TabsContent value="lightpaper" className="space-y-4">
-            <LightPaperWorkspace />
-          </TabsContent>
-
-
-
-          <TabsContent value="resources" className="mt-0 relative overflow-hidden" style={{ height: 'calc(100vh - 12rem)', minHeight: '500px' }}>
-            <div className="absolute inset-0">
-              <GlobalResourcesMap />
-            </div>
-          </TabsContent>
-
           <TabsContent value="profile" className="space-y-6">
             <Tabs defaultValue="profile" className="space-y-4">
               <TabsList className="bg-transparent p-0 h-auto gap-2 flex">
@@ -677,8 +562,7 @@ export default function AdvisorDashboard() {
               </TabsContent>
             </Tabs>
           </TabsContent>
-        </Tabs>
-      </div>
+      </DashShell>
 
       <StartupProfileDialog company={selectedStartup} open={dialogOpen} onOpenChange={setDialogOpen} />
 
@@ -709,5 +593,5 @@ export default function AdvisorDashboard() {
       {selectedEvent && <EventDetailsDialog event={selectedEvent} open={showEventDetails} onOpenChange={setShowEventDetails} onEventUpdated={() => {
       setShowEventDetails(false);
     }} />}
-    </div>;
+    </>;
 }

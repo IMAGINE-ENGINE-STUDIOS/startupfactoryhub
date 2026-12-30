@@ -1,22 +1,14 @@
-import { useRememberedTab } from '@/lib/tabMemory';
+import DashShell from '@/components/dash/DashShell';
+import { useDashTab } from '@/components/dash/useDashTab';
 import NvidiaInceptionCard from '@/components/NvidiaInceptionCard';
 import { useState, useEffect } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { 
-  Users, FileText, Briefcase, Calendar as CalendarIcon, Globe, MessageCircle, 
-  Building2, Plus, Clock, MapPin, Network, Presentation, 
-  ChevronDown, Check, X, Brain, Wrench, Rocket, Bot, User
-} from 'lucide-react';
+import { Users, Calendar as CalendarIcon, Plus, Clock, MapPin, Presentation, Rocket } from 'lucide-react';
 import { useAcceleratorProfile } from '@/hooks/useAcceleratorProfile';
-import { useProfileWithRole } from '@/hooks/useProfileWithRole';
 import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useUserRole } from '@/hooks/useUserRole';
 import { useEvents } from '@/hooks/useEvents';
 import { format, parseISO, isBefore } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
@@ -32,44 +24,19 @@ import { PortfolioStartupDialog } from '@/components/accelerator/PortfolioStartu
 import { CohortDetailsDialog } from '@/components/accelerator/CohortDetailsDialog';
 import AddStartupToPortfolioDialog from '@/components/accelerator/AddStartupToPortfolioDialog';
 import AcceleratorSchedulePitchDialog from '@/components/accelerator/AcceleratorSchedulePitchDialog';
-import UnifiedCommunityFeed from '@/components/UnifiedCommunityFeed';
-import PitchMeetingsSection from '@/components/PitchMeetingsSection';
-import MeetingsTwoLane from '@/components/MeetingsTwoLane';
-import InvestorCommunity from '@/components/InvestorCommunity';
-import LiveRooms from '@/components/LiveRooms';
-import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import CalendarBookingSettings from '@/components/CalendarBookingSettings';
 import BookingsList from '@/components/BookingsList';
-import JobsSection from '@/components/JobsSection';
-import { DashboardHeader } from '@/components/DashboardHeader';
-import { DashboardTabsNav } from '@/components/DashboardTabsNav';
-import MeetingsHubHeader from '@/components/MeetingsHubHeader';
 import MeetingsConsole from '@/components/MeetingsConsole';
-import RoleBasedAvatar from '@/components/RoleBasedAvatar';
 
-
-
-import PitchMeetingCard from '@/components/PitchMeetingCard';
-import MatchingSystem from '@/components/MatchingSystem';
-import { IntelligenceHub } from '@/components/intelligence/IntelligenceHub';
 import { CreateEventDialog } from '@/components/CreateEventDialog';
 import { EventDetailsDialog } from '@/components/EventDetailsDialog';
 import AcceleratorProfileView from '@/components/AcceleratorProfileView';
-import MVPReferralCard from "@/components/referral/MVPReferralCard";
-import AIFeaturesHub from '@/components/AIFeaturesHub';
-import SFHCallAgents from '@/components/call-agents/SFHCallAgents';
-import { LightPaperWorkspace } from '@/components/lightpaper/LightPaperWorkspace';
 
 const AcceleratorDashboard = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const { toast } = useToast();
-  const { role, loading: roleLoading } = useUserRole();
-  const { profile: profileWithRole } = useProfileWithRole();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const urlTab = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useRememberedTab('accelerator', urlTab, 'social');
+  const [activeTab, setActiveTab] = useDashTab('accelerator');
   const [createEventDialogOpen, setCreateEventDialogOpen] = useState(false);
   const [showEventDetails, setShowEventDetails] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
@@ -195,21 +162,6 @@ const AcceleratorDashboard = () => {
     setShowPortfolioDetails(true);
   };
 
-  // Sync URL tab param to activeTab
-  useEffect(() => {
-    if (urlTab && urlTab !== activeTab) {
-      setActiveTab(urlTab);
-      setSearchParams({});
-    }
-  }, [urlTab, activeTab, setSearchParams]);
-
-  // Redirect if wrong role
-  useEffect(() => {
-    if (!roleLoading && role && role !== 'accelerator') {
-      /* routed by DashboardRouter */
-    }
-  }, [role, roleLoading, navigate]);
-
   const handleAcceptMeeting = async (meetingId: string) => {
     try {
       const { error } = await supabase
@@ -315,66 +267,13 @@ const AcceleratorDashboard = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500 mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading accelerator dashboard...</p>
-        </div>
-      </div>
-    );
-  }
-
   // Stats
   const pendingApplications = applications.filter(a => a.status === 'pending').length;
 
   return (
-    <div className="min-h-screen bg-background pb-6 relative">
-      <DashboardHeader />
-      
-      <div className="w-full max-w-none px-4 sm:px-6 xl:px-8 pt-2 sm:pt-4 pb-4 sm:pb-8">
-
-        {/* User avatar */}
-        <div className="mb-4 sm:mb-6 flex justify-start">
-          <RoleBasedAvatar
-            avatarUrl={profile?.logo_url || profileWithRole?.avatar_url}
-            role="accelerator"
-            fallbackText={profile?.organization_name || 'A'}
-            className="h-14 w-14 sm:h-16 sm:w-16"
-          />
-        </div>
-
-        {/* Tabbed Dashboard Content */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <DashboardTabsNav
-            items={[
-              { value: 'social', icon: MessageCircle, label: 'Social' },
-              { value: 'network', icon: Network, label: 'Net' },
-              { value: 'cohorts', icon: Users, label: 'Cohorts' },
-              { value: 'applications', icon: FileText, label: 'Apps', badge: pendingApplications || undefined },
-              { value: 'portfolio', icon: Building2, label: 'Portfolio' },
-              { value: 'meetings', icon: Presentation, label: 'Meetings' },
-              { value: 'jobs', icon: Briefcase, label: 'Jobs' },
-              { value: 'intelligence', icon: Brain, label: 'Intelligence' },
-              { value: 'tools', icon: Wrench, label: 'Tools' },
-              { value: 'calendar', icon: CalendarIcon, label: 'Calendar' },
-              { value: 'call-agents', icon: Bot, label: 'Agents' },
-              { value: 'lightpaper', icon: FileText, label: 'LightPaper' },
-              { value: 'resources', icon: Globe, label: 'Resources' },
-            ]}
-          />
-
-
-          {/* Social Tab */}
-          <TabsContent value="social" className="space-y-6">
-            <UnifiedCommunityFeed showCreatePost={true} interstitialContent={<InvestorCommunity />} interstitialAfterIndex={3} />
-          </TabsContent>
-
-          {/* Network Tab */}
-          <TabsContent value="network" className="space-y-6">
-            <MatchingSystem />
-          </TabsContent>
+    <>
+      <DashShell role="accelerator" tab={activeTab} onSelect={setActiveTab} badges={{ applications: pendingApplications }} avatarUrl={profile?.logo_url}>
+        {!loading && <>
 
           {/* Cohorts Tab - Now includes Journey Tracker and Mentor/Advisor Assignments */}
           <TabsContent value="cohorts" className="space-y-6">
@@ -446,10 +345,6 @@ const AcceleratorDashboard = () => {
             } pitchSets={[{ meetings: startupMeetings, viewerType: 'investor', onAccept: handleAcceptMeeting, onReject: handleRejectMeeting }, { meetings: investorMeetings, viewerType: 'startup', onAccept: handleAcceptMeeting, onReject: handleRejectMeeting }]} />
           </TabsContent>
 
-          {/* Jobs Tab */}
-          <TabsContent value="jobs" className="space-y-6">
-            <JobsSection />
-          </TabsContent>
 
           {/* Calendar Tab */}
           <TabsContent value="calendar" className="space-y-6">
@@ -543,44 +438,12 @@ const AcceleratorDashboard = () => {
             </div>
           </TabsContent>
 
-          {/* Intelligence Tab */}
-          <TabsContent value="intelligence" className="space-y-4">
-            <IntelligenceHub />
-          </TabsContent>
-
-
-          {/* Tools Tab */}
-          <TabsContent value="tools" className="space-y-4">
-            <MVPReferralCard />
-            <AIFeaturesHub />
-          </TabsContent>
-
-          <TabsContent value="call-agents" className="space-y-4">
-            <SFHCallAgents />
-          </TabsContent>
-
-          {/* LightPaper Tab */}
-          <TabsContent value="lightpaper" className="space-y-4">
-            <LightPaperWorkspace />
-          </TabsContent>
-
-
-          {/* Resources Tab */}
-          <TabsContent value="resources" className="mt-0 relative overflow-hidden" style={{
-            height: 'calc(100vh - 12rem)',
-            minHeight: '500px'
-          }}>
-            <div className="absolute inset-0">
-              <GlobalResourcesMap />
-            </div>
-          </TabsContent>
-
           {/* Profile Tab */}
           <TabsContent value="profile" className="space-y-6">
             <AcceleratorProfileView />
           </TabsContent>
-        </Tabs>
-      </div>
+        </>}
+      </DashShell>
 
       
       
@@ -644,7 +507,7 @@ const AcceleratorDashboard = () => {
         }}
         preSelectedApplication={selectedApplicationForPitch}
       />
-    </div>
+    </>
   );
 };
 

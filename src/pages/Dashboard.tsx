@@ -1,71 +1,36 @@
-import { useRememberedTab } from '@/lib/tabMemory';
-import NvidiaInceptionCard from '@/components/NvidiaInceptionCard';
+import DashShell from '@/components/dash/DashShell';
+import { useDashTab } from '@/components/dash/useDashTab';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import UnifiedCommunityFeed from '@/components/UnifiedCommunityFeed';
+import { TabsContent } from '@/components/ui/tabs';
 import StartupRoadmap from '@/components/StartupRoadmap';
-import MVPReferralCard from "@/components/referral/MVPReferralCard";
-import AIFeaturesHub from '@/components/AIFeaturesHub';
-import SFHCallAgents from '@/components/call-agents/SFHCallAgents';
-import { LightPaperWorkspace } from '@/components/lightpaper/LightPaperWorkspace';
 
-import MatchingSystem from '@/components/MatchingSystem';
-import EducationalResources from '@/components/EducationalResources';
-import { IntelligenceHub } from '@/components/intelligence/IntelligenceHub';
 import CompanyProfileManager from '@/components/CompanyProfileManager';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import UpcomingFeed from '@/components/UpcomingFeed';
 import { CreateEventDialog } from '@/components/CreateEventDialog';
 
-import ProfilePostsMosaic from '@/components/ProfilePostsMosaic';
 import { EventDetailsDialog } from '@/components/EventDetailsDialog';
 import CreateSessionDialog from '@/components/CreateSessionDialog';
-import JobsSection from '@/components/JobsSection';
 import CreatePitchMeetingDialog from '@/components/CreatePitchMeetingDialog';
-import PitchMeetingCard from '@/components/PitchMeetingCard';
-import PitchMeetingsSection from '@/components/PitchMeetingsSection';
 import MentorshipSection from '@/components/MentorshipSection';
-import MeetingsTwoLane from '@/components/MeetingsTwoLane';
-import StartupMentorshipOffers from '@/components/StartupMentorshipOffers';
-import StartupActiveMentors from '@/components/StartupActiveMentors';
-import StartupMentoringSessions from '@/components/StartupMentoringSessions';
-import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
-import BookingsList from '@/components/BookingsList';
 import BookingLinkBar from '@/components/BookingLinkBar';
 import MeetingTranscriptDialog, { type MeetingTranscriptMeta } from '@/components/MeetingTranscriptDialog';
-import { Bot, Plus, Target, Calendar as CalendarIcon, Clock, MapPin, Users, MessageCircle, Network, Map as MapIcon, Briefcase, GraduationCap, Brain, Wrench, ChevronDown, Presentation, Sparkles, History, Globe, Bell, X, Rocket, ExternalLink, FileText } from "lucide-react";
+import { Plus, Calendar as CalendarIcon, Users, Briefcase, ChevronDown, Presentation, Sparkles, X } from "lucide-react";
 
 import { CohortApplicationDialog } from '@/components/accelerator/CohortApplicationDialog';
-import { getIndustryLabel } from '@/lib/constants';
-import LiveRooms from '@/components/LiveRooms';
-import InvestorCommunity from '@/components/InvestorCommunity';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import GuestPrompt from '@/components/GuestPrompt';
 
-import { DashboardHeader } from '@/components/DashboardHeader';
-import { DashboardTabsNav } from '@/components/DashboardTabsNav';
-import MeetingsHubHeader from '@/components/MeetingsHubHeader';
 import MeetingsConsole from '@/components/MeetingsConsole';
-import RoleBasedAvatar from '@/components/RoleBasedAvatar';
 
-import { useProfileWithRole } from '@/hooks/useProfileWithRole';
-import { useStartupAnalytics } from '@/hooks/useStartupAnalytics';
-import { useRoadmapProgress } from '@/hooks/useRoadmapProgress';
 import { useEvents } from '@/hooks/useEvents';
 import { useEventPaymentVerification } from '@/hooks/useEventPaymentVerification';
-import { useUserRole } from '@/hooks/useUserRole';
-import { useLanguage } from '@/contexts/LanguageContext';
-import { format, parseISO } from 'date-fns';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 
 const Dashboard = () => {
@@ -74,30 +39,13 @@ const Dashboard = () => {
     loading
   } = useAuth();
   const { toast } = useToast();
-  const { role, loading: roleLoading } = useUserRole();
-  const { t } = useLanguage();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const urlTab = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useRememberedTab('startup', urlTab, "social", ['social', 'resources', 'tools', 'calendar', 'call-agents', 'lightpaper', 'network', 'learn', 'meetings', 'intelligence', 'journey', 'profile']);
+  const [activeTab, setActiveTab] = useDashTab('startup');
 
-  // Sync URL tab param to activeTab
-  useEffect(() => {
-    if (urlTab && urlTab !== activeTab) {
-      setActiveTab(urlTab);
-      setSearchParams({});
-    }
-  }, [urlTab, activeTab, setSearchParams]);
-  const {
-    profile: profileWithRole
-  } = useProfileWithRole();
-  const analytics = useStartupAnalytics();
-  const roadmapProgress = useRoadmapProgress();
   const {
     upcomingEvents,
     refetch: refetchEvents
   } = useEvents();
   useEventPaymentVerification(refetchEvents);
-  const navigate = useNavigate();
   const [createEventDialogOpen, setCreateEventDialogOpen] = useState(false);
   const [createSessionDialogOpen, setCreateSessionDialogOpen] = useState(false);
   const [showEventDetails, setShowEventDetails] = useState(false);
@@ -112,11 +60,6 @@ const Dashboard = () => {
   const [selectedCohort, setSelectedCohort] = useState<any>(null);
   const [showApplicationDialog, setShowApplicationDialog] = useState(false);
   const [calendarSelectedDate, setCalendarSelectedDate] = useState<Date | undefined>(undefined);
-  // Track counts for mentorship sections to hide empty ones
-  const [pendingOffersCount, setPendingOffersCount] = useState(0);
-  const [activeMentorsCount, setActiveMentorsCount] = useState(0);
-  const [upcomingSessionsCount, setUpcomingSessionsCount] = useState(0);
-  const [pastSessionsCount, setPastSessionsCount] = useState(0);
   // Transcript dialog (shared across past pitches & past mentoring sessions)
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [transcriptMeta, setTranscriptMeta] = useState<MeetingTranscriptMeta | null>(null);
@@ -140,12 +83,6 @@ const Dashboard = () => {
     });
     setTranscriptOpen(true);
   };
-  // Redirect if wrong role
-  useEffect(() => {
-    if (!roleLoading && role && role !== 'startup') {
-      /* routed by DashboardRouter */
-    }
-  }, [role, roleLoading, navigate]);
 
   // Fetch company info and pitch meetings
   useEffect(() => {
@@ -360,47 +297,8 @@ const Dashboard = () => {
         </div>
       </div>;
   }
-  return <div className="min-h-screen bg-background pb-6 relative overflow-x-hidden">
-      <DashboardHeader />
-      
-      <div className="w-full max-w-none px-2 sm:px-4 md:px-6 xl:px-8 pt-2 sm:pt-4 pb-4">
-
-        {/* User avatar */}
-        <div className="mb-4 sm:mb-6 flex items-center justify-start gap-3">
-          <RoleBasedAvatar
-            avatarUrl={profileWithRole?.avatar_url}
-            role={profileWithRole?.role || 'startup'}
-            fallbackText={user?.email || 'U'}
-            className="h-14 w-14 sm:h-16 sm:w-16"
-          />
-        </div>
-
-        {/* Tabs Navigation — Luminous HUD Glass Control Deck */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <DashboardTabsNav
-            items={[
-              { value: 'social',       icon: MessageCircle,  label: t('nav.social') },
-              { value: 'resources',    icon: Globe,          label: t('nav.resources') },
-              { value: 'tools',        icon: Wrench,         label: t('nav.tools') },
-              { value: 'calendar', icon: CalendarIcon, label: 'Calendar' },
-              { value: 'call-agents', icon: Bot,            label: 'Agents' },
-              { value: 'lightpaper', icon: FileText, label: 'LightPaper' },
-              { value: 'network',      icon: Network,        label: 'Net' },
-              { value: 'learn',        icon: GraduationCap,  label: t('nav.learn') },
-              { value: 'meetings',     icon: Presentation,   label: t('nav.meetings') },
-              { value: 'intelligence', icon: Brain,          label: t('nav.intelligence') },
-              { value: 'journey',      icon: MapIcon,        label: t('nav.journey'), dataTour: 'journey-tab' },
-            ]}
-          />
-
-
-
-          {/* Social Tab */}
-          {activeTab === "social" &&
-        <TabsContent value="social" className="space-y-4">
-              <UnifiedCommunityFeed showCreatePost={true} interstitialContent={<InvestorCommunity />} interstitialAfterIndex={3} />
-            </TabsContent>
-        }
+  return <>
+      <DashShell role="startup" tab={activeTab} onSelect={setActiveTab}>
 
           {/* Journey Tab */}
           {activeTab === "journey" &&
@@ -544,48 +442,6 @@ const Dashboard = () => {
 
         }
 
-          {/* Network Tab — My Connections (with Jobs sub-tab) */}
-          {activeTab === "network" &&
-        <TabsContent value="network" className="space-y-6">
-              <Tabs defaultValue="connections" className="w-full">
-                <div className="flex flex-col gap-3 border-b border-border/50 pb-4 mb-5 md:flex-row md:items-center md:justify-between">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="min-w-0">
-                        <h2 className="text-lg font-semibold">Network</h2>
-                        <p className="text-sm text-muted-foreground">
-                          Connect with founders, mentors, investors — and discover opportunities.
-                        </p>
-                      </div>
-                    </div>
-
-                    <TabsList className="h-9 p-1 rounded-lg bg-muted/40 grid grid-cols-2 w-full md:w-auto">
-                      <TabsTrigger
-                        value="connections"
-                        className="gap-2 rounded-md h-full px-4"
-                      >
-                        <Network className="h-4 w-4" />
-                        <span className="text-sm font-medium">Net</span>
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="jobs"
-                        className="gap-2 rounded-md h-full px-4"
-                      >
-                        <Briefcase className="h-4 w-4" />
-                        <span className="text-sm font-medium">Jobs</span>
-                      </TabsTrigger>
-                    </TabsList>
-                </div>
-
-                <TabsContent value="connections" className="space-y-4 animate-fade-in">
-                  <MatchingSystem />
-                </TabsContent>
-
-                <TabsContent value="jobs" className="space-y-4 animate-fade-in">
-                  <JobsSection />
-                </TabsContent>
-              </Tabs>
-            </TabsContent>
-        }
 
           {/* Profile Tab */}
           {activeTab === "profile" &&
@@ -593,41 +449,6 @@ const Dashboard = () => {
               <CompanyProfileManager />
             </TabsContent>
         }
-
-          {/* Learn Tab */}
-          {activeTab === "learn" &&
-        <TabsContent value="learn" className="space-y-4">
-              <EducationalResources />
-            </TabsContent>
-        }
-
-          {/* Intelligence Tab */}
-          {activeTab === "intelligence" &&
-        <TabsContent value="intelligence" className="space-y-4">
-              <IntelligenceHub />
-            </TabsContent>
-        }
-
-          {/* Tools Tab */}
-          {activeTab === "tools" &&
-        <TabsContent value="tools" className="space-y-4">
-              
-              <MVPReferralCard />
-              <AIFeaturesHub />
-            </TabsContent>
-          }
-
-          {/* SFH Call Agents Tab */}
-          {activeTab === "call-agents" &&
-        <TabsContent value="call-agents" className="space-y-4">
-              <SFHCallAgents />
-            </TabsContent>
-          }
-
-          {/* LightPaper Tab */}
-          <TabsContent value="lightpaper" className="space-y-4">
-            <LightPaperWorkspace />
-          </TabsContent>
 
           {/* Meetings Tab */}
           {activeTab === "meetings" && (
@@ -679,16 +500,7 @@ const Dashboard = () => {
             </TabsContent>
           )}
 
-          {/* Resources Tab */}
-          {activeTab === "resources" &&
-        <TabsContent value="resources" className="mt-0 relative overflow-hidden" style={{ height: 'calc(100vh - 12rem)', minHeight: '500px' }}>
-              <div className="absolute inset-0">
-                <GlobalResourcesMap />
-              </div>
-            </TabsContent>
-        }
-        </Tabs>
-      </div>
+      </DashShell>
       {/* Video Meeting Dialog */}
       {activeVideoUrl &&
     <div className="fixed inset-0 z-50 bg-background">
@@ -739,6 +551,6 @@ const Dashboard = () => {
         onOpenChange={setTranscriptOpen}
         meta={transcriptMeta}
       />
-    </div>;
+    </>;
 };
 export default Dashboard;

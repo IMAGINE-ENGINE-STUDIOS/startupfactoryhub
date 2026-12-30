@@ -1465,7 +1465,7 @@ export default function MatchingSystem() {
             <CardTitle className="flex items-center gap-2 text-base">
               <Users className="h-4 w-4 text-muted-foreground" />
               <span>
-                {activeTab === 'all' ? 'Recommended for you' : `${filterChips.find(c => c.key === activeTab)?.label}`}
+                {filterChips.find(c => c.key === activeTab)?.label ?? 'Recommended for you'}
               </span>
               <Badge variant="secondary" className="ml-auto text-[10px]">
                 {sorted.length} matches

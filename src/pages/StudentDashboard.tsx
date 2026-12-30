@@ -1,48 +1,28 @@
-import { useRememberedTab } from '@/lib/tabMemory';
+import DashShell from '@/components/dash/DashShell';
+import { useDashTab } from '@/components/dash/useDashTab';
 import NvidiaInceptionCard from '@/components/NvidiaInceptionCard';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { DashboardHeader } from '@/components/DashboardHeader';
-import { DashboardTabsNav } from '@/components/DashboardTabsNav';
-import MeetingsHubHeader from '@/components/MeetingsHubHeader';
 import MeetingsConsole from '@/components/MeetingsConsole';
-import RoleBasedAvatar from '@/components/RoleBasedAvatar';
 
 
-import { useProfileWithRole } from '@/hooks/useProfileWithRole';
-import { useUserRole } from '@/hooks/useUserRole';
-import UnifiedCommunityFeed from '@/components/UnifiedCommunityFeed';
-import JobsSection from '@/components/JobsSection';
-import { IntelligenceHub } from '@/components/intelligence/IntelligenceHub';
-import MVPReferralCard from "@/components/referral/MVPReferralCard";
-import AIFeaturesHub from '@/components/AIFeaturesHub';
-import SFHCallAgents from '@/components/call-agents/SFHCallAgents';
-import { LightPaperWorkspace } from '@/components/lightpaper/LightPaperWorkspace';
-import MatchingSystem from '@/components/MatchingSystem';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import CalendarBookingSettings from '@/components/CalendarBookingSettings';
 import BookingsList from '@/components/BookingsList';
-import EducationalResources from '@/components/EducationalResources';
 import StudentProfileView from '@/components/StudentProfileView';
-import StudyRooms from '@/components/StudyRooms';
 
 import CreateSessionDialog from '@/components/CreateSessionDialog';
 import { CreateEventDialog } from '@/components/CreateEventDialog';
 import { EventDetailsDialog } from '@/components/EventDetailsDialog';
 import { CohortApplicationDialog } from '@/components/accelerator/CohortApplicationDialog';
-import { Bot, Calendar as CalendarIcon, Plus, Clock, MapPin, Users, MessageCircle, User, UserCircle, Network, BookOpen, Briefcase, Brain, Wrench, Globe, Video, Rocket, ExternalLink, FileText} from 'lucide-react';
+import { Calendar as CalendarIcon, Plus, Clock, MapPin, Users, Rocket, ExternalLink } from 'lucide-react';
 import { useEvents } from '@/hooks/useEvents';
 import { format, parseISO } from 'date-fns';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { GlobalResourcesMap } from '@/components/GlobalResourcesMap';
-import InvestorCommunity from '@/components/InvestorCommunity';
-import LiveRooms from '@/components/LiveRooms';
 import { getIndustryLabel } from '@/lib/constants';
 export default function StudentDashboard() {
   const [createSessionDialogOpen, setCreateSessionDialogOpen] = useState(false);
@@ -52,23 +32,9 @@ export default function StudentDashboard() {
   const [openCohorts, setOpenCohorts] = useState<any[]>([]);
   const [selectedCohort, setSelectedCohort] = useState<any>(null);
   const [showApplicationDialog, setShowApplicationDialog] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const urlTab = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useRememberedTab('student', urlTab, "social");
-  const [learningView, setLearningView] = useState<'courses' | 'rooms'>('courses');
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const { role, loading: roleLoading } = useUserRole();
-  const { profile: profileWithRole } = useProfileWithRole();
+  const [activeTab, setActiveTab] = useDashTab('student');
   const { upcomingEvents } = useEvents();
 
-  // Sync URL tab param to activeTab
-  useEffect(() => {
-    if (urlTab && urlTab !== activeTab) {
-      setActiveTab(urlTab);
-      setSearchParams({});
-    }
-  }, [urlTab, activeTab, setSearchParams]);
 
   // Fetch open accelerator cohorts
   useEffect(() => {
@@ -85,48 +51,8 @@ export default function StudentDashboard() {
     fetchOpenCohorts();
   }, []);
 
-  // Redirect if wrong role
-  useEffect(() => {
-    if (!roleLoading && role && role !== 'student') {
-      /* routed by DashboardRouter */
-    }
-  }, [role, roleLoading, navigate]);
-  return <div className="min-h-screen bg-gradient-hero pb-6 relative">
-      <DashboardHeader />
-      <div className="w-full max-w-none px-4 sm:px-6 xl:px-8 pt-2 sm:pt-4 space-y-4 sm:space-y-6">
-
-        {/* User avatar */}
-        <div className="mb-4 sm:mb-6 flex justify-start">
-          <RoleBasedAvatar
-            avatarUrl={profileWithRole?.avatar_url}
-            role="student"
-            fallbackText={user?.email || 'S'}
-            className="h-14 w-14 sm:h-16 sm:w-16"
-          />
-        </div>
-
-        {/* Main Tabs Navigation */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <DashboardTabsNav
-            items={[
-              { value: 'social', icon: MessageCircle, label: 'Social' },
-              { value: 'meetings', icon: Video, label: 'Meetings' },
-              { value: 'network', icon: Network, label: 'Net' },
-              { value: 'learning', icon: BookOpen, label: 'Learning' },
-              { value: 'jobs', icon: Briefcase, label: 'Jobs' },
-              { value: 'intelligence', icon: Brain, label: 'Intelligence' },
-              { value: 'tools', icon: Wrench, label: 'Tools' },
-              { value: 'calendar', icon: CalendarIcon, label: 'Calendar' },
-              { value: 'call-agents', icon: Bot, label: 'Agents' },
-              { value: 'lightpaper', icon: FileText, label: 'LightPaper' },
-              { value: 'resources', icon: Globe, label: 'Resources' },
-            ]}
-          />
-
-
-          <TabsContent value="social" className="space-y-4">
-            <UnifiedCommunityFeed interstitialContent={<InvestorCommunity />} interstitialAfterIndex={3} />
-          </TabsContent>
+  return <>
+      <DashShell role="student" tab={activeTab} onSelect={setActiveTab}>
 
           <TabsContent value="meetings" className="space-y-4">
             <MeetingsConsole subtitle="Join live rooms and upcoming sessions." />
@@ -134,41 +60,6 @@ export default function StudentDashboard() {
 
           <TabsContent value="profile" className="space-y-4">
             <StudentProfileView />
-          </TabsContent>
-
-          <TabsContent value="network" className="space-y-4">
-            <MatchingSystem />
-          </TabsContent>
-
-        <TabsContent value="learning" className="space-y-4">
-          <div className="flex items-center gap-2 tech-card border-0 rounded-full p-1 w-fit">
-            {([
-              { id: 'courses', label: 'Courses', icon: BookOpen },
-              { id: 'rooms', label: 'Study Rooms', icon: Users },
-            ] as const).map(opt => {
-              const Icon = opt.icon;
-              const active = learningView === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  onClick={() => setLearningView(opt.id)}
-                  className={`h-9 px-4 rounded-full text-sm font-medium inline-flex items-center gap-2 transition-all ${
-                    active
-                      ? 'bg-primary text-primary-foreground shadow-[0_0_18px_hsl(var(--primary)/0.45)]'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-          {learningView === 'courses' ? <EducationalResources /> : <StudyRooms />}
-          </TabsContent>
-
-          <TabsContent value="jobs" className="space-y-4">
-            <JobsSection />
           </TabsContent>
 
           <TabsContent value="calendar" className="space-y-4">
@@ -391,32 +282,7 @@ export default function StudentDashboard() {
             </div>
           </TabsContent>
 
-          <TabsContent value="intelligence" className="space-y-4">
-            <IntelligenceHub />
-          </TabsContent>
-
-          <TabsContent value="tools" className="space-y-4">
-            <MVPReferralCard />
-            <AIFeaturesHub />
-          </TabsContent>
-
-          <TabsContent value="call-agents" className="space-y-4">
-            <SFHCallAgents />
-          </TabsContent>
-
-          {/* LightPaper Tab */}
-          <TabsContent value="lightpaper" className="space-y-4">
-            <LightPaperWorkspace />
-          </TabsContent>
-
-
-          <TabsContent value="resources" className="mt-0 relative overflow-hidden" style={{ height: 'calc(100vh - 12rem)', minHeight: '500px' }}>
-            <div className="absolute inset-0">
-              <GlobalResourcesMap />
-            </div>
-          </TabsContent>
-        </Tabs>
-      </div>
+      </DashShell>
 
       <CreateSessionDialog open={createSessionDialogOpen} onOpenChange={setCreateSessionDialogOpen} onSessionCreated={() => {}} />
       <CreateEventDialog open={createEventDialogOpen} onOpenChange={setCreateEventDialogOpen} onEventCreated={() => {
@@ -431,5 +297,5 @@ export default function StudentDashboard() {
         cohortData={selectedCohort}
         onApplicationSubmitted={() => setShowApplicationDialog(false)}
       />
-    </div>;
+    </>;
 }
