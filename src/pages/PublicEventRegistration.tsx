@@ -1,25 +1,22 @@
-import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Calendar, MapPin, Clock, Users, CheckCircle, Loader2, ArrowLeft, Video, Building } from 'lucide-react';
-import { format, parseISO, isPast } from 'date-fns';
-import { z } from 'zod';
-import MatrixBackground from '@/components/MatrixBackground';
+import { useLanguage } from '@/contexts/LanguageContext';
+import SitePage, { Model, SiteHomeLink, SiteLoading, SiteMessage } from '@/components/site/SitePage';
+import EventTicket from '@/components/site/EventTicket';
 
-// Validation schema
+// The messages are translation keys.
 const registrationSchema = z.object({
-  full_name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name is too long'),
-  email: z.string().trim().email('Please enter a valid email').max(255, 'Email is too long'),
-  phone: z.string().trim().max(20, 'Phone number is too long').optional(),
-  company: z.string().trim().max(100, 'Company name is too long').optional(),
-  notes: z.string().trim().max(500, 'Notes are too long').optional(),
+  full_name: z.string().trim().min(2, 'event.errName').max(100, 'event.errLong'),
+  email: z.string().trim().email('event.errEmail').max(255, 'event.errLong'),
+  phone: z.string().trim().max(20, 'event.errLong').optional(),
+  company: z.string().trim().max(100, 'event.errLong').optional(),
+  notes: z.string().trim().max(500, 'event.errLong').optional(),
 });
 
 interface Event {
@@ -37,15 +34,19 @@ interface Event {
   is_paid?: boolean;
 }
 
+type Field = 'full_name' | 'email' | 'phone' | 'company' | 'notes';
+
 const PublicEventRegistration = () => {
   const { eventId } = useParams<{ eventId: string }>();
   const { toast } = useToast();
+  const { t, language } = useLanguage();
+  const [now, setNow] = useState(() => Date.now());
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [registered, setRegistered] = useState(false);
   const [registrationCount, setRegistrationCount] = useState(0);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<Record<Field, string>>({
     full_name: '',
     email: '',
     phone: '',
@@ -53,6 +54,11 @@ const PublicEventRegistration = () => {
     notes: ''
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (eventId) {
@@ -73,7 +79,6 @@ const PublicEventRegistration = () => {
       setEvent(data);
     } catch (error) {
       console.error('Error fetching event:', error);
-      toast({ title: 'Event not found', variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -139,8 +144,8 @@ const PublicEventRegistration = () => {
       if (error) {
         if (error.code === '23505') {
           toast({ 
-            title: 'Already registered', 
-            description: 'This email is already registered for this event.',
+            title: t('event.already'),
+            description: t('event.alreadyBody'),
             variant: 'destructive' 
           });
           return;
@@ -149,10 +154,9 @@ const PublicEventRegistration = () => {
       }
 
       setRegistered(true);
-      toast({ title: 'Registration successful!', description: "You're all set for this event." });
     } catch (error) {
       console.error('Registration error:', error);
-      toast({ title: 'Registration failed', description: 'Please try again.', variant: 'destructive' });
+      toast({ title: t('event.failed'), description: t('event.failedBody'), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -160,329 +164,193 @@ const PublicEventRegistration = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background relative overflow-hidden">
-        <MatrixBackground />
-        <Loader2 className="h-8 w-8 animate-spin text-primary relative z-10" />
-      </div>
+      <SitePage>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
   if (!event) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
-        <MatrixBackground />
-        <Card className="max-w-md w-full relative z-10">
-          <CardContent className="pt-6 text-center">
-            <h2 className="text-xl font-semibold mb-2">Event Not Found</h2>
-            <p className="text-muted-foreground mb-4">This event may have been removed or the link is invalid.</p>
-            <Link to="/">
-              <Button>
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Go to Homepage
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+      <SitePage>
+        <SiteMessage
+          shape="ticket"
+          title={t('event.notFound')}
+          actions={<SiteHomeLink>{t('site.home')}</SiteHomeLink>}
+        >
+          {t('event.notFoundBody')}
+        </SiteMessage>
+      </SitePage>
     );
   }
 
-  const eventDate = parseISO(event.start_date);
-  const isEventPast = isPast(parseISO(event.end_date));
-  const isFull = event.max_attendees && registrationCount >= event.max_attendees;
-  const spotsLeft = event.max_attendees ? event.max_attendees - registrationCount : null;
+  const start = new Date(event.start_date);
+  const end = new Date(event.end_date);
+  const ended = end.getTime() < now;
+  const left = event.max_attendees ? event.max_attendees - registrationCount : null;
+  const full = left !== null && left <= 0;
+  const price = event.is_paid && event.ticket_price_cents ? event.ticket_price_cents / 100 : 0;
+  const minutes = Math.max(0, Math.floor((start.getTime() - now) / 60_000));
+  const countdown = [
+    [Math.floor(minutes / 1440), t('event.days')],
+    [Math.floor(minutes / 60) % 24, t('event.hours')],
+    [minutes % 60, t('event.minutes')],
+  ] as const;
 
-  if (registered) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 py-12 px-4 relative overflow-hidden">
-        <MatrixBackground />
-        <div className="max-w-lg mx-auto relative z-10">
-          <Card className="border-green-500/50">
-            <CardContent className="pt-8 pb-6 text-center">
-              <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="h-8 w-8 text-green-500" />
-              </div>
-              <h2 className="text-2xl font-bold mb-2">You're Registered!</h2>
-              <p className="text-muted-foreground mb-6">
-                Thank you for registering for <span className="font-semibold text-foreground">{event.title}</span>
-              </p>
-              
-              <div className="bg-muted/50 rounded-lg p-4 mb-6 text-left space-y-2">
-                <div className="flex items-center gap-2 text-sm">
-                  <Calendar className="h-4 w-4 text-primary" />
-                  <span>{format(eventDate, 'EEEE, MMMM d, yyyy')}</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <Clock className="h-4 w-4 text-primary" />
-                  <span>{format(eventDate, 'h:mm a')}</span>
-                </div>
-                {event.location && (
-                  <div className="flex items-center gap-2 text-sm">
-                    {event.is_virtual ? <Video className="h-4 w-4 text-primary" /> : <MapPin className="h-4 w-4 text-primary" />}
-                    <span>{event.is_virtual ? 'Virtual Event' : event.location}</span>
-                  </div>
-                )}
-              </div>
+  const date = start.toLocaleDateString(language, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const clock: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+  const time = `${start.toLocaleTimeString(language, clock)} – ${end.toLocaleTimeString(language, { ...clock, timeZoneName: 'short' })}`;
+  // Some organizers store the meeting link as the place: never show it here.
+  const address = event.location && !/^https?:/i.test(event.location) ? event.location : null;
+  const place = event.is_virtual ? t('event.online') : address;
 
-              <p className="text-sm text-muted-foreground mb-4">
-                A confirmation email will be sent to <span className="font-medium">{formData.email}</span>
-              </p>
+  const facts: [string, string][] = [
+    [t('event.date'), date],
+    [t('event.time'), time],
+    ...(place ? [[t('event.place'), place] as [string, string]] : []),
+    [
+      t('event.registered'),
+      event.max_attendees
+        ? t('event.of').replace('{n}', String(registrationCount)).replace('{max}', String(event.max_attendees))
+        : String(registrationCount),
+    ],
+  ];
 
-              <Link to="/">
-                <Button variant="outline">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back to Homepage
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
+  const field = (name: Field, label: string, props: React.ComponentProps<typeof Input> = {}) => (
+    <div className="space-y-2">
+      <Label htmlFor={name}>{label}</Label>
+      <Input
+        id={name}
+        value={formData[name]}
+        onChange={(e) => setFormData((prev) => ({ ...prev, [name]: e.target.value }))}
+        aria-invalid={!!errors[name]}
+        aria-describedby={errors[name] ? `${name}-error` : undefined}
+        className={errors[name] ? '!border-destructive' : ''}
+        {...props}
+      />
+      {errors[name] && <p id={`${name}-error`} className="text-sm text-red-400">{t(errors[name])}</p>}
+    </div>
+  );
+
+  const ticket = (
+    <EventTicket
+      title={event.title}
+      date={start.toLocaleDateString(language, { day: 'numeric', month: 'short', year: 'numeric' })}
+      time={start.toLocaleTimeString(language, clock)}
+      place={place ?? ''}
+      holder={formData.full_name.trim()}
+      confirmed={registered}
+    />
+  );
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 py-8 px-4 relative overflow-hidden">
-      <MatrixBackground />
-      <div className="max-w-2xl mx-auto relative z-10">
-        <Link to="/" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
-          <ArrowLeft className="h-4 w-4 mr-1" />
-          Back to Homepage
-        </Link>
-
-        {/* Event Header */}
-        <Card className="mb-6 overflow-hidden">
-          {event.banner_url && (
-            <div className="h-48 relative">
-              <img 
-                src={event.banner_url} 
-                alt={event.title}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
-            </div>
-          )}
-          <CardHeader className={event.banner_url ? '-mt-12 relative z-10' : ''}>
-            <div className="flex flex-wrap gap-2 mb-2">
-              {event.is_virtual && (
-                <Badge variant="secondary" className="bg-purple-500/20 text-purple-400 border-purple-500/30">
-                  <Video className="h-3 w-3 mr-1" />
-                  Virtual Event
-                </Badge>
+    <SitePage>
+      <header className="relative isolate overflow-hidden border-b border-border">
+        <div className="container mx-auto grid items-center px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-10">
+          <div className="order-2 pb-10 pt-2 lg:order-none lg:py-16">
+            <p className="font-semibold text-accent">
+              {ended ? t('event.ended') : event.is_virtual ? t('event.virtual') : t('event.inPerson')}
+              {!ended && !full && left !== null && left < 20 && (
+                <span className="text-[#ffb86a]"> · {t('event.spots').replace('{n}', String(left))}</span>
               )}
-              {isEventPast && (
-                <Badge variant="secondary" className="bg-gray-500/20 text-gray-400">
-                  Event Ended
-                </Badge>
-              )}
-              {!isEventPast && isFull && (
-                <Badge variant="secondary" className="bg-red-500/20 text-red-400">
-                  Event Full
-                </Badge>
-              )}
-              {!isEventPast && !isFull && spotsLeft !== null && spotsLeft < 20 && (
-                <Badge variant="secondary" className="bg-amber-500/20 text-amber-400">
-                  Only {spotsLeft} spots left
-                </Badge>
-              )}
-            </div>
-            <CardTitle className="text-2xl">{event.title}</CardTitle>
-            {event.is_paid && event.ticket_price_cents && event.ticket_price_cents > 0 && (
-              <Badge variant="secondary" className="bg-primary/20 text-primary border-primary/30 w-fit">
-                Ticket: ${(event.ticket_price_cents / 100).toFixed(2)}
-              </Badge>
-            )}
-            {event.description && (
-              <CardDescription className="text-base mt-2 whitespace-pre-wrap">
-                {event.description}
-              </CardDescription>
-            )}
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-center gap-3 text-muted-foreground">
-              <Calendar className="h-5 w-5 text-primary" />
-              <span>{format(eventDate, 'EEEE, MMMM d, yyyy')}</span>
-            </div>
-            <div className="flex items-center gap-3 text-muted-foreground">
-              <Clock className="h-5 w-5 text-primary" />
-              <span>
-                {format(parseISO(event.start_date), 'h:mm a')} - {format(parseISO(event.end_date), 'h:mm a')}
-              </span>
-            </div>
-            {event.location && !event.location.startsWith('http') && (
-              <div className="flex items-center gap-3 text-muted-foreground">
-                <MapPin className="h-5 w-5 text-primary" />
-                <span>{event.location}</span>
+            </p>
+            <h1 className="site-title mt-4 break-words !text-[clamp(2rem,4vw,3.6rem)]">{event.title}</h1>
+            {!ended && (
+              <div className="mt-8" role="timer">
+                <p className="text-sm text-muted-foreground">
+                  {minutes > 0 ? t('event.startsIn') : t('event.happening')}
+                </p>
+                {minutes > 0 && (
+                  <dl className="mt-2 flex gap-7 sm:gap-10">
+                    {countdown.map(([value, label]) => (
+                      <div key={label} className="flex flex-col-reverse">
+                        <dt className="text-sm text-muted-foreground">{label}</dt>
+                        <dd className="font-display text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
               </div>
             )}
-            <div className="flex items-center gap-3 text-muted-foreground">
-              <Users className="h-5 w-5 text-primary" />
-              <span>
-                {registrationCount} registered
-                {event.max_attendees && ` / ${event.max_attendees} max`}
-              </span>
+          </div>
+          <Model shape="ticket" className="order-1 h-[14rem] sm:h-[18rem] lg:order-none lg:h-[27rem]" />
+        </div>
+      </header>
+
+      <dl className="site-grid border-x-0 border-t-0 sm:grid-cols-2 lg:grid-cols-4">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="mt-1.5 break-words font-display text-lg font-semibold leading-snug first-letter:uppercase">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="container mx-auto grid gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16 lg:py-20">
+        <div className="min-w-0 space-y-8">
+          {event.banner_url && (
+            <img src={event.banner_url} alt="" className="w-full rounded-xl border border-border" />
+          )}
+          {event.description && (
+            <p className="max-w-2xl whitespace-pre-wrap break-words text-base leading-relaxed text-foreground/85 sm:text-lg">
+              {event.description}
+            </p>
+          )}
+          <Link to="/code-of-conduct" className="site-link inline-block">{t('event.conduct')}</Link>
+        </div>
+
+        <div className="min-w-0 space-y-6">
+          {registered ? (
+            <div aria-live="polite" className="space-y-6">
+              {ticket}
+              <h2 className="site-h2">{t('event.doneTitle')}</h2>
+              <p className="text-foreground/80">{t('event.doneBody').replace('{email}', formData.email.trim())}</p>
+              <SiteHomeLink>{t('site.home')}</SiteHomeLink>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Registration Form */}
-        {/* Registration Form - only for free events or when not paid */}
-        {!isEventPast && !isFull && (!event.is_paid || !event.ticket_price_cents || event.ticket_price_cents <= 0) ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Register for This Event</CardTitle>
-              <CardDescription>
-                Fill out the form below to secure your spot
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="full_name">Full Name *</Label>
-                  <Input
-                    id="full_name"
-                    value={formData.full_name}
-                    onChange={(e) => setFormData(prev => ({ ...prev, full_name: e.target.value }))}
-                    placeholder="Enter your full name"
-                    required
-                    className={errors.full_name ? 'border-red-500' : ''}
-                  />
-                  {errors.full_name && (
-                    <p className="text-sm text-red-500">{errors.full_name}</p>
-                  )}
+          ) : ended || full || price > 0 ? (
+            <div className="site-panel space-y-4 rounded-xl p-6 sm:p-8">
+              <h2 className="site-h2">{ended ? t('event.ended') : full ? t('event.full') : t('event.paid')}</h2>
+              <p className="text-foreground/80">
+                {ended ? t('event.endedBody') : full ? t('event.fullBody') : t('event.paidBody')}
+              </p>
+              {!ended && !full && (
+                <>
+                  <p className="font-display text-4xl font-semibold tabular-nums">${price.toFixed(2)}</p>
+                  <Link to="/auth" className="site-btn w-full">{t('event.buy')}</Link>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              {ticket}
+              <form onSubmit={handleSubmit} noValidate className="site-panel space-y-5 rounded-xl p-5 sm:p-8">
+                <h2 className="site-h2">{t('event.formTitle')}</h2>
+                {field('full_name', t('event.name'), { placeholder: t('event.namePh'), autoComplete: 'name', required: true })}
+                {field('email', t('event.email'), { type: 'email', autoComplete: 'email', required: true })}
+                <div className="grid gap-5 sm:grid-cols-2">
+                  {field('phone', t('event.phone'), { type: 'tel', autoComplete: 'tel' })}
+                  {field('company', t('event.company'), { autoComplete: 'organization' })}
                 </div>
-
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email Address *</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                    placeholder="you@example.com"
-                    required
-                    className={errors.email ? 'border-red-500' : ''}
-                  />
-                  {errors.email && (
-                    <p className="text-sm text-red-500">{errors.email}</p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number (Optional)</Label>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      value={formData.phone}
-                      onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                      placeholder="+1 (555) 123-4567"
-                      className={errors.phone ? 'border-red-500' : ''}
-                    />
-                    {errors.phone && (
-                      <p className="text-sm text-red-500">{errors.phone}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="company">Company (Optional)</Label>
-                    <div className="relative">
-                      <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="company"
-                        value={formData.company}
-                        onChange={(e) => setFormData(prev => ({ ...prev, company: e.target.value }))}
-                        placeholder="Your company"
-                        className={`pl-10 ${errors.company ? 'border-red-500' : ''}`}
-                      />
-                    </div>
-                    {errors.company && (
-                      <p className="text-sm text-red-500">{errors.company}</p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="notes">Notes (Optional)</Label>
+                  <Label htmlFor="notes">{t('event.notes')}</Label>
                   <Textarea
                     id="notes"
-                    value={formData.notes}
-                    onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
-                    placeholder="Any special requirements or questions?"
                     rows={3}
-                    className={errors.notes ? 'border-red-500' : ''}
+                    value={formData.notes}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
                   />
-                  {errors.notes && (
-                    <p className="text-sm text-red-500">{errors.notes}</p>
-                  )}
+                  {errors.notes && <p className="text-sm text-red-400">{t(errors.notes)}</p>}
                 </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full" 
-                  size="lg"
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Registering...
-                    </>
-                  ) : (
-                    'Register for Event'
-                  )}
-                </Button>
-
-                <p className="text-xs text-muted-foreground text-center">
-                  By registering, you agree to receive event-related communications.
-                </p>
+                <button type="submit" disabled={submitting} className="site-btn w-full">
+                  {submitting ? t('event.sending') : t('event.register')}
+                </button>
+                <p className="text-sm text-muted-foreground">{t('event.agree')}</p>
               </form>
-            </CardContent>
-          </Card>
-        ) : isEventPast ? (
-          <Card>
-            <CardContent className="py-8 text-center">
-              <p className="text-muted-foreground">This event has already ended.</p>
-            </CardContent>
-          </Card>
-        ) : isFull ? (
-          <Card>
-            <CardContent className="py-8 text-center">
-              <p className="text-muted-foreground">
-                This event is at full capacity. Please check back later for cancellations.
-              </p>
-            </CardContent>
-          </Card>
-        ) : event.is_paid && event.ticket_price_cents && event.ticket_price_cents > 0 ? (
-          <Card>
-            <CardContent className="py-8 text-center space-y-4">
-              <p className="text-lg font-semibold">This is a paid event</p>
-              <p className="text-muted-foreground">
-                Ticket price: ${(event.ticket_price_cents / 100).toFixed(2)}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Please log in to purchase a ticket.
-              </p>
-              <Link to="/auth">
-                <Button size="lg">Log In to Buy Ticket</Button>
-              </Link>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        {/* Footer */}
-        <p className="text-center text-sm text-muted-foreground mt-8">
-          Powered by{' '}
-          <Link to="/" className="text-primary hover:underline">
-            Startup Factory Hub
-          </Link>
-          {' · '}
-          <Link to="/code-of-conduct" className="text-primary hover:underline">
-            Event Code of Conduct
-          </Link>
-        </p>
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </SitePage>
   );
 };
 
