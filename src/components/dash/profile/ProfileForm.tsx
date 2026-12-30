@@ -127,18 +127,16 @@ function Show({ field, value }: { field: Field; value: unknown }) {
   const { t, language } = useLanguage();
   const draft = toDraft(field, value);
   const name = (v: string) => t(`pf.o.${v}`, field.options?.find((o) => o.value === v)?.label ?? v);
-  let body: React.ReactNode = <span className="text-muted-foreground">{t("pf.empty")}</span>;
-  if (isFilled(draft)) {
-    if (Array.isArray(draft)) body = <span className="flex flex-wrap gap-2">{draft.map((v) => <span key={v} className="rounded-md bg-secondary px-2.5 py-1 text-sm">{name(v)}</span>)}</span>;
-    else if (typeof draft === "boolean") body = t(draft ? "pf.yes" : "pf.no");
-    else if (field.kind === "url") {
-      const href = /^https?:\/\//i.test(draft) ? draft : `https://${draft}`;
-      body = <a href={href} target="_blank" rel="noopener noreferrer" className="dash-link break-all">{draft.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</a>;
-    } else if (field.kind === "money") body = Number(draft).toLocaleString(language, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-    else if (field.kind === "decimal") body = `${Number(draft).toLocaleString(language)}%`;
-    else if (field.kind === "one") body = name(draft);
-    else body = <span className="whitespace-pre-line">{draft}</span>;
-  }
+  let body: React.ReactNode;
+  if (Array.isArray(draft)) body = <span className="flex flex-wrap gap-2">{draft.map((v) => <span key={v} className="rounded-md bg-secondary px-2.5 py-1 text-sm">{name(v)}</span>)}</span>;
+  else if (typeof draft === "boolean") body = t(draft ? "pf.yes" : "pf.no");
+  else if (field.kind === "url") {
+    const href = /^https?:\/\//i.test(draft) ? draft : `https://${draft}`;
+    body = <a href={href} target="_blank" rel="noopener noreferrer" className="dash-link break-all">{draft.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</a>;
+  } else if (field.kind === "money") body = Number(draft).toLocaleString(language, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  else if (field.kind === "decimal") body = `${Number(draft).toLocaleString(language)}%`;
+  else if (field.kind === "one") body = name(draft);
+  else body = <span className="whitespace-pre-line">{draft}</span>;
   const wide = ["long", "many", "tags"].includes(field.kind);
   return (
     <div className={cn("min-w-0", wide && "sm:col-span-2")}>
@@ -158,6 +156,7 @@ export function FieldPanel({ group, rows, draft, problems, onChange }: {
   onChange: (id: string, value: Draft[string]) => void;
 }) {
   const { t } = useLanguage();
+  const filled = group.fields.filter((f) => isFilled(rows[group.table]?.[f.key]));
   return (
     <Panel title={t(`pf.g.${group.id}`)}>
       {draft ? (
@@ -167,9 +166,9 @@ export function FieldPanel({ group, rows, draft, problems, onChange }: {
             return <Edit key={id} field={f} value={draft[id]} problem={problems[id]} onChange={(v) => onChange(id, v)} />;
           })}
         </div>
-      ) : (
+      ) : !filled.length ? <p className="text-sm text-muted-foreground">{t("pf.empty")}</p> : (
         <dl className="grid max-w-4xl gap-x-8 gap-y-6 sm:grid-cols-2">
-          {group.fields.map((f) => <Show key={f.key} field={f} value={rows[group.table]?.[f.key]} />)}
+          {filled.map((f) => <Show key={f.key} field={f} value={rows[group.table]?.[f.key]} />)}
         </dl>
       )}
     </Panel>

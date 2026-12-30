@@ -11,11 +11,11 @@ import PitchDeckUpload from "@/components/PitchDeckUpload";
 import ProfilePayoutsTab from "@/components/ProfilePayoutsTab";
 import ProfilePostsMosaic from "@/components/ProfilePostsMosaic";
 import ProfileSubscriptionTab from "@/components/ProfileSubscriptionTab";
+import RoleBasedAvatar from "@/components/RoleBasedAvatar";
 import ResumeUpload from "@/components/ResumeUpload";
 import { DataRoomViewerButton, DeckAccessSettings } from "@/components/deck/DeckAccess";
 import InvestorQATab from "@/components/startup/InvestorQATab";
 import TeamRequestsManager from "@/components/startup/TeamRequestsManager";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useMembershipStatus } from "@/hooks/useMembershipStatus";
@@ -149,10 +149,7 @@ function Screen({ role, rows, refetch }: { role: DashRole; rows: ProfileRows; re
       <div className="dash-grid lg:grid-cols-3">
         <section className="dash-panel lg:col-span-2">
           <div className="flex flex-col gap-5 sm:flex-row sm:gap-7">
-            <Avatar className="h-24 w-24 shrink-0 rounded-xl">
-              <AvatarImage src={picture || undefined} alt="" className="object-cover" />
-              <AvatarFallback className="rounded-xl bg-secondary font-display text-3xl text-foreground">{(title || "?").charAt(0).toUpperCase()}</AvatarFallback>
-            </Avatar>
+            <RoleBasedAvatar avatarUrl={picture} role={role} fallbackText={title || " "} className="h-24 w-24 rounded-xl" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <h2 className="min-w-0 break-words font-display text-3xl font-semibold leading-tight tracking-tight">{title}</h2>
@@ -175,7 +172,7 @@ function Screen({ role, rows, refetch }: { role: DashRole; rows: ProfileRows; re
           </p>
           <Meter share={(wanted.length - missing.length) / wanted.length} cells={32} />
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            {missing.length ? fill(t("pf.missing"), { list: missing.slice(0, 4).map((m) => t(m.key).toLowerCase()).join(", ") }) : t("pf.allDone")}
+            {missing.length ? fill(t("pf.missing"), { list: [...new Set(missing.map((m) => t(m.key)))].slice(0, 4).join(", ") }) : t("pf.allDone")}
             {role === "startup" && ` ${t("pf.matching")}`}
           </p>
         </Panel>

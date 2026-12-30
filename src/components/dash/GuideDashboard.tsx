@@ -6,17 +6,14 @@ import BookingsList from '@/components/BookingsList';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useMentorDashboard } from '@/hooks/useMentorDashboard';
-import AnalyticsDashboard from '@/components/AnalyticsDashboard';
-import AdvisorProfileView from '@/components/AdvisorProfileView';
 import { useProfileWithRole } from '@/hooks/useProfileWithRole';
-import MentorSessionHistory from '@/components/MentorSessionHistory';
 import MeetingsConsole from '@/components/MeetingsConsole';
 import MentorMeetingsSection from '@/components/MentorMeetingsSection';
-import { User, Users, Calendar as CalendarIcon, Plus, Clock, MapPin, MessageCircle, BarChart, Video } from 'lucide-react';
+import { Users, Calendar as CalendarIcon, Plus, Clock, MapPin, MessageCircle, Video } from 'lucide-react';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import CreateAdvisorSessionDialog from '@/components/CreateAdvisorSessionDialog';
 import { CreateEventDialog } from '@/components/CreateEventDialog';
@@ -26,7 +23,6 @@ import { format, parseISO } from 'date-fns';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import VideoConferencing from '@/components/VideoConferencing';
-import { DangerZoneCard } from '@/components/DangerZoneCard';
 
 /**
  * The dashboard of the two user types that guide startups. Mentors and
@@ -216,30 +212,6 @@ export default function GuideDashboard({ role }: { role: 'mentor' | 'advisor' })
 
           </TabsContent>
 
-          <TabsContent value="profile" className="space-y-6">
-            <Tabs defaultValue="profile" className="space-y-4">
-              <TabsList className="bg-transparent p-0 h-auto gap-2 flex">
-                <TabsTrigger value="profile" className="shrink-0 h-10 px-4 rounded-2xl gap-2 border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl text-muted-foreground hover:text-foreground hover:bg-white/[0.08] transition-all data-[state=active]:bg-white/[0.12] data-[state=active]:text-foreground data-[state=active]:shadow-[0_0_20px_hsl(var(--primary)/0.15)] data-[state=active]:border-white/[0.12]">
-                  <User className="h-4 w-4" />
-                  <span className="text-xs font-semibold tracking-wide">Profile</span>
-                </TabsTrigger>
-                <TabsTrigger value="analytics" className="shrink-0 h-10 px-4 rounded-2xl gap-2 border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl text-muted-foreground hover:text-foreground hover:bg-white/[0.08] transition-all data-[state=active]:bg-white/[0.12] data-[state=active]:text-foreground data-[state=active]:shadow-[0_0_20px_hsl(var(--primary)/0.15)] data-[state=active]:border-white/[0.12]">
-                  <BarChart className="h-4 w-4" />
-                  <span className="text-xs font-semibold tracking-wide">Analytics</span>
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="profile" className="space-y-4">
-            <AdvisorProfileView />
-            <DangerZoneCard />
-              </TabsContent>
-              <TabsContent value="analytics" className="space-y-4">
-            {/* Rating and session figures */}
-            <MentorSessionHistory showStats={true} />
-            
-            <AnalyticsDashboard />
-              </TabsContent>
-            </Tabs>
-          </TabsContent>
       </DashShell>
 
       {/* Video Conferencing Dialog */}

@@ -73,13 +73,15 @@ async function submitToMap(row: Row, userId: string) {
   if (failed) console.error("Could not submit the accelerator to the map:", failed);
 }
 
-async function saveRow(table: ProfileTable, userId: string, now: Row | null | undefined, changes: Row): Promise<Row | null> {
+async function saveRow(table: ProfileTable, userId: string, now: Row | null | undefined, changes: Row): Promise<Row> {
   // By id: a founder with several companies must only change this one.
   const query = now
     ? db.from(table).update(changes).eq(now.id ? "id" : "user_id", now.id ?? userId)
     : db.from(table).insert({ ...changes, user_id: userId });
   const { data, error } = await query.select("*").maybeSingle();
   if (error) throw error;
+  // The database answers without an error when its rules let no row through.
+  if (!data) throw new Error("nothing was saved");
   return data;
 }
 
@@ -100,8 +102,8 @@ export function useSaveProfile(userId: string | undefined, role: DashRole) {
           next.longitude = at?.longitude ?? null;
         }
         const saved = await saveRow(table, userId!, now, next);
-        if (table === "accelerator_profiles" && saved) await submitToMap(saved, userId!);
-        if (table === "companies" && saved) {
+        if (table === "accelerator_profiles") await submitToMap(saved, userId!);
+        if (table === "companies") {
           // Compares the company with the VC funds in the network. Nobody waits for it.
           void supabase.functions.invoke("analyze-startup", { body: { company_id: saved.id } }).catch(() => {});
         }
