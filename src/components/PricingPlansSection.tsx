@@ -11,21 +11,29 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import CodeModel from "@/components/about/CodeModel";
 import PlanBrochureOverlay, { type PlanOverlayKind } from "@/components/PlanBrochureOverlay";
-// Editorial imagery reused from the WTC brochure for the Investor Priority ad banner.
-import investorBannerBg from "@/assets/wtc-institutional.jpg";
+// One 3D render per plan, all from the same scene kit in the brand's colors.
+// The AI plans show one cube of code that grows with the plan's credits.
+import imgFree from "@/assets/plans/free.webp";
+import imgStarter from "@/assets/plans/starter.webp";
+import imgPro from "@/assets/plans/pro.webp";
+import imgStudio from "@/assets/plans/studio.webp";
+import imgNetwork from "@/assets/plans/network.webp";
+import imgResident from "@/assets/plans/resident.webp";
+import imgGlobal from "@/assets/plans/global.webp";
+import imgCorporate from "@/assets/plans/corporate.webp";
+import imgAdvisor from "@/assets/plans/advisor.webp";
+import imgInstitutional from "@/assets/plans/institutional.webp";
+import imgMvp from "@/assets/plans/mvp.webp";
+import imgAaas from "@/assets/plans/aaas.webp";
+import imgCohorts from "@/assets/plans/cohorts.webp";
+import imgInvestor from "@/assets/plans/investor.webp";
 
-// Ultra-chromatic imagery, one per membership widget.
-import imgPlanBasic from "@/assets/membership/plan-basic.jpg";
-import imgPlanDesk from "@/assets/membership/plan-desk.jpg";
-import imgPlanGlobal from "@/assets/membership/plan-global.jpg";
-import imgPlanCorporate from "@/assets/membership/plan-corporate.jpg";
-import imgAccInstitutional from "@/assets/membership/acc-institutional.jpg";
-import imgAccCohorts from "@/assets/membership/acc-cohorts.jpg";
-// Accelerator program imagery — venture studio floor for the MVP Program,
-// institutional campus for the white-label Accelerator-as-a-Service track.
-import imgProgramMvp from "@/assets/membership/venture-studio.jpg";
-import imgProgramAaas from "@/assets/membership/campus-atrium.jpg";
-
+const AI_PLAN_IMAGES: Record<keyof typeof GENIUS_PLANS, string> = {
+  free: imgFree,
+  starter: imgStarter,
+  pro: imgPro,
+  studio: imgStudio,
+};
 
 const startupMemberships: {
   key: Exclude<MembershipTier, "free"> | "basic";
@@ -42,7 +50,7 @@ const startupMemberships: {
   {
     key: "basic",
     basic: true,
-    image: imgPlanBasic,
+    image: imgNetwork,
     tagline: "Direct digital access into our global venture builder community, co-founder network, and startup ecosystem.",
     bestFor: "Early-stage founders, startup operators, advisors & builders joining the community",
     features: [
@@ -55,7 +63,7 @@ const startupMemberships: {
 
   {
     key: "self_paced_office",
-    image: imgPlanDesk,
+    image: imgResident,
     tagline: "Hands-on venture building with dedicated workspace across Startup Factory Hub locations.",
     bestFor: "Active founders and core teams building their venture on-site with studio support",
     features: [
@@ -69,7 +77,7 @@ const startupMemberships: {
   },
   {
     key: "global_access",
-    image: imgPlanGlobal,
+    image: imgGlobal,
     tagline: "Global venture builder tier with worldwide private office presence and international investor access.",
     bestFor: "Scaling startups, cross-border founders, and venture partners",
     features: [
@@ -83,7 +91,7 @@ const startupMemberships: {
   {
     key: "corporate",
     contactSales: true,
-    image: imgPlanCorporate,
+    image: imgCorporate,
     tagline: "Complete venture building and intelligence infrastructure for enterprise innovation teams.",
     bestFor: "Scale-ups, corporate venture capital (CVC) units, and regional teams",
     features: [
@@ -95,7 +103,7 @@ const startupMemberships: {
   },
   {
     key: "advisor",
-    image: imgPlanGlobal,
+    image: imgAdvisor,
     tagline: "A dedicated membership for advisors who guide, introduce and invest alongside our venture builder community.",
     bestFor: "Senior operators, exited founders, venture partners and fractional executives",
     features: [
@@ -137,7 +145,7 @@ const acceleratorMemberships: {
     name: "Institutional",
     price: 5000,
     priceUnit: "/mo",
-    image: imgAccInstitutional,
+    image: imgInstitutional,
     bestFor: "Institutional programs and corporate venture units",
     features: [
       "Full accelerator infrastructure",
@@ -153,7 +161,7 @@ const acceleratorMemberships: {
     name: "MVP Program",
     price: 5000,
     priceUnit: "per startup · one-time payment",
-    image: imgProgramMvp,
+    image: imgMvp,
     bestFor: "From idea to market-ready product in 4 weeks",
     features: [
       "Build your MVP with our studio team",
@@ -170,7 +178,7 @@ const acceleratorMemberships: {
     price: null,
     priceUnit: "custom",
     priceLabel: "Custom",
-    image: imgProgramAaas,
+    image: imgAaas,
     bestFor: "Launch your own accelerator on our infrastructure",
     features: [
       "White-label accelerator infrastructure",
@@ -186,7 +194,7 @@ const acceleratorMemberships: {
     name: "Cohorts",
     price: null,
     priceUnit: "",
-    image: imgAccCohorts,
+    image: imgCohorts,
     bestFor: "Extending platform benefits to all your cohort startups",
     features: [
       "Seats for every startup in your batch",
@@ -243,19 +251,23 @@ const PricingPlansSection = () => {
 
 
   const shell =
-    "group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6 transition-colors duration-300 hover:border-primary/60 sm:min-h-[27rem]";
+    "group relative flex flex-col overflow-hidden border-b border-e border-border bg-card p-6 transition-colors duration-300 hover:bg-secondary/40 sm:p-8";
+
+  /** The recommended plan: a bright line along its top edge. */
+  const HIGHLIGHT =
+    "before:absolute before:inset-x-0 before:top-0 before:z-10 before:h-1 before:bg-primary";
 
   const PlanMedia = ({ src, alt }: { src: string; alt: string }) => (
-    <div className="relative -mx-5 -mt-5 mb-4 h-28 overflow-hidden sm:-mx-6 sm:-mt-6 sm:h-32">
+    <div className="relative -mx-6 -mt-6 mb-6 aspect-[5/3] overflow-hidden sm:-mx-8 sm:-mt-8">
       <img
         src={src}
         alt={alt}
-        width={1024}
-        height={640}
+        width={960}
+        height={576}
         loading="lazy"
-        className="h-full w-full object-cover"
+        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-card to-transparent" />
     </div>
   );
 
@@ -265,8 +277,9 @@ const PricingPlansSection = () => {
                   return (
                 <div
                   key={plan.key}
-                  className={`${shell} ${isPro ? "!border-primary" : ""}`}
+                  className={`${shell} ${isPro ? HIGHLIGHT : ""}`}
                 >
+                  <PlanMedia src={AI_PLAN_IMAGES[plan.key]} alt="" />
                   <p className="font-display text-lg font-semibold">
                     {plan.name}
                   </p>
@@ -312,7 +325,7 @@ const PricingPlansSection = () => {
                   return (
                 <div
                   key={plan.key}
-                  className={`${shell} ${plan.highlight ? "!border-primary" : ""}`}
+                  className={`${shell} ${plan.highlight ? HIGHLIGHT : ""}`}
                 >
                   {plan.highlight && (
                     <Badge className="absolute right-4 top-4 z-10 bg-primary text-xs text-primary-foreground">
@@ -377,7 +390,7 @@ const PricingPlansSection = () => {
   const renderAcc = (plan: (typeof acceleratorMemberships)[number]) => (
                 <div
                   key={plan.key}
-                  className={`${shell} ${plan.highlight ? "!border-primary" : ""}`}
+                  className={`${shell} ${plan.highlight ? HIGHLIGHT : ""}`}
                 >
                   {plan.highlight && (
                     <Badge className="absolute right-4 top-4 z-10 bg-primary text-xs text-primary-foreground">
@@ -447,8 +460,8 @@ const PricingPlansSection = () => {
           />
         </div>
 
-        <div className="mt-8 pb-16 sm:pb-24">
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-5 border-b border-border">
+        <div className="mt-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-5">
             <div className="flex flex-wrap gap-x-7 gap-y-1">
               {PLAN_TABS.map((tb) => (
                 <button
@@ -486,17 +499,22 @@ const PricingPlansSection = () => {
           </div>
 
           {planTab === "startup" && (
-            <p className="mb-8 max-w-2xl text-muted-foreground">
+            <p className="pb-8 max-w-2xl text-muted-foreground">
               Subscriptions for startups, students and advisors in the ecosystem — community, workspace, global office access and the dedicated Venture Advisor membership.
             </p>
           )}
           {planTab === "accelerator" && (
-            <p className="mb-8 max-w-2xl text-muted-foreground">
+            <p className="pb-8 max-w-2xl text-muted-foreground">
               For accelerators, incubators and innovation programs — memberships plus the MVP Program and Accelerator-as-a-Service.
             </p>
           )}
 
-          <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 ${planTab === "startup" ? "lg:grid-cols-3 xl:grid-cols-5" : "lg:grid-cols-4"}`}>
+        </div>
+      </div>
+
+      {/* The plans run edge to edge, across the whole screen. */}
+      <div className="border-t border-border">
+          <div className={`grid grid-cols-1 sm:grid-cols-2 ${planTab === "startup" ? "lg:grid-cols-3 xl:grid-cols-5" : "lg:grid-cols-4"}`}>
             {planTab === "featured" && (
               <>
                 {renderAi(GENIUS_PLANS.free)}
@@ -509,7 +527,7 @@ const PricingPlansSection = () => {
             {planTab === "accelerator" && acceleratorMemberships.map(renderAcc)}
           </div>
           {planTab === "investor" && (
-            <div className="rounded-2xl border border-border bg-card p-6 sm:p-10">
+            <div className="bg-card py-12 sm:py-16"><div className="container mx-auto px-4 sm:px-6">
               <h3 className="text-xl sm:text-2xl font-bold mb-1">Investor Priority</h3>
               <p className="text-sm text-muted-foreground mb-4">Priority membership for angels, funds and syndicates.</p>
               <ul className="grid gap-2 sm:grid-cols-2 mb-6">
@@ -518,29 +536,24 @@ const PricingPlansSection = () => {
                 ))}
               </ul>
               <button onClick={() => navigate("/investor-plan")} className="w-full sm:w-auto rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground">View Investor Plan</button>
-            </div>
+            </div></div>
           )}
-        </div>
-
-
-
       </div>
 
-      {/* Investor Priority: opens the brochure over this page. The photo is a pair;
-          only its right half is shown. */}
+      {/* Investor Priority: opens the brochure over this page */}
       <button
         type="button"
         onClick={() => setPlanOverlay("investor")}
-        className="group relative block w-full border-t border-border text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary"
+        className="group relative block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary"
       >
         <img
-          src={investorBannerBg}
-          alt="Institutional investor network"
-          className="absolute inset-y-0 right-0 h-full w-[200%] max-w-none object-cover lg:w-full"
+          src={imgInvestor}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover object-right"
           loading="lazy"
         />
-        <span className="absolute inset-0 bg-gradient-to-r from-background via-background/70 to-background/30 lg:via-background lg:via-50% lg:to-transparent" />
-        <span className="container relative mx-auto block px-4 py-16 sm:px-6 sm:py-24">
+        <span className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/55 to-transparent" />
+        <span className="container relative mx-auto block px-4 py-20 sm:px-6 sm:py-36">
           <span className="block font-semibold text-accent">Invitation only</span>
           <span className="mt-3 block font-display text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
             Investor Priority
