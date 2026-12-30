@@ -32,30 +32,44 @@ serve(async (req) => {
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
     logStep("Stripe key verified");
 
-    const { 
-      cohortStartupId, 
-      cohortId, 
-      startupEmail, 
-      startupName, 
-      enrollmentFee, 
-      acceleratorName,
-      paymentType = 'one_time',
-      durationMonths = 1
-    } = await req.json();
-    
-    if (!cohortStartupId || !cohortId || !startupEmail || !enrollmentFee) {
-      throw new Error("Missing required parameters: cohortStartupId, cohortId, startupEmail, enrollmentFee");
+    const { cohortStartupId, cohortId } = await req.json();
+    if (!cohortStartupId || !cohortId) {
+      throw new Error("Missing required parameters: cohortStartupId, cohortId");
     }
 
-    logStep("Request params", { 
-      cohortStartupId, 
-      cohortId, 
-      startupEmail, 
-      startupName, 
-      enrollmentFee, 
-      paymentType,
-      durationMonths 
-    });
+    const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+    const { data: caller } = await supabaseClient.auth.getUser(token);
+
+    // The place, its cohort and the fee come from the database, never from the page.
+    const { data: place, error: placeError } = await supabaseClient
+      .from('cohort_startups')
+      .select(`company:companies(name, user_id),
+        cohort:accelerator_cohorts!inner(name, stripe_product_id, enrollment_fee, payment_type, payment_duration_months, accelerator_id,
+          accelerator:accelerator_profiles!inner(user_id, organization_name))`)
+      .eq('id', cohortStartupId)
+      .eq('cohort_id', cohortId)
+      .single();
+    if (placeError) throw new Error(`Failed to fetch the place: ${placeError.message}`);
+
+    const cohort = place.cohort as any;
+    const company = place.company as any;
+    if (!caller?.user || caller.user.id !== cohort.accelerator.user_id) {
+      throw new Error("Only the cohort's accelerator can create its payment page");
+    }
+
+    const enrollmentFee = cohort.enrollment_fee;
+    if (!enrollmentFee || enrollmentFee <= 0) throw new Error("This cohort has no enrollment fee");
+    const acceleratorName = cohort.accelerator.organization_name;
+    const paymentType = cohort.payment_type || 'one_time';
+    const durationMonths = cohort.payment_duration_months || 1;
+
+    // Accelerators cannot read a founder's email, so it is looked up here.
+    const { data: founder } = await supabaseClient
+      .from('profiles_data').select('email').eq('user_id', company?.user_id).maybeSingle();
+    const startupEmail = founder?.email;
+    if (!startupEmail) throw new Error("The startup's founder has no email");
+
+    logStep("Request params", { cohortStartupId, cohortId, enrollmentFee, paymentType, durationMonths });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
@@ -65,18 +79,6 @@ serve(async (req) => {
     if (customers.data.length > 0) {
       customerId = customers.data[0].id;
       logStep("Found existing customer", { customerId });
-    }
-
-    // Get cohort details for price creation
-    const { data: cohort, error: cohortError } = await supabaseClient
-      .from('accelerator_cohorts')
-      .select('name, stripe_price_id, stripe_product_id, payment_type, payment_duration_months, accelerator_id')
-      .eq('id', cohortId)
-      .single();
-
-    if (cohortError) {
-      logStep("Cohort fetch error", { error: cohortError.message });
-      throw new Error(`Failed to fetch cohort: ${cohortError.message}`);
     }
 
     const isMonthly = paymentType === 'monthly';
@@ -99,7 +101,6 @@ serve(async (req) => {
       durationMonths: isMonthly ? durationMonths : 1
     });
 
-    let priceId = cohort.stripe_price_id;
     let productId = cohort.stripe_product_id;
 
     // Create Stripe product if not exists
@@ -137,7 +138,7 @@ serve(async (req) => {
     }
 
     const price = await stripe.prices.create(priceParams);
-    priceId = price.id;
+    const priceId = price.id;
 
     // Save price ID to cohort
     await supabaseClient

@@ -39,7 +39,7 @@ export default function CohortsTab({ data, onSelect, onApplications }: { data: A
 
   return (
     <div className="work">
-      <WorkHero shapes={SHAPES} title={tx("Cohorts")} text={tx("Open a program, fill its places and bring every startup to demo day.")}>
+      <WorkHero shapes={SHAPES} title={tx("Build your next cohort")} text={tx("Open a program, fill its places and bring every startup to demo day.")}>
         {profile && <button type="button" onClick={() => setForm("new")} className="work-btn">{tx("New cohort")}</button>}
         {base.data && !profile && <button type="button" onClick={() => onSelect("profile")} className="work-btn">{tx("Complete your profile")}</button>}
       </WorkHero>

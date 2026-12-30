@@ -99,8 +99,8 @@ export default function MyStartupsTab() {
   return (
     <div className="work">
       <WorkHero
-        shapes={SHAPES} active={active.length ? "globe" : "city"} title={tx("My startups")}
-        text={active.length === 1 ? tx("You are on the team of {name}.", { name: active[0].company?.name ?? "" }) : active.length ? tx("You are on {n} teams.", { n: active.length }) : tx("Find a startup, ask for a role and build it from the inside.")}
+        shapes={SHAPES} active={active.length ? "globe" : "city"} text={tx("Find a startup, ask for a role and build it from the inside.")}
+        title={active.length === 1 ? tx("You are on the team of {name}", { name: active[0].company?.name ?? "" }) : active.length ? tx("You are on {n} teams", { n: active.length }) : tx("My startups")}
       />
       <div className="dash-grid lg:grid-cols-2">
         <Panel title={tx("Your teams")}>

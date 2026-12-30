@@ -120,7 +120,7 @@ export default function TaskList({ tasks, disabled, onChange }: { tasks: Task[];
           <Meter share={done / list.length} cells={Math.min(32, Math.max(12, list.length * 3))} />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span aria-live="polite">{tx("{done} of {total} tasks done", { done, total: list.length })}</span>
-            <span className="flex gap-1">
+            <span className="-mx-3 flex flex-wrap">
               {done > 0 && (
                 <button type="button" aria-pressed={hideDone} onClick={() => setHideDone(!hideDone)} className="work-pick">{tx("Hide done")}</button>
               )}

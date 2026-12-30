@@ -33,9 +33,9 @@
 
 /* The journey: one lit cell per finished step. */
 .work-steps { display: grid; gap: 0 3px; grid-auto-flow: column; grid-auto-columns: minmax(8.5rem, 1fr); overflow-x: auto; scrollbar-width: thin; }
-.work-step { padding: 1rem 0.5rem 1.125rem 0; text-align: start; font-size: 0.8125rem; line-height: 1.35; color: hsl(var(--muted-foreground)); }
+.work-step { display: flex; flex-direction: column; padding: 1rem 0.5rem 1.125rem 0; text-align: start; font-size: 0.8125rem; line-height: 1.35; color: hsl(var(--muted-foreground)); }
 .work-step:focus-visible { outline-offset: -2px; }
-.work-step i { display: block; height: 0.625rem; margin-bottom: 0.625rem; border-radius: 2px; background: hsl(var(--muted)); }
+.work-step i { flex: none; height: 0.625rem; margin-bottom: 0.625rem; border-radius: 2px; background: hsl(var(--muted)); }
 .work-step[data-state="done"] i { background: hsl(var(--primary)); }
 .work-step[data-state="open"] i { background: hsl(var(--primary) / 0.35); }
 .work-step:hover, .work-step[aria-current="step"] { color: hsl(var(--foreground)); }
@@ -70,3 +70,4 @@
   background: hsl(var(--card)) !important; border: 1px solid hsl(var(--border)); box-shadow: none; backdrop-filter: none;
   max-height: calc(100dvh - 2rem); overflow-y: auto;
 }
+.work-dialog > * { min-width: 0; }

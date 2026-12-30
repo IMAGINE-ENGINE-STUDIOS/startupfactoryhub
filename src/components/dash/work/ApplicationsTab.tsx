@@ -25,7 +25,7 @@ const EMAILS: { kind: Email; label: WorkText; text: WorkText }[] = [
   { kind: "noshow", label: "Missed interview", text: "Tells {name} you missed them at the interview. It goes to {email} now." },
   { kind: "final", label: "Final notice", text: "Tells {name} their place is released in 72 hours if they do not register. It goes to {email} now." },
 ];
-const SHAPES = ["screen", "brain"] as const;
+const SHAPES = ["brain"] as const;
 const PAGE = 25;
 
 /** A moment as the browser's date and time field wants it, in the reader's own zone. */
@@ -186,8 +186,8 @@ export default function ApplicationsTab({ data, cohort, onCohort, onPitch }: {
   return (
     <div className="work">
       <WorkHero
-        shapes={SHAPES} title={tx("Applications")}
-        text={waiting === undefined ? tx("Everyone who wants a place in your cohorts.") : waiting === 0 ? tx("Every application has been looked at.") : waiting === 1 ? tx("One application has not been looked at yet.") : tx("{n} applications have not been looked at yet.", { n: number(waiting) })}
+        shapes={SHAPES} text={tx("Everyone who wants a place in your cohorts.")}
+        title={waiting === undefined ? tx("Applications") : waiting === 0 ? tx("Every application has been looked at") : waiting === 1 ? tx("One application to review") : tx("{n} applications to review", { n: number(waiting) })}
       />
       <div className="dash-grid"><div className="dash-panel !py-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

@@ -140,7 +140,7 @@ export default function PortfolioTab() {
 
   const row = (h: Holding) => (
     <li key={h.key}>
-      <button type="button" onClick={() => setOpenKey(h.key)} className="dash-row work-pickable -mx-2 !w-[calc(100%+1rem)] rounded-md px-2">
+      <button type="button" onClick={() => setOpenKey(h.key)} className="work-pickable -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-3 text-start">
         <Logo name={h.name} src={h.logo} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{h.name}</span>
@@ -160,7 +160,7 @@ export default function PortfolioTab() {
 
   return (
     <div className="work">
-      <WorkHero shapes={SHAPES} title={tx("Portfolio")} text={tx("Every company you backed, what you put in and what your share is worth today.")}>
+      <WorkHero shapes={SHAPES} title={tx("The companies you backed")} text={tx("What you put in, and what your share is worth today.")}>
         <button type="button" onClick={() => setForm("new")} className="work-btn">{tx("Record an investment")}</button>
       </WorkHero>
       <Figures items={[
@@ -174,7 +174,7 @@ export default function PortfolioTab() {
           <Loaded query={portfolio} lines={4}>
             {(list) => list.length === 0
               ? <Empty text={tx("No investments yet. Record the first one to follow its value here.")} action={<button type="button" onClick={() => setForm("new")} className="work-btn work-btn-quiet">{tx("Record an investment")}</button>} />
-              : <ul className="-my-2">{list.map(row)}</ul>}
+              : <ul className="work-list -my-3">{list.map(row)}</ul>}
           </Loaded>
         </Panel>
         <Panel title={tx("Where your money sits")}>

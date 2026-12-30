@@ -35,50 +35,6 @@ export interface CompanyMember {
   } | null;
 }
 
-/** Memberships for the current user across all companies. */
-export const useMyMemberships = () => {
-  const { user } = useAuth();
-  const [memberships, setMemberships] = useState<CompanyMember[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const refetch = useCallback(async () => {
-    if (!user) {
-      setMemberships([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    const { data, error } = await supabase
-      .from('company_members')
-      .select(`
-        *,
-        company:companies(id, name, logo_url, industry, description)
-      `)
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
-    if (!error) setMemberships((data as any) || []);
-    setLoading(false);
-  }, [user]);
-
-  useEffect(() => {
-    refetch();
-    if (!user) return;
-    const channel = supabase
-      .channel(`my-memberships-${user.id}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'company_members', filter: `user_id=eq.${user.id}` },
-        () => refetch()
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user, refetch]);
-
-  return { memberships, loading, refetch };
-};
-
 /** Team rows for one company (used by founders + public team display). */
 export const useCompanyTeam = (companyId: string | null | undefined, opts?: { onlyApproved?: boolean }) => {
   const [team, setTeam] = useState<CompanyMember[]>([]);

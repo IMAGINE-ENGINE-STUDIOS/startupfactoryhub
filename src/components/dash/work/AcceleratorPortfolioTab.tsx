@@ -56,7 +56,7 @@ export default function AcceleratorPortfolioTab({ data }: { data: Accelerator })
 
   return (
     <div className="work">
-      <WorkHero shapes={SHAPES} title={tx("Portfolio")} text={tx("The companies that came through your program, and what your share in them is worth.")}>
+      <WorkHero shapes={SHAPES} title={tx("The companies you launched")} text={tx("What you gave them, and what your share is worth today.")}>
         {cohorts.length > 0 && <button type="button" onClick={() => setAdding(true)} className="work-btn">{tx("Add a graduate")}</button>}
       </WorkHero>
       <Figures items={[

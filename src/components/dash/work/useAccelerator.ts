@@ -194,14 +194,8 @@ export async function acceptStartup(a: Application, cohort: Cohort, profile: Acc
     if (error) console.error("Error recording the cohort's investment:", error);
   }
   if (fee <= 0) return {};
-  const founder = await supabase.from("profiles").select("email").eq("user_id", row.applicant_user_id).maybeSingle();
-  if (!founder.data?.email) return { paymentFailed: true };
-  const { data, error } = await supabase.functions.invoke("cohort-payment", {
-    body: {
-      cohortStartupId: place.data.id, cohortId: cohort.id, startupEmail: founder.data.email, startupName: a.name, enrollmentFee: fee,
-      acceleratorName: profile.organization_name, paymentType: cohort.payment_type || "one_time", durationMonths: cohort.payment_duration_months || 1,
-    },
-  });
+  // The function reads the fee and the founder's email itself: accelerators may not see that email.
+  const { data, error } = await supabase.functions.invoke("cohort-payment", { body: { cohortStartupId: place.data.id, cohortId: cohort.id } });
   if (error || !data?.url) {
     console.error("Error creating the payment page:", error);
     return { paymentFailed: true };

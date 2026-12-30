@@ -1086,7 +1086,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
         if (error) throw error;
         toast.success("Sent to CRM");
       } else if (key === "journey") {
-        // Custom journey step, same shape as StartupRoadmap.addCustomStep.
+        // Custom journey step, same shape as the Journey tab (useJourney).
         const { error } = await supabase.from("roadmap_progress").insert({
           user_id: user.id,
           step_id: `custom-${Date.now()}`,
