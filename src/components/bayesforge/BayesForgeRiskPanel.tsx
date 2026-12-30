@@ -24,12 +24,12 @@ interface RiskData {
 }
 
 const CAT_META: Record<string, { hex: string; tw: string; glow: string; label: string }> = {
-  market: { hex: "#a855f7", tw: "from-violet-500 to-fuchsia-500", glow: "263 90% 65%", label: "Market" },
-  financial: { hex: "#10d9a3", tw: "from-emerald-400 to-teal-500", glow: "160 85% 50%", label: "Financial" },
-  environmental: { hex: "#fbbf24", tw: "from-amber-400 to-orange-500", glow: "42 95% 55%", label: "Environmental" },
-  technical: { hex: "#38bdf8", tw: "from-cyan-400 to-sky-500", glow: "200 95% 60%", label: "Technical" },
-  regulatory: { hex: "#fb7185", tw: "from-rose-400 to-pink-500", glow: "350 90% 65%", label: "Regulatory" },
-  operational: { hex: "#c084fc", tw: "from-purple-400 to-indigo-500", glow: "270 90% 65%", label: "Operational" },
+  market: { hex: "#10b77f", tw: "from-emerald-500 to-emerald-400", glow: "160 84% 45%", label: "Market" },
+  financial: { hex: "#d98a1f", tw: "from-amber-600 to-amber-500", glow: "35 75% 49%", label: "Financial" },
+  environmental: { hex: "#8fbf3f", tw: "from-lime-600 to-lime-500", glow: "83 50% 50%", label: "Environmental" },
+  technical: { hex: "#c9efe0", tw: "from-emerald-200 to-emerald-100", glow: "156 54% 86%", label: "Technical" },
+  regulatory: { hex: "#ef6470", tw: "from-rose-500 to-rose-400", glow: "355 81% 66%", label: "Regulatory" },
+  operational: { hex: "#94a3b8", tw: "from-slate-400 to-slate-500", glow: "215 20% 65%", label: "Operational" },
 };
 const metaFor = (c: string) =>
   CAT_META[c] ?? { hex: "#94a3b8", tw: "from-slate-400 to-slate-500", glow: "215 20% 65%", label: c };
@@ -44,7 +44,7 @@ export default function BayesForgeRiskPanel({ data }: { data: RiskData }) {
 
   const tone = useMemo(() => {
     if (data.overallScore >= 70)
-      return { label: "Critical Risk", text: "text-rose-300", from: "from-rose-500", to: "to-pink-500", glow: "350 90% 60%", icon: AlertTriangle };
+      return { label: "Critical Risk", text: "text-rose-300", from: "from-rose-500", to: "to-rose-500", glow: "350 90% 60%", icon: AlertTriangle };
     if (data.overallScore >= 40)
       return { label: "Moderate Risk", text: "text-amber-300", from: "from-amber-500", to: "to-orange-500", glow: "40 90% 55%", icon: AlertTriangle };
     return { label: "Low Risk", text: "text-emerald-300", from: "from-emerald-500", to: "to-teal-500", glow: "150 80% 50%", icon: Shield };
@@ -68,7 +68,7 @@ export default function BayesForgeRiskPanel({ data }: { data: RiskData }) {
       {/* ===== TOP: Overall + Matrix ===== */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         {/* Overall */}
-        <div className="lg:col-span-2 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="lg:col-span-2 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
             <ToneIcon className={cn("h-3.5 w-3.5", tone.text)} />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
@@ -99,7 +99,7 @@ export default function BayesForgeRiskPanel({ data }: { data: RiskData }) {
             {/* Distribution by severity tier */}
             <div className="space-y-2 pt-2">
               {[
-                { tier: "Critical (≥20)", min: 20, color: "from-rose-500 to-pink-500", glow: "350 90% 60%" },
+                { tier: "Critical (≥20)", min: 20, color: "from-rose-500 to-rose-500", glow: "350 90% 60%" },
                 { tier: "High (12-19)", min: 12, max: 19, color: "from-amber-500 to-orange-400", glow: "40 90% 55%" },
                 { tier: "Medium (6-11)", min: 6, max: 11, color: "from-yellow-400 to-amber-400", glow: "55 90% 55%" },
                 { tier: "Low (<6)", max: 5, color: "from-emerald-500 to-teal-400", glow: "150 80% 50%" },
@@ -133,9 +133,9 @@ export default function BayesForgeRiskPanel({ data }: { data: RiskData }) {
         </div>
 
         {/* Risk Matrix */}
-        <div className="lg:col-span-3 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="lg:col-span-3 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
-            <Activity className="h-3.5 w-3.5 text-cyan-300" />
+            <Activity className="h-3.5 w-3.5 text-teal-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
               5×5 Severity / Likelihood Matrix
             </span>
@@ -216,7 +216,7 @@ export default function BayesForgeRiskPanel({ data }: { data: RiskData }) {
       </div>
 
       {/* ===== Factor list (expandable) ===== */}
-      <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+      <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
         <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Target className="h-3.5 w-3.5 text-rose-300" />
@@ -234,7 +234,7 @@ export default function BayesForgeRiskPanel({ data }: { data: RiskData }) {
             const open = openFactor === i;
             const scoreTone =
               f.score >= 20
-                ? { bg: "from-rose-500 to-pink-500", glow: "350 90% 60%" }
+                ? { bg: "from-rose-500 to-rose-500", glow: "350 90% 60%" }
                 : f.score >= 12
                 ? { bg: "from-amber-500 to-orange-500", glow: "40 90% 55%" }
                 : { bg: "from-emerald-500 to-teal-500", glow: "150 80% 50%" };
@@ -300,11 +300,11 @@ export default function BayesForgeRiskPanel({ data }: { data: RiskData }) {
                               key={n}
                               className={cn(
                                 "h-2 flex-1 rounded-full",
-                                n <= f.severity ? "bg-gradient-to-r from-violet-500 to-fuchsia-500" : "bg-white/5",
+                                n <= f.severity ? "bg-gradient-to-r from-emerald-500 to-teal-500" : "bg-white/5",
                               )}
                               style={
                                 n <= f.severity
-                                  ? { boxShadow: "0 0 6px hsl(263 90% 65%)" }
+                                  ? { boxShadow: "0 0 6px hsl(160 84% 55%)" }
                                   : undefined
                               }
                             />
@@ -321,11 +321,11 @@ export default function BayesForgeRiskPanel({ data }: { data: RiskData }) {
                               key={n}
                               className={cn(
                                 "h-2 flex-1 rounded-full",
-                                n <= f.likelihood ? "bg-gradient-to-r from-cyan-400 to-sky-500" : "bg-white/5",
+                                n <= f.likelihood ? "bg-gradient-to-r from-teal-400 to-teal-500" : "bg-white/5",
                               )}
                               style={
                                 n <= f.likelihood
-                                  ? { boxShadow: "0 0 6px hsl(200 95% 60%)" }
+                                  ? { boxShadow: "0 0 6px hsl(166 80% 60%)" }
                                   : undefined
                               }
                             />
