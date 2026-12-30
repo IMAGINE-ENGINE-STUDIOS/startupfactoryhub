@@ -1248,7 +1248,7 @@ const IgnitionProgramPage = () => (
         </h2>
         <div className="mt-7 grid grid-cols-[1.25fr_1fr] gap-6 flex-1 min-h-0">
           <div className="flex flex-col gap-5 min-h-0">
-            <p className="text-[19.5px] leading-snug text-white/85">Ignition is Startup Factory Hub&rsquo;s accelerator &mdash; only two cohorts a year. Founders apply, a cohort is selected, and the companies build for three months inside the platform, with one full week in person in the USA, until the cohort closes with Demo Day, live in front of investors and partners.</p>
+            <p className="text-[19.5px] leading-snug text-white/85">Ignition is Startup Factory Hub&rsquo;s accelerator &mdash; only two cohorts a year, and the next one kicks off March 1, 2027. Founders apply, a cohort is selected, and the companies build for three months inside the platform, with one full week in person in the USA, until the cohort closes with Demo Day, live in front of investors and partners.</p>
             <div className="flex flex-col gap-3 flex-1">
               {[
                 { n: '01', t: 'Apply', d: 'Founders apply from everywhere; 143 applications across the first three cohorts.' },
@@ -1300,7 +1300,7 @@ const IgnitionSponsorPage = () => (
           YOUR NAME ON<br />
           <span style={{ backgroundImage: 'linear-gradient(92deg, #e8c987, #67e8f9)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 24px rgba(232,201,135,0.5))' }}>THE COHORT</span>
         </h2>
-        <p className="mt-5 text-[17.5px] leading-snug text-white/85 max-w-[640px]">One sponsor stands behind each Ignition cohort &mdash; and there are only two a year. It is the deepest seat in the Circle: not a logo on a wall, but a name attached to a generation of companies from selection day to Demo Day.</p>
+        <p className="mt-5 text-[17.5px] leading-snug text-white/85 max-w-[640px]">One sponsor stands behind each Ignition cohort &mdash; and there are only two a year. It is the deepest seat in the Circle: not a logo on a wall, but a name attached to a generation of companies from selection day to Demo Day. The next cohort kicks off March 1, 2027, and its sponsor&rsquo;s name is on it from the first day.</p>
         <div className="mt-6 grid grid-cols-2 gap-4 flex-1 min-h-0">
           {[
             { n: '01', t: 'Official partner of one full cohort', d: 'Your name on the cohort, its announcements and its Demo Day.' },
