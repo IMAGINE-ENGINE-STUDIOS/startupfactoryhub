@@ -1,0 +1,62 @@
+# Publishes the 3D Modeler: its engine on Modal (modal/model3d) and the
+# function the site talks to (supabase/functions/generate-3d-model). The two
+# share a key that this workflow makes up and saves on both sides, so nobody
+# has to copy it. The engine costs nothing while no model is being made.
+#
+# Needs the GitHub secrets SUPABASE_ACCESS_TOKEN (supabase.com → Account →
+# Access Tokens) and MODAL_TOKEN_ID and MODAL_TOKEN_SECRET (modal.com →
+# Settings → API Tokens). Without them it fails and nothing changes.
+name: Deploy 3D Modeler
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "modal/model3d/**"
+      - "supabase/functions/generate-3d-model/**"
+      - ".github/workflows/deploy-model3d-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-model3d-engine
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      PROJECT: zqiihhmdsdgwdcwmryym
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Test
+        run: node --test supabase/functions/generate-3d-model/jobs.test.mjs
+      - name: Check that the Modal token is saved
+        run: test -n "$MODAL_TOKEN_ID" && test -n "$MODAL_TOKEN_SECRET" || { echo "::error::Save the GitHub secrets MODAL_TOKEN_ID and MODAL_TOKEN_SECRET first."; exit 1; }
+      # The site must be the last to change: it offers the tool as soon as it
+      # knows the engine's address.
+      - name: Deploy the engine
+        run: |
+          pip install --quiet modal==1.7.1 fastapi==0.115.6
+          key=$(openssl rand -hex 32)
+          echo "::add-mask::$key"
+          modal secret create --force sfh-model3d-key MODEL3D_ENGINE_KEY="$key" > /dev/null
+          cd modal/model3d
+          modal deploy app.py
+          url=$(python -c "import modal; print(modal.Function.from_name('sfh-model3d', 'web').get_web_url())")
+          supabase secrets set --project-ref "$PROJECT" MODEL3D_ENGINE_KEY="$key" MODEL3D_ENGINE_URL="$url" > /dev/null
+      # It checks members and the engine itself.
+      - name: Deploy the function
+        run: supabase functions deploy generate-3d-model --no-verify-jwt --yes --project-ref "$PROJECT"
