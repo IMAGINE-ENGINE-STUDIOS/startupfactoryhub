@@ -1,10 +1,13 @@
 /**
- * Point clouds for the About page's 3D models. Each model is a flat list of
+ * Point clouds for the 3D models of the main and About pages. Each model is a flat list of
  * x, y, z, tone. tone 0-1 runs from deep emerald to bright mint, 2 is the gold
- * of the logo's filament, and 3-4 marks rocket exhaust, which the renderers move.
+ * of the logo's filament, 3-4 marks rocket exhaust, which the renderers move, and
+ * 5 marks the video wall, where x and y are the place on the screen (-1 to 1).
  * Points are in random order, so any prefix of a cloud is a thinner whole model.
  */
-export const SHAPE_NAMES = ["orb", "brain", "city", "globe", "growth", "rocket"] as const;
+export type ShapeName =
+  | "screen" | "orb" | "brain" | "city" | "globe" | "growth" | "rocket"
+  | "spacecraft" | "chip" | "quantum";
 
 export const EXHAUST_LENGTH = 1.1;
 export const EXHAUST_TOP = -0.62;
@@ -264,8 +267,206 @@ const rocket = (r: Rng): Point => {
   return [Math.cos(a) * rad, y, Math.sin(a) * rad, ring || y > 0.82 ? 1 : 0.3 + 0.3 * r()];
 };
 
-export const buildShapes = (count: number): Float32Array[] =>
-  [orb, brain, city, globe, growth, rocket].map((make, i) => {
+const NOZZLE = -0.24;
+/** A crew capsule on its service module, with four solar wings, as in the hero video. */
+const spacecraft = (r: Rng): Point => {
+  // Built upright, then leaned over so that it flies up and across.
+  const lean = (x: number, y: number, z: number, w: number): Point => {
+    const c = Math.cos(0.75);
+    const s = Math.sin(0.75);
+    return [c * x + s * (y - 0.2), -s * x + c * (y - 0.2), z, w];
+  };
+  const pick = r();
+  if (pick < 0.13) {
+    const a = r() * Math.PI * 2;
+    const k = 0.13 * Math.sqrt(r());
+    return [...exhaustAt(Math.cos(a) * k, Math.sin(a) * k), 3 + r() * 0.999] as Point;
+  }
+  if (pick < 0.55) {
+    // Wings: three panels each, with bright edges and rows of cells.
+    const wing = (Math.floor(r() * 4) * Math.PI) / 2 + Math.PI / 4;
+    const panel = Math.floor(r() * 3);
+    let u = r();
+    let v = r() * 2 - 1;
+    const kind = r();
+    if (kind < 0.24) u = r() < 0.5 ? 0 : 1;
+    else if (kind < 0.46) v = r() < 0.5 ? -1 : 1;
+    else if (kind < 0.8) u = Math.round(u * 6) / 6;
+    const out = 0.46 + panel * 0.3 + u * 0.27;
+    const across = v * 0.15;
+    return lean(
+      Math.cos(wing) * out - Math.sin(wing) * across,
+      0.14,
+      Math.sin(wing) * out + Math.cos(wing) * across,
+      kind < 0.46 ? 1 : 0.35,
+    );
+  }
+  if (pick < 0.58) {
+    const wing = (Math.floor(r() * 4) * Math.PI) / 2 + Math.PI / 4;
+    const out = 0.3 + r() * 0.17;
+    return lean(Math.cos(wing) * out, 0.14, Math.sin(wing) * out, 0.9);
+  }
+  const a = r() * Math.PI * 2;
+  if (pick < 0.63) {
+    const y = NOZZLE + r() * 0.2;
+    const k = 0.17 - (y - NOZZLE) * 0.4;
+    return lean(Math.cos(a) * k, y, Math.sin(a) * k, 0.8);
+  }
+  if (pick < 0.68) {
+    const y = [0.42, 0.47][Math.floor(r() * 2)];
+    return lean(Math.cos(a) * 0.345, y, Math.sin(a) * 0.345, 2);
+  }
+  if (pick < 0.8) {
+    const seam = r() < 0.35;
+    const y = seam ? [-0.04, 0.4][Math.floor(r() * 2)] : -0.04 + r() * 0.44;
+    return lean(Math.cos(a) * 0.3, y, Math.sin(a) * 0.3, seam ? 1 : 0.35);
+  }
+  if (pick < 0.84) {
+    const y = 0.88 + r() * 0.1;
+    return lean(Math.cos(a) * 0.1, y, Math.sin(a) * 0.1, 1);
+  }
+  const h = r();
+  const window = Math.abs(Math.sin(a * 2)) > 0.93 && h > 0.35 && h < 0.6;
+  const k = 0.345 - h * 0.235;
+  return lean(Math.cos(a) * k, 0.47 + h * 0.41, Math.sin(a) * k, window ? 2 : 0.55 + 0.35 * r());
+};
+/** Exhaust moves straight down in the renderers, so the plume starts at the nozzle. */
+const exhaustAt = (x: number, z: number): [number, number, number] => {
+  const y = NOZZLE - 0.2;
+  return [Math.cos(0.75) * x + Math.sin(0.75) * y, Math.cos(0.75) * y - Math.sin(0.75) * x, z];
+};
+
+/** A processor pulled apart: board, routed traces, die, and the lid above it. */
+const buildTraces = () => {
+  const r = mulberry(23);
+  const traces: { points: [number, number][]; gold: boolean }[] = [];
+  for (let side = 0; side < 4; side++)
+    for (let i = 0; i < 11; i++) {
+      const start = (i - 5) * 0.058;
+      const end = (i - 5) * 0.165;
+      const bend = 0.44 + Math.abs(i - 5) * 0.045;
+      const run: [number, number][] = [[0.36, start], [bend, start], [bend + Math.abs(end - start) * 0.9, end], [0.96, end]];
+      const turn = (side * Math.PI) / 2;
+      traces.push({
+        points: run.map(([x, z]) => [x * Math.cos(turn) - z * Math.sin(turn), x * Math.sin(turn) + z * Math.cos(turn)]),
+        gold: r() < 0.24,
+      });
+    }
+  return traces;
+};
+const traces = buildTraces();
+const squareEdge = (r: Rng, half: number): [number, number] => {
+  const u = (r() * 2 - 1) * half;
+  const e = r() < 0.5 ? -half : half;
+  return r() < 0.5 ? [u, e] : [e, u];
+};
+const chip = (r: Rng): Point => {
+  const pick = r();
+  if (pick < 0.36) {
+    const trace = traces[Math.floor(r() * traces.length)];
+    const leg = Math.floor(r() * 3);
+    const [a, b] = [trace.points[leg], trace.points[leg + 1]];
+    const t = r();
+    return [a[0] + (b[0] - a[0]) * t, -0.3, a[1] + (b[1] - a[1]) * t, trace.gold ? 2 : 0.7];
+  }
+  if (pick < 0.44) {
+    const trace = traces[Math.floor(r() * traces.length)];
+    const [x, z] = trace.points[3];
+    const a = r() * Math.PI * 2;
+    return [x + Math.cos(a) * 0.028, -0.3, z + Math.sin(a) * 0.028, trace.gold ? 2 : 1];
+  }
+  if (pick < 0.54) {
+    const [x, z] = squareEdge(r, 1.04);
+    return [x, -0.3 - r() * 0.07, z, 0.8];
+  }
+  if (pick < 0.76) {
+    // The die, with its blocks of cores.
+    if (r() < 0.3) {
+      const [x, z] = squareEdge(r, 0.34);
+      return [x, -0.24 + (r() < 0.5 ? 0 : r()) * 0.12, z, 1];
+    }
+    const cx = (Math.floor(r() * 4) - 1.5) * 0.155;
+    const cz = (Math.floor(r() * 4) - 1.5) * 0.155;
+    const core = Math.abs(cx) < 0.1 && Math.abs(cz) < 0.1;
+    return [cx + (r() - 0.5) * 0.125, -0.12, cz + (r() - 0.5) * 0.125, core ? 2 : 0.6];
+  }
+  if (pick < 0.8) {
+    // Posts that show where the lid goes.
+    return [(r() < 0.5 ? -1 : 1) * 0.42, -0.24 + Math.floor(r() * 14) * 0.05, (r() < 0.5 ? -1 : 1) * 0.42, 0.25];
+  }
+  if (r() < 0.6) {
+    const [x, z] = squareEdge(r, r() < 0.7 ? 0.5 : 0.4);
+    return [x, 0.44 + r() * 0.05, z, 1];
+  }
+  return [(r() * 2 - 1) * 0.5, 0.49, (Math.round(r() * 14) / 7 - 1) * 0.5, 0.35];
+};
+
+const PLATES = [
+  { y: 0.92, k: 0.74 }, { y: 0.56, k: 0.64 }, { y: 0.22, k: 0.52 }, { y: -0.08, k: 0.42 }, { y: -0.34, k: 0.32 },
+];
+/** The golden chandelier that cools a quantum computer, with its chip at the bottom. */
+const quantum = (r: Rng): Point => {
+  const pick = r();
+  const a = r() * Math.PI * 2;
+  if (pick < 0.36) {
+    const plate = PLATES[Math.floor(r() * PLATES.length)];
+    if (r() < 0.62) return [Math.cos(a) * plate.k, plate.y - r() * 0.035, Math.sin(a) * plate.k, 2];
+    const k = plate.k * Math.sqrt(r());
+    return [Math.cos(a) * k, plate.y, Math.sin(a) * k, 0.3];
+  }
+  if (pick < 0.62) {
+    // Rods between plates.
+    const i = Math.floor(r() * (PLATES.length - 1));
+    const rods = 9 - i;
+    const turn = (Math.floor(r() * rods) / rods) * Math.PI * 2 + i * 0.4;
+    const k = PLATES[i + 1].k * 0.86;
+    const y = PLATES[i + 1].y + r() * (PLATES[i].y - PLATES[i + 1].y);
+    return [Math.cos(turn) * k, y, Math.sin(turn) * k, 0.85];
+  }
+  if (pick < 0.8) {
+    // Coiled signal lines.
+    const i = Math.floor(r() * (PLATES.length - 1));
+    const line = (Math.floor(r() * 5) / 5) * Math.PI * 2 + i;
+    const t = r();
+    const k = PLATES[i + 1].k * 0.5 + Math.cos(t * Math.PI * 8) * 0.05;
+    const turn = line + Math.sin(t * Math.PI * 8) * 0.12;
+    return [Math.cos(turn) * k, PLATES[i].y + t * (PLATES[i + 1].y - PLATES[i].y), Math.sin(turn) * k, 2];
+  }
+  if (pick < 0.93) {
+    const seam = r() < 0.4;
+    const y = seam ? [-0.42, -0.62, -0.88][Math.floor(r() * 3)] : -0.42 - r() * 0.46;
+    return [Math.cos(a) * 0.17, y, Math.sin(a) * 0.17, seam ? 1 : 0.5];
+  }
+  const k = 0.17 * Math.sqrt(r());
+  return [Math.cos(a) * k, -0.88, Math.sin(a) * k, 1];
+};
+
+const MAKERS: Record<Exclude<ShapeName, "screen">, (r: Rng) => Point> = {
+  orb, brain, city, globe, growth, rocket, spacecraft, chip, quantum,
+};
+
+/** An even grid of cells over the whole stage, in random order. */
+const screen = (count: number, aspect: number): Float32Array => {
+  const r = mulberry(5);
+  const cols = Math.max(1, Math.round(Math.sqrt(count * aspect * 1.1)));
+  const rows = Math.max(1, Math.ceil(count / cols));
+  const cells = Array.from({ length: cols * rows }, (_, i) => i);
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+  const out = new Float32Array(count * 4);
+  for (let n = 0; n < count; n++) {
+    const cell = cells[n];
+    out.set([((cell % cols) + 0.5) / cols * 2 - 1, (Math.floor(cell / cols) + 0.5) / rows * 2 - 1, 0, 5], n * 4);
+  }
+  return out;
+};
+
+export const buildShapes = (count: number, names: readonly ShapeName[], aspect: number): Float32Array[] =>
+  names.map((name, i) => {
+    if (name === "screen") return screen(count, aspect);
+    const make = MAKERS[name];
     const r = mulberry(100 + i);
     const out = new Float32Array(count * 4);
     for (let n = 0; n < count; n++) out.set(make(r), n * 4);

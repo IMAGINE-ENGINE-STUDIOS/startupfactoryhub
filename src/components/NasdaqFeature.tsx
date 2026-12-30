@@ -12,21 +12,15 @@ const NasdaqFeature = () => {
       {/* Light bottom-only gradient so the image stays fully visible */}
       <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 via-black/30 to-transparent pointer-events-none" />
 
-      
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center text-center px-6 pb-16 md:pb-24">
-        <div className="inline-block px-5 py-2 bg-black/70 backdrop-blur-sm rounded-full mb-6 border border-white/20">
-          <span className="text-white font-semibold text-sm tracking-widest">AS FEATURED IN</span>
+      <div className="absolute inset-x-0 bottom-0 pb-14 md:pb-20">
+        <div className="container mx-auto px-4 text-white sm:px-6">
+          <p className="font-semibold">As featured in</p>
+          <h2 className="mt-3 max-w-3xl font-display text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-balance sm:text-5xl lg:text-6xl">
+            Featured on the NASDAQ Tower
+          </h2>
+          <p className="mt-4 max-w-xl text-lg">Startup Factory Hub showcased in Times Square, New York City</p>
         </div>
-
-        <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
-          Featured on the <span className="text-white">NASDAQ Tower</span>
-        </h2>
-
-        <p className="text-white text-lg sm:text-xl max-w-2xl drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] font-medium">
-          Startup Factory Hub showcased in Times Square, New York City —
-        </p>
       </div>
-
     </section>
   );
 };

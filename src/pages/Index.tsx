@@ -171,7 +171,8 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen">
+    // Dark in both themes, like About: the 3D models are drawn with light.
+    <div className="dark min-h-screen !bg-background text-foreground">
       <PWAInstallBanner />
       <Navigation />
 

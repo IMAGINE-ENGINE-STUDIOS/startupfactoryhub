@@ -3,6 +3,7 @@ import { translations, type LanguageCode, type TranslationKey, LANGUAGES } from 
 import { signTranslations } from '@/translations/sign';
 import { geniusTranslations } from '@/translations/genius';
 import { aboutTranslations } from '@/translations/about';
+import { homeTranslations } from '@/translations/home';
 
 
 interface LanguageContextType {
@@ -42,10 +43,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       langTranslations?.[key] ||
       langSign?.[key] ||
       langGenius?.[key] ||
+      (homeTranslations[language] as Record<string, string> | undefined)?.[key] ||
       (aboutTranslations[language] as Record<string, string> | undefined)?.[key] ||
       enTranslations?.[key] ||
       enSign?.[key] ||
       enGenius?.[key] ||
+      (homeTranslations.en as Record<string, string>)[key] ||
       (aboutTranslations.en as Record<string, string>)[key] ||
       fallback ||
       key

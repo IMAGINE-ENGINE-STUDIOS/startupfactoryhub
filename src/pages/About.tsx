@@ -7,9 +7,10 @@ import FeaturesSection from "@/components/FeaturesSection";
 import CodeStage from "@/components/about/CodeStage";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-// One chapter per 3D model, in the order of SHAPE_NAMES (codeShapes.ts):
+// One chapter per 3D model, in the order of SHAPES:
 // orb (hero), brain (AI), city (create), globe (accelerate), growth (invest),
 // rocket (mission and vision).
+const SHAPES = ["orb", "brain", "city", "globe", "growth", "rocket"] as const;
 const chapters = [
   { shape: "brain", key: "agents", to: "/tools" },
   { shape: "city", key: "create", to: "/mvp-program" },
@@ -53,7 +54,7 @@ const About = () => {
 
       <main>
         <div ref={storyRef} className="relative isolate [clip-path:inset(0)] cursor-grab active:cursor-grabbing">
-          <CodeStage root={storyRef} />
+          <CodeStage root={storyRef} shapes={SHAPES} />
 
           <section data-shape="orb" className={`${chapterClass} min-h-[100svh]`}>
             <div className="container mx-auto px-4 sm:px-6">
