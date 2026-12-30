@@ -1153,10 +1153,10 @@ const SponsorPackagesPage = ({ plans, code, page, kicker, titleA, titleB, accent
                     <div className="relative mt-1 font-futuristic text-[36px] font-black leading-none" style={{ backgroundImage: `linear-gradient(90deg, #ffffff, ${plan.accent})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', filter: `drop-shadow(0 0 14px ${plan.accent}55)` }}>{plan.price}</div>
                   </div>
                   <div className="p-6 flex flex-col flex-1">
-                    <p className="text-[14.5px] text-white/60 leading-snug">{plan.essence}</p>
-                    <ul className="mt-4 space-y-2.5">
+                    <p className="text-[16px] text-white/65 leading-snug">{plan.essence}</p>
+                    <ul className="mt-4 space-y-3">
                       {plan.includes.map((inc) => (
-                        <li key={inc} className="flex gap-2.5 text-[15px] leading-snug text-white/85">
+                        <li key={inc} className="flex gap-3 text-[17.5px] leading-[1.4] text-white/90">
                           <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: `${plan.accent}1f`, border: `1px solid ${plan.accent}59`, boxShadow: `0 0 10px ${plan.accent}30` }}>
                             <Check className="h-3 w-3" style={{ color: plan.accent }} />
                           </span>{inc}
@@ -1248,7 +1248,7 @@ const IgnitionProgramPage = () => (
         </h2>
         <div className="mt-7 grid grid-cols-[1.25fr_1fr] gap-6 flex-1 min-h-0">
           <div className="flex flex-col gap-5 min-h-0">
-            <p className="text-[17.5px] leading-snug text-white/85">Ignition is Startup Factory Hub&rsquo;s accelerator &mdash; only two cohorts a year. Founders apply, a cohort is selected, and the companies build for three months inside the platform, with one full week in person in the USA, until the cohort closes with Demo Day, live in front of investors and partners.</p>
+            <p className="text-[19.5px] leading-snug text-white/85">Ignition is Startup Factory Hub&rsquo;s accelerator &mdash; only two cohorts a year. Founders apply, a cohort is selected, and the companies build for three months inside the platform, with one full week in person in the USA, until the cohort closes with Demo Day, live in front of investors and partners.</p>
             <div className="flex flex-col gap-3 flex-1">
               {[
                 { n: '01', t: 'Apply', d: 'Founders apply from everywhere; 143 applications across the first three cohorts.' },
@@ -1256,19 +1256,19 @@ const IgnitionProgramPage = () => (
                 { n: '03', t: 'Build', d: 'Three months inside the platform, plus one week in person in the USA: product, customers, revenue and the raise, worked weekly.' },
                 { n: '04', t: 'Demo Day', d: 'The cohort pitches live to investors and partners in the Ignition investor room.' },
               ].map((step) => (
-                <div key={step.n} className="flex items-center gap-5 flex-1 rounded-2xl px-6 py-3" style={{ background: 'rgba(255,255,255,0.045)', border: '1px solid rgba(103,232,249,0.30)', backdropFilter: 'blur(6px)' }}>
-                  <span className="font-futuristic font-black text-[22px] text-[#67e8f9]">{step.n}</span>
+                <div key={step.n} className="flex items-center gap-5 flex-1 rounded-2xl px-7 py-4" style={{ background: 'rgba(255,255,255,0.045)', border: '1px solid rgba(103,232,249,0.30)', backdropFilter: 'blur(6px)' }}>
+                  <span className="font-futuristic font-black text-[28px] text-[#67e8f9]">{step.n}</span>
                   <div>
-                    <div className="font-futuristic font-bold text-[17px] text-white tracking-wide">{step.t}</div>
-                    <p className="text-[14.5px] leading-snug text-white/65">{step.d}</p>
+                    <div className="font-futuristic font-bold text-[19px] text-white tracking-wide">{step.t}</div>
+                    <p className="text-[16px] leading-snug text-white/70">{step.d}</p>
                   </div>
                 </div>
               ))}
             </div>
           </div>
           <div className="flex flex-col gap-5 min-h-0">
-            <div className="relative rounded-3xl p-6 overflow-hidden" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(103,232,249,0.35)', backdropFilter: 'blur(6px)' }}>
-              <div className="grid grid-cols-2 gap-x-8 gap-y-6">
+            <div className="relative rounded-3xl p-8 overflow-hidden flex-1 flex items-center" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(103,232,249,0.35)', backdropFilter: 'blur(6px)' }}>
+              <div className="grid grid-cols-2 gap-x-8 gap-y-10 w-full">
                 {[
                   { v: '2', l: 'Cohorts per year' },
                   { v: '143', l: 'Applications received' },
@@ -1276,16 +1276,11 @@ const IgnitionProgramPage = () => (
                   { v: '13', l: 'Already generating revenue' },
                 ].map((st) => (
                   <div key={st.l} className="text-center">
-                    <div className="font-futuristic text-[34px] font-black leading-none" style={{ backgroundImage: 'linear-gradient(120deg, #ffffff, #67e8f9)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{st.v}</div>
-                    <div className="mt-1.5 font-mono text-[10px] tracking-[0.2em] uppercase text-white/45">{st.l}</div>
+                    <div className="font-futuristic text-[48px] font-black leading-none" style={{ backgroundImage: 'linear-gradient(120deg, #ffffff, #67e8f9)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{st.v}</div>
+                    <div className="mt-2 font-mono text-[11.5px] tracking-[0.2em] uppercase text-white/50">{st.l}</div>
                   </div>
                 ))}
               </div>
-            </div>
-            <div className="relative rounded-3xl px-7 py-6 overflow-hidden flex-1" style={{ background: 'linear-gradient(120deg, rgba(103,232,249,0.12), rgba(232,201,135,0.08))', border: '1px solid rgba(103,232,249,0.45)', boxShadow: '0 0 44px -10px rgba(103,232,249,0.45)' }}>
-              <div className="relative font-mono text-[12px] tracking-[0.32em] uppercase text-[#67e8f9]">Inside the current room</div>
-              <p className="relative mt-3 text-[17.5px] leading-snug text-white/90">13 companies with revenue, 1 with traction, 11 at idea stage &mdash; screened, profiled and presented in the Ignition investor room. Sponsors meet them where capital meets companies: at Demo Day.</p>
-              <div className="relative mt-5 font-mono text-[11px] tracking-[0.26em] uppercase text-white/40">Ignition · Startup Factory Hub</div>
             </div>
           </div>
         </div>

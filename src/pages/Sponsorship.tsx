@@ -465,7 +465,7 @@ const Sponsorship = () => {
                 </div>
                 <ul className="p-8 sm:p-12 grid sm:grid-cols-2 gap-x-8 gap-y-4 content-start">
                   {active.includes.map((inc) => (
-                    <li key={inc} className="flex gap-3 text-sm leading-relaxed text-emerald-50/85">
+                    <li key={inc} className="flex gap-3 text-base leading-relaxed text-emerald-50/90">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-300/10 border border-emerald-300/25"><Check className="h-3 w-3 text-emerald-200" /></span>{inc}
                     </li>
                   ))}
