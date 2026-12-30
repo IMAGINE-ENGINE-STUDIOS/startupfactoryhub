@@ -301,12 +301,12 @@ function SkillsLibrarySection({ agents, onAdded }: { agents: any[]; onAdded: () 
     setAdding(s.slug); setNote("");
     try {
       await callAgentsApi({ action: "save", name: s.name, description: s.description, model: "llama-3.3-70b-versatile", system_prompt: String(s.body || "").slice(0, 19500), tools: ["Web search"] });
-      setNote(`"${s.name}" is now one of your agents.`);
+      setNote(tt("\"{0}\" is now one of your agents.", String(s.name)));
       onAdded();
-    } catch (e: any) { setNote(e?.message || "Could not add that skill."); }
+    } catch (e: any) { setNote(e?.message || tt("Could not add that skill.")); }
     setAdding(null);
   };
-  if (skills === null) return <div className={`${PANEL} flex items-center gap-2 text-sm text-muted-foreground`}><Loader2 className="h-3.5 w-3.5 animate-spin" />Loading the skills library…</div>;
+  if (skills === null) return <div className={`${PANEL} flex items-center gap-2 text-sm text-muted-foreground`}><Loader2 className="h-3.5 w-3.5 animate-spin" />{tt("Loading the skills library…")}</div>;
   const needle = q.trim().toLowerCase();
   const list = skills.filter((s) => !needle || `${s.name} ${s.description} ${s.slug}`.toLowerCase().includes(needle)).slice(0, 60);
   const initialsOf = (name: string) => String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
@@ -314,10 +314,10 @@ function SkillsLibrarySection({ agents, onAdded }: { agents: any[]; onAdded: () 
     <section className={PANEL}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="bld-h text-lg">Skills library</h3>
+          <h3 className="bld-h text-lg">{tt("Skills library")}</h3>
           <p className="bld-note">{tt("{0} skills. Choose one to add it to your team as an agent.", skills.length)}</p>
         </div>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search skills" aria-label="Search skills" className="h-9 w-full rounded-md border-border bg-background sm:w-56" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tt("Search skills")} aria-label={tt("Search skills")} className="h-9 w-full rounded-md border-border bg-background sm:w-56" />
       </div>
       <div className="mt-4 grid max-h-72 gap-x-8 overflow-y-auto border-t border-border sm:grid-cols-2 xl:grid-cols-3">
         {list.map((s) => {
@@ -341,7 +341,7 @@ function SkillsLibrarySection({ agents, onAdded }: { agents: any[]; onAdded: () 
             </button>
           );
         })}
-        {list.length === 0 && <p className="bld-note py-3">No skills match that search.</p>}
+        {list.length === 0 && <p className="bld-note py-3">{tt("No skills match that search.")}</p>}
       </div>
       {note && <p role="status" className="mt-3 text-sm text-muted-foreground">{note}</p>}
     </section>
@@ -419,7 +419,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
       if (preferred) setSoloId(preferred);
       else if (!soloId && data.agents?.length) setSoloId(data.agents[0].id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load your agents.");
+      setError(e instanceof Error ? e.message : tt("Could not load your agents."));
     } finally {
       setLoading(false);
     }
@@ -459,17 +459,17 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
       const match = token.match(/agent_share=([^&\s#]+)/);
       if (match) token = match[1];
       if (!token) {
-        toast.error("Paste a share link or token.");
+        toast.error(tt("Paste a share link or token."));
         return;
       }
       setImportingShare(true);
       try {
         const data = await callAgentsApi({ action: "import_share", token });
         setShareImportInput("");
-        setNotice(`Imported "${data.agent?.name ?? "agent"}" from the shared link.`);
+        setNotice(tt("Imported \"{0}\" from the shared link.", String(data.agent?.name ?? "agent")));
         await load();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Could not import the shared agent.");
+        toast.error(e instanceof Error ? e.message : tt("Could not import the shared agent."));
       } finally {
         setImportingShare(false);
       }
@@ -519,12 +519,12 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
         coordination: { mode: form.coordinationMode, integrations: form.integrations },
         is_active: form.isActive,
       });
-      setNotice(editingId ? "Agent updated." : "Agent created.");
+      setNotice(editingId ? tt("Agent updated.") : tt("Agent created."));
       setEditingId(null);
       setForm(EMPTY_FORM);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the agent.");
+      setError(e instanceof Error ? e.message : tt("Could not save the agent."));
     } finally {
       setSaving(false);
     }
@@ -547,7 +547,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
       });
       setAgents((prev) => prev.map((a) => (a.id === agent.id ? { ...a, is_active: next } : a)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not update the agent.");
+      setError(e instanceof Error ? e.message : tt("Could not update the agent."));
     }
   };
 
@@ -587,10 +587,10 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
       }
       setPipelineIds((prev) => prev.filter((id) => id !== agent.id));
       await load();
-      toast.success(`Agent "${agent.name}" deleted.`);
+      toast.success(tt("Agent \"{0}\" deleted.", String(agent.name)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not delete the agent.");
-      toast.error(e instanceof Error ? e.message : "Could not delete the agent.");
+      setError(e instanceof Error ? e.message : tt("Could not delete the agent."));
+      toast.error(e instanceof Error ? e.message : tt("Could not delete the agent."));
     }
   };
 
@@ -615,15 +615,15 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
         document.execCommand("copy");
         document.body.removeChild(ta);
       }
-      toast.success("Share link copied — anyone with it can import a copy of this agent");
+      toast.success(tt("Share link copied — anyone with it can import a copy of this agent"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not create the share link.");
+      toast.error(e instanceof Error ? e.message : tt("Could not create the share link."));
     }
   };
 
   const handleVaultSave = async () => {
     if (!vaultForm.label.trim() || !vaultForm.secret) {
-      toast.error("Give the credential a label and a secret.");
+      toast.error(tt("Give the credential a label and a secret."));
       return;
     }
     setVaultSaving(true);
@@ -638,13 +638,13 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
       // Clear the whole form — the secret above all — then refresh the list.
       setVaultForm({ label: "", siteUrl: "", username: "", secret: "" });
       await loadVault();
-      toast.success("Saved to your vault");
+      toast.success(tt("Saved to your vault"));
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       toast.error(
         msg === "vault_not_configured"
-          ? "The vault needs one setup step by the platform owner before it can be used."
-          : msg || "Could not save the credential."
+          ? tt("The vault needs one setup step by the platform owner before it can be used.")
+          : msg || tt("Could not save the credential.")
       );
     } finally {
       setVaultSaving(false);
@@ -655,9 +655,9 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
     try {
       await callAgentsApi({ action: "vault_delete", id });
       await loadVault();
-      toast.success("Credential deleted.");
+      toast.success(tt("Credential deleted."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not delete the credential.");
+      toast.error(e instanceof Error ? e.message : tt("Could not delete the credential."));
     }
   };
 
@@ -707,15 +707,15 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
   const handleRun = async () => {
     if (!message.trim()) {
-      setError("Write a message for the agent to work on.");
+      setError(tt("Write a message for the agent to work on."));
       return;
     }
     if (runMode === "solo" && !soloId) {
-      setError("Pick an agent to run.");
+      setError(tt("Pick an agent to run."));
       return;
     }
     if (runMode === "pipeline" && pipelineIds.length === 0) {
-      setError("Pick at least one agent for the pipeline.");
+      setError(tt("Pick at least one agent for the pipeline."));
       return;
     }
     setRunning(true);
@@ -741,7 +741,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
       });
       await mirrorRunToGenius(runData, message.trim(), busSteps);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The run failed.");
+      setError(e instanceof Error ? e.message : tt("The run failed."));
     } finally {
       setRunning(false);
     }
@@ -774,7 +774,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
         }))
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The Fundraiser run failed.");
+      setError(e instanceof Error ? e.message : tt("The Fundraiser run failed."));
     } finally {
       setFundraiserRunning(false);
     }
@@ -821,7 +821,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
             }
           : prev
       );
-      toast.success("Posted to the feed");
+      toast.success(tt("Posted to the feed"));
     } catch (e) {
       setActionStates((prev) => ({
         ...prev,
@@ -873,7 +873,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
             }
           : prev
       );
-      toast.success("Done");
+      toast.success(tt("Done"));
     } catch (e) {
       setActionStates((prev) => ({
         ...prev,
@@ -897,7 +897,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
   const sendStepToApp = async (step: RunStep, key: IntegrationKey) => {
     if (!user) {
       const appLabel = INTEGRATION_DEFS.find((d) => d.key === key)?.label ?? "that app";
-      toast.error(`Sign in to send to ${appLabel}`);
+      toast.error(tt("Sign in to send to {0}", appLabel));
       return;
     }
     const title = message.trim().slice(0, 80) || "Agent output";
@@ -952,7 +952,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
           content,
           savedAt: Date.now(),
         });
-        toast.success("Sent to LightPaper — opening it now");
+        toast.success(tt("Sent to LightPaper — opening it now"));
         navigate("/lightpaper");
       } else if (key === "crm") {
         // Same lazy bootstrap as CRMBoard.initializePipeline: first pipeline
@@ -1005,7 +1005,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
           tasks: [],
         } as any);
         if (error) throw error;
-        toast.success("Sent to CRM");
+        toast.success(tt("Sent to CRM"));
       } else if (key === "journey") {
         // Custom journey step, same shape as StartupRoadmap.addCustomStep.
         const { error } = await supabase.from("roadmap_progress").insert({
@@ -1015,7 +1015,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
           notes: JSON.stringify({ title, description: body, checklist: [] }),
         });
         if (error) throw error;
-        toast.success("Sent to Journey");
+        toast.success(tt("Sent to Journey"));
       } else {
         const { error } = await supabase.from("resources").insert({
           author_id: user.id,
@@ -1026,10 +1026,10 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
           location_type: "online",
         });
         if (error) throw error;
-        toast.success("Sent to Resource Map");
+        toast.success(tt("Sent to Resource Map"));
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not send that just now.");
+      toast.error(e instanceof Error ? e.message : tt("Could not send that just now."));
     } finally {
       setSendingKey(null);
     }
@@ -1042,7 +1042,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
   };
 
   if (!user) {
-    return <p className={`${PANEL} text-sm text-muted-foreground`}>Please sign in to configure and run your agents.</p>;
+    return <p className={`${PANEL} text-sm text-muted-foreground`}>{tt("Please sign in to configure and run your agents.")}</p>;
   }
 
   // The agents that will run, in run order (selection display + avatar chain).
@@ -1076,15 +1076,15 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
             <div className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-foreground">{botLink.botName}</div>
-                <div className="text-xs text-muted-foreground">This 3D character works with the agent you choose here. Agents, runs and credits are the same as in your dashboard.</div>
+                <div className="text-xs text-muted-foreground">{tt("This 3D character works with the agent you choose here. Agents, runs and credits are the same as in your dashboard.")}</div>
               </div>
               <select value={botLink.agentId || ""} onChange={(e) => botLink.onChange({ agentId: e.target.value || undefined })} className="h-9 rounded-md border border-border bg-background px-3 text-sm text-foreground">
-                <option value="">Choose an agent…</option>
+                <option value="">{tt("Choose an agent…")}</option>
                 {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
               <label className="flex items-center gap-2 text-sm text-foreground">
                 <input type="checkbox" checked={!!botLink.aiOn} disabled={!botLink.agentId} onChange={(e) => botLink.onChange({ aiOn: e.target.checked })} className="h-4 w-4 accent-primary" />
-                Powered by AI
+                {tt("Powered by AI")}
               </label>
             </div>
           </section>
@@ -1092,20 +1092,20 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
         <section className={`${PANEL} flex flex-wrap items-center justify-between gap-4`}>
           <div className="min-w-0">
-            <h3 className="bld-h text-2xl">Build your team</h3>
+            <h3 className="bld-h text-2xl">{tt("Build your team")}</h3>
             <p className="mt-1 max-w-[62ch] text-sm text-muted-foreground">
-              Set up agents, line them up so each one works on the last one's answer, and run them. Runs use your AI credits.
+              {tt("Set up agents, line them up so each one works on the last one's answer, and run them. Runs use your AI credits.")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <p className="me-2 text-sm tabular-nums text-muted-foreground">
               {isAdmin
-                ? "Admin, unlimited"
+                ? tt("Admin, unlimited")
                 : balance == null
                   ? null
                   : tt("{0} AI credits", Number(balance).toLocaleString(ttLocale(), { maximumFractionDigits: 2 }))}
             </p>
-            {!isAdmin && <button type="button" onClick={() => openBuyCredits()} className="bld-quiet">Buy credits</button>}
+            {!isAdmin && <button type="button" onClick={() => openBuyCredits()} className="bld-quiet">{tt("Buy credits")}</button>}
             <button
               type="button"
               onClick={() => {
@@ -1115,7 +1115,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
               }}
               className="bld-btn"
             >
-              <Plus className="h-4 w-4" /> New agent
+              <Plus className="h-4 w-4" /> {tt("New agent")}
             </button>
           </div>
         </section>
@@ -1141,23 +1141,23 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                 value={shareLink.link}
                 onFocus={(e) => e.target.select()}
                 className={GLASS_INPUT}
-                aria-label="Agent share link"
+                aria-label={tt("Agent share link")}
               />
               <Button
                 onClick={() => {
                   void navigator.clipboard.writeText(shareLink.link).catch(() => {});
-                  toast.success("Share link copied");
+                  toast.success(tt("Share link copied"));
                 }}
                 className="shrink-0 rounded-md bg-primary px-5 text-primary-foreground transition hover:bg-primary/85"
               >
-                Copy link
+                {tt("Copy link")}
               </Button>
               <Button
                 variant="ghost"
                 onClick={() => setShareLink(null)}
                 className="shrink-0 rounded-md px-4"
               >
-                Dismiss
+                {tt("Dismiss")}
               </Button>
             </div>
           </div>
@@ -1168,22 +1168,22 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
         <section className="min-w-0 bg-card">
           <div className="px-4 pb-4 pt-6 md:px-6">
-            <h3 className="bld-h text-lg">Your team</h3>
+            <h3 className="bld-h text-lg">{tt("Your team")}</h3>
             <p className="bld-note">
-              {loading ? "Loading your agents…" : "Choose an agent to include it in the next run."}
+              {loading ? tt("Loading your agents…") : tt("Choose an agent to include it in the next run.")}
             </p>
           </div>
           {!loading && agents.length === 0 && (
             <div className="flex flex-wrap items-center gap-5 border-t border-border px-4 py-6 md:px-6">
               <img src={agentGreeter} alt="" className="h-20 w-20 object-contain" />
               <p className="max-w-[48ch] flex-1 text-sm text-muted-foreground">
-                Your team is empty. Pick a specialist, give it instructions, and put it to work.
+                {tt("Your team is empty. Pick a specialist, give it instructions, and put it to work.")}
               </p>
-              <button type="button" onClick={scrollToStudio} className="bld-btn">Create your first agent</button>
+              <button type="button" onClick={scrollToStudio} className="bld-btn">{tt("Create your first agent")}</button>
             </div>
           )}
           {agents.length > 0 && (
-            <div className="grid gap-px border-t border-border bg-border sm:grid-cols-2 xl:grid-cols-3">
+            <div className="bld-cells border-t border-border sm:grid-cols-2 xl:grid-cols-3">
               {agents.map((agent) => {
                 const selected = isSelectedForRun(agent);
                 const order = pipelineIds.indexOf(agent.id);
@@ -1225,20 +1225,20 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           scrollToStudio();
                         }}
                       >
-                        <Pencil className="h-3 w-3" /> Edit
+                        <Pencil className="h-3 w-3" /> {tt("Edit")}
                       </button>
                       <button type="button" className="bld-quiet bld-sm" onClick={() => handleShareAgent(agent)}>
-                        <Share2 className="h-3 w-3" /> Share
+                        <Share2 className="h-3 w-3" /> {tt("Share")}
                       </button>
                       <button
                         type="button"
                         className={`bld-quiet bld-sm ${confirmDeleteId === agent.id ? "bld-danger" : ""}`}
                         onClick={() => handleDelete(agent)}
                       >
-                        <Trash2 className="h-3 w-3" /> {confirmDeleteId === agent.id ? "Tap again to delete" : "Delete"}
+                        <Trash2 className="h-3 w-3" /> {confirmDeleteId === agent.id ? tt("Tap again to delete") : tt("Delete")}
                       </button>
                       <label className="ms-auto flex items-center gap-2 text-xs text-muted-foreground">
-                        {agent.is_active ? "Active" : "Paused"}
+                        {agent.is_active ? tt("Active") : tt("Paused")}
                         <Switch
                           checked={agent.is_active}
                           onCheckedChange={(checked) => handleToggleActive(agent, checked)}
@@ -1259,22 +1259,22 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
               <div className="flex min-w-0 items-start gap-5">
                 <img src={agentGuardian} alt="" className="h-24 w-24 shrink-0 object-contain sm:h-32 sm:w-32" />
                 <div className="min-w-0">
-                  <h3 className="bld-h text-lg">Fundraiser</h3>
+                  <h3 className="bld-h text-lg">{tt("Fundraiser")}</h3>
                   <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-                    Finds investors who fit your startup and drafts your applications from your profile, deck, investor Q&amp;A and journey stage. It searches the web for live firm and application pages.
+                    {tt("Finds investors who fit your startup and drafts your applications from your profile, deck, investor Q&A and journey stage. It searches the web for live firm and application pages.")}
                   </p>
                 </div>
               </div>
               <div className="flex w-full flex-col gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="ca-fundraiser-focus" className={FIELD_LABEL}>
-                    Focus (optional)
+                    {tt("Focus (optional)")}
                   </Label>
                   <Input
                     id="ca-fundraiser-focus"
                     value={fundraiserFocus}
                     onChange={(e) => setFundraiserFocus(e.target.value)}
-                    placeholder="Seed investors in Florida"
+                    placeholder={tt("Seed investors in Florida")}
                     className={GLASS_INPUT}
                   />
                 </div>
@@ -1288,11 +1288,10 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   ) : (
                     <Sparkles className="mr-2 h-5 w-5" />
                   )}
-                  {fundraiserRunning ? "Working…" : "Run Fundraiser"}
+                  {fundraiserRunning ? tt("Working…") : tt("Run Fundraiser")}
                 </Button>
                 <p className="bld-note">
-                  Your shortlist and draft land in your Genius chat when the run
-                  finishes.
+                  {tt("Your shortlist and draft land in your Genius chat when the run finishes.")}
                 </p>
               </div>
             </div>
@@ -1302,27 +1301,25 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
         {/* ── Credential vault ─────────────────────────── */}
         <section className={PANEL}>
           <div>
-            <h3 className="bld-h text-lg">Credential vault</h3>
+            <h3 className="bld-h text-lg">{tt("Credential vault")}</h3>
             <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">
-              Passwords and keys your agents can use. They are stored encrypted, never shown again and never sent to the AI.
+              {tt("Passwords and keys your agents can use. They are stored encrypted, never shown again and never sent to the AI.")}
             </p>
 
             {vaultConfigured === false ? (
               <p className="mt-4 rounded-md border border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-                The vault needs one setup step by the platform owner before it can be
-                used.
+                {tt("The vault needs one setup step by the platform owner before it can be used.")}
               </p>
             ) : (
               <>
                 {vaultLoading && vaultItems.length === 0 ? (
                   <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin bld-accent" />
-                    Loading your vault…
+                    {tt("Loading your vault…")}
                   </p>
                 ) : vaultItems.length === 0 ? (
                   <p className="mt-4 text-sm text-muted-foreground">
-                    No credentials yet. Add one below and your browsing agents can sign
-                    in to that site when they fetch its pages.
+                    {tt("No credentials yet. Add one below and your browsing agents can sign in to that site when they fetch its pages.")}
                   </p>
                 ) : (
                   <div className="mt-4 space-y-2">
@@ -1333,18 +1330,18 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       >
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-foreground">
-                            {item.label}
+                            {tt(item.label)}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
                             {[item.site_url, item.username].filter(Boolean).join(" · ") ||
-                              "No site linked"}
+                              tt("No site linked")}
                           </p>
                         </div>
                         <Button
                           size="sm"
                           variant="outline"
-                          title="Delete this credential"
-                          aria-label={`Delete ${item.label}`}
+                          title={tt("Delete this credential")}
+                          aria-label={tt("Delete {0}", String(item.label))}
                           className="rounded-md border-destructive/30 bg-background px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
                           onClick={() => handleVaultDelete(item.id)}
                         >
@@ -1358,19 +1355,19 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                 <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <div className="space-y-2">
                     <Label htmlFor="ca-vault-label" className={FIELD_LABEL}>
-                      Label
+                      {tt("Label")}
                     </Label>
                     <Input
                       id="ca-vault-label"
                       value={vaultForm.label}
                       onChange={(e) => setVaultForm({ ...vaultForm, label: e.target.value })}
-                      placeholder="e.g. My Crunchbase login"
+                      placeholder={tt("e.g. My Crunchbase login")}
                       className={GLASS_INPUT}
                     />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="ca-vault-site" className={FIELD_LABEL}>
-                      Site URL
+                      {tt("Site URL")}
                     </Label>
                     <Input
                       id="ca-vault-site"
@@ -1382,20 +1379,20 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="ca-vault-username" className={FIELD_LABEL}>
-                      Username
+                      {tt("Username")}
                     </Label>
                     <Input
                       id="ca-vault-username"
                       value={vaultForm.username}
                       onChange={(e) => setVaultForm({ ...vaultForm, username: e.target.value })}
-                      placeholder="you@example.com"
+                      placeholder={tt("you@example.com")}
                       autoComplete="off"
                       className={GLASS_INPUT}
                     />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="ca-vault-secret" className={FIELD_LABEL}>
-                      Password / secret
+                      {tt("Password / secret")}
                     </Label>
                     <Input
                       id="ca-vault-secret"
@@ -1403,7 +1400,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       autoComplete="off"
                       value={vaultForm.secret}
                       onChange={(e) => setVaultForm({ ...vaultForm, secret: e.target.value })}
-                      placeholder="Stored encrypted"
+                      placeholder={tt("Stored encrypted")}
                       className={GLASS_INPUT}
                     />
                   </div>
@@ -1418,7 +1415,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       ) : (
                         <Lock className="mr-2 h-4 w-4" />
                       )}
-                      Save to vault
+                      {tt("Save to vault")}
                     </Button>
                   </div>
                 </div>
@@ -1435,17 +1432,17 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
             className={`${PANEL} scroll-mt-24`}
           >
             <div>
-              <h3 className="bld-h text-lg">{editingId ? "Edit agent" : "New agent"}</h3>
-              <p className="bld-note">Pick a specialist, give it instructions, and choose how it works with the others.</p>
+              <h3 className="bld-h text-lg">{editingId ? tt("Edit agent") : tt("New agent")}</h3>
+              <p className="bld-note">{tt("Pick a specialist, give it instructions, and choose how it works with the others.")}</p>
               <div className="mt-5 space-y-5">
                 {/* Import a shared agent (link or bare token) */}
                 <div className="border-b border-border pb-5">
-                  <p className={FIELD_LABEL}>Import a shared agent</p>
+                  <p className={FIELD_LABEL}>{tt("Import a shared agent")}</p>
                   <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                     <Input
                       value={shareImportInput}
                       onChange={(e) => setShareImportInput(e.target.value)}
-                      placeholder="Paste a share link or token"
+                      placeholder={tt("Paste a share link or token")}
                       className={GLASS_INPUT}
                     />
                     <Button
@@ -1454,7 +1451,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       className="shrink-0 rounded-md bg-primary px-5 text-primary-foreground transition hover:bg-primary/85"
                     >
                       {importingShare && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-                      Import
+                      {tt("Import")}
                     </Button>
                   </div>
                 </div>
@@ -1463,25 +1460,25 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="ca-name" className={FIELD_LABEL}>
-                      Name
+                      {tt("Name")}
                     </Label>
                     <Input
                       id="ca-name"
                       value={form.name}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      placeholder="e.g. Pitch Reviewer"
+                      placeholder={tt("e.g. Pitch Reviewer")}
                       className={GLASS_INPUT}
                     />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="ca-description" className={FIELD_LABEL}>
-                      Description (optional)
+                      {tt("Description (optional)")}
                     </Label>
                     <Input
                       id="ca-description"
                       value={form.description}
                       onChange={(e) => setForm({ ...form, description: e.target.value })}
-                      placeholder="What this agent is for"
+                      placeholder={tt("What this agent is for")}
                       className={GLASS_INPUT}
                     />
                   </div>
@@ -1489,7 +1486,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
                 {/* Character-select specialist picker */}
                 <div className="space-y-2.5">
-                  <Label className={FIELD_LABEL}>Specialist</Label>
+                  <Label className={FIELD_LABEL}>{tt("Specialist")}</Label>
                   <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
                     {MODEL_ORDER.map((id) => {
                       const persona = PERSONAS[id];
@@ -1507,7 +1504,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           >
                             <img
                               src={persona.img}
-                              alt={persona.role}
+                              alt=""
                               className="h-14 w-14 object-contain"
                             />
                           </span>
@@ -1516,7 +1513,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                               active ? "bld-accent" : "text-muted-foreground"
                             }`}
                           >
-                            {persona.role}
+                            {tt(persona.role)}
                           </span>
                         </button>
                       );
@@ -1531,7 +1528,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className={FIELD_LABEL}>Coordination mode</Label>
+                  <Label className={FIELD_LABEL}>{tt("Coordination mode")}</Label>
                   <SegmentedControl
                     value={form.coordinationMode}
                     options={[
@@ -1544,13 +1541,13 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
                 <div className="space-y-2">
                   <Label htmlFor="ca-prompt" className={FIELD_LABEL}>
-                    Instructions
+                    {tt("Instructions")}
                   </Label>
                   <Textarea
                     id="ca-prompt"
                     value={form.systemPrompt}
                     onChange={(e) => setForm({ ...form, systemPrompt: e.target.value })}
-                    placeholder="You are a sharp pitch reviewer for early-stage startups…"
+                    placeholder={tt("You are a sharp pitch reviewer for early-stage startups…")}
                     rows={4}
                     className={`${GLASS_INPUT} min-h-[44px] resize-none`}
                   />
@@ -1560,7 +1557,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="ca-temperature" className={FIELD_LABEL}>
-                        Temperature
+                        {tt("Temperature")}
                       </Label>
                       <span className="rounded-md bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-semibold bld-accent">
                         {form.temperature.toFixed(1)}
@@ -1584,12 +1581,12 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Lower is more focused, higher is more creative.
+                      {tt("Lower is more focused, higher is more creative.")}
                     </p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="ca-max-tokens" className={FIELD_LABEL}>
-                      Max tokens
+                      {tt("Max tokens")}
                     </Label>
                     <Input
                       id="ca-max-tokens"
@@ -1606,7 +1603,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                 </div>
 
                 <div className="space-y-2.5">
-                  <Label className={FIELD_LABEL}>Tools</Label>
+                  <Label className={FIELD_LABEL}>{tt("Tools")}</Label>
                   <div className="flex flex-wrap gap-2">
                     {TOOL_OPTIONS.map((tool) => {
                       const ToolIcon = TOOL_ICONS[tool];
@@ -1627,20 +1624,19 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           className="bld-quiet"
                         >
                           {ToolIcon && <ToolIcon className="h-3.5 w-3.5" />}
-                          {tool}
+                          {tt(tool)}
                           {active && <Check className="h-3.5 w-3.5" />}
                         </button>
                       );
                     })}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Tools are saved with the agent's configuration. Web search is
-                    live: agents with it on browse the web during runs.
+                    {tt("Tools are saved with the agent's configuration. Web search is live: agents with it on browse the web during runs.")}
                   </p>
                 </div>
 
                 <div className="space-y-2.5">
-                  <Label className={FIELD_LABEL}>App integrations</Label>
+                  <Label className={FIELD_LABEL}>{tt("App integrations")}</Label>
                   <div className="flex flex-wrap gap-2">
                     {INTEGRATION_DEFS.map(({ key, label, icon: IntegrationIcon }) => {
                       const active = form.integrations[key];
@@ -1658,15 +1654,14 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           className="bld-quiet"
                         >
                           <IntegrationIcon className="h-3.5 w-3.5" />
-                          {label}
+                          {tt(label)}
                           {active && <Check className="h-3.5 w-3.5" />}
                         </button>
                       );
                     })}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Let this agent work inside your other apps — send its work there
-                    after a run.
+                    {tt("Let this agent work inside your other apps — send its work there after a run.")}
                   </p>
                 </div>
 
@@ -1676,7 +1671,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       checked={form.isActive}
                       onCheckedChange={(checked) => setForm({ ...form, isActive: checked })}
                     />
-                    <Label>Active</Label>
+                    <Label>{tt("Active")}</Label>
                   </div>
                   {editingId && (
                     <Button
@@ -1687,7 +1682,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                         setForm(EMPTY_FORM);
                       }}
                     >
-                      Cancel
+                      {tt("Cancel")}
                     </Button>
                   )}
                   <Button
@@ -1696,7 +1691,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                     className="flex-1 rounded-md bg-primary text-primary-foreground transition hover:bg-primary/85 sm:flex-none sm:px-8"
                   >
                     {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {editingId ? "Save changes" : "Create agent"}
+                    {editingId ? tt("Save changes") : tt("Create agent")}
                   </Button>
                 </div>
               </div>
@@ -1709,13 +1704,13 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
           >
             <div>
               <div className="flex items-center justify-between gap-3">
-                <h3 className="bld-h text-lg">Mission control</h3>
-                <p role="status" className="bld-note">{running ? "Running…" : result ? "Last run complete" : ""}</p>
+                <h3 className="bld-h text-lg">{tt("Mission control")}</h3>
+                <p role="status" className="bld-note">{running ? tt("Running…") : result ? tt("Last run complete") : ""}</p>
               </div>
-              <p className="bld-note">Solo runs one agent. Pipeline runs the agents you pick, in that order, and hands each answer to the next.</p>
+              <p className="bld-note">{tt("Solo runs one agent. Pipeline runs the agents you pick, in that order, and hands each answer to the next.")}</p>
               <div className="mt-5 space-y-5">
                 <div className="space-y-2">
-                  <Label className={FIELD_LABEL}>Run mode</Label>
+                  <Label className={FIELD_LABEL}>{tt("Run mode")}</Label>
                   <SegmentedControl
                     value={runMode}
                     options={[
@@ -1728,10 +1723,10 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
                 {runMode === "solo" ? (
                   <div className="space-y-2">
-                    <Label className={FIELD_LABEL}>Agent</Label>
+                    <Label className={FIELD_LABEL}>{tt("Agent")}</Label>
                     <Select value={soloId} onValueChange={setSoloId}>
                       <SelectTrigger className={GLASS_INPUT}>
-                        <SelectValue placeholder="Choose an agent" />
+                        <SelectValue placeholder={tt("Choose an agent")} />
                       </SelectTrigger>
                       <SelectContent>
                         {agents.map((a) => (
@@ -1744,10 +1739,10 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <Label className={FIELD_LABEL}>Pipeline agents (in run order)</Label>
+                    <Label className={FIELD_LABEL}>{tt("Pipeline agents (in run order)")}</Label>
                     <div className="space-y-1.5">
                       {agents.length === 0 && (
-                        <p className="text-sm text-muted-foreground">Create an agent first.</p>
+                        <p className="text-sm text-muted-foreground">{tt("Create an agent first.")}</p>
                       )}
                       {agents.map((a) => {
                         const order = pipelineIds.indexOf(a.id);
@@ -1791,7 +1786,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                 {vizAgents.length > 0 && (
                   <div className="min-w-0 border-y border-border py-4">
                     <p className={FIELD_LABEL}>
-                      {runMode === "pipeline" ? "Run sequence" : "On deck"}
+                      {runMode === "pipeline" ? tt("Run sequence") : tt("On deck")}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center">
                       {vizAgents.map((a, i) => {
@@ -1844,13 +1839,13 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
                 <div className="space-y-2">
                   <Label htmlFor="ca-message" className={FIELD_LABEL}>
-                    Message
+                    {tt("Message")}
                   </Label>
                   <Textarea
                     id="ca-message"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Give your team a task…"
+                    placeholder={tt("Give your team a task…")}
                     rows={3}
                     className={`${GLASS_INPUT} min-h-[44px] resize-none`}
                   />
@@ -1866,7 +1861,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   ) : (
                     <Play className="mr-2 h-5 w-5" />
                   )}
-                  {running ? "Running…" : "Run"}
+                  {running ? tt("Running…") : tt("Run")}
                 </Button>
 
                 {result && (
@@ -1912,7 +1907,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           </div>
                           <span className="flex shrink-0 items-center gap-1 rounded-md bg-primary/15 px-2.5 py-0.5 text-xs font-semibold bld-accent">
                             <Check className="h-3 w-3" />
-                            Done
+                            {tt("Done")}
                           </span>
                         </div>
                         <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-xs text-muted-foreground">
@@ -1924,7 +1919,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                         {stepIntegrations.length > 0 && (
                           <div className="mt-3 flex flex-wrap items-center gap-1.5">
                             <span className="text-xs font-medium text-muted-foreground">
-                              Send to
+                              {tt("Send to")}
                             </span>
                             {stepIntegrations.map(({ key, label, icon: SendIcon }) => {
                               const busy = sendingKey === `${step.agent_id}:${key}`;
@@ -1941,7 +1936,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                   ) : (
                                     <SendIcon className="h-3 w-3" />
                                   )}
-                                  {label}
+                                  {tt(label)}
                                 </button>
                               );
                             })}
@@ -1965,12 +1960,12 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                             {pa.tool === "feed_post" ? (
                               <>
                                 <Share2 className="h-3.5 w-3.5" />
-                                Post to the platform feed
+                                {tt("Post to the platform feed")}
                               </>
                             ) : (
                               <>
                                 <MetaIcon className="h-3.5 w-3.5" />
-                                {meta?.label ?? "Confirm this action"}
+                                {meta?.label ?? tt("Confirm this action")}
                               </>
                             )}
                           </p>
@@ -1994,11 +1989,11 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                             st === "done" ? (
                               <p className="mt-3 flex items-start gap-1.5 text-sm font-semibold bld-accent">
                                 <Check className="mt-0.5 h-4 w-4 shrink-0" />
-                                {stAnswer ?? "Done."}
+                                {stAnswer ?? tt("Done.")}
                               </p>
                             ) : st === "cancelled" ? (
                               <p className="mt-3 text-sm text-muted-foreground">
-                                Cancelled. Nothing was done.
+                                {tt("Cancelled. Nothing was done.")}
                               </p>
                             ) : (
                               <div className="mt-3 space-y-2">
@@ -2014,7 +2009,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                     ) : (
                                       <Check className="h-3.5 w-3.5" />
                                     )}
-                                    {st === "posting" ? "Working…" : meta?.confirmLabel ?? "Confirm"}
+                                    {st === "posting" ? tt("Working…") : tt(meta?.confirmLabel ?? "Confirm")}
                                   </button>
                                   <button
                                     type="button"
@@ -2022,7 +2017,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                     onClick={() => handleCancelAction(idx)}
                                     className="rounded-md border border-border bg-card px-4 py-1.5 text-xs font-semibold text-muted-foreground transition hover:text-foreground disabled:opacity-60"
                                   >
-                                    Cancel
+                                    {tt("Cancel")}
                                   </button>
                                 </div>
                                 {st === "error" && stErr ? (
@@ -2035,11 +2030,11 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           ) : st === "posted" ? (
                             <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold bld-accent">
                               <Check className="h-4 w-4" />
-                              Posted to the feed
+                              {tt("Posted to the feed")}
                             </p>
                           ) : st === "cancelled" ? (
                             <p className="mt-3 text-sm text-muted-foreground">
-                              Cancelled. Nothing was posted.
+                              {tt("Cancelled. Nothing was posted.")}
                             </p>
                           ) : (
                             <div className="mt-3 space-y-2">
@@ -2055,7 +2050,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                   ) : (
                                     <Share2 className="h-3.5 w-3.5" />
                                   )}
-                                  {st === "posting" ? "Posting…" : "Post it"}
+                                  {st === "posting" ? tt("Posting…") : tt("Post it")}
                                 </button>
                                 <button
                                   type="button"
@@ -2063,7 +2058,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                   onClick={() => handleCancelAction(idx)}
                                   className="rounded-md border border-border bg-card px-4 py-1.5 text-xs font-semibold text-muted-foreground transition hover:text-foreground disabled:opacity-60"
                                 >
-                                  Cancel
+                                  {tt("Cancel")}
                                 </button>
                               </div>
                               {st === "error" && stErr ? (
@@ -2078,7 +2073,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                     })}
                     <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
                       <Sparkles className="h-3.5 w-3.5 shrink-0 bld-accent" />
-                      The full answer is in your Genius chat.
+                      {tt("The full answer is in your Genius chat.")}
                     </p>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-border bg-muted/50 px-5 py-3 text-sm text-muted-foreground">
                       <span>

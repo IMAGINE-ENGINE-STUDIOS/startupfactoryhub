@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -112,7 +113,7 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
       .order('updated_at', { ascending: false })
       .limit(500)
       .then(({ data, error }) => {
-        if (error) toast({ title: 'Load failed', description: error.message, variant: 'destructive' });
+        if (error) toast({ title: tt("Load failed"), description: error.message, variant: 'destructive' });
         else setExistingCards((data as ExistingCard[]) || []);
         setLoadingCards(false);
       });
@@ -127,7 +128,7 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
       setExtracted(false);
       setFields(EMPTY_FIELDS);
     } catch (err: any) {
-      toast({ title: 'Image error', description: err.message, variant: 'destructive' });
+      toast({ title: tt("Image error"), description: err.message, variant: 'destructive' });
     }
   };
 
@@ -142,9 +143,9 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
       if (data?.error) throw new Error(data.error);
       setFields({ ...EMPTY_FIELDS, ...data.fields });
       setExtracted(true);
-      toast({ title: 'Fields extracted', description: 'Review, then create a new contact or attach to an existing one.' });
+      toast({ title: tt("Fields extracted"), description: tt("Review, then create a new contact or attach to an existing one.") });
     } catch (err: any) {
-      toast({ title: 'Extraction failed', description: err.message, variant: 'destructive' });
+      toast({ title: tt("Extraction failed"), description: err.message, variant: 'destructive' });
     } finally {
       setExtracting(false);
     }
@@ -164,7 +165,7 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
   const saveNew = async () => {
     if (!user) return;
     if (!fields.name && !fields.company && !fields.email) {
-      toast({ title: 'Missing info', description: 'Add at least a name, company, or email.', variant: 'destructive' });
+      toast({ title: tt("Missing info"), description: tt("Add at least a name, company, or email."), variant: 'destructive' });
       return;
     }
     setSaving(true);
@@ -218,12 +219,12 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
       });
       if (insErr) throw insErr;
 
-      toast({ title: 'Contact saved', description: `Added to "${leadsStage.name}" in your CRM.` });
+      toast({ title: tt("Contact saved"), description: tt("Added to \"{0}\" in your CRM.", String(leadsStage.name)) });
       handleClose(false);
       onSaved?.();
     } catch (err: any) {
       console.error(err);
-      toast({ title: 'Save failed', description: err.message, variant: 'destructive' });
+      toast({ title: tt("Save failed"), description: err.message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -231,7 +232,7 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
 
   const saveAttach = async () => {
     if (!user || !selectedCardId) {
-      toast({ title: 'Pick a contact', description: 'Select a CRM card to attach this business card to.', variant: 'destructive' });
+      toast({ title: tt("Pick a contact"), description: tt("Select a CRM card to attach this business card to."), variant: 'destructive' });
       return;
     }
     setSaving(true);
@@ -279,12 +280,12 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
         .eq('user_id', user.id);
       if (updErr) throw updErr;
 
-      toast({ title: 'Attached', description: `Business card linked to "${card.title}".` });
+      toast({ title: tt("Attached"), description: tt("Business card linked to \"{0}\".", String(card.title)) });
       handleClose(false);
       onSaved?.();
     } catch (err: any) {
       console.error(err);
-      toast({ title: 'Attach failed', description: err.message, variant: 'destructive' });
+      toast({ title: tt("Attach failed"), description: err.message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -307,7 +308,7 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ScanLine className="h-5 w-5 text-primary" />
-            Scan Business Card
+            {tt("Scan Business Card")}
           </DialogTitle>
         </DialogHeader>
 
@@ -316,11 +317,11 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Button variant="outline" className="h-32 flex-col gap-2" onClick={() => cameraInputRef.current?.click()}>
                 <Camera className="h-8 w-8" />
-                <span>Take photo</span>
+                <span>{tt("Take photo")}</span>
               </Button>
               <Button variant="outline" className="h-32 flex-col gap-2" onClick={() => fileInputRef.current?.click()}>
                 <Upload className="h-8 w-8" />
-                <span>Upload image</span>
+                <span>{tt("Upload image")}</span>
               </Button>
               <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden"
                 onChange={(e) => handleFile(e.target.files?.[0])} />
@@ -330,8 +331,8 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
           ) : (
             <div className="space-y-3">
               <div className="relative rounded-lg overflow-hidden border border-border">
-                <img src={imageDataUrl} alt="Business card" className="w-full max-h-64 object-contain bg-muted" />
-                <Button size="icon" variant="secondary" className="absolute top-2 right-2 h-8 w-8" onClick={reset} aria-label="Remove image">
+                <img src={imageDataUrl} alt={tt("Business card")} className="w-full max-h-64 object-contain bg-muted" />
+                <Button size="icon" variant="secondary" className="absolute top-2 right-2 h-8 w-8" onClick={reset} aria-label={tt("Remove image")}>
                   <X className="h-4 w-4" />
                 </Button>
               </div>
@@ -339,9 +340,9 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
               {!extracted && (
                 <Button onClick={extractFields} disabled={extracting} className="w-full">
                   {extracting ? (
-                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Extracting fields...</>
+                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> {tt("Extracting fields...")}</>
                   ) : (
-                    <><Sparkles className="h-4 w-4 mr-2" /> Extract fields with AI</>
+                    <><Sparkles className="h-4 w-4 mr-2" /> {tt("Extract fields with AI")}</>
                   )}
                 </Button>
               )}
@@ -349,48 +350,48 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
               {extracted && (
                 <Tabs value={mode} onValueChange={(v) => setMode(v as 'new' | 'attach')}>
                   <TabsList className="grid grid-cols-2 w-full">
-                    <TabsTrigger value="new" className="gap-2"><UserPlus className="h-4 w-4" /> New contact</TabsTrigger>
-                    <TabsTrigger value="attach" className="gap-2"><Link2 className="h-4 w-4" /> Attach to existing</TabsTrigger>
+                    <TabsTrigger value="new" className="gap-2"><UserPlus className="h-4 w-4" /> {tt("New contact")}</TabsTrigger>
+                    <TabsTrigger value="attach" className="gap-2"><Link2 className="h-4 w-4" /> {tt("Attach to existing")}</TabsTrigger>
                   </TabsList>
 
                   <TabsContent value="new" className="mt-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1 sm:col-span-2">
-                        <Label>Name</Label>
+                        <Label>{tt("Name")}</Label>
                         <Input value={fields.name} onChange={(e) => setFields({ ...fields, name: e.target.value })} />
                       </div>
                       <div className="space-y-1">
-                        <Label>Title</Label>
+                        <Label>{tt("Title")}</Label>
                         <Input value={fields.title} onChange={(e) => setFields({ ...fields, title: e.target.value })} />
                       </div>
                       <div className="space-y-1">
-                        <Label>Company</Label>
+                        <Label>{tt("Company")}</Label>
                         <Input value={fields.company} onChange={(e) => setFields({ ...fields, company: e.target.value })} />
                       </div>
                       <div className="space-y-1">
-                        <Label>Email</Label>
+                        <Label>{tt("Email")}</Label>
                         <Input type="email" value={fields.email} onChange={(e) => setFields({ ...fields, email: e.target.value })} />
                       </div>
                       <div className="space-y-1">
-                        <Label>Phone</Label>
+                        <Label>{tt("Phone")}</Label>
                         <Input value={fields.phone} onChange={(e) => setFields({ ...fields, phone: e.target.value })} />
                       </div>
                       <div className="space-y-1 sm:col-span-2">
-                        <Label>Website</Label>
+                        <Label>{tt("Website")}</Label>
                         <Input value={fields.website} onChange={(e) => setFields({ ...fields, website: e.target.value })} />
                       </div>
                       <div className="space-y-1 sm:col-span-2">
-                        <Label>Address</Label>
+                        <Label>{tt("Address")}</Label>
                         <Input value={fields.address} onChange={(e) => setFields({ ...fields, address: e.target.value })} />
                       </div>
                       <div className="space-y-1 sm:col-span-2">
-                        <Label>Notes</Label>
+                        <Label>{tt("Notes")}</Label>
                         <Textarea rows={2} value={fields.notes} onChange={(e) => setFields({ ...fields, notes: e.target.value })} />
                       </div>
                       <div className="sm:col-span-2 flex gap-2 pt-2">
-                        <Button variant="outline" onClick={reset} className="flex-1">Scan another</Button>
+                        <Button variant="outline" onClick={reset} className="flex-1">{tt("Scan another")}</Button>
                         <Button onClick={saveNew} disabled={saving} className="flex-1">
-                          {saving ? (<><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</>) : 'Save to CRM'}
+                          {saving ? (<><Loader2 className="h-4 w-4 mr-2 animate-spin" /> {tt("Saving...")}</>) : tt("Save to CRM")}
                         </Button>
                       </div>
                     </div>
@@ -398,13 +399,13 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
 
                   <TabsContent value="attach" className="mt-4 space-y-3">
                     <div className="rounded-md border border-border/50 bg-muted/30 p-3 text-xs text-muted-foreground">
-                      Extracted fields will fill any empty properties on the selected contact. The image and title/website/address will be attached in metadata. Existing values are preserved.
+                      {tt("Extracted fields will fill any empty properties on the selected contact. The image and title/website/address will be attached in metadata. Existing values are preserved.")}
                     </div>
 
                     <div className="relative">
                       <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                       <Input
-                        placeholder="Search by name, company, email..."
+                        placeholder={tt("Search by name, company, email...")}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="pl-9"
@@ -414,11 +415,11 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
                     <div className="max-h-64 overflow-y-auto rounded-md border border-border divide-y divide-border">
                       {loadingCards ? (
                         <div className="p-6 text-center text-sm text-muted-foreground">
-                          <Loader2 className="h-4 w-4 animate-spin inline mr-2" /> Loading contacts...
+                          <Loader2 className="h-4 w-4 animate-spin inline mr-2" /> {tt("Loading contacts...")}
                         </div>
                       ) : filteredCards.length === 0 ? (
                         <div className="p-6 text-center text-sm text-muted-foreground">
-                          No contacts found. Try the "New contact" tab.
+                          {tt("No contacts found. Try the \"New contact\" tab.")}
                         </div>
                       ) : (
                         filteredCards.map((c) => (
@@ -433,12 +434,12 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
                             <div className="flex-1 min-w-0">
                               <div className="font-medium truncate">{c.title}</div>
                               <div className="text-xs text-muted-foreground truncate">
-                                {[c.company_name, c.contact_email].filter(Boolean).join(' · ') || 'No contact info'}
+                                {[c.company_name, c.contact_email].filter(Boolean).join(' · ') || tt("No contact info")}
                               </div>
                             </div>
                             {c.image_url && (
                               <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/15 bld-accent shrink-0">
-                                has card
+                                {tt("has card")}
                               </span>
                             )}
                           </button>
@@ -447,9 +448,9 @@ export default function BusinessCardScannerDialog({ open, onOpenChange, onSaved 
                     </div>
 
                     <div className="flex gap-2 pt-2">
-                      <Button variant="outline" onClick={reset} className="flex-1">Scan another</Button>
+                      <Button variant="outline" onClick={reset} className="flex-1">{tt("Scan another")}</Button>
                       <Button onClick={saveAttach} disabled={saving || !selectedCardId} className="flex-1">
-                        {saving ? (<><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Attaching...</>) : 'Attach to contact'}
+                        {saving ? (<><Loader2 className="h-4 w-4 mr-2 animate-spin" /> {tt("Attaching...")}</>) : tt("Attach to contact")}
                       </Button>
                     </div>
                   </TabsContent>

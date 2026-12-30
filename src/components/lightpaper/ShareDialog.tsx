@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState } from "react";
 import {
   Dialog,
@@ -49,7 +50,7 @@ export default function ShareDialog({ isOpen, onClose, shareData, onSendEmail }:
     navigator.clipboard.writeText(shareData.shareUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-    toast.success("Link copied to clipboard");
+    toast.success(tt("Link copied to clipboard"));
   };
 
   const handleSendEmail = async () => {
@@ -57,7 +58,7 @@ export default function ShareDialog({ isOpen, onClose, shareData, onSendEmail }:
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      toast.error("Please enter a valid email address");
+      toast.error(tt("Please enter a valid email address"));
       return;
     }
 
@@ -66,10 +67,10 @@ export default function ShareDialog({ isOpen, onClose, shareData, onSendEmail }:
       await onSendEmail(email, message, accessLevel);
       setEmail("");
       setMessage("");
-      toast.success(`Invitation sent to ${email}`);
+      toast.success(tt("Invitation sent to {0}", email));
     } catch (error: any) {
       console.error("Error sending email:", error);
-      toast.error("Failed to send email");
+      toast.error(tt("Failed to send email"));
     } finally {
       setLoading(false);
     }
@@ -81,7 +82,7 @@ export default function ShareDialog({ isOpen, onClose, shareData, onSendEmail }:
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Share PDF Document</DialogTitle>
+          <DialogTitle>{tt("Share PDF Document")}</DialogTitle>
           <DialogDescription>
             "{shareData.documentTitle}"
           </DialogDescription>
@@ -91,41 +92,41 @@ export default function ShareDialog({ isOpen, onClose, shareData, onSendEmail }:
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="link">
               <LinkIcon className="h-4 w-4 mr-2" />
-              Link
+              {tt("Link")}
             </TabsTrigger>
             <TabsTrigger value="email">
               <Mail className="h-4 w-4 mr-2" />
-              Email
+              {tt("Email")}
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="link" className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="access-level">Access Level</Label>
+              <Label htmlFor="access-level">{tt("Access Level")}</Label>
               <Select value={accessLevel} onValueChange={(v: any) => setAccessLevel(v)}>
                 <SelectTrigger id="access-level">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="view">View only</SelectItem>
-                  <SelectItem value="sign">Can sign</SelectItem>
-                  <SelectItem value="edit">Can edit</SelectItem>
+                  <SelectItem value="view">{tt("View only")}</SelectItem>
+                  <SelectItem value="sign">{tt("Can sign")}</SelectItem>
+                  <SelectItem value="edit">{tt("Can edit")}</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                {accessLevel === 'view' && 'Recipients can only view the PDF'}
-                {accessLevel === 'sign' && 'Recipients can view and add signatures'}
-                {accessLevel === 'edit' && 'Recipients can view, sign, and edit annotations'}
+                {accessLevel === 'view' && tt("Recipients can only view the PDF")}
+                {accessLevel === 'sign' && tt("Recipients can view and add signatures")}
+                {accessLevel === 'edit' && tt("Recipients can view, sign, and edit annotations")}
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label>Expires</Label>
+              <Label>{tt("Expires")}</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className="w-full justify-start text-left font-normal">
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {expiresAt ? format(expiresAt, "PPP") : "Never"}
+                    {expiresAt ? format(expiresAt, "PPP") : tt("Never")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
@@ -141,7 +142,7 @@ export default function ShareDialog({ isOpen, onClose, shareData, onSendEmail }:
             </div>
 
             <div className="space-y-2">
-              <Label>Share Link</Label>
+              <Label>{tt("Share Link")}</Label>
               <div className="flex gap-2">
                 <Input value={shareData.shareUrl} readOnly className="text-sm" />
                 <Button
@@ -153,42 +154,42 @@ export default function ShareDialog({ isOpen, onClose, shareData, onSendEmail }:
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Anyone with this link can {accessLevel} the document
+                {tt("Anyone with this link can")} {accessLevel} {tt("the document")}
               </p>
             </div>
           </TabsContent>
 
           <TabsContent value="email" className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="recipient-email">Recipient Email *</Label>
+              <Label htmlFor="recipient-email">{tt("Recipient Email *")}</Label>
               <Input
                 id="recipient-email"
                 type="email"
-                placeholder="colleague@example.com"
+                placeholder={tt("colleague@example.com")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="access-level-email">Access Level</Label>
+              <Label htmlFor="access-level-email">{tt("Access Level")}</Label>
               <Select value={accessLevel} onValueChange={(v: any) => setAccessLevel(v)}>
                 <SelectTrigger id="access-level-email">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="view">View only</SelectItem>
-                  <SelectItem value="sign">Can sign</SelectItem>
-                  <SelectItem value="edit">Can edit</SelectItem>
+                  <SelectItem value="view">{tt("View only")}</SelectItem>
+                  <SelectItem value="sign">{tt("Can sign")}</SelectItem>
+                  <SelectItem value="edit">{tt("Can edit")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="message">Personal Message (Optional)</Label>
+              <Label htmlFor="message">{tt("Personal Message (Optional)")}</Label>
               <Textarea
                 id="message"
-                placeholder="Add a message to your invitation..."
+                placeholder={tt("Add a message to your invitation...")}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 rows={3}
@@ -196,7 +197,7 @@ export default function ShareDialog({ isOpen, onClose, shareData, onSendEmail }:
             </div>
 
             <Button onClick={handleSendEmail} disabled={loading || !email} className="w-full">
-              {loading ? "Sending..." : "Send Invitation"}
+              {loading ? tt("Sending...") : tt("Send Invitation")}
             </Button>
           </TabsContent>
         </Tabs>

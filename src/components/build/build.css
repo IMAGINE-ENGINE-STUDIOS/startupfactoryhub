@@ -47,6 +47,10 @@ html:not(.dark) .bld-accent { color: hsl(160 84% 27%); }
 }
 html:not(.dark) .bld-glyph { color: hsl(160 84% 27%); }
 
+/* Cells split by hairlines, with nothing where a row is short. */
+.bld-cells { display: grid; overflow: hidden; }
+.bld-cells > * { box-shadow: 0 0 0 0.5px hsl(var(--border)); }
+
 /* Text tabs over a hairline. */
 .bld-tab { position: relative; min-height: 2.75rem; flex-shrink: 0; padding-inline: 0.25rem; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
 .bld-tab:hover { color: hsl(var(--foreground)); }

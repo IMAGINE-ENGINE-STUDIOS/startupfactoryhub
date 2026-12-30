@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Keyboard } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
@@ -67,13 +68,13 @@ export function ShortcutsDialog({ open, onOpenChange, type }: ShortcutsDialogPro
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Keyboard className="h-5 w-5" />
-            Keyboard Shortcuts
+            {tt("Keyboard Shortcuts")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div>
-            <h3 className="text-sm font-semibold mb-3 capitalize">{type} Editor</h3>
+            <h3 className="text-sm font-semibold mb-3 capitalize">{type} {tt("Editor")}</h3>
             <div className="space-y-2">
               {editorShortcuts.map((shortcut, index) => (
                 <div key={index} className="flex items-center justify-between py-2">
@@ -98,25 +99,25 @@ export function ShortcutsDialog({ open, onOpenChange, type }: ShortcutsDialogPro
           <Separator />
 
           <div>
-            <h3 className="text-sm font-semibold mb-3">Universal Shortcuts</h3>
+            <h3 className="text-sm font-semibold mb-3">{tt("Universal Shortcuts")}</h3>
             <div className="space-y-2">
               <div className="flex items-center justify-between py-2">
-                <span className="text-sm text-muted-foreground">Open keyboard shortcuts</span>
+                <span className="text-sm text-muted-foreground">{tt("Open keyboard shortcuts")}</span>
                 <kbd className="px-2 py-1 text-xs font-semibold bg-muted border border-border rounded">
-                  Ctrl + /
+                  {tt("Ctrl + /")}
                 </kbd>
               </div>
               <div className="flex items-center justify-between py-2">
-                <span className="text-sm text-muted-foreground">Close dialog</span>
+                <span className="text-sm text-muted-foreground">{tt("Close dialog")}</span>
                 <kbd className="px-2 py-1 text-xs font-semibold bg-muted border border-border rounded">
-                  Escape
+                  {tt("Escape")}
                 </kbd>
               </div>
             </div>
           </div>
 
           <div className="text-xs text-muted-foreground bg-muted p-3 rounded-lg">
-            <p><strong>Note:</strong> On Mac, use <kbd className="px-1 py-0.5 text-xs bg-background border border-border rounded">Cmd</kbd> instead of <kbd className="px-1 py-0.5 text-xs bg-background border border-border rounded">Ctrl</kbd></p>
+            <p><strong>{tt("Note:")}</strong> {tt("On Mac, use")} <kbd className="px-1 py-0.5 text-xs bg-background border border-border rounded">{tt("Cmd")}</kbd> {tt("instead of")} <kbd className="px-1 py-0.5 text-xs bg-background border border-border rounded">{tt("Ctrl")}</kbd></p>
           </div>
         </div>
       </DialogContent>

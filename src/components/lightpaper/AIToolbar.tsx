@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,7 @@ export function AIToolbar({ onInsertText, isDarkMode, isEditMode }: AIToolbarPro
   
   const handleSearch = async () => {
     if (!searchQuery.trim()) {
-      toast.error('Please enter a search query');
+      toast.error(tt("Please enter a search query"));
       return;
     }
     
@@ -40,12 +41,12 @@ export function AIToolbar({ onInsertText, isDarkMode, isEditMode }: AIToolbarPro
       const result = data.message || data.response || 'No results found';
       setAiResponse(result);
       setShowResults(true);
-      toast.success('Search complete');
+      toast.success(tt("Search complete"));
     } catch (err: any) {
       if (err.message?.includes('429')) {
-        toast.error('Rate limit exceeded. Please try again later.');
+        toast.error(tt("Rate limit exceeded. Please try again later."));
       } else if (err.message?.includes('402')) {
-        toast.error('AI credits exhausted. Please upgrade your plan.');
+        toast.error(tt("AI credits exhausted. Please upgrade your plan."));
       } else {
         toast.error('Search failed: ' + (err.message || 'Unknown error'));
       }
@@ -96,17 +97,17 @@ export function AIToolbar({ onInsertText, isDarkMode, isEditMode }: AIToolbarPro
               variant="outline" 
               onClick={() => setShowResults(false)}
             >
-              Close
+              {tt("Close")}
             </Button>
             <Button 
               size="sm" 
               onClick={() => {
                 onInsertText(aiResponse);
                 setShowResults(false);
-                toast.success('Text inserted');
+                toast.success(tt("Text inserted"));
               }}
             >
-              Insert
+              {tt("Insert")}
             </Button>
           </div>
         </div>

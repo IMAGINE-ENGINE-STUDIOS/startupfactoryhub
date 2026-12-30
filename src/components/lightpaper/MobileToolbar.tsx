@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -82,7 +83,7 @@ export function MobileToolbar({ groups, rightActions = [] }: MobileToolbarProps)
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2.5 text-xs flex-shrink-0">
             <MoreHorizontal className="h-4 w-4" />
-            Tools
+            {tt("Tools")}
             <span className="text-[10px] opacity-60 tabular-nums">{totalActions}</span>
           </Button>
         </DropdownMenuTrigger>
@@ -93,7 +94,7 @@ export function MobileToolbar({ groups, rightActions = [] }: MobileToolbarProps)
                 <div key={groupIdx}>
                   {groupIdx > 0 && <DropdownMenuSeparator />}
                   <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    {group.label}
+                    {tt(group.label)}
                   </div>
                   <div className="grid grid-cols-4 gap-1 px-1 pb-1">
                     {group.actions.map((action, actionIdx) => (
@@ -104,7 +105,7 @@ export function MobileToolbar({ groups, rightActions = [] }: MobileToolbarProps)
                         className="flex flex-col items-center justify-center gap-1 h-14 rounded-lg text-center cursor-pointer"
                       >
                         <action.icon className="h-4 w-4" />
-                        <span className="text-[9px] leading-tight line-clamp-2">{action.label}</span>
+                        <span className="text-[9px] leading-tight line-clamp-2">{tt(action.label)}</span>
                       </DropdownMenuItem>
                     ))}
                   </div>

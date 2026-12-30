@@ -3,7 +3,7 @@ import {
   Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Loader2,
   Play, Plus, RefreshCw, Trash2, X,
 } from "lucide-react";
-import { tt } from "@/lib/tt";
+import { tt, ttLocale } from "@/lib/tt";
 import "@/components/build/build.css";
 import { supabase } from "@/integrations/supabase/client";
 import { durableGetSync, durableSet, durableHydrate, durableOnAdopt } from "@/lib/durableStore";
@@ -89,7 +89,7 @@ const formatElapsed = (ms: number) => {
 };
 
 const formatRunTime = (iso: string) =>
-  new Date(iso).toLocaleString([], {
+  new Date(iso).toLocaleString(ttLocale(), {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -100,7 +100,7 @@ function StatusBadge({ status }: { status: string }) {
   if (status === "ok") {
     return (
       <span
-        title="Done"
+        title={tt("Done")}
         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-white"
       >
         <Check className="h-3.5 w-3.5" />
@@ -110,7 +110,7 @@ function StatusBadge({ status }: { status: string }) {
   if (status === "error") {
     return (
       <span
-        title="Failed"
+        title={tt("Failed")}
         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-destructive text-destructive-foreground"
       >
         <X className="h-3.5 w-3.5" />
@@ -119,7 +119,7 @@ function StatusBadge({ status }: { status: string }) {
   }
   return (
     <span
-      title={status === "refunded" ? "Refunded" : status}
+      title={status === "refunded" ? tt("Refunded") : status}
       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground ring-1 ring-border"
     >
       <Clock className="h-3.5 w-3.5" />
@@ -243,11 +243,11 @@ export default function TaskPipeline({
   const addToQueue = () => {
     const agent = agents.find((a) => a.id === formAgentId);
     if (!agent) {
-      setFormError("Pick an agent for the task.");
+      setFormError(tt("Pick an agent for the task."));
       return;
     }
     if (!formMessage.trim()) {
-      setFormError("Write the task first.");
+      setFormError(tt("Write the task first."));
       return;
     }
     setFormError(null);
@@ -277,18 +277,18 @@ export default function TaskPipeline({
     carouselRef.current?.scrollBy({ left: dir * 300, behavior: "smooth" });
 
   const agentNameFor = (run: DoneRun) =>
-    agents.find((a) => a.id === run.agent_id)?.name ?? "Agent";
+    agents.find((a) => a.id === run.agent_id)?.name ?? tt("Agent");
 
   return (
     <section>
       <div>
-        <h3 className="bld-h text-base">Task queue</h3>
-        <p className="bld-note">Line up tasks for your agents. They run one at a time, and finished work lands in Done.</p>
+        <h3 className="bld-h text-base">{tt("Task queue")}</h3>
+        <p className="bld-note">{tt("Line up tasks for your agents. They run one at a time, and finished work lands in Done.")}</p>
 
         <div className="mt-4 grid min-w-0 gap-5">
           {/* ── In progress ─────────────────────────────────────────── */}
           <div className="min-w-0 border-t border-border pt-4">
-            <p className={FIELD_LABEL}>In progress</p>
+            <p className={FIELD_LABEL}>{tt("In progress")}</p>
             {current ? (
               <div className="bld-scan mt-3 rounded-md border border-primary/50 bg-card px-4 py-3.5">
                 <div className="flex items-center gap-2.5">
@@ -320,7 +320,7 @@ export default function TaskPipeline({
                 </p>
                 <p className="mt-2 text-xs font-medium text-destructive">{failure.error}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  The queue is stopped. Nothing else runs until you decide.
+                  {tt("The queue is stopped. Nothing else runs until you decide.")}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
@@ -328,7 +328,7 @@ export default function TaskPipeline({
                     onClick={requeueFailure}
                     className={`${GRADIENT_BUTTON} px-4`}
                   >
-                    <Play className="mr-1.5 h-3.5 w-3.5" /> Requeue task
+                    <Play className="mr-1.5 h-3.5 w-3.5" /> {tt("Requeue task")}
                   </Button>
                   <Button
                     size="sm"
@@ -336,14 +336,14 @@ export default function TaskPipeline({
                     onClick={() => setFailure(null)}
                     className="rounded-md border-border bg-background hover:bg-muted"
                   >
-                    Dismiss
+                    {tt("Dismiss")}
                   </Button>
                 </div>
               </div>
             ) : (
               <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
-                Nothing running. Queued tasks start automatically, one at a time.
+                {tt("Nothing running. Queued tasks start automatically, one at a time.")}
               </p>
             )}
           </div>
@@ -355,10 +355,10 @@ export default function TaskPipeline({
             </p>
             <div className="mt-3 space-y-2.5">
               <div className="space-y-2">
-                <Label className={FIELD_LABEL}>Agent</Label>
+                <Label className={FIELD_LABEL}>{tt("Agent")}</Label>
                 <Select value={formAgentId} onValueChange={setFormAgentId}>
                   <SelectTrigger className={GLASS_INPUT}>
-                    <SelectValue placeholder="Choose an agent" />
+                    <SelectValue placeholder={tt("Choose an agent")} />
                   </SelectTrigger>
                   <SelectContent>
                     {agents.map((a) => (
@@ -371,14 +371,14 @@ export default function TaskPipeline({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="tp-task" className={FIELD_LABEL}>
-                  Task
+                  {tt("Task")}
                 </Label>
                 <div className="flex items-start gap-2">
                   <Textarea
                     id="tp-task"
                     value={formMessage}
                     onChange={(e) => setFormMessage(e.target.value)}
-                    placeholder="Describe the task for this agent…"
+                    placeholder={tt("Describe the task for this agent…")}
                     rows={2}
                     className={`${GLASS_INPUT} min-h-[40px] resize-none flex-1`}
                   />
@@ -391,11 +391,11 @@ export default function TaskPipeline({
                 disabled={agents.length === 0}
                 className={`${GRADIENT_BUTTON} w-full px-5 sm:w-auto`}
               >
-                <Plus className="mr-1.5 h-4 w-4" /> Add to queue
+                <Plus className="mr-1.5 h-4 w-4" /> {tt("Add to queue")}
               </Button>
               {agents.length === 0 && (
                 <p className="text-xs text-muted-foreground">
-                  Create an agent first, then line up tasks for it here.
+                  {tt("Create an agent first, then line up tasks for it here.")}
                 </p>
               )}
             </div>
@@ -419,7 +419,7 @@ export default function TaskPipeline({
                       </p>
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      {new Date(item.queuedAt).toLocaleTimeString([], {
+                      {new Date(item.queuedAt).toLocaleTimeString(ttLocale(), {
                         hour: "numeric",
                         minute: "2-digit",
                       })}
@@ -427,8 +427,8 @@ export default function TaskPipeline({
                     <Button
                       size="sm"
                       variant="outline"
-                      title="Remove from queue"
-                      aria-label={`Remove task for ${item.agentName}`}
+                      title={tt("Remove from queue")}
+                      aria-label={tt("Remove task for {0}", item.agentName)}
                       className="shrink-0 rounded-md border-destructive/30 bg-background px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => removeFromQueue(item.id)}
                     >
@@ -440,7 +440,7 @@ export default function TaskPipeline({
             )}
             {queue.length === 0 && (
               <p className="mt-3 text-xs text-muted-foreground">
-                The queue is empty. Add a task above and it starts on its own.
+                {tt("The queue is empty. Add a task above and it starts on its own.")}
               </p>
             )}
           </div>
@@ -455,8 +455,8 @@ export default function TaskPipeline({
             <button
               type="button"
               onClick={() => void refreshDone()}
-              title="Refresh finished tasks"
-              aria-label="Refresh finished tasks"
+              title={tt("Refresh finished tasks")}
+              aria-label={tt("Refresh finished tasks")}
               className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition hover:text-foreground"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${doneLoading ? "animate-spin" : ""}`} />
@@ -464,8 +464,8 @@ export default function TaskPipeline({
             <button
               type="button"
               onClick={() => scrollCarousel(-1)}
-              title="Scroll back"
-              aria-label="Scroll finished tasks back"
+              title={tt("Scroll back")}
+              aria-label={tt("Scroll finished tasks back")}
               className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition hover:text-foreground"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -473,8 +473,8 @@ export default function TaskPipeline({
             <button
               type="button"
               onClick={() => scrollCarousel(1)}
-              title="Scroll forward"
-              aria-label="Scroll finished tasks forward"
+              title={tt("Scroll forward")}
+              aria-label={tt("Scroll finished tasks forward")}
               className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition hover:text-foreground"
             >
               <ChevronRight className="h-4 w-4" />
@@ -484,11 +484,11 @@ export default function TaskPipeline({
           {doneLoading && done.length === 0 ? (
             <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin bld-accent" />
-              Loading finished tasks…
+              {tt("Loading finished tasks…")}
             </p>
           ) : done.length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              No finished tasks yet. Completed runs appear here.
+              {tt("No finished tasks yet. Completed runs appear here.")}
             </p>
           ) : (
             <div
@@ -527,7 +527,7 @@ export default function TaskPipeline({
                           <ChevronDown
                             className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}
                           />
-                          {expanded ? "Hide output" : "View output"}
+                          {expanded ? tt("Hide output") : tt("View output")}
                         </button>
                         {expanded && (
                           <div className="mt-2 max-h-44 overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/50 p-2.5 text-xs leading-relaxed text-foreground/90">

@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Send, Loader2, Square, Trash2, FileText, Languages, Wand2, BookOpen, Briefcase, CornerDownLeft, Replace, FilePlus2, RefreshCw, Mic, MicOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export default function LightPaperAISidebar({ docKey, getDocument, onApply }: Pr
   const stopDictation = () => { try { recRef.current?.stop(); } catch { /* noop */ } recRef.current = null; setListening(false); };
   const startDictation = () => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) { setError("Voice dictation isn't supported in this browser. Type your text instead (Chrome, Edge or Safari support dictation)."); return; }
+    if (!SR) { setError(tt("Voice dictation isn't supported in this browser. Type your text instead (Chrome, Edge or Safari support dictation).")); return; }
     const rec = new SR();
     rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || "en-US";
     const base = replaceText ? replaceText.trimEnd() + " " : "";
@@ -58,13 +59,13 @@ export default function LightPaperAISidebar({ docKey, getDocument, onApply }: Pr
       for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
       setReplaceText(base + t.trim());
     };
-    rec.onerror = (e: any) => { if (e?.error === "not-allowed") setError("Microphone access was blocked."); stopDictation(); };
+    rec.onerror = (e: any) => { if (e?.error === "not-allowed") setError(tt("Microphone access was blocked.")); stopDictation(); };
     rec.onend = () => setListening(false);
     try { rec.start(); recRef.current = rec; setListening(true); } catch { setListening(false); }
   };
   const openReplace = () => {
     const sel = getDocument().selection?.trim();
-    if (!sel) { setError("Select the text you want to replace in the document first."); return; }
+    if (!sel) { setError(tt("Select the text you want to replace in the document first.")); return; }
     setError(""); setReplaceText(""); setReplaceFor(sel);
   };
   const closeReplace = () => { stopDictation(); setReplaceFor(null); setReplaceText(""); };
@@ -148,7 +149,7 @@ export default function LightPaperAISidebar({ docKey, getDocument, onApply }: Pr
       }
     } catch (e: any) {
       if (e?.name !== "AbortError") {
-        setError(e?.message || "Something went wrong.");
+        setError(e?.message || tt("Something went wrong."));
         if (!full) persist(history);
       }
     } finally {
@@ -163,8 +164,8 @@ export default function LightPaperAISidebar({ docKey, getDocument, onApply }: Pr
       <button
         onClick={() => setOpen(true)}
         className="no-print absolute left-0 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-2 rounded-r-lg border border-l-0 bg-background px-1.5 py-3 shadow-md hover:bg-muted"
-        aria-label="Open Genius AI"
-        title="Genius AI (Ctrl+J)"
+        aria-label={tt("Open Genius AI")}
+        title={tt("Genius AI (Ctrl+J)")}
       >
         <img src={geniusAILogo} alt="" className="h-5 w-5" />
         <ChevronRight className="h-4 w-4" />
@@ -178,15 +179,15 @@ export default function LightPaperAISidebar({ docKey, getDocument, onApply }: Pr
         <div className="flex items-center gap-2 min-w-0">
           <img src={geniusAILogo} alt="" className="h-5 w-5" />
           <div className="min-w-0">
-            <p className="text-sm font-semibold leading-tight">Genius AI</p>
-            <p className="truncate text-[11px] text-muted-foreground">Knows your open document</p>
+            <p className="text-sm font-semibold leading-tight">{tt("Genius AI")}</p>
+            <p className="truncate text-[11px] text-muted-foreground">{tt("Knows your open document")}</p>
           </div>
         </div>
         <div className="flex items-center">
-          <Button variant="ghost" size="icon" className="h-7 w-7" title="Clear memory" onClick={() => persist([])}>
+          <Button variant="ghost" size="icon" className="h-7 w-7" title={tt("Clear memory")} onClick={() => persist([])}>
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-7 w-7" title="Collapse (Ctrl+J)" onClick={() => setOpen(false)}>
+          <Button variant="ghost" size="icon" className="h-7 w-7" title={tt("Collapse (Ctrl+J)")} onClick={() => setOpen(false)}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
         </div>
@@ -195,10 +196,10 @@ export default function LightPaperAISidebar({ docKey, getDocument, onApply }: Pr
       <div ref={scrollRef} className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-3 break-words [overflow-wrap:anywhere]">
         {messages.length === 0 && (
           <div className="space-y-2">
-            <p className="text-xs text-muted-foreground">Ask about this document, edit a selection, translate, or write full documents.</p>
+            <p className="text-xs text-muted-foreground">{tt("Ask about this document, edit a selection, translate, or write full documents.")}</p>
             {QUICK.map((q) => (
               <button key={q.label} onClick={() => send(q.prompt)} className="flex w-full items-center gap-2 rounded-md border px-2.5 py-2 text-left text-xs hover:bg-muted">
-                <q.icon className="h-3.5 w-3.5 text-primary" /> {q.label}
+                <q.icon className="h-3.5 w-3.5 text-primary" /> {tt(q.label)}
               </button>
             ))}
           </div>
@@ -236,24 +237,24 @@ export default function LightPaperAISidebar({ docKey, getDocument, onApply }: Pr
       {replaceFor !== null && (
         <div className="border-t p-2 space-y-2 bg-muted/40">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-xs font-semibold">What would you like to write instead?</p>
-            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={closeReplace} title="Cancel"><X className="h-3.5 w-3.5" /></Button>
+            <p className="text-xs font-semibold">{tt("What would you like to write instead?")}</p>
+            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={closeReplace} title={tt("Cancel")}><X className="h-3.5 w-3.5" /></Button>
           </div>
-          <p className="line-clamp-2 text-[11px] text-muted-foreground">Replacing: "{replaceFor}"</p>
+          <p className="line-clamp-2 text-[11px] text-muted-foreground">{tt("Replacing: \"")}{replaceFor}"</p>
           <Textarea
             autoFocus
             value={replaceText}
             onChange={(e) => setReplaceText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); confirmReplace(); } }}
-            placeholder="Type or press the mic and speak..."
+            placeholder={tt("Type or press the mic and speak...")}
             className="min-h-[60px] resize-none text-xs"
           />
           <div className="flex gap-1.5">
             <Button size="sm" variant={listening ? "destructive" : "outline"} className="h-7 gap-1 text-[11px]" onClick={listening ? stopDictation : startDictation}>
-              {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />} {listening ? "Stop" : "Dictate"}
+              {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />} {listening ? tt("Stop") : tt("Dictate")}
             </Button>
             <Button size="sm" className="h-7 flex-1 gap-1 text-[11px]" disabled={!replaceText.trim()} onClick={confirmReplace}>
-              <Replace className="h-3.5 w-3.5" /> Replace selection
+              <Replace className="h-3.5 w-3.5" /> {tt("Replace selection")}
             </Button>
           </div>
         </div>
@@ -266,15 +267,15 @@ export default function LightPaperAISidebar({ docKey, getDocument, onApply }: Pr
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
-            placeholder="Ask Genius to write, fix or translate..."
+            placeholder={tt("Ask Genius to write, fix or translate...")}
             className="min-h-[70px] resize-none pr-10 text-xs"
           />
           {loading ? (
-            <Button size="icon" variant="secondary" className="absolute bottom-2 right-2 h-7 w-7" onClick={() => abortRef.current?.abort()} title="Stop">
+            <Button size="icon" variant="secondary" className="absolute bottom-2 right-2 h-7 w-7" onClick={() => abortRef.current?.abort()} title={tt("Stop")}>
               <Square className="h-3 w-3" />
             </Button>
           ) : (
-            <Button size="icon" className="absolute bottom-2 right-2 h-7 w-7" onClick={() => send(input)} disabled={!input.trim()} title="Send">
+            <Button size="icon" className="absolute bottom-2 right-2 h-7 w-7" onClick={() => send(input)} disabled={!input.trim()} title={tt("Send")}>
               <Send className="h-3.5 w-3.5" />
             </Button>
           )}

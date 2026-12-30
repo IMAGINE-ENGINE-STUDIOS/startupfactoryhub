@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -117,7 +118,7 @@ const SFHImageCreator = () => {
 
   const handleGenerate = async () => {
     if (!prompt.trim()) {
-      toast({ title: "Enter a prompt", description: "Describe the image you want to create", variant: "destructive" });
+      toast({ title: tt("Enter a prompt"), description: tt("Describe the image you want to create"), variant: "destructive" });
       return;
     }
 
@@ -159,12 +160,12 @@ const SFHImageCreator = () => {
         ...prev,
       ]);
       setShowEditPanel(false);
-      toast({ title: "Image generated!", description: "Your image is ready" });
+      toast({ title: tt("Image generated!"), description: tt("Your image is ready") });
     } catch (err: any) {
       console.error("Generation error:", err);
       toast({
-        title: "Generation failed",
-        description: err.message || "Something went wrong. Try again.",
+        title: tt("Generation failed"),
+        description: err.message || tt("Something went wrong. Try again."),
         variant: "destructive",
       });
     } finally {
@@ -175,7 +176,7 @@ const SFHImageCreator = () => {
   const handleEditImage = async () => {
     const imageToEdit = generatedImage || uploadedImage;
     if (!editPrompt.trim() || !imageToEdit) {
-      toast({ title: "Enter an edit instruction", description: "Describe what changes you want", variant: "destructive" });
+      toast({ title: tt("Enter an edit instruction"), description: tt("Describe what changes you want"), variant: "destructive" });
       return;
     }
 
@@ -204,12 +205,12 @@ const SFHImageCreator = () => {
       ]);
       setEditPrompt("");
       setUploadedImage(null);
-      toast({ title: "Image edited!", description: "Your modified image is ready" });
+      toast({ title: tt("Image edited!"), description: tt("Your modified image is ready") });
     } catch (err: any) {
       console.error("Edit error:", err);
       toast({
-        title: "Edit failed",
-        description: err.message || "Something went wrong. Try again.",
+        title: tt("Edit failed"),
+        description: err.message || tt("Something went wrong. Try again."),
         variant: "destructive",
       });
     } finally {
@@ -234,12 +235,12 @@ const SFHImageCreator = () => {
 
     const validTypes = ["image/png", "image/jpeg", "image/jpg"];
     if (!validTypes.includes(file.type)) {
-      toast({ title: "Invalid format", description: "Please upload a PNG or JPG image", variant: "destructive" });
+      toast({ title: tt("Invalid format"), description: tt("Please upload a PNG or JPG image"), variant: "destructive" });
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      toast({ title: "File too large", description: "Max file size is 10MB", variant: "destructive" });
+      toast({ title: tt("File too large"), description: tt("Max file size is 10MB"), variant: "destructive" });
       return;
     }
 
@@ -263,7 +264,7 @@ const SFHImageCreator = () => {
       <div className="flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-2">
           
-          <span className="text-sm font-medium text-muted-foreground">Usage</span>
+          <span className="text-sm font-medium text-muted-foreground">{tt("Usage")}</span>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={isSubscribed ? "default" : "secondary"} className="text-xs">
@@ -278,7 +279,7 @@ const SFHImageCreator = () => {
         <div className="w-full lg:w-80 flex-shrink-0 space-y-4 overflow-y-auto">
           {/* Upload */}
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Upload Image</label>
+            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">{tt("Upload Image")}</label>
             <input
               ref={fileInputRef}
               type="file"
@@ -294,15 +295,15 @@ const SFHImageCreator = () => {
               disabled={isGenerating || isEditing}
             >
               <Upload className="h-4 w-4" />
-              Upload PNG / JPG
+              {tt("Upload PNG / JPG")}
             </Button>
           </div>
 
           {/* Prompt */}
           <div className="space-y-2">
-            <label className="text-xs font-medium text-muted-foreground">Prompt</label>
+            <label className="text-xs font-medium text-muted-foreground">{tt("Prompt")}</label>
             <Textarea
-              placeholder="Describe the image you want to create..."
+              placeholder={tt("Describe the image you want to create...")}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={3}
@@ -325,7 +326,7 @@ const SFHImageCreator = () => {
 
           {/* Style */}
           <div className="space-y-2">
-            <label className="text-xs font-medium text-muted-foreground">Style</label>
+            <label className="text-xs font-medium text-muted-foreground">{tt("Style")}</label>
             <div className="flex flex-wrap gap-1.5">
               {STYLE_PRESETS.map((style) => (
                 <button
@@ -339,7 +340,7 @@ const SFHImageCreator = () => {
                   }`}
                 >
                   <span>{style.emoji}</span>
-                  <span>{style.label}</span>
+                  <span>{tt(style.label)}</span>
                 </button>
               ))}
             </div>
@@ -347,7 +348,7 @@ const SFHImageCreator = () => {
 
           {/* Size */}
           <div className="space-y-2">
-            <label className="text-xs font-medium text-muted-foreground">Image Size</label>
+            <label className="text-xs font-medium text-muted-foreground">{tt("Image Size")}</label>
             <Select value={imageSize} onValueChange={setImageSize}>
               <SelectTrigger className="h-9 text-sm">
                 <SelectValue />
@@ -355,7 +356,7 @@ const SFHImageCreator = () => {
               <SelectContent>
                 {IMAGE_SIZES.map((size) => (
                   <SelectItem key={size.id} value={size.id}>
-                    {size.label}
+                    {tt(size.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -372,12 +373,12 @@ const SFHImageCreator = () => {
             {isGenerating ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Generating...
+                {tt("Generating...")}
               </>
             ) : (
               <>
                 <Wand2 className="mr-2 h-4 w-4" />
-                Generate Image
+                {tt("Generate Image")}
               </>
             )}
           </Button>
@@ -388,7 +389,7 @@ const SFHImageCreator = () => {
               <div className="flex items-center justify-between">
                 <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                   <Pencil className="h-3 w-3" />
-                  Edit Image
+                  {tt("Edit Image")}
                 </label>
                 {uploadedImage && !generatedImage && (
                   <button onClick={() => { setUploadedImage(null); setShowEditPanel(false); }} className="text-muted-foreground hover:text-foreground">
@@ -397,7 +398,7 @@ const SFHImageCreator = () => {
                 )}
               </div>
               <Textarea
-                placeholder="Describe the edit: e.g. 'make it rainy', 'add a sunset sky'..."
+                placeholder={tt("Describe the edit: e.g. 'make it rainy', 'add a sunset sky'...")}
                 value={editPrompt}
                 onChange={(e) => setEditPrompt(e.target.value)}
                 rows={2}
@@ -413,12 +414,12 @@ const SFHImageCreator = () => {
                 {isEditing ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Editing...
+                    {tt("Editing...")}
                   </>
                 ) : (
                   <>
                     <Pencil className="mr-2 h-4 w-4" />
-                    Apply Edit
+                    {tt("Apply Edit")}
                   </>
                 )}
               </Button>
@@ -434,7 +435,7 @@ const SFHImageCreator = () => {
                 <div className="relative group">
                   <img
                     src={activeImage}
-                    alt="Generated"
+                    alt={tt("Generated")}
                     className="w-full h-auto rounded-lg max-h-[60vh] object-contain bg-muted/20"
                   />
                   <div className="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -444,7 +445,7 @@ const SFHImageCreator = () => {
                       onClick={() => handleDownload(activeImage)}
                     >
                       <Download className="h-4 w-4 mr-1" />
-                      Download
+                      {tt("Download")}
                     </Button>
                   </div>
                 </div>
@@ -452,14 +453,14 @@ const SFHImageCreator = () => {
             </Card>
           ) : (
             <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm border border-dashed border-border rounded-lg min-h-[200px]">
-              Generate or upload an image to get started
+              {tt("Generate or upload an image to get started")}
             </div>
           )}
 
           {/* History — persisted on the server, not just this session */}
           {history.length > 0 && (
             <div className="space-y-2 flex-shrink-0">
-              <label className="text-xs font-medium text-muted-foreground">Your gallery — saved on the platform</label>
+              <label className="text-xs font-medium text-muted-foreground">{tt("Your gallery — saved on the platform")}</label>
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                 {history.slice(0, 24).map((img, i) => (
                   <div
@@ -479,7 +480,7 @@ const SFHImageCreator = () => {
 
       {/* Footer */}
       <p className="text-[10px] text-muted-foreground text-center flex-shrink-0">
-        Powered by Imaginaly • AI-generated content
+        {tt("Powered by Imaginaly • AI-generated content")}
       </p>
 
       {/* Upgrade Modal */}
@@ -488,10 +489,10 @@ const SFHImageCreator = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Crown className="h-5 w-5 text-primary" />
-              You're out of Credits
+              {tt("You're out of Credits")}
             </DialogTitle>
             <DialogDescription>
-              Each image, new or edited, costs 3 credits. Your plan refills Credits every month, or you can buy more whenever you need them.
+              {tt("Each image, new or edited, costs 3 credits. Your plan refills Credits every month, or you can buy more whenever you need them.")}
             </DialogDescription>
           </DialogHeader>
           <Button
@@ -501,7 +502,7 @@ const SFHImageCreator = () => {
             }}
             className="w-full mt-2"
           >
-            View Plans
+            {tt("View Plans")}
           </Button>
         </DialogContent>
       </Dialog>

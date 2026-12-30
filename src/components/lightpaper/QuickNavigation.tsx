@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -79,7 +80,7 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
               </h4>
               {showRank && rank && (
                 <Badge variant="secondary" className="text-xs">
-                  {Math.round(rank * 100)}% match
+                  {Math.round(rank * 100)}{tt("% match")}
                 </Badge>
               )}
             </div>
@@ -115,7 +116,7 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Quick Navigation</DialogTitle>
+          <DialogTitle>{tt("Quick Navigation")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 flex-1 flex flex-col min-h-0">
@@ -123,7 +124,7 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search projects..."
+              placeholder={tt("Search projects...")}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -143,7 +144,7 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
               className="gap-2"
             >
               <Search className="h-4 w-4" />
-              Search
+              {tt("Search")}
             </Button>
             <Button
               variant={activeTab === "recent" ? "default" : "ghost"}
@@ -152,7 +153,7 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
               className="gap-2"
             >
               <Clock className="h-4 w-4" />
-              Recent
+              {tt("Recent")}
             </Button>
             <Button
               variant={activeTab === "favorites" ? "default" : "ghost"}
@@ -161,7 +162,7 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
               className="gap-2"
             >
               <Star className="h-4 w-4" />
-              Favorites ({favoriteProjects.length})
+              {tt("Favorites (")}{favoriteProjects.length})
             </Button>
           </div>
 
@@ -176,13 +177,13 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
                 ) : searchQuery.trim() === "" ? (
                   <div className="text-center py-8 text-muted-foreground">
                     <Search className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                    <p>Start typing to search your projects</p>
+                    <p>{tt("Start typing to search your projects")}</p>
                   </div>
                 ) : results.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     <Search className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                    <p>No projects found</p>
-                    <p className="text-sm">Try different keywords</p>
+                    <p>{tt("No projects found")}</p>
+                    <p className="text-sm">{tt("Try different keywords")}</p>
                   </div>
                 ) : (
                   results.map(result => (
@@ -201,7 +202,7 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
                 ) : recentProjects.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     <Clock className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                    <p>No recent projects</p>
+                    <p>{tt("No recent projects")}</p>
                   </div>
                 ) : (
                   recentProjects.map(project => (
@@ -220,8 +221,8 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
                 ) : favoriteProjects.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     <Star className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                    <p>No favorite projects</p>
-                    <p className="text-sm">Star projects to add them here</p>
+                    <p>{tt("No favorite projects")}</p>
+                    <p className="text-sm">{tt("Star projects to add them here")}</p>
                   </div>
                 ) : (
                   favoriteProjects.map(project => (
@@ -234,7 +235,7 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
         </div>
 
         <div className="text-xs text-muted-foreground text-center pt-2 border-t">
-          Press <kbd className="px-1.5 py-0.5 bg-muted rounded">Ctrl+K</kbd> to open quick navigation
+          {tt("Press")} <kbd className="px-1.5 py-0.5 bg-muted rounded">{tt("Ctrl+K")}</kbd> {tt("to open quick navigation")}
         </div>
       </DialogContent>
     </Dialog>

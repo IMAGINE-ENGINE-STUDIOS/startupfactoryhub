@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState, useRef, useEffect } from "react";
 import { Phone, PhoneOff } from "lucide-react";
 import VoiceMicButton from "@/components/voice/VoiceMicButton";
@@ -105,12 +106,12 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
       );
 
       if (resp.status === 429) {
-        toast.error("Rate limit exceeded. Please wait a moment.");
+        toast.error(tt("Rate limit exceeded. Please wait a moment."));
         setMessages((prev) => prev.slice(0, -1));
         return;
       }
       if (resp.status === 402) {
-        toast.error("AI credits exhausted. Please add credits to your workspace.");
+        toast.error(tt("AI credits exhausted. Please add credits to your workspace."));
         setMessages((prev) => prev.slice(0, -1));
         return;
       }
@@ -181,7 +182,7 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
       }
     } catch (err: any) {
       console.error("Genius AI error:", err);
-      toast.error("Failed to get AI response. Please try again.");
+      toast.error(tt("Failed to get AI response. Please try again."));
       setMessages((prev) => prev.slice(0, -1));
     } finally {
       setIsLoading(false);
@@ -191,17 +192,17 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
-    toast.success("Copied to clipboard");
+    toast.success(tt("Copied to clipboard"));
   };
 
   const handleInsert = (text: string) => {
     onInsertText?.(text);
-    toast.success("Inserted into document");
+    toast.success(tt("Inserted into document"));
   };
 
   const clearChat = () => {
     setMessages([]);
-    toast.success("Chat cleared");
+    toast.success(tt("Chat cleared"));
   };
 
   if (!isOpen) return null;
@@ -215,12 +216,12 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
             <Sparkles className="h-4 w-4 text-white" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-foreground">Genius AI</h3>
-            <p className="text-[10px] text-muted-foreground">Write · Check · Translate · Convert</p>
+            <h3 className="text-sm font-bold text-foreground">{tt("Genius AI")}</h3>
+            <p className="text-[10px] text-muted-foreground">{tt("Write · Check · Translate · Convert")}</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={clearChat} title="Clear chat">
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={clearChat} title={tt("Clear chat")}>
             <Eraser className="h-3.5 w-3.5" />
           </Button>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
@@ -234,11 +235,11 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center py-8">
             <div className="h-16 w-16 rounded-full bg-primary/15 flex items-center justify-center mb-4">
-              <img src={sfhLogo} alt="SFH" className="h-8 w-8 object-contain" />
+              <img src={sfhLogo} alt={tt("SFH")} className="h-8 w-8 object-contain" />
             </div>
-            <p className="text-sm font-medium text-foreground mb-1">How can I help?</p>
+            <p className="text-sm font-medium text-foreground mb-1">{tt("How can I help?")}</p>
             <p className="text-xs text-muted-foreground mb-4 max-w-[250px]">
-              I can write documents, check grammar, translate, convert files, and more.
+              {tt("I can write documents, check grammar, translate, convert files, and more.")}
             </p>
             <div className="grid grid-cols-2 gap-1.5 w-full max-w-[300px]">
               {QUICK_ACTIONS.map((action) => (
@@ -250,7 +251,7 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
                   onClick={() => setInput(action.prompt)}
                 >
                   <action.icon className="h-3 w-3 text-emerald-500 flex-shrink-0" />
-                  {action.label}
+                  {tt(action.label)}
                 </Button>
               ))}
             </div>
@@ -282,7 +283,7 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
                         onClick={() => handleCopy(msg.content)}
                       >
                         <Copy className="h-2.5 w-2.5" />
-                        Copy
+                        {tt("Copy")}
                       </Button>
                       {onInsertText && (
                         <Button
@@ -292,7 +293,7 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
                           onClick={() => handleInsert(msg.content)}
                         >
                           <ClipboardPaste className="h-2.5 w-2.5" />
-                          Insert
+                          {tt("Insert")}
                         </Button>
                       )}
                     </div>
@@ -325,7 +326,7 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask Genius AI anything..."
+            placeholder={tt("Ask Genius AI anything...")}
             disabled={isLoading}
             className="text-sm"
           />
@@ -333,8 +334,8 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
           <button
             type="button"
             onClick={lpVoice.toggleTalk}
-            title={lpVoice.talkOn ? "End the voice conversation with Genius" : "Talk with Genius: hands-free voice conversation"}
-            aria-label={lpVoice.talkOn ? "End voice conversation" : "Start voice conversation with Genius"}
+            title={lpVoice.talkOn ? tt("End the voice conversation with Genius") : tt("Talk with Genius: hands-free voice conversation")}
+            aria-label={lpVoice.talkOn ? tt("End voice conversation") : tt("Start voice conversation with Genius")}
             className={`shrink-0 h-9 w-9 rounded-full border inline-flex items-center justify-center transition flex-shrink-0 ${lpVoice.talkOn ? "border-emerald-400 bg-emerald-500/15 text-emerald-500 animate-pulse" : "border-border/60 text-muted-foreground hover:text-foreground"}`}
           >
             {lpVoice.talkOn ? <PhoneOff className="h-4 w-4" /> : <Phone className="h-4 w-4" />}

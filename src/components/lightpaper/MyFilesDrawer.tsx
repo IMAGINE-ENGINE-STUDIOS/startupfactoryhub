@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState } from "react";
 import {
   Sheet,
@@ -101,7 +102,7 @@ export default function MyFilesDrawer({
     link.download = `${project.title}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    toast.success("File downloaded");
+    toast.success(tt("File downloaded"));
   };
 
 
@@ -110,14 +111,14 @@ export default function MyFilesDrawer({
     <Sheet open={isOpen} onOpenChange={onClose}>
       <SheetContent className="w-[400px] sm:w-[540px] flex flex-col">
         <SheetHeader>
-          <SheetTitle>My Files</SheetTitle>
+          <SheetTitle>{tt("My Files")}</SheetTitle>
         </SheetHeader>
 
         <div className="mt-4 space-y-4 flex-1 overflow-hidden flex flex-col">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search files..."
+              placeholder={tt("Search files...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9"
@@ -126,39 +127,39 @@ export default function MyFilesDrawer({
 
           <Tabs value={selectedType} onValueChange={(v) => setSelectedType(v as any)} className="flex-1 flex flex-col overflow-hidden">
             <TabsList className="grid w-full grid-cols-8">
-              <TabsTrigger value="recent" title="Recent">
+              <TabsTrigger value="recent" title={tt("Recent")}>
                 <Clock className="h-4 w-4" />
               </TabsTrigger>
-              <TabsTrigger value="favorites" title="Favorites">
+              <TabsTrigger value="favorites" title={tt("Favorites")}>
                 <Star className="h-4 w-4" />
               </TabsTrigger>
-              <TabsTrigger value="document" title="Documents">
+              <TabsTrigger value="document" title={tt("Documents")}>
                 <FileText className="h-4 w-4" />
               </TabsTrigger>
-              <TabsTrigger value="spreadsheet" title="Spreadsheets">
+              <TabsTrigger value="spreadsheet" title={tt("Spreadsheets")}>
                 <SheetIcon className="h-4 w-4" />
               </TabsTrigger>
-              <TabsTrigger value="presentation" title="Presentations">
+              <TabsTrigger value="presentation" title={tt("Presentations")}>
                 <Presentation className="h-4 w-4" />
               </TabsTrigger>
-              <TabsTrigger value="pdf" title="PDFs">
+              <TabsTrigger value="pdf" title={tt("PDFs")}>
                 <FileType className="h-4 w-4" />
               </TabsTrigger>
-              <TabsTrigger value="sign" title="Signatures">
+              <TabsTrigger value="sign" title={tt("Signatures")}>
                 <PenTool className="h-4 w-4" />
               </TabsTrigger>
-              <TabsTrigger value="history" title="Version History">
+              <TabsTrigger value="history" title={tt("Version History")}>
                 <History className="h-4 w-4" />
               </TabsTrigger>
             </TabsList>
 
             {selectedType === "history" ? (
               <div className="mt-4 space-y-2 overflow-auto flex-1">
-                <p className="text-xs text-muted-foreground px-1 pb-1">Select a file to view its version history</p>
+                <p className="text-xs text-muted-foreground px-1 pb-1">{tt("Select a file to view its version history")}</p>
                 {loading ? (
-                  <div className="text-center py-8 text-muted-foreground">Loading files...</div>
+                  <div className="text-center py-8 text-muted-foreground">{tt("Loading files...")}</div>
                 ) : projects.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">No files found</div>
+                  <div className="text-center py-8 text-muted-foreground">{tt("No files found")}</div>
                 ) : (
                   projects.map((project) => {
                     const Icon = typeIcons[project.project_type];
@@ -181,12 +182,12 @@ export default function MyFilesDrawer({
                         <div className="flex-1 min-w-0">
                           <h4 className="font-medium text-sm truncate">{project.title}</h4>
                           <p className="text-xs text-muted-foreground">
-                            Modified {formatDistanceToNow(new Date(project.updated_at), { addSuffix: true })}
+                            {tt("Modified")} {formatDistanceToNow(new Date(project.updated_at), { addSuffix: true })}
                           </p>
                         </div>
                         <Button variant="outline" size="sm" className="h-7 text-xs gap-1 flex-shrink-0">
                           <History className="h-3 w-3" />
-                          History
+                          {tt("History")}
                         </Button>
                       </div>
                     );
@@ -196,9 +197,9 @@ export default function MyFilesDrawer({
             ) : (
               <TabsContent value={selectedType} className="mt-4 space-y-2 overflow-auto flex-1">
                 {loading ? (
-                  <div className="text-center py-8 text-muted-foreground">Loading files...</div>
+                  <div className="text-center py-8 text-muted-foreground">{tt("Loading files...")}</div>
                 ) : filteredProjects.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">No files found</div>
+                  <div className="text-center py-8 text-muted-foreground">{tt("No files found")}</div>
                 ) : (
                   filteredProjects.map((project) => {
                     const Icon = typeIcons[project.project_type];
@@ -216,7 +217,7 @@ export default function MyFilesDrawer({
                         <div className="flex-1 min-w-0">
                           <h4 className="font-medium truncate">{project.title}</h4>
                           <p className="text-xs text-muted-foreground">
-                            Modified {formatDistanceToNow(new Date(project.updated_at), { addSuffix: true })}
+                            {tt("Modified")} {formatDistanceToNow(new Date(project.updated_at), { addSuffix: true })}
                           </p>
                         </div>
                         <Button variant="ghost" size="icon" className="flex-shrink-0"
@@ -231,22 +232,22 @@ export default function MyFilesDrawer({
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onOpenProject(project); onClose(); }}>
-                              Open
+                              {tt("Open")}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setHistoryProject(project); setShowVersionPanel(true); }}>
-                              Version History
+                              {tt("Version History")}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onShareProject?.(project); }}>
-                              Share
+                              {tt("Share")}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleDownload(project); }}>
-                              Download
+                              {tt("Download")}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); window.print(); }}>
-                              Print
+                              {tt("Print")}
                             </DropdownMenuItem>
                             <DropdownMenuItem className="text-destructive" onClick={(e) => { e.stopPropagation(); handleDelete(project.id); }}>
-                              {confirmDeleteId === project.id ? "Confirm delete?" : "Delete"}
+                              {confirmDeleteId === project.id ? tt("Confirm delete?") : tt("Delete")}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>

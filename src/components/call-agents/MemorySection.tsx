@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -54,16 +55,16 @@ export function MemorySection() {
   const form = draft && (
     <div className="space-y-1.5 py-2.5">
       <Input
-        aria-label="Name of the note"
-        placeholder="Name, e.g. Main product"
+        aria-label={tt("Name of the note")}
+        placeholder={tt("Name, e.g. Main product")}
         maxLength={MAX_TITLE}
         value={draft.title}
         onChange={(e) => setDraft({ ...draft, title: e.target.value })}
         className="h-8 text-xs"
       />
       <Textarea
-        aria-label="What to remember"
-        placeholder="What should your assistant remember?"
+        aria-label={tt("What to remember")}
+        placeholder={tt("What should your assistant remember?")}
         // A longer note saved by the Genius chat can still be edited.
         maxLength={Math.max(MAX_CONTENT, draft.content.length)}
         value={draft.content}
@@ -77,22 +78,22 @@ export function MemorySection() {
           disabled={saving || !draft.title.trim() || !draft.content.trim()}
           onClick={submit}
         >
-          {saving && <Loader2 className="h-3 w-3 animate-spin" />} Save
+          {saving && <Loader2 className="h-3 w-3 animate-spin" />} {tt("Save")}
         </button>
         <button type="button" className={PILL} onClick={() => setDraft(null)}>
-          Cancel
+          {tt("Cancel")}
         </button>
       </div>
     </div>
   );
 
   return (
-    <section aria-label="Memory" className="ag-sec">
+    <section aria-label={tt("Memory")} className="ag-sec">
       <div className="flex items-center gap-2">
-        <h2 className="bld-label">Memory</h2>
+        <h2 className="bld-label">{tt("Memory")}</h2>
         <button
           type="button"
-          aria-label="Add a note"
+          aria-label={tt("Add a note")}
           className="bld-icon bld-sm ms-auto"
           onClick={() => setDraft({ id: null, title: "", content: "" })}
         >
@@ -103,13 +104,12 @@ export function MemorySection() {
         {draft?.id === null && form}
         {isError && (
           <p className="py-1 text-xs text-destructive">
-            Your saved notes could not be loaded.
+            {tt("Your saved notes could not be loaded.")}
           </p>
         )}
         {!isError && notes.length === 0 && !draft && (
           <p className="bld-note py-1">
-            Nothing saved yet. Tell an agent about your business and ask it
-            to remember, or add a note here.
+            {tt("Nothing saved yet. Tell an agent about your business and ask it to remember, or add a note here.")}
           </p>
         )}
         {(showAll ? notes : notes.slice(0, FIRST)).map((note) =>
@@ -135,7 +135,7 @@ export function MemorySection() {
                       content: note.content,
                     })}
                 >
-                  <Pencil className="h-3 w-3" /> Edit
+                  <Pencil className="h-3 w-3" /> {tt("Edit")}
                 </button>
                 <button
                   type="button"
@@ -146,7 +146,7 @@ export function MemorySection() {
                   onClick={() => onDelete(note)}
                 >
                   <Trash2 className="h-3 w-3" />
-                  {armed === note.id ? "Tap again to delete" : "Delete"}
+                  {armed === note.id ? tt("Tap again to delete") : tt("Delete")}
                 </button>
               </div>
             </div>
@@ -158,7 +158,7 @@ export function MemorySection() {
             className="bld-accent py-2 text-xs font-semibold"
             onClick={() => setShowAll(!showAll)}
           >
-            {showAll ? "Show fewer" : `Show all ${notes.length}`}
+            {showAll ? tt("Show fewer") : tt("Show all {0}", notes.length)}
           </button>
         )}
       </div>

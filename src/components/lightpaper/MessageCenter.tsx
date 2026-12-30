@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -74,7 +75,7 @@ export function MessageCenterButton() {
       <SheetTrigger asChild>
         <Button variant="outline" className="gap-2 h-8 sm:h-9 text-xs sm:text-sm relative">
           <Bell className="h-3 w-3 sm:h-4 sm:w-4" />
-          <span className="hidden sm:inline">Messages</span>
+          <span className="hidden sm:inline">{tt("Messages")}</span>
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
@@ -88,11 +89,11 @@ export function MessageCenterButton() {
       <SheetContent side="right" className="w-[340px] sm:w-[400px] p-0">
         <SheetHeader className="p-4 pb-2 border-b">
           <div className="flex items-center justify-between">
-            <SheetTitle className="text-base">Messages</SheetTitle>
+            <SheetTitle className="text-base">{tt("Messages")}</SheetTitle>
             {messages.length > 0 && (
               <Button variant="ghost" size="sm" onClick={clearAll} className="h-7 text-xs gap-1 text-muted-foreground">
                 <Trash2 className="h-3 w-3" />
-                Clear all
+                {tt("Clear all")}
               </Button>
             )}
           </div>
@@ -101,7 +102,7 @@ export function MessageCenterButton() {
           {messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
               <Bell className="h-10 w-10 mb-3 opacity-30" />
-              <p className="text-sm">No messages yet</p>
+              <p className="text-sm">{tt("No messages yet")}</p>
             </div>
           ) : (
             <div className="divide-y">

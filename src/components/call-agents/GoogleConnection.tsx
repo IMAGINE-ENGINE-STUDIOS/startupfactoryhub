@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useEffect, useState } from "react";
 import { Check, Loader2, Plug } from "lucide-react";
 import { useIntegrations } from "@/features/integrations/useIntegrations";
@@ -18,7 +19,7 @@ function useGoogle(onLeave?: () => void) {
     useIntegrations();
   const { toast } = useToast();
   const failed = (title: string) => () =>
-    toast({ title, description: "Please try again.", variant: "destructive" });
+    toast({ title, description: tt("Please try again."), variant: "destructive" });
   const connection = connections.find((c) =>
     c.provider_id === "google" && c.status === "active"
   );
@@ -67,11 +68,11 @@ export function GoogleConnectCard({ onLeave, onRetry, invite }: CardProps) {
       <div className="mt-2.5 flex flex-wrap items-center gap-2 bld-alert px-4 py-3 text-xs text-muted-foreground">
         <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
         <span className="min-w-0 break-words">
-          Google is connected: {google.connection.account_label}
+          {tt("Google is connected:")} {google.connection.account_label}
         </span>
         {onRetry && (
           <button type="button" className={QUIET} onClick={onRetry}>
-            Ask again
+            {tt("Ask again")}
           </button>
         )}
       </div>
@@ -81,11 +82,10 @@ export function GoogleConnectCard({ onLeave, onRetry, invite }: CardProps) {
   return (
     <div className="mt-2.5 bld-alert px-4 py-3 text-left">
       <p className="text-[13px] font-semibold text-foreground">
-        Connect Gmail, Calendar and Drive
+        {tt("Connect Gmail, Calendar and Drive")}
       </p>
       <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
-        Your agents ask you before they send or create anything. You can
-        disconnect at any time.
+        {tt("Your agents ask you before they send or create anything. You can disconnect at any time.")}
       </p>
       <button
         type="button"
@@ -96,7 +96,7 @@ export function GoogleConnectCard({ onLeave, onRetry, invite }: CardProps) {
         {google.busy
           ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
           : <Plug className="h-3.5 w-3.5" />}
-        Connect Google
+        {tt("Connect Google")}
       </button>
     </div>
   );
@@ -107,13 +107,13 @@ export function ConnectedAppsSection({ onLeave }: { onLeave: () => void }) {
   const [armed, setArmed] = useState(false);
   if (!google.ready || (!google.available && !google.connection)) return null;
   return (
-    <section aria-label="Connected apps" className="ag-sec">
-      <h2 className="bld-label">Connected apps</h2>
+    <section aria-label={tt("Connected apps")} className="ag-sec">
+      <h2 className="bld-label">{tt("Connected apps")}</h2>
       <div className="mt-2 flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-foreground">Google</p>
+          <p className="text-xs font-medium text-foreground">{tt("Google")}</p>
           <p className="truncate text-[11px] text-muted-foreground">
-            {google.connection?.account_label ?? "Gmail, Calendar and Drive"}
+            {google.connection?.account_label ?? tt("Gmail, Calendar and Drive")}
           </p>
         </div>
         {google.connection
@@ -128,7 +128,7 @@ export function ConnectedAppsSection({ onLeave }: { onLeave: () => void }) {
                 google.disconnect();
               }}
             >
-              {armed ? "Tap again" : "Disconnect"}
+              {armed ? tt("Tap again") : tt("Disconnect")}
             </button>
           )
           : (
@@ -138,7 +138,7 @@ export function ConnectedAppsSection({ onLeave }: { onLeave: () => void }) {
               disabled={google.busy}
               onClick={google.connect}
             >
-              Connect
+              {tt("Connect")}
             </button>
           )}
       </div>

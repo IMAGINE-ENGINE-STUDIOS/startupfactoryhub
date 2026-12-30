@@ -437,7 +437,7 @@ function ApprovalCard({
             onClick={() => onDecision("approve")}
             className="bld-btn"
           >
-            Yes, do it
+            {tt("Yes, do it")}
           </button>
           <button
             type="button"
@@ -445,7 +445,7 @@ function ApprovalCard({
             onClick={() => onDecision("decline")}
             className="bld-quiet"
           >
-            Not now
+            {tt("Not now")}
           </button>
           {busy && (
             <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
@@ -578,7 +578,7 @@ export default function AgentsConsole({
       );
     } catch (e) {
       setLoadError(
-        e instanceof Error ? e.message : "Could not load your agents.",
+        e instanceof Error ? e.message : tt("Could not load your agents."),
       );
     } finally {
       setLoadingAgents(false);
@@ -632,7 +632,7 @@ export default function AgentsConsole({
         }
       } catch (e) {
         setSkillNote(
-          e instanceof Error ? e.message : "Could not add that skill.",
+          e instanceof Error ? e.message : tt("Could not add that skill."),
         );
       } finally {
         setAddingSkill(null);
@@ -1206,7 +1206,7 @@ export default function AgentsConsole({
           ),
         );
       } catch {
-        setScheduleNote("That change didn't go through — please try again.");
+        setScheduleNote(tt("That change didn't go through — please try again."));
       } finally {
         setScheduleBusy((prev) => ({ ...prev, [s.id]: false }));
       }
@@ -1235,7 +1235,7 @@ export default function AgentsConsole({
         setSchedules((prev) => prev.filter((x) => x.id !== s.id));
         setScheduleDeleteArm(null);
       } catch {
-        setScheduleNote("That delete didn't go through — please try again.");
+        setScheduleNote(tt("That delete didn't go through — please try again."));
       } finally {
         setScheduleBusy((prev) => ({ ...prev, [s.id]: false }));
       }
@@ -1403,7 +1403,7 @@ export default function AgentsConsole({
       } catch {
         // The queue refused the task — run it inline instead, and
         // say so plainly above the composer.
-        setBgNote("Background tasks unavailable right now");
+        setBgNote(tt("Background tasks unavailable right now"));
         try {
           const data = await runAgentRuntime(
             selectedAgent.id,
@@ -1460,7 +1460,7 @@ export default function AgentsConsole({
           void sendBackground(text);
           return;
         }
-        setBgNote("Background tasks unavailable right now");
+        setBgNote(tt("Background tasks unavailable right now"));
       }
       if (sending) return;
       setInput("");
@@ -1570,9 +1570,9 @@ export default function AgentsConsole({
               void loadAgents();
             }}
           >
-            <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> Back to chat
+            <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> {tt("Back to chat")}
           </button>
-          <h2 className="bld-h text-lg">Manage agents</h2>
+          <h2 className="bld-h text-lg">{tt("Manage agents")}</h2>
         </div>
         {renderClassic()}
       </div>
@@ -1602,15 +1602,15 @@ export default function AgentsConsole({
     .slice(0, 40);
 
   const taskStatus = (t: BgTask) => {
-    if (t.status === "done") return "Done";
-    if (t.status === "running") return "Running…";
-    if (t.status === "queued") return "Queued";
-    if (t.status === "awaiting_approval") return "Waiting for your OK";
-    if (t.status === "unverified") return "Unverified";
-    return t.error === "Declined by the member" ? "Declined" : "Failed";
+    if (t.status === "done") return tt("Done");
+    if (t.status === "running") return tt("Running…");
+    if (t.status === "queued") return tt("Queued");
+    if (t.status === "awaiting_approval") return tt("Waiting for your OK");
+    if (t.status === "unverified") return tt("Unverified");
+    return t.error === "Declined by the member" ? tt("Declined") : tt("Failed");
   };
   const nameOf = (id: string | null) =>
-    agents.find((a) => a.id === id)?.name ?? "Agent";
+    agents.find((a) => a.id === id)?.name ?? tt("Agent");
 
   const chat = (
     <section className="flex min-h-0 min-w-0 flex-col lg:border-x lg:border-border">
@@ -1619,9 +1619,9 @@ export default function AgentsConsole({
         <div className="flex items-center gap-3 px-4 pb-1 pt-3 md:px-6">
           <button
             type="button"
-            className="bld-icon lg:hidden"
+            className="bld-icon lg:!hidden"
             onClick={() => setDrawer("team")}
-            aria-label="Open your team"
+            aria-label={tt("Open your team")}
           >
             <PanelLeft className="h-4 w-4 rtl:-scale-x-100" />
           </button>
@@ -1640,16 +1640,16 @@ export default function AgentsConsole({
             </>
           ) : (
             <h2 className="bld-h flex-1 text-base">
-              {loadingAgents ? "Loading your agents…" : "Your AI team"}
+              {loadingAgents ? tt("Loading your agents…") : tt("Your AI team")}
             </h2>
           )}
           <button
             type="button"
-            className="bld-quiet relative min-[1360px]:hidden"
+            className="bld-quiet relative min-[1360px]:!hidden"
             onClick={() => setDrawer("activity")}
           >
             <Activity className="h-4 w-4" />
-            <span className="hidden sm:inline">Activity</span>
+            <span className="hidden sm:inline">{tt("Activity")}</span>
             {waitingCount > 0 && (
               <span className="rounded bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">
                 {waitingCount}
@@ -1665,7 +1665,7 @@ export default function AgentsConsole({
               aria-pressed={activeConversationId === null}
               className="bld-tab inline-flex items-center gap-1.5"
             >
-              <Plus className="h-3.5 w-3.5" /> New chat
+              <Plus className="h-3.5 w-3.5" /> {tt("New chat")}
             </button>
             {conversations.map((c) => (
               <button
@@ -1676,7 +1676,7 @@ export default function AgentsConsole({
                 aria-pressed={c.id === activeConversationId}
                 className="bld-tab max-w-[12rem] truncate"
               >
-                {c.title || "Conversation"}
+                {c.title || tt("Conversation")}
               </button>
             ))}
           </div>
@@ -1697,20 +1697,20 @@ export default function AgentsConsole({
           <div>
             <div className="relative grid items-center overflow-hidden border-b border-border bg-background md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <div className="relative z-10 px-4 py-8 md:px-6">
-                <h3 className="bld-h text-3xl leading-tight md:text-4xl">Put your first agent to work</h3>
+                <h3 className="bld-h text-3xl leading-tight md:text-4xl">{tt("Put your first agent to work")}</h3>
                 <p className="mt-3 max-w-[44ch] text-sm leading-relaxed text-muted-foreground">
-                  Agents read your CRM, Journey, Resources and documents, search the web, and ask you before they change anything.
+                  {tt("Agents read your CRM, Journey, Resources and documents, search the web, and ask you before they change anything.")}
                 </p>
                 <button type="button" className="bld-btn mt-5" onClick={() => setView("manage")}>
-                  Build your own
+                  {tt("Build your own")}
                 </button>
               </div>
               <CodeModel shapes={EMPTY_SHAPES} active="brain" className="h-56 md:h-72" />
             </div>
-            <p className="bld-label px-4 pb-2 pt-5 md:px-6">Or add one that is ready</p>
+            <p className="bld-label px-4 pb-2 pt-5 md:px-6">{tt("Or add one that is ready")}</p>
             <ul className="grid gap-px border-y border-border bg-border sm:grid-cols-2">
               {skills === null && (
-                <li className="bg-card px-4 py-5 text-sm text-muted-foreground md:px-6">Loading the skills library…</li>
+                <li className="bg-card px-4 py-5 text-sm text-muted-foreground md:px-6">{tt("Loading the skills library…")}</li>
               )}
               {(skills ?? []).slice(0, 8).map((s) => (
                 <li key={s.slug} className="bg-card">
@@ -1743,7 +1743,7 @@ export default function AgentsConsole({
               {tt("Ask {0} anything", selectedAgent.name)}
             </h3>
             <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-              It answers from your CRM, Journey, Resources and LightPaper and from the web pages it reads, and says so when something is not there.
+              {tt("It answers from your CRM, Journey, Resources and LightPaper and from the web pages it reads, and says so when something is not there.")}
             </p>
             <ul className="mt-6 border-t border-border">
               {STARTERS.map((s) => (
@@ -1782,11 +1782,11 @@ export default function AgentsConsole({
                     </div>
                     {m.status === "unverified" && (
                       <p className="mt-2 text-xs font-semibold bld-accent">
-                        Unverified: read with care
+                        {tt("Unverified: read with care")}
                       </p>
                     )}
                     {m.status === "error" && (
-                      <p className="mt-2 text-xs font-semibold text-destructive">Run error</p>
+                      <p className="mt-2 text-xs font-semibold text-destructive">{tt("Run error")}</p>
                     )}
                     {needsGoogle(m.steps) && (
                       <GoogleConnectCard
@@ -1893,20 +1893,20 @@ export default function AgentsConsole({
             disabled={sending}
             className="max-h-40 min-h-[56px] resize-none rounded-md border-border bg-card text-sm"
           />
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mt-2 flex items-center gap-2 max-lg:pe-[4.5rem]">
             <button
               type="button"
               onClick={() => setRunInBackground((v) => !v)}
               aria-pressed={runInBackground}
-              title="The answer lands in this chat when it is ready"
+              title={tt("The answer lands in this chat when it is ready")}
               className="bld-quiet"
             >
-              <Layers className="h-3.5 w-3.5" /> Background
+              <Layers className="h-3.5 w-3.5" /> {tt("Background")}
             </button>
             <p className="bld-note min-w-0 flex-1 max-sm:hidden">
               {isAdmin
-                ? "Admin account: runs are not billed."
-                : "Each run costs 1 credit, or more for long tasks."}
+                ? tt("Admin account: runs are not billed.")
+                : tt("Each run costs 1 credit, or more for long tasks.")}
             </p>
             <button
               type="submit"
@@ -1916,7 +1916,7 @@ export default function AgentsConsole({
               {sending
                 ? <Loader2 className="h-4 w-4 animate-spin" />
                 : <Send className="h-4 w-4 rtl:-scale-x-100" />}
-              Send
+              {tt("Send")}
             </button>
           </div>
           {bgNote && (
@@ -1930,19 +1930,19 @@ export default function AgentsConsole({
   const teamPane = (
     <>
       <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
-        <h2 className="bld-label">Your team</h2>
+        <h2 className="bld-label">{tt("Your team")}</h2>
         <button type="button" className="bld-quiet bld-sm" onClick={() => setView("manage")}>
-          <Settings2 className="h-3.5 w-3.5" /> Manage
+          <Settings2 className="h-3.5 w-3.5" /> {tt("Manage")}
         </button>
       </div>
       <div className="max-h-[42%] shrink-0 overflow-y-auto">
         {loadingAgents && (
           <p className="bld-note flex items-center gap-2 px-4 py-2">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading your agents…
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> {tt("Loading your agents…")}
           </p>
         )}
         {!loadingAgents && !loadError && team.length === 0 && (
-          <p className="bld-note px-4 pb-3">Nobody here yet. Add a skill below, or build your own agent.</p>
+          <p className="bld-note px-4 pb-3">{tt("Nobody here yet. Add a skill below, or build your own agent.")}</p>
         )}
         {team.map((a) => {
           const p = personaForModel(a.model);
@@ -1970,17 +1970,17 @@ export default function AgentsConsole({
       </div>
 
       <div className="mt-2 border-t border-border px-4 pb-2 pt-4">
-        <h2 className="bld-label">Skills library</h2>
+        <h2 className="bld-label">{tt("Skills library")}</h2>
         <Input
           value={skillQuery}
           onChange={(e) => setSkillQuery(e.target.value)}
-          placeholder="Search skills"
-          aria-label="Search skills"
+          placeholder={tt("Search skills")}
+          aria-label={tt("Search skills")}
           className="mt-2 h-9 rounded-md border-border bg-card"
         />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {skills === null && <p className="bld-note px-4 py-2">Loading the skills library…</p>}
+        {skills === null && <p className="bld-note px-4 py-2">{tt("Loading the skills library…")}</p>}
         {skillList.map((s) => {
           const added = addedSkillNames.has(String(s.name).toLowerCase());
           const busy = addingSkill === s.slug;
@@ -1998,13 +1998,13 @@ export default function AgentsConsole({
               {busy
                 ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
                 : added
-                  ? <Check aria-label="On your team" className="bld-accent h-3.5 w-3.5 shrink-0" />
-                  : <Plus aria-label="Add to your team" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+                  ? <Check aria-label={tt("On your team")} className="bld-accent h-3.5 w-3.5 shrink-0" />
+                  : <Plus aria-label={tt("Add to your team")} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
             </button>
           );
         })}
         {skills !== null && skillList.length === 0 && (
-          <p className="bld-note px-4 py-2">No skills match that search.</p>
+          <p className="bld-note px-4 py-2">{tt("No skills match that search.")}</p>
         )}
       </div>
       {skillNote && <p role="alert" className="px-4 py-2 text-xs text-destructive">{skillNote}</p>}
@@ -2013,7 +2013,7 @@ export default function AgentsConsole({
         <p className="bld-note tabular-nums">{credits}</p>
         {!isAdmin && (
           <button type="button" className="bld-quiet bld-sm" onClick={() => openBuyCredits()}>
-            Buy credits
+            {tt("Buy credits")}
           </button>
         )}
       </div>
@@ -2025,11 +2025,11 @@ export default function AgentsConsole({
       <MorningBrief />
 
       {bgAvailable && (
-        <section aria-label="Background tasks" className="ag-sec">
-          <h2 className="bld-label">Background tasks</h2>
+        <section aria-label={tt("Background tasks")} className="ag-sec">
+          <h2 className="bld-label">{tt("Background tasks")}</h2>
           {bgTasks.length === 0 && (
             <p className="bld-note mt-1.5">
-              Turn on Background when you write, and the agent works here while you do something else.
+              {tt("Turn on Background when you write, and the agent works here while you do something else.")}
             </p>
           )}
           <ul className="mt-2 divide-y divide-border">
@@ -2053,7 +2053,7 @@ export default function AgentsConsole({
                           onClick={() => void handleApprovalDecision(t.id, "approve")}
                           className="bld-btn bld-sm"
                         >
-                          Yes, do it
+                          {tt("Yes, do it")}
                         </button>
                         <button
                           type="button"
@@ -2061,7 +2061,7 @@ export default function AgentsConsole({
                           onClick={() => void handleApprovalDecision(t.id, "decline")}
                           className="bld-quiet bld-sm"
                         >
-                          Not now
+                          {tt("Not now")}
                         </button>
                         {!!approvalBusy[t.id] && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
                       </div>
@@ -2074,11 +2074,11 @@ export default function AgentsConsole({
       )}
 
       {schedulesAvailable && (
-        <section aria-label="Scheduled jobs" className="ag-sec">
-          <h2 className="bld-label">Scheduled jobs</h2>
+        <section aria-label={tt("Scheduled jobs")} className="ag-sec">
+          <h2 className="bld-label">{tt("Scheduled jobs")}</h2>
           {schedules.length === 0 && (
             <p className="bld-note mt-1.5">
-              Ask an agent to do something every day or every week. Once you approve it, it runs from here.
+              {tt("Ask an agent to do something every day or every week. Once you approve it, it runs from here.")}
             </p>
           )}
           <ul className="mt-2 divide-y divide-border">
@@ -2100,8 +2100,8 @@ export default function AgentsConsole({
                       className="bld-quiet bld-sm"
                     >
                       {s.is_active
-                        ? <><Pause className="h-3 w-3" /> Pause</>
-                        : <><Play className="h-3 w-3" /> Resume</>}
+                        ? <><Pause className="h-3 w-3" /> {tt("Pause")}</>
+                        : <><Play className="h-3 w-3" /> {tt("Resume")}</>}
                     </button>
                     <button
                       type="button"
@@ -2110,7 +2110,7 @@ export default function AgentsConsole({
                       className={`bld-quiet bld-sm ${armed ? "bld-danger" : ""}`}
                     >
                       <Trash2 className="h-3 w-3" />
-                      {armed ? "Tap again to delete" : "Delete"}
+                      {armed ? tt("Tap again to delete") : tt("Delete")}
                     </button>
                     {busy && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
                   </div>
@@ -2129,16 +2129,16 @@ export default function AgentsConsole({
 
   return (
     <div className="bld-bleed bld-screen ag-grid">
-      {wide.team && <aside aria-label="Your team" className="ag-side">{teamPane}</aside>}
+      {wide.team && <aside aria-label={tt("Your team")} className="ag-side">{teamPane}</aside>}
       {chat}
-      {wide.activity && <aside aria-label="Activity" className="ag-side">{activityPane}</aside>}
+      {wide.activity && <aside aria-label={tt("Activity")} className="ag-side">{activityPane}</aside>}
       <Sheet open={drawer !== null && !(drawer === "team" ? wide.team : wide.activity)} onOpenChange={(o) => !o && setDrawer(null)}>
         <SheetContent
           side={drawer === "team" ? "left" : "right"}
           aria-describedby={undefined}
           className="ag-side dash-sheet w-[86vw] max-w-sm gap-0 p-0 pt-10"
         >
-          <SheetTitle className="sr-only">{drawer === "team" ? "Your team" : "Activity"}</SheetTitle>
+          <SheetTitle className="sr-only">{drawer === "team" ? tt("Your team") : tt("Activity")}</SheetTitle>
           {drawer === "team" ? teamPane : activityPane}
         </SheetContent>
       </Sheet>
