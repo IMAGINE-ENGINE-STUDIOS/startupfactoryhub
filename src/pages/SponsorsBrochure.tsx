@@ -1268,18 +1268,20 @@ const IgnitionProgramPage = () => (
           </div>
           <div className="flex flex-col gap-5 min-h-0">
             <div className="relative rounded-3xl p-8 overflow-hidden flex-1 flex items-center" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(103,232,249,0.35)', backdropFilter: 'blur(6px)' }}>
-              <div className="grid grid-cols-2 gap-x-8 gap-y-10 w-full">
-                {[
-                  { v: '2', l: 'Cohorts per year' },
-                  { v: '143', l: 'Applications received' },
-                  { v: '25', l: 'Companies in the investor room' },
-                  { v: '13', l: 'Already generating revenue' },
-                ].map((st) => (
-                  <div key={st.l} className="text-center">
-                    <div className="font-futuristic text-[48px] font-black leading-none" style={{ backgroundImage: 'linear-gradient(120deg, #ffffff, #67e8f9)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{st.v}</div>
-                    <div className="mt-2 font-mono text-[11.5px] tracking-[0.2em] uppercase text-white/50">{st.l}</div>
-                  </div>
-                ))}
+              <div className="w-full">
+                <div className="font-mono text-[12px] tracking-[0.3em] uppercase text-[#67e8f9] text-center">The industries we support</div>
+                <div className="mt-8 flex flex-col gap-9">
+                  {[
+                    { v: 'SPACE', l: 'Space technology companies' },
+                    { v: 'DEEP TECH', l: 'Robotics, biotech, energy, software and more' },
+                    { v: 'QUANTUM', l: 'Quantum technology companies' },
+                  ].map((st) => (
+                    <div key={st.v} className="text-center">
+                      <div className="font-futuristic text-[44px] font-black leading-none" style={{ backgroundImage: 'linear-gradient(120deg, #ffffff, #67e8f9)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{st.v}</div>
+                      <div className="mt-2 font-mono text-[11.5px] tracking-[0.2em] uppercase text-white/50">{st.l}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
