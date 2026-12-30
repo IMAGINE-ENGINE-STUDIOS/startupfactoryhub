@@ -1,3 +1,4 @@
+import { mt } from '@/translations/map';
 import { useState, useEffect, useRef, useCallback, memo } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { RouteOption, RouteStep, RoutePoint } from '@/hooks/useMapRouting';
@@ -132,7 +133,7 @@ export const NavigationMode = memo(function NavigationMode({
       source: sourceId,
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
-        'line-color': route.hasTolls ? '#f59e0b' : '#3b82f6',
+        'line-color': route.hasTolls ? '#f59e0b' : '#10b981',
         'line-width': 6,
         'line-opacity': 0.9,
       },
@@ -186,8 +187,8 @@ export const NavigationMode = memo(function NavigationMode({
             const el = document.createElement('div');
             el.innerHTML = `
               <div style="position:relative;">
-                <div style="width:22px;height:22px;background:#3b82f6;border:3px solid white;border-radius:50%;box-shadow:0 2px 12px rgba(59,130,246,0.5);"></div>
-                <div style="position:absolute;top:-4px;left:-4px;width:30px;height:30px;border:2px solid rgba(59,130,246,0.3);border-radius:50%;animation:pulse 2s infinite;"></div>
+                <div style="width:22px;height:22px;background:#10b981;border:3px solid white;border-radius:50%;box-shadow:0 2px 12px rgba(16,185,129,0.5);"></div>
+                <div style="position:absolute;top:-4px;left:-4px;width:30px;height:30px;border:2px solid rgba(16,185,129,0.3);border-radius:50%;animation:pulse 2s infinite;"></div>
               </div>
             `;
             userMarkerRef.current = new mapboxgl.Marker(el)
@@ -298,7 +299,7 @@ export const NavigationMode = memo(function NavigationMode({
                   <p className="text-white text-lg font-bold leading-tight truncate">
                     {currentStep.instruction}
                   </p>
-                  <p className="text-blue-300/80 text-sm mt-0.5">
+                  <p className="text-emerald-300/80 text-sm mt-0.5">
                     {formatDistance(currentStep.distance)}
                   </p>
                 </>
@@ -327,7 +328,7 @@ export const NavigationMode = memo(function NavigationMode({
           {/* Next step preview */}
           {nextStep && (
             <div className="px-4 pb-2 flex items-center gap-2 text-white/40 text-xs">
-              <span>Then</span>
+              <span>{mt("Then")}</span>
               <span className="text-base">{getManeuverIcon(nextStep.maneuver.type, nextStep.maneuver.modifier)}</span>
               <span className="truncate">{nextStep.instruction}</span>
             </div>
@@ -341,7 +342,7 @@ export const NavigationMode = memo(function NavigationMode({
           <Button
             size="icon"
             onClick={recenterOnUser}
-            className="bg-blue-600 hover:bg-blue-500 text-white h-12 w-12 rounded-full shadow-lg"
+            className="bg-emerald-600 hover:bg-emerald-500 text-white h-12 w-12 rounded-full shadow-lg"
           >
             <Locate className="w-5 h-5" />
           </Button>
@@ -366,7 +367,7 @@ export const NavigationMode = memo(function NavigationMode({
               <div className="w-px h-10 bg-white/10" />
               <div>
                 <p className="text-lg font-semibold text-white/80">{formatDistance(remainingDistance)}</p>
-                <p className="text-[11px] text-white/40">remaining</p>
+                <p className="text-[11px] text-white/40">{mt("remaining")}</p>
               </div>
             </div>
 
@@ -389,9 +390,9 @@ export const NavigationMode = memo(function NavigationMode({
             className="w-full flex items-center justify-center gap-1.5 py-2 border-t border-white/10 text-white/50 hover:text-white/80 text-xs font-medium transition-colors"
           >
             {showStepsList ? (
-              <>Hide steps <ChevronDown className="w-3.5 h-3.5" /></>
+              <>{mt("Hide steps")} <ChevronDown className="w-3.5 h-3.5" /></>
             ) : (
-              <>View all steps <ChevronUp className="w-3.5 h-3.5" /></>
+              <>{mt("View all steps")} <ChevronUp className="w-3.5 h-3.5" /></>
             )}
           </button>
 
@@ -403,7 +404,7 @@ export const NavigationMode = memo(function NavigationMode({
                   key={i}
                   className={cn(
                     "flex items-center gap-3 px-4 py-2.5 border-b border-white/5",
-                    i === currentStepIndex && "bg-blue-500/10",
+                    i === currentStepIndex && "bg-emerald-500/10",
                     i < currentStepIndex && "opacity-40"
                   )}
                 >

@@ -330,14 +330,14 @@ const FramePlayback = ({
           <span className="text-white/40 w-8">From</span>
           <Slider min={0} max={Math.max(snapshots.length - 2, 0)} step={1} value={[startFrame]}
             onValueChange={([v]) => { setStartFrame(v); if (currentFrame < v) seekTo(v); }}
-            className="flex-1 [&_[role=slider]]:h-2.5 [&_[role=slider]]:w-2.5 [&_[role=slider]]:border-blue-500 [&_[role=slider]]:bg-blue-500 [&_.relative]:h-0.5" />
+            className="flex-1 [&_[role=slider]]:h-2.5 [&_[role=slider]]:w-2.5 [&_[role=slider]]:border-emerald-500 [&_[role=slider]]:bg-emerald-500 [&_.relative]:h-0.5" />
           <span className="text-white/50 font-mono w-16 text-right">{snapshots[startFrame] ? formatTime(snapshots[startFrame].timestamp) : '--'}</span>
         </div>
         <div className="flex items-center gap-2 text-[10px]">
           <span className="text-white/40 w-8">To</span>
           <Slider min={Math.min(startFrame + 1, snapshots.length - 1)} max={Math.max(snapshots.length - 1, 0)} step={1} value={[endFrame]}
             onValueChange={([v]) => { setEndFrame(v); if (currentFrame > v) seekTo(v); }}
-            className="flex-1 [&_[role=slider]]:h-2.5 [&_[role=slider]]:w-2.5 [&_[role=slider]]:border-blue-500 [&_[role=slider]]:bg-blue-500 [&_.relative]:h-0.5" />
+            className="flex-1 [&_[role=slider]]:h-2.5 [&_[role=slider]]:w-2.5 [&_[role=slider]]:border-emerald-500 [&_[role=slider]]:bg-emerald-500 [&_.relative]:h-0.5" />
           <span className="text-white/50 font-mono w-16 text-right">{snapshots[endFrame] ? formatTime(snapshots[endFrame].timestamp) : '--'}</span>
         </div>
       </div>

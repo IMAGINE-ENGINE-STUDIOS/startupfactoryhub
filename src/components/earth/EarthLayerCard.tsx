@@ -1,3 +1,4 @@
+import { mt } from '@/translations/map';
 import { useState } from 'react';
 import { Slider } from '@/components/ui/slider';
 import { Mountain, SunDim, CloudRain, Thermometer, Waves, Sun, Zap, Snowflake, Wind, Activity, Satellite, Leaf, Droplets, Flame, Building2, ShieldAlert, SunMedium, Gauge, ChevronDown } from 'lucide-react';
@@ -7,23 +8,23 @@ import { EarthDataset, EarthLayerIconType } from '@/hooks/useEarthIntelligence';
 const LAYER_ICONS: Record<EarthLayerIconType, React.ReactNode> = {
   'mountain': <Mountain className="w-4 h-4 text-emerald-400" />,
   'sun-dim': <SunDim className="w-4 h-4 text-amber-400" />,
-  'cloud-rain': <CloudRain className="w-4 h-4 text-sky-400" />,
+  'cloud-rain': <CloudRain className="w-4 h-4 text-emerald-400" />,
   'thermometer': <Thermometer className="w-4 h-4 text-red-400" />,
-  'waves': <Waves className="w-4 h-4 text-cyan-400" />,
+  'waves': <Waves className="w-4 h-4 text-emerald-400" />,
   'sun': <Sun className="w-4 h-4 text-yellow-400" />,
   'zap': <Zap className="w-4 h-4 text-yellow-300" />,
-  'snowflake': <Snowflake className="w-4 h-4 text-blue-300" />,
-  'hurricane': <Wind className="w-4 h-4 text-purple-400" />,
+  'snowflake': <Snowflake className="w-4 h-4 text-emerald-300" />,
+  'hurricane': <Wind className="w-4 h-4 text-emerald-400" />,
   'activity': <Activity className="w-4 h-4 text-orange-400" />,
-  'satellite': <Satellite className="w-4 h-4 text-indigo-400" />,
+  'satellite': <Satellite className="w-4 h-4 text-emerald-400" />,
   'leaf': <Leaf className="w-4 h-4 text-green-400" />,
-  'droplets': <Droplets className="w-4 h-4 text-blue-400" />,
+  'droplets': <Droplets className="w-4 h-4 text-emerald-400" />,
   'wind': <Wind className="w-4 h-4 text-slate-400" />,
   'flame': <Flame className="w-4 h-4 text-orange-500" />,
   'building-2': <Building2 className="w-4 h-4 text-zinc-400" />,
   'shield-alert': <ShieldAlert className="w-4 h-4 text-red-500" />,
   'sun-medium': <SunMedium className="w-4 h-4 text-amber-500" />,
-  'gauge': <Gauge className="w-4 h-4 text-teal-400" />,
+  'gauge': <Gauge className="w-4 h-4 text-emerald-400" />,
 };
 
 interface EarthLayerCardProps {
@@ -59,7 +60,7 @@ export const EarthLayerCard = ({ dataset, onToggle, onOpacity, renderExtra }: Ea
         "transition-all duration-500 ease-out select-none",
         "border",
         dataset.enabled
-          ? "bg-gradient-to-br from-emerald-500/25 via-cyan-500/15 to-emerald-500/25 border-emerald-400/50 shadow-[0_0_20px_-4px_rgba(16,185,129,0.5)]"
+          ? "bg-gradient-to-br from-emerald-500/25 via-emerald-500/15 to-emerald-500/25 border-emerald-400/50 shadow-[0_0_20px_-4px_rgba(16,185,129,0.5)]"
           : "bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20"
       )}
     >
@@ -109,9 +110,9 @@ export const EarthLayerCard = ({ dataset, onToggle, onOpacity, renderExtra }: Ea
               {dataset.description}
             </p>
             {!descExpanded && dataset.description.length > 70 && (
-              <span className="text-[10px] text-cyan-400/80 group-hover:text-cyan-300 flex items-center gap-0.5 mt-0.5">
+              <span className="text-[10px] text-emerald-400/80 group-hover:text-emerald-300 flex items-center gap-0.5 mt-0.5">
                 <ChevronDown className="w-3 h-3" />
-                Read more
+                {mt("Read more")}
               </span>
             )}
           </button>
@@ -124,7 +125,7 @@ export const EarthLayerCard = ({ dataset, onToggle, onOpacity, renderExtra }: Ea
           onClick={(e) => e.stopPropagation()}
           className="relative flex items-center gap-3 pt-1 animate-fade-in"
         >
-          <span className="text-xs text-muted-foreground w-14">Opacity</span>
+          <span className="text-xs text-muted-foreground w-14">{mt("Opacity")}</span>
           <Slider
             value={[dataset.opacity]}
             min={0}
