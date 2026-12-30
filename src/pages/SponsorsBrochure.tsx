@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback, forwardRef, Children, memo } from 'react';
-import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 
@@ -468,7 +467,7 @@ const DemoCredentialGrid = ({ onSelect, activeRole }: { onSelect?: (role: string
   };
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
+    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
       {DEMO_CREDS.map((c) => {
         const isActive = activeRole === c.id;
         return (
@@ -476,7 +475,7 @@ const DemoCredentialGrid = ({ onSelect, activeRole }: { onSelect?: (role: string
           type="button"
           key={c.id}
           onClick={() => onSelect?.(c.id)}
-          className="relative rounded-xl p-2.5 flex flex-col gap-1 group text-left cursor-pointer transition-transform hover:-translate-y-0.5"
+          className="relative rounded-xl p-4 flex flex-col gap-2 group text-left cursor-pointer transition-transform hover:-translate-y-0.5"
           style={{
             background: 'linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.55) 100%)',
             border: `1px solid ${c.color}${isActive ? 'cc' : '45'}`,
@@ -550,7 +549,6 @@ const DemoCredentialGrid = ({ onSelect, activeRole }: { onSelect?: (role: string
    ========================================================================= */
 const DigitalPlatformDemo = () => {
   const [role, setRole] = useState<string>('startup');
-  const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
   const src = `/auth?demo=${role}&redirect=${encodeURIComponent('/dashboard?tab=social')}`;
   const [started, setStarted] = useState(false);
@@ -567,7 +565,7 @@ const DigitalPlatformDemo = () => {
         <div className="absolute top-0 left-0 right-0 h-px pointer-events-none" style={{
           background: `linear-gradient(90deg, transparent, ${NEON.cyan}, transparent)`,
         }} />
-        <div className="px-5 py-2.5 flex items-center justify-between border-b" style={{ borderColor: `${NEON.cyan}25` }}>
+        <div className="px-5 py-4 flex items-center justify-between border-b" style={{ borderColor: `${NEON.cyan}25` }}>
           <div className="flex items-center gap-3">
             <div className="w-2.5 h-2.5 rounded-full animate-pulse" style={{ background: NEON.cyan, boxShadow: `0 0 14px ${NEON.cyan}` }} />
             <span className="font-mono text-sm uppercase tracking-[0.22em] font-bold text-slate-900">Demo Access Terminal</span>
@@ -576,7 +574,7 @@ const DigitalPlatformDemo = () => {
             <span className="font-mono text-[16px] uppercase tracking-[0.2em]" style={{ color: NEON.cyan }}>● CLICK A ROLE TO SIGN IN</span>
           </div>
         </div>
-        <div className="p-3">
+        <div className="p-5">
           <DemoCredentialGrid activeRole={role} onSelect={selectRole} />
         </div>
       </div>
@@ -585,7 +583,6 @@ const DigitalPlatformDemo = () => {
         <div className="absolute top-3 left-4 right-4 z-10 flex items-center justify-between font-mono text-[16px] uppercase tracking-[0.3em] pointer-events-none">
           <span style={{ color: NEON.cyan }}>● LIVE EMULATOR · SESSION {role.toUpperCase()}</span>
           <span className="text-slate-500">startupfactoryhub.com</span>
-          <button type="button" onClick={() => { setStarted(true); setExpanded(true); }} className="pointer-events-auto font-mono text-[11px] uppercase tracking-[0.2em] px-2.5 py-1 rounded border cursor-pointer" style={{ color: NEON.cyan, borderColor: `${NEON.cyan}66`, background: 'rgba(255,255,255,0.8)' }}>Expand</button>
         </div>
         <div className="absolute inset-0 pt-8 p-2">
           <div className="relative w-full h-full">
@@ -663,23 +660,6 @@ const DigitalPlatformDemo = () => {
           </div>
         </div>
       </GlassCard>
-      {expanded && createPortal(
-        <div className="fixed inset-0 z-[9999] flex flex-col" style={{ background: '#0b1220' }}>
-          <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 shrink-0">
-            <span className="font-mono text-xs uppercase tracking-[0.25em] text-white">Live demo · full screen · {role}</span>
-            <button type="button" onClick={() => setExpanded(false)} className="font-mono text-xs uppercase tracking-[0.2em] px-3 py-1.5 rounded-md border border-white/25 text-white cursor-pointer">✕ Close</button>
-          </div>
-          <div className="flex gap-2 px-4 py-2.5 overflow-x-auto shrink-0">
-            {DEMO_CREDS.map((c) => (
-              <button key={c.id} type="button" onClick={() => selectRole(c.id)} className="font-mono text-[11px] uppercase tracking-[0.14em] px-3 py-1.5 rounded-full whitespace-nowrap cursor-pointer" style={{ background: role === c.id ? c.color : 'rgba(255,255,255,0.08)', color: '#ffffff', border: `1px solid ${c.color}` }}>{c.label}</button>
-            ))}
-          </div>
-          <div className="flex-1 min-h-0 p-2 sm:p-4">
-            <iframe key={role} src={src} title={`Startup Factory Hub — live demo full screen (${role})`} className="w-full h-full rounded-xl bg-white" />
-          </div>
-        </div>,
-        document.body
-      )}
     </>
   );
 };
@@ -800,10 +780,10 @@ BookPage.displayName = "BookPage";
 /* ── SPONSOR PLANS — the four original Circles carrying the sponsorship packages
    (same data as the Sponsorship page, founder 2026-11-03). ── */
 const SPONSOR_PLANS = [
-  { name: 'EARTHLING', packageName: 'Community Partner', reach: 'Community-wide announcement', price: '$5,000 / year', accent: '#059669', essence: 'Brand visibility and access to the Startup Factory Hub community.', includes: ['Official social media announcement introducing your company as an SFH partner', 'Dedicated email announcement to the SFH community', 'Dedicated partner listing in the Perks section of the startup dashboard', 'Share exclusive offers, benefits, and services with participating startups'] },
-  { name: 'STAR', packageName: 'Event Sponsor', reach: '66+ events in 2027', price: '$15,000 / year', accent: '#0d9488', essence: 'Year-round brand visibility across the SFH event portfolio.', includes: ['Everything in EARTHLING · Community Partner', 'Official sponsorship recognition across all SFH events, virtual and in-person', 'Brand visibility on event promotions, registration pages, and communications', 'Recognition as an official event sponsor during events', 'Connect with startups, investors, mentors, and industry leaders', 'Exposure across a planned calendar of 66 or more events in 2027'] },
-  { name: 'NEBULA', packageName: 'Strategic Partner & Featured Speaker', reach: 'Stage, panels & spotlight', price: '$25,000 / year', accent: '#0ea5b7', essence: 'Thought leadership, executive visibility, and direct engagement with the innovation ecosystem.', includes: ['Everything in EARTHLING and STAR', 'Speaking opportunities for your executives and team members at selected SFH events', 'Showcase your expertise, services, and company initiatives', 'Participation in panels, workshops, webinars, and industry discussions', 'Featured speaker recognition in event promotions and communications', 'Engage directly with founders, investors, and ecosystem partners'] },
-  { name: 'GALAXY', packageName: 'Cohort Strategic Partner', reach: 'Full cohort access', price: '$50,000 / year', accent: '#1f2a44', premium: true, essence: 'Become the official Satellite Partner of a selected Startup Factory Hub cohort.', includes: ['Official recognition as the Satellite Partner of the selected cohort', 'Early access to all startups in the cohort — profiles, technologies, and business opportunities', 'Personal introductions to all cohort founders', 'Explore strategic partnerships, pilot programs, and commercial collaborations', 'Brand visibility across cohort announcements, communications, and program activities', 'Participate in dedicated cohort events, workshops, and networking sessions', 'Direct engagement with emerging companies to identify technology and business opportunities'] },
+  { name: 'EARTHLING', packageName: 'Community Partner', reach: 'Community-wide announcement', price: '$5,000 / year', accent: '#059669', essence: 'Your company inside the platform, in front of the community, all year.', includes: ['Your own Sponsor Page inside the platform: your story and your offer, live all year', 'Your offer listed in the Perks Directory, where members claim the tools they run on', 'A labeled pin on the Resources Globe, alongside 545+ mapped resources worldwide', 'Official announcement post introducing your company as an SFH partner (Instagram, X and Facebook)', 'A dedicated announcement in the member newsletter'] },
+  { name: 'STAR', packageName: 'Content Partner', reach: 'Daily content engine', price: '$15,000 / year', accent: '#0d9488', essence: 'Your brand carried by the daily content engine founders actually watch.', includes: ['Everything in EARTHLING · Community Partner', 'Presenting rotation in the Daily Top 10 on LinkedIn, published every day', 'Presenting credit in the Weekly Video, every Wednesday on LinkedIn and Facebook', '12 Social Spotlight posts a year dedicated to your company, from the five-a-day engine across Instagram, X and Facebook', 'A sponsor spotlight in every monthly member newsletter', 'Your offer placed inside Founder Journeys, surfacing at the stage where founders need it'] },
+  { name: 'NEBULA', packageName: 'Strategic Partner & Featured Speaker', reach: '66 events + the stage', price: '$25,000 / year', accent: '#0ea5b7', essence: 'The first tier with the events: your brand on all 66, and your executives on stage.', includes: ['Everything in EARTHLING and STAR', 'Named sponsor of all 66 events, November 2026 to October 2027: logo and recognition on event promotions, registration pages, in the live rooms and at the in-person Coffee Tables', '6 featured speaking slots a year for your executives across the event series', '2 panels or workshops a year led by your team', 'Featured speaker billing in event promotions and communications', 'Quarterly introductions to founders and partners matched to your goals'] },
+  { name: 'GALAXY', packageName: 'Cohort Strategic Partner', reach: 'Presenting partner + full cohort', price: '$50,000 / year', accent: '#1f2a44', premium: true, essence: 'Presenting partner of the whole platform, and official partner of one full cohort.', includes: ['Everything in NEBULA · Strategic Partner & Featured Speaker', 'Presenting partner across every placement, all year, in first position', 'Official partner of one full accelerator cohort, including its Demo Day', 'Early access to the cohort startups: profiles, technologies and traction', 'Personal introductions to every founder in your cohort', 'First look at pilot and commercial collaboration opportunities with cohort companies'] },
 ];
 const SPONSOR_VALUE = [
   'Increase visibility across an international startup and innovation ecosystem.',
@@ -2954,7 +2934,7 @@ export default function SponsorsBrochure() {
                       <PageTitle kicker="CALL TO ACTION" title={<>BECOME<br />A SPONSOR</>} accent={NEON.cyan} />
 
                       <p className="mt-3 text-[17px] leading-snug text-slate-700 max-w-[430px]">
-                        Choose your package — <strong>Community Partner</strong>, <strong>Event Sponsor</strong>, <strong>Strategic Partner &amp; Featured Speaker</strong>, or the premium <strong>Cohort Strategic Partner</strong> — and take your place across the platform, the events, and a year of rooms where founders and capital meet.
+                        Choose your package — <strong>Community Partner</strong>, <strong>Content Partner</strong>, <strong>Strategic Partner &amp; Featured Speaker</strong>, or the premium <strong>Cohort Strategic Partner</strong> — and take your place across the platform, the events, and a year of rooms where founders and capital meet.
                       </p>
 
                       <div className="mt-4 grid grid-cols-[190px_1fr] gap-4 flex-1 min-h-0">
