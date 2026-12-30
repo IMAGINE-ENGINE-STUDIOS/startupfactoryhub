@@ -191,7 +191,7 @@ export const RegusBookingModal = ({ workspace, open, onOpenChange }: RegusBookin
                 Your browser does not support video playback.
               </video>
             ) : (
-              <div className="w-full h-full bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center">
+              <div className="w-full h-full bg-gradient-to-br from-primary/20 to-emerald-500/20 flex items-center justify-center">
                 <Building2 className="h-16 w-16 text-primary/50" />
               </div>
             )}

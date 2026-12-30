@@ -363,7 +363,7 @@ export const TrafficCameraPopup = ({ camera, onClose }: TrafficCameraPopupProps)
               <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full backdrop-blur"
                 style={{
                   backgroundColor: isScrubbingTimeline
-                    ? 'rgba(59,130,246,0.9)'
+                    ? 'rgba(16,185,129,0.9)'
                     : hasStream ? 'rgba(34,197,94,0.9)' : 'rgba(220,38,38,0.9)'
                 }}>
                 {isScrubbingTimeline ? (
@@ -445,7 +445,7 @@ export const TrafficCameraPopup = ({ camera, onClose }: TrafficCameraPopupProps)
                   <Badge variant="outline" className="text-[10px] border-red-500/30 text-red-400 bg-red-500/10">{refreshRate}s refresh</Badge>
                 )}
                 {timeline.snapshotCount > 0 && (
-                  <Badge variant="outline" className="text-[10px] border-blue-500/30 text-blue-400 bg-blue-500/10">
+                  <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-400 bg-emerald-500/10">
                     {timeline.snapshotCount} recorded
                   </Badge>
                 )}

@@ -1,5 +1,5 @@
 import {
-  Bot, Brain, Briefcase, Building2, Calendar, FileSignature, FileText, Globe, GraduationCap,
+  Bot, Brain, Briefcase, Building2, Calendar, ChartNoAxesCombined, FileSignature, FileText, Globe, GraduationCap,
   House, Inbox, Layers, Map, MessageCircle, Network, Presentation, User, Wrench, type LucideIcon,
 } from "lucide-react";
 import type { ShapeName } from "@/components/about/codeShapes";
@@ -14,6 +14,7 @@ export interface DashTab {
 /** Every dashboard tab, once. A tab that several user types have is the same tab. */
 export const DASH_TABS = {
   home: { icon: House, labelKey: "nav.home" },
+  analytics: { icon: ChartNoAxesCombined, labelKey: "nav.analytics" },
   social: { icon: MessageCircle, labelKey: "nav.social" },
   network: { icon: Network, labelKey: "nav.network" },
   meetings: { icon: Presentation, labelKey: "nav.meetings" },
@@ -38,7 +39,7 @@ export type DashTabId = keyof typeof DASH_TABS;
 
 /** One order for everybody; each user type shows the tabs it has. */
 export const DASH_GROUPS: { labelKey?: string; tabs: DashTabId[] }[] = [
-  { tabs: ["home"] },
+  { tabs: ["home", "analytics"] },
   { labelKey: "dash.groupWork", tabs: ["journey", "startups", "portfolio", "cohorts", "applications", "ignition-agreement"] },
   { labelKey: "dash.groupConnect", tabs: ["social", "network", "meetings", "calendar", "jobs"] },
   { labelKey: "dash.groupDiscover", tabs: ["intelligence", "resources", "learn"] },
@@ -46,7 +47,7 @@ export const DASH_GROUPS: { labelKey?: string; tabs: DashTabId[] }[] = [
 ];
 
 const EVERYONE: DashTabId[] = [
-  "home", "social", "network", "calendar", "intelligence", "resources", "tools", "call-agents", "lightpaper",
+  "home", "analytics", "social", "network", "calendar", "intelligence", "resources", "tools", "call-agents", "lightpaper", "profile",
 ];
 
 interface RoleConfig {
@@ -61,37 +62,37 @@ interface RoleConfig {
 export const DASH_ROLES: Record<DashRole, RoleConfig> = {
   startup: {
     labelKey: "dash.roleStartup",
-    tabs: [...EVERYONE, "journey", "meetings", "jobs", "learn", "profile"],
+    tabs: [...EVERYONE, "journey", "meetings", "jobs", "learn"],
     dock: ["home", "social", "journey", "calendar"],
     shape: "rocket",
   },
   investor: {
     labelKey: "dash.roleInvestor",
-    tabs: [...EVERYONE, "portfolio", "ignition-agreement", "meetings", "profile"],
+    tabs: [...EVERYONE, "portfolio", "ignition-agreement", "meetings"],
     dock: ["home", "social", "portfolio", "meetings"],
     shape: "growth",
   },
   advisor: {
     labelKey: "dash.roleAdvisor",
-    tabs: [...EVERYONE, "meetings", "jobs", "profile"],
+    tabs: [...EVERYONE, "meetings", "jobs"],
     dock: ["home", "social", "meetings", "calendar"],
     shape: "quantum",
   },
   mentor: {
     labelKey: "dash.roleMentor",
-    tabs: [...EVERYONE, "meetings", "jobs", "profile"],
+    tabs: [...EVERYONE, "meetings", "jobs"],
     dock: ["home", "social", "meetings", "calendar"],
     shape: "brain",
   },
   student: {
     labelKey: "dash.roleStudent",
-    tabs: [...EVERYONE, "meetings", "learn", "jobs", "profile"],
+    tabs: [...EVERYONE, "meetings", "learn", "jobs"],
     dock: ["home", "social", "learn", "jobs"],
     shape: "chip",
   },
   accelerator: {
     labelKey: "dash.roleAccelerator",
-    tabs: [...EVERYONE, "cohorts", "applications", "portfolio", "meetings", "jobs", "profile"],
+    tabs: [...EVERYONE, "cohorts", "applications", "portfolio", "meetings", "jobs"],
     dock: ["home", "social", "cohorts", "applications"],
     shape: "globe",
   },
@@ -110,7 +111,6 @@ const ALIASES: Record<string, DashTabId> = {
   crm: "tools",
   investors: "network",
   agents: "call-agents",
-  analytics: "profile",
   membership: "profile",
 };
 

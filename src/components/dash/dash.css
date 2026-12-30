@@ -89,6 +89,8 @@ button.dash-row:focus-visible { outline: 2px solid hsl(var(--primary)); outline-
 .dash-pane .tech-card, .dash-pane .tech-card:hover {
   background: hsl(var(--card)); border: 1px solid hsl(var(--border)); box-shadow: none;
 }
+/* A redesigned tab inside .dash-pane runs edge to edge. */
+.dash-pane:has(> [data-state="active"] > .dash-edge) { padding: 0; }
 /* The world map fills everything under the bar. */
 .dash-fill { position: relative; overflow: hidden; height: calc(100dvh - var(--dash-top)); min-height: 500px; }
 @media (max-width: 1023px) { .dash-fill { height: calc(100dvh - var(--dash-top) - 3.75rem); } }

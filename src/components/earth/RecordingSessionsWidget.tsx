@@ -152,7 +152,7 @@ const SessionItem = ({ session, isActive, onStop, onPlay, onRemove, formatDurati
             {formatDuration(session.startedAt, session.stoppedAt)}
           </span>
           <span className="text-[9px] text-white/30">·</span>
-          <span className="text-[9px] text-blue-400/70 font-mono">
+          <span className="text-[9px] text-emerald-400/70 font-mono">
             {session.snapshots.length > 0 ? session.snapshots.length : (session.snapshotCount || 0)} frames
           </span>
           {isActive && session.durationMode && (

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { brandProfile } from "@/lib/feedCategories";
 import { supabase } from "@/integrations/supabase/client";
 import { isMentorOffer } from "@/lib/mentorships";
 import type { DashRole, DashTabId } from "./dashNav";
@@ -431,7 +432,8 @@ export const useDashFeed = () =>
             supabase.from("profiles").select("user_id, full_name, avatar_url").in("user_id", ids))
         : [];
       return posts.map((p) => {
-        const who = people.find((x) => x.user_id === p.user_id);
+        const found = people.find((x) => x.user_id === p.user_id);
+        const who = brandProfile(p.user_id, found && { full_name: found.full_name ?? "", avatar_url: found.avatar_url ?? undefined });
         return { ...p, name: who?.full_name ?? "", avatar: who?.avatar_url ?? null };
       });
     },

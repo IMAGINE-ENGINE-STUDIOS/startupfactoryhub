@@ -27,7 +27,6 @@ import MeetingsConsole from '@/components/MeetingsConsole';
 
 import { CreateEventDialog } from '@/components/CreateEventDialog';
 import { EventDetailsDialog } from '@/components/EventDetailsDialog';
-import AcceleratorProfileView from '@/components/AcceleratorProfileView';
 
 const AcceleratorDashboard = () => {
   const { user } = useAuth();
@@ -297,11 +296,6 @@ const AcceleratorDashboard = () => {
               <BookingsList variant="requests" />
               <BookingsList variant="scheduled" emptyLabel="No confirmed meetings yet." />
             </div>
-          </TabsContent>
-
-          {/* Profile Tab */}
-          <TabsContent value="profile" className="space-y-6">
-            <AcceleratorProfileView />
           </TabsContent>
       </DashShell>
 
