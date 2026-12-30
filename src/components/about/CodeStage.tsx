@@ -38,7 +38,7 @@ export default function CodeStage({ root }: { root: RefObject<HTMLElement> }) {
         onClick={() => setPlaying((p) => !p)}
         aria-label={label}
         title={label}
-        className="fixed bottom-5 start-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-primary/40 bg-background/70 text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:start-6"
+        className="fixed bottom-5 start-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-primary/40 bg-background text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:start-6"
       >
         {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
       </button>
