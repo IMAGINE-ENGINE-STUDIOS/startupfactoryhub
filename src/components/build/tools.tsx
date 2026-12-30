@@ -8,7 +8,7 @@ import CRMBoard from "@/components/CRMBoard";
 import LogoMaker from "@/components/LogoMaker";
 import Modeler3D from "@/components/Modeler3D";
 import SFHImageCreator from "@/components/SFHImageCreator";
-import VideoMaker from "@/components/VideoMaker";
+import VideoMaker from "@/components/video/VideoMaker";
 import "./build.css";
 
 export type ToolTab = (typeof TOOL_TABS)[number];
@@ -65,9 +65,9 @@ export const TOOLS: DeskTool[] = [
   {
     id: "video-maker",
     title: "Video Maker",
-    tagline: "A promo video for your brand, nine seconds long.",
-    capabilities: ["Animated brand reveal, headline and call to action", "Your logo, colors and backdrop image", "Square, landscape or vertical, rendered in your browser"],
-    about: "Write a nine-second promo with a brand reveal, a headline and a call to action, and render it here.",
+    tagline: "Describe a scene and get a real AI video.",
+    capabilities: ["Real five-second videos made from your words", "Your logo, headline and call to action on top", "Square, landscape or vertical, ready to post"],
+    about: "Describe a scene to get a real AI video, then put your brand, headline and call to action on it.",
     shape: "rocket",
     Tool: VideoMaker,
   },

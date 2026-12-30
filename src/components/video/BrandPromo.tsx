@@ -60,18 +60,21 @@ function drawFrame(
   t: number, // seconds
   cfg: SceneCfg,
   logo: HTMLImageElement | null,
-  bgImage: HTMLImageElement | null,
+  bgImage: HTMLImageElement | HTMLVideoElement | null,
 ) {
   const { palette: p } = cfg;
   const cx = w / 2;
   // background
   ctx.fillStyle = p.bg;
   ctx.fillRect(0, 0, w, h);
-  if (bgImage) {
-    const scale = Math.max(w / bgImage.width, h / bgImage.height);
-    const dw = bgImage.width * scale, dh = bgImage.height * scale;
+  const film = bgImage instanceof HTMLVideoElement;
+  const bw = film ? bgImage.videoWidth : bgImage?.width ?? 0;
+  const bh = film ? bgImage.videoHeight : bgImage?.height ?? 0;
+  if (bgImage && bw && bh) {
+    const scale = Math.max(w / bw, h / bh);
+    const dw = bw * scale, dh = bh * scale;
     ctx.save();
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = film ? 0.8 : 0.35;
     ctx.drawImage(bgImage, (w - dw) / 2, (h - dh) / 2, dw, dh);
     ctx.restore();
     ctx.fillStyle = "rgba(0,0,0,0.35)";
@@ -195,11 +198,12 @@ function drawFrame(
   ctx.fillRect(0, h - Math.max(3, h * 0.004), (t / (DURATION / 1000)) * w, Math.max(3, h * 0.004));
 }
 
-export default function VideoMaker() {
+/** `film` is an AI video to play behind the text. */
+export default function BrandPromo({ film }: { film?: { url: string; name: string } | null }) {
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const logoRef = useRef<HTMLImageElement | null>(null);
-  const bgRef = useRef<HTMLImageElement | null>(null);
+  const bgRef = useRef<HTMLImageElement | HTMLVideoElement | null>(null);
   const rafRef = useRef<number>(0);
   const startRef = useRef<number>(performance.now());
 
@@ -234,7 +238,21 @@ export default function VideoMaker() {
     return () => cancelAnimationFrame(rafRef.current);
   }, [formatId]);
 
-  const loadImage = (file: File, target: React.MutableRefObject<HTMLImageElement | null>, setName: (n: string | null) => void) => {
+  useEffect(() => {
+    if (!film) return;
+    const video = document.createElement("video");
+    video.crossOrigin = "anonymous"; // or the browser refuses to record the canvas
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.src = film.url;
+    video.play().catch(() => {});
+    bgRef.current = video;
+    setBgName(film.name);
+    return () => { video.pause(); video.removeAttribute("src"); if (bgRef.current === video) bgRef.current = null; };
+  }, [film]);
+
+  const loadImage = (file: File, target: React.MutableRefObject<HTMLImageElement | HTMLVideoElement | null>, setName: (n: string | null) => void) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => { target.current = img; setName(file.name); };
@@ -260,6 +278,7 @@ export default function VideoMaker() {
       const done = new Promise<Blob>((resolve) => {
         rec.onstop = () => resolve(new Blob(chunks, { type: rec.mimeType || "video/webm" }));
       });
+      if (bgRef.current instanceof HTMLVideoElement) bgRef.current.currentTime = 0;
       startRef.current = performance.now();
       rec.start(250);
       await new Promise((r) => setTimeout(r, DURATION + 150));

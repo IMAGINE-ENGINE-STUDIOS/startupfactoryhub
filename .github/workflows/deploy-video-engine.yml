@@ -1,0 +1,68 @@
+# Publishes the Video Maker: the engine on Modal (modal/video) and the
+# Supabase function that runs it (generate-video), when their code reaches
+# main. Needs the repository secrets MODAL_TOKEN_ID, MODAL_TOKEN_SECRET and
+# SUPABASE_ACCESS_TOKEN. The key both sides share is made here, new each time,
+# so nobody has to copy it. The first run also prepares the model (one time).
+name: Deploy video engine
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "modal/video/**"
+      - "supabase/functions/generate-video/**"
+      - "supabase/functions/_shared/ai.ts"
+      - "supabase/functions/_shared/credit-gate.ts"
+      - "supabase/functions/_shared/plan-credits.ts"
+      - ".github/workflows/deploy-video-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-video-engine
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      PROJECT: zqiihhmdsdgwdcwmryym
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Test
+        run: node --test supabase/functions/generate-video/rules.test.mjs
+      - name: Check that Modal is connected
+        run: |
+          if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
+            echo "::error::Add the repository secrets MODAL_TOKEN_ID and MODAL_TOKEN_SECRET (modal.com/settings/tokens)."
+            exit 1
+          fi
+          pip install --quiet modal==1.7.1
+      - name: Deploy the engine
+        run: |
+          KEY=$(openssl rand -hex 32)
+          echo "::add-mask::$KEY"
+          echo "VIDEO_ENGINE_KEY=$KEY" >> "$GITHUB_ENV"
+          modal secret create --force sfh-video-engine \
+            VIDEO_ENGINE_KEY="$KEY" \
+            VIDEO_CALLBACK_URL="https://$PROJECT.supabase.co/functions/v1/generate-video" > /dev/null
+          modal run modal/video/app.py::prepare
+          modal deploy modal/video/app.py
+      - name: Connect and deploy the site's function
+        run: |
+          URL=$(python -c "import modal; print(modal.Function.from_name('sfh-video-engine', 'start').get_web_url())")
+          supabase secrets set --project-ref "$PROJECT" VIDEO_ENGINE_URL="$URL" VIDEO_ENGINE_KEY="$VIDEO_ENGINE_KEY"
+          supabase functions deploy generate-video --no-verify-jwt --yes --project-ref "$PROJECT"
