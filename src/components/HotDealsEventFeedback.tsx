@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Star, MessageCircle, Send, CheckCircle2, Users, Sparkles } from "lucide-react";
+import { Star, MessageCircle, Send, CheckCircle2, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";

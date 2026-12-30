@@ -39,7 +39,7 @@ const ArtemisWatchParty = () => {
         ]}
       />
 
-      <div className="container mx-auto grid gap-6 px-4 py-10 sm:px-6 sm:py-14">
+      <div className="container mx-auto grid grid-cols-1 gap-6 px-4 py-10 sm:px-6 sm:py-14">
         <div id="stream" className="scroll-mt-28">
           <EventPanel title="NASA mission stream">
             <div className="aspect-video overflow-hidden rounded-lg border border-border bg-background">
@@ -61,14 +61,14 @@ const ArtemisWatchParty = () => {
           </EventPanel>
         </div>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="grid gap-6">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="grid min-w-0 grid-cols-1 gap-6">
             <EventPanel title="Community room">
               <EventRoom src="/live-video?room=artemis" title="Artemis community room" action="Enter the room" />
             </EventPanel>
             <ArtemisLiveChat />
           </div>
-          <div className="grid gap-6">
+          <div className="grid min-w-0 grid-cols-1 gap-6">
             <EventPanel title="Perseverance rover in AR">
               <p className="mb-3 text-sm text-foreground/80">Point your phone at the floor, place the rover and walk around it.</p>
               <div className="relative h-80">
@@ -110,7 +110,7 @@ const ArtemisWatchParty = () => {
               </div>
               <a
                 href={`intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(`${NASA_BASE}/Mars%202020%20Perseverance%20Rover/Mars%202020%20Perseverance%20Rover.glb`)}&mode=ar_preferred&title=NASA%20Perseverance%20Rover#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=https://developers.google.com/ar;end;`}
-                className="site-btn mt-4 w-full sm:hidden"
+                className="site-btn mt-4 w-full sm:!hidden"
               >
                 Open in Google AR
               </a>

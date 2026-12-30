@@ -1,16 +1,15 @@
+import { PartnerLogo } from "@/components/PartnersCarousel";
 import SitePage, { SiteHero } from "@/components/site/SitePage";
 import { SitePoints, SiteSection } from "@/components/site/Program";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Building2, Handshake, Globe, Mail, Phone, Users, CheckCircle2, Rocket } from "lucide-react";
+import { Globe, Mail, Phone, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { WEBSITE_PARTNERS } from "@/config/partners";
@@ -145,13 +144,8 @@ export default function CorporatePartners() {
           {visiblePartners.map((partner) => {
             const card = (
               <>
-                <span className={`flex h-16 w-full items-center justify-center ${partner.logoPlate ? "rounded bg-neutral-100 px-4 py-2" : ""}`}>
-                  <img
-                    src={partner.logo}
-                    alt=""
-                    className="max-h-full max-w-full object-contain"
-                    onError={() => handleLogoError(partner.name)}
-                  />
+                <span className="flex h-16 w-full items-center justify-center [&_canvas]:max-h-full [&_canvas]:object-contain">
+                  <PartnerLogo partner={partner} onError={() => handleLogoError(partner.name)} />
                 </span>
                 <span className="mt-5 block text-center text-sm font-medium">{partner.name}</span>
               </>

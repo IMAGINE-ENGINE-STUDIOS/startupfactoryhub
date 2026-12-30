@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import { BadgeCheck, Building2, CalendarClock, ExternalLink, FileText, FileCheck2, Globe, Lightbulb, Loader2, Lock, MapPin, PenLine, Printer, Rocket, TrendingUp, User } from 'lucide-react';
+import { BadgeCheck, Building2, CalendarClock, ExternalLink, FileText, FileCheck2, Globe, Lightbulb, Loader2, MapPin, PenLine, Printer, TrendingUp, User } from 'lucide-react';
 import UserProfileDialog from '@/components/UserProfileDialog';
 import SignaturePad from '@/components/sign/SignaturePad';
 import InvestorBookPitchDialog from '@/components/InvestorBookPitchDialog';
@@ -21,7 +21,6 @@ import {
   formatAgreementDate,
   type InvestorProfileData,
 } from '@/lib/investorAgreement';
-import sfhEmblem from '@/assets/sfh-logo-emblem.png';
 
 interface ShowcaseRow {
   source: 'company' | 'pre_profile';
@@ -626,8 +625,8 @@ function InvestorProfileStep({
 
   return (
     <div className="w-full">
-      <p className="font-mono text-[11px] font-bold tracking-[0.22em] text-primary">
-        STEP 1 OF 2 · INVESTOR PROFILE
+      <p className="text-sm text-muted-foreground">
+        Step 1 of 2
       </p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight">Your investor profile</h1>
       <p className="mt-3 text-muted-foreground">
@@ -790,8 +789,8 @@ function InvestorContractStep({
 
   return (
     <div className="w-full">
-      <p className="font-mono text-[11px] font-bold tracking-[0.22em] text-primary">
-        STEP 2 OF 2 · INVESTOR AGREEMENT
+      <p className="text-sm text-muted-foreground">
+        Step 2 of 2
       </p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight">Review and sign the agreement</h1>
       <p className="mt-3 text-muted-foreground">

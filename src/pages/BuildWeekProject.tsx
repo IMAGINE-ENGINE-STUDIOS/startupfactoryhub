@@ -6,7 +6,6 @@ import {
   CalendarDays,
   ExternalLink,
   Hammer,
-  Loader2,
   Lock,
   Play,
   Rocket,

@@ -47,7 +47,7 @@ const HotDealsPortal = () => {
         />
       </SiteHero>
 
-      <div className="container mx-auto grid gap-6 px-4 py-10 sm:px-6 sm:py-14">
+      <div className="container mx-auto grid grid-cols-1 gap-6 px-4 py-10 sm:px-6 sm:py-14">
         <HotDealsWinner />
         <div id="agenda" className="scroll-mt-28">
           <HotDealsAgenda />
@@ -58,7 +58,7 @@ const HotDealsPortal = () => {
           <EventRoom src="/live-video?room=hotdeals" title="Hot Deals live pitch room" action="Enter the pitch room" />
         </EventPanel>
 
-        <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
           <HotDealsLiveChat />
           <HotDealsSpeakers />
         </div>
@@ -88,7 +88,7 @@ const HotDealsPortal = () => {
           )}
         </EventPanel>
 
-        <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
           <EventPanel title="Spacecraft in 3D">
             <SpaceModelViewer models={SPACE_MODELS} defaultIndex={0} compact />
           </EventPanel>

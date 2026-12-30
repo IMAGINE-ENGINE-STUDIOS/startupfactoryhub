@@ -67,9 +67,9 @@ export default function PeaceAR() {
         ]}
       />
 
-      <div className="container mx-auto grid gap-6 px-4 py-10 sm:px-6 sm:py-14">
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="grid min-w-0 gap-6">
+      <div className="container mx-auto grid grid-cols-1 gap-6 px-4 py-10 sm:px-6 sm:py-14">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="grid min-w-0 grid-cols-1 gap-6">
             <div id="room" className="scroll-mt-28">
               <EventPanel title="Live room">
                 <EventRoom src={SHARED_ROOM_URL} title="PEACE/AR live room" action="Enter the live room" />
@@ -78,7 +78,7 @@ export default function PeaceAR() {
             <ArtemisLiveChat />
           </div>
 
-          <div className="grid min-w-0 gap-6">
+          <div className="grid min-w-0 grid-cols-1 gap-6">
             <EventPanel title="Exhibits in AR">
               <div className="mb-3 flex flex-wrap gap-1.5">
                 {AR_PICKS.map((m, i) => (
@@ -126,7 +126,7 @@ export default function PeaceAR() {
               <p className="mt-2 text-sm text-muted-foreground">{model.note}</p>
               <a
                 href={`intent://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(model.src)}&mode=ar_preferred&title=${encodeURIComponent(model.name)}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=https://developers.google.com/ar;end;`}
-                className="site-btn mt-4 w-full sm:hidden"
+                className="site-btn mt-4 w-full sm:!hidden"
               >
                 Open in Google AR
               </a>

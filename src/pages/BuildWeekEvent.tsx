@@ -15,8 +15,7 @@ import {
   Sparkles,
   Unlink,
   Users,
-  Video,
-} from 'lucide-react';
+  } from 'lucide-react';
 import type { UserIdentity } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import SitePage, { SiteLoading } from '@/components/site/SitePage';

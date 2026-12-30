@@ -113,7 +113,20 @@ const es: Record<string, string> = {
   "Failed to send invite": "No se pudo enviar la invitación",
   "Invite sent!": "Invitación enviada",
   "No video link available": "No hay enlace de video",
-  "This event does not have a video call link.": "Este evento no tiene enlace de video."
+  "This event does not have a video call link.": "Este evento no tiene enlace de video.",
+  "Registered": "Registrados",
+  "Attended": "Asistieron",
+  "Cancelled": "Cancelados",
+  "Export CSV": "Exportar CSV",
+  "Mark as Registered": "Marcar como registrado",
+  "Mark as Attended": "Marcar como asistió",
+  "Mark as Cancelled": "Marcar como cancelado",
+  "Name": "Nombre",
+  "Contact": "Contacto",
+  "Company": "Empresa",
+  "Status": "Estado",
+  "Actions": "Acciones",
+  "Search by name, email, or company...": "Busca por nombre, correo o empresa"
 };
 
 export function useEventText() {

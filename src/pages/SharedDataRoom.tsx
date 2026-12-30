@@ -1,15 +1,17 @@
+import { PartnerLogo } from "@/components/PartnersCarousel";
 /**
  * Public external share view of the Investor Data Room (/data-room/shared/:token).
  * Read-only; documents come from the data-room-shared function with short-lived signed URLs.
  * Credits: Imagine Engine Studios Corp.
  */
+import SitePage, { SiteHero } from "@/components/site/SitePage";
+import { SiteFacts } from "@/components/site/Program";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowUpRight, Lock, FileText, Link2, MapPin, Rocket, Globe } from "lucide-react";
+import { ArrowUpRight, Lock, FileText, Link2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { WEBSITE_PARTNERS } from "@/config/partners";
-import sfhLogo from "@/assets/sfh-main-logo.png.asset.json";
 
 const CATEGORIES = [
   "Startup contracts",
@@ -42,7 +44,7 @@ interface SharedDoc {
 }
 
 const Eyebrow = ({ children }: { children: React.ReactNode }) => (
-  <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">{children}</div>
+  <h2 className="mb-3 text-xl font-semibold">{children}</h2>
 );
 
 export default function SharedDataRoom() {
@@ -68,59 +70,25 @@ export default function SharedDataRoom() {
   };
 
   return (
-    <div className="min-h-screen bg-background py-8 px-4">
-      <div className="mx-auto flex max-w-5xl flex-col gap-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <Link to="/" className="flex items-center gap-3">
-            <img src={sfhLogo.url} alt="Startup Factory Hub" className="h-9 w-auto" />
-            <span className="text-sm font-semibold tracking-wide text-foreground">Startup Factory Hub</span>
-          </Link>
-          <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            <Lock className="h-3.5 w-3.5" /> Confidential
-          </span>
-        </header>
-
-        <section className="tech-card border-0 rounded-2xl p-6">
-          <Eyebrow>Investors · Data Room</Eyebrow>
-          <h1 className="text-4xl font-bold text-foreground">
-            Investor <span className="text-primary">Data Room</span>
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            One secure place for due diligence: the deck, the one-pager, our partner network, accelerator startup contracts and company documents.
-          </p>
-        </section>
-
-        <section className="tech-card border-0 rounded-2xl overflow-hidden">
-          <div className="h-24 sm:h-32" style={{ background: "linear-gradient(120deg,#06251c 0%,#0a3b2e 45%,#083344 100%)" }} />
-          <div className="px-6 pb-6">
-            <div className="-mt-10 flex flex-wrap items-end gap-4">
-              <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white p-2 shadow-lg ring-1 ring-border">
-                <img src="https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/company-logos/7f591579-b346-4234-a52b-c8d8e38a6f9f/logo.png" alt="Startup Factory Hub logo" className="max-h-full max-w-full object-contain" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-2xl font-bold text-foreground">Startup Factory Hub</h2>
-                <p className="text-sm text-muted-foreground">Deep tech, aerospace and quantum accelerator</p>
-              </div>
-              <a href="https://startupfactoryhub.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">
-                <Globe className="h-3.5 w-3.5" /> startupfactoryhub.com
-              </a>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 font-medium text-primary"><MapPin className="h-3.5 w-3.5" /> Orlando, Florida</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 font-medium text-primary"><Rocket className="h-3.5 w-3.5" /> AI venture builder &amp; accelerator</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 font-medium text-primary">Raising a $1.5M seed round</span>
-            </div>
-            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              Startup Factory Hub is an AI-powered venture builder and accelerator for deep tech, aerospace and quantum startups.
-              This data room is shared by the Startup Factory Hub team for investor due diligence.
-            </p>
-          </div>
-        </section>
-
+    <SitePage>
+      <SiteHero
+        shape="lock"
+        title={<>Investor <span className="text-accent">data room</span></>}
+        lead="One secure place for due diligence: the deck, the one-pager, our partner network, accelerator startup contracts and company documents. Confidential, shared by the Startup Factory Hub team."
+      />
+      <SiteFacts
+        facts={[
+          ["Company", "Startup Factory Hub"],
+          ["What we do", "AI venture builder and accelerator"],
+          ["Where", "Orlando, Florida"],
+          ["Round", "Raising a $1.5M seed"],
+        ]}
+      />
+      <div className="container mx-auto flex flex-col gap-12 px-4 py-12 sm:px-6 sm:py-16">
         {invalid ? (
           <div className="tech-card border-0 rounded-2xl p-6 flex flex-col items-start gap-3">
             <Lock className="h-6 w-6 text-primary" />
-            <h2 className="text-xl font-semibold text-foreground">This link is no longer active</h2>
+            <h2 className="text-2xl font-semibold text-foreground">This link is no longer active</h2>
             <p className="max-w-xl text-sm text-muted-foreground">
               The share link you opened is invalid or has been revoked. Contact the Startup Factory Hub team for a new one.
             </p>
@@ -143,15 +111,15 @@ export default function SharedDataRoom() {
             </section>
 
             <section>
-              <Eyebrow>Partners and Collaborators · {WEBSITE_PARTNERS.length} partners</Eyebrow>
-              <div className="tech-card border-0 rounded-xl p-4 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-3">
+              <Eyebrow>{WEBSITE_PARTNERS.length} partners and collaborators</Eyebrow>
+              <div className="tech-card border-0 rounded-xl p-4 grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-5 lg:grid-cols-8">
                 {WEBSITE_PARTNERS.map((p) => (
                   <div key={p.name} className="flex flex-col items-center gap-1.5 text-center">
-                    <div className="flex h-12 w-full items-center justify-center rounded-md bg-foreground/90 p-1.5">
-                      <img src={p.logo} alt={p.name} loading="lazy" className="max-h-full max-w-full object-contain" />
+                    <div className="flex h-14 w-full items-center justify-center [&_canvas]:max-h-full [&_canvas]:object-contain">
+                      <PartnerLogo partner={p} onError={() => undefined} />
                     </div>
-                    <span className="text-[10px] leading-tight text-muted-foreground">{p.name}</span>
-                    <span className="text-[9px] uppercase tracking-wider text-primary">{p.tier}</span>
+                    <span className="text-xs leading-tight text-muted-foreground">{p.name}</span>
+                    <span className="text-xs text-accent">{p.tier}</span>
                   </div>
                 ))}
               </div>
@@ -182,10 +150,7 @@ export default function SharedDataRoom() {
           </>
         )}
 
-        <footer className="border-t border-border pt-4 text-xs text-muted-foreground">
-          Confidential · Startup Factory Hub · Built by Imagine Engine Studios Corp
-        </footer>
       </div>
-    </div>
+    </SitePage>
   );
 }

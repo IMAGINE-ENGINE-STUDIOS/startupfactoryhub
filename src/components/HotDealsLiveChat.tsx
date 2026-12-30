@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Send, Smile, Rotate3D, X } from "lucide-react";
+import { Send, Smile, Rotate3D, X } from "lucide-react";
 import EmojiPicker, { Theme } from "emoji-picker-react";
 
 interface ChatMessage {
