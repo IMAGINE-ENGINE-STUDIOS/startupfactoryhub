@@ -1,14 +1,15 @@
 import { useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 
 /**
  * Global viewport persistence.
  *
  * Saves the exact window scroll position (in pixels) per route+search,
  * throttled while scrolling and flushed synchronously on pagehide /
- * beforeunload / visibilitychange. On mount or route change, restores the
- * user back to the exact pixels they were at — even after a crash, reload,
- * or accidental tab close.
+ * beforeunload / visibilitychange. On load, on going back, and on every way
+ * into a dashboard, restores the user to the exact pixels they were at, even
+ * after a crash, reload, or accidental tab close. A link to any other page
+ * opens it at its top (src/components/ScrollToTop.tsx).
  *
  * Storage key: `viewport:<pathname><search>` in localStorage.
  */
@@ -44,7 +45,10 @@ export function useViewportPersistence() {
   const location = useLocation();
   const currentKey = keyFor(location.pathname, location.search);
   const keyRef = useRef(currentKey);
-  keyRef.current = currentKey;
+  /** Last position seen and not yet saved. */
+  const unsavedRef = useRef<Saved | null>(null);
+  const type = useNavigationType();
+  const openedByLink = type === "PUSH" && !/dashboard|^\/admin/i.test(location.pathname);
 
   // Disable the browser's built-in scroll restoration so ours is authoritative.
   useEffect(() => {
@@ -60,6 +64,14 @@ export function useViewportPersistence() {
 
   // Restore on mount and whenever the route changes.
   useEffect(() => {
+    // Set here, not while rendering: a page still loading must not receive the
+    // position of the page on screen.
+    if (keyRef.current !== currentKey) {
+      if (unsavedRef.current) safeSet(keyRef.current, unsavedRef.current);
+      unsavedRef.current = null;
+      keyRef.current = currentKey;
+    }
+    if (openedByLink) return;
     const saved = safeGet(currentKey);
     if (!saved) return;
 
@@ -86,7 +98,7 @@ export function useViewportPersistence() {
     return () => {
       cancelled = true;
     };
-  }, [currentKey]);
+  }, [currentKey, openedByLink]);
 
   // Throttled save on scroll, plus synchronous flush on unload/hide.
   useEffect(() => {
@@ -96,6 +108,7 @@ export function useViewportPersistence() {
 
     const flush = () => {
       timeout = null;
+      unsavedRef.current = null;
       safeSet(keyRef.current, {
         x: window.scrollX,
         y: window.scrollY,
@@ -104,6 +117,7 @@ export function useViewportPersistence() {
     };
 
     const onScroll = () => {
+      unsavedRef.current = { x: window.scrollX, y: window.scrollY, t: Date.now() };
       if (timeout) return;
       timeout = setTimeout(flush, SAVE_THROTTLE_MS);
     };
