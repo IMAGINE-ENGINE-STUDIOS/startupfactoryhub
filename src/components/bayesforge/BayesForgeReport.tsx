@@ -3,6 +3,7 @@ import { Copy, Check, Download, FileText, Cpu, GitBranch, Sparkles } from "lucid
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 
 interface Props {
   data: {
@@ -26,6 +27,7 @@ const CAT_HEX: Record<string, string> = {
 };
 
 export default function BayesForgeReport({ data, idea, domain, region }: Props) {
+  const { f: tx, language } = useFlowText();
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
@@ -105,7 +107,7 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(generateReport());
     setCopied(true);
-    toast({ title: "Copied", description: "Report copied to clipboard" });
+    toast({ title: tx("Report copied to clipboard") });
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -139,10 +141,10 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <h2 className="text-xl font-bold tracking-tight text-foreground">
-                  Flow Design Document
+                  {tx("Flow Design Document")}
                 </h2>
                 <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-300">
-                  <Sparkles className="h-3 w-3" /> Generated
+                  <Sparkles className="h-3 w-3" /> {tx("Generated")}
                 </span>
               </div>
               <p className="text-sm text-foreground/85 leading-snug">{idea}</p>
@@ -157,14 +159,14 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
                     {region}
                   </span>
                 )}
-                <span>{new Date().toLocaleDateString()}</span>
+                <span>{new Date().toLocaleDateString(language)}</span>
               </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Button onClick={handleCopy} variant="outline" size="sm" className="gap-2 border-white/15 bg-background/40 backdrop-blur">
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Copied" : "Copy"}
+              {tx(copied ? "Copied" : "Copy")}
             </Button>
             <Button
               onClick={handleDownload}
@@ -172,7 +174,7 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
               className="gap-2 bg-gradient-to-r from-emerald-500 via-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30 border-0"
             >
               <Download className="h-3.5 w-3.5" />
-              Download
+              {tx("Download")}
             </Button>
           </div>
         </div>
@@ -190,12 +192,12 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
             },
           ].map((s) => (
             <div
-              key={s.label}
+              key={tx(s.label)}
               className="rounded-xl border border-white/10 bg-background/40 backdrop-blur p-3"
               style={{ boxShadow: `inset 0 0 30px -10px ${s.hex}33` }}
             >
               <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-                {s.label}
+                {tx(s.label)}
               </div>
               <div
                 className="text-lg font-bold tabular-nums"
@@ -215,7 +217,7 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              Executive Summary
+              {tx("Executive Summary")}
             </span>
           </div>
           <div className="p-5">
@@ -231,7 +233,7 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
             <div className="flex items-center gap-2">
               <GitBranch className="h-3.5 w-3.5 text-teal-300" />
               <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-                Variables
+                {tx("Variables")}
               </span>
             </div>
             <span className="text-[10px] font-mono text-muted-foreground">{totalVars}</span>
@@ -274,7 +276,7 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
             <div className="flex items-center gap-2">
               <Cpu className="h-3.5 w-3.5 text-emerald-300" />
               <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-                Logical Rules
+                {tx("Logical Rules")}
               </span>
             </div>
             <span className="text-[10px] font-mono text-muted-foreground">{totalRules}</span>
@@ -292,13 +294,13 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
                   <div className="space-y-1">
                     <div>
                       <span className="text-[10px] font-mono font-bold text-emerald-300 mr-1.5">
-                        IF
+                        {tx("IF")}
                       </span>
                       <span className="text-foreground/85">{r.condition}</span>
                     </div>
                     <div>
                       <span className="text-[10px] font-mono font-bold text-teal-300 mr-1.5">
-                        THEN
+                        {tx("THEN")}
                       </span>
                       <span className="text-foreground/85">{r.implication}</span>
                     </div>
@@ -332,7 +334,7 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
             <Cpu className="h-3.5 w-3.5 text-teal-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              Algorithm Schema
+              {tx("Algorithm Schema")}
             </span>
           </div>
           <div className="p-4">

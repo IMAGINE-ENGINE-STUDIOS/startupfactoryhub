@@ -37,6 +37,7 @@ import TypewriterText from "./TypewriterText";
 import { useFlowSession } from "@/hooks/useFlowSession";
 import type { BayesForgeState } from "@/hooks/useBayesForgeState";
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 
 interface Props {
   state: BayesForgeState;
@@ -44,6 +45,7 @@ interface Props {
 }
 
 export default function BayesForgeEngine({ state, sourceSelector }: Props) {
+  const { f: tx } = useFlowText();
   const {
     idea, setIdea, domain, setDomain, region, setRegion,
     constraints, setConstraints, isLoading, result, activeTab, setActiveTab,
@@ -156,19 +158,19 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
               {!isReady && !isLoading && (
                 <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Step {stepIndex + 1} / {STEPS.length}
+                  {tx("Step {n} of {total}", { n: stepIndex + 1, total: STEPS.length })}
                 </span>
               )}
               {isReady && !result && (
                 <span className="text-[10px] font-mono uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-pulse" />
-                  Step {STEPS.length} / {STEPS.length}
+                  {tx("Step {n} of {total}", { n: STEPS.length, total: STEPS.length })}
                 </span>
               )}
               {result && (
                 <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Inference Complete
+                  {tx("Analysis ready")}
                 </span>
               )}
               {sourceSelector}
@@ -209,13 +211,13 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                       if (i >= stepIndex) return null;
                       const v = valueFor(s.key);
                       const a = accentMap[s.accent];
-                      const answerText = v || "(skipped)";
+                      const answerText = v || tx("(skipped)");
                       return (
                         <div key={s.key} className="space-y-1 animate-fade-in">
                           <div className="flex items-baseline gap-2 text-xs">
                             <span className={cn("font-bold", a.text)}>flow:~$</span>
                             <TypewriterText
-                              text={s.label}
+                              text={tx(s.label)}
                               speed={12}
                               showCursor={false}
                               className="text-muted-foreground"
@@ -224,7 +226,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                               onClick={() => editStep(i)}
                               className="ml-auto text-[10px] text-muted-foreground/60 hover:text-foreground underline-offset-2 hover:underline"
                             >
-                              edit
+                              {tx("edit")}
                             </button>
                           </div>
                           <div className="flex items-baseline gap-2 text-sm pl-4">
@@ -232,7 +234,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                             <TypewriterText
                               text={answerText}
                               speed={18}
-                              startDelay={s.label.length * 12 + 80}
+                              startDelay={tx(s.label).length * 12 + 80}
                               cursorClassName={cn("bg-emerald-400/80")}
                               className={cn(
                                 "text-foreground",
@@ -250,7 +252,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                         <div className="flex items-center gap-2 text-xs">
                           <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
                           <span className="font-mono uppercase tracking-wider text-emerald-200">
-                            All prompts answered · ready to execute
+                            {tx("Everything answered. Ready to analyze")}
                           </span>
                           <Button
                             type="button"
@@ -259,7 +261,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                             onClick={resetQueue}
                             className="ml-auto h-6 text-[10px] gap-1 text-muted-foreground hover:text-foreground"
                           >
-                            <RotateCcw className="h-3 w-3" /> Reset
+                            <RotateCcw className="h-3 w-3" /> {tx("Reset")}
                           </Button>
                         </div>
 
@@ -274,10 +276,10 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                             <span className="leading-relaxed flex-1 font-sans">
                               <span className="flex items-center gap-1.5 font-semibold mb-0.5">
                                 <Building2 className="h-3 w-3 text-emerald-400" />
-                                Include {companyContext.name}'s profile
+                                {tx("Include {name}'s profile", { name: companyContext.name })}
                               </span>
                               <span className="text-muted-foreground text-[11px]">
-                                Enrich with funding history & market data
+                                {tx("Enrich with funding history & market data")}
                               </span>
                             </span>
                           </label>
@@ -289,7 +291,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                           className="w-full h-11 text-sm font-semibold bg-primary text-primary-foreground hover:bg-foreground hover:text-background shadow-lg shadow-emerald-500/30 border-0"
                         >
                           <Activity className="mr-2 h-4 w-4" />
-                          Run Flow Analysis
+                          {tx("Run Flow Analysis")}
                         </Button>
                       </div>
                     )}
@@ -304,19 +306,19 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                       <div className="flex items-center gap-2 mb-2">
                         <span className={cn("h-1.5 w-1.5 rounded-full animate-pulse", accent.dot)} />
                         <span className={cn("text-[10px] font-mono uppercase tracking-[0.2em]", accent.text)}>
-                          prompt {stepIndex + 1}/{STEPS.length} · {currentStep.label}
+                          {tx(currentStep.label)}
                         </span>
                         {currentStep.required ? (
-                          <span className="text-[10px] font-mono text-rose-300/80">required</span>
+                          <span className="text-[10px] font-mono text-rose-300/80">{tx("required")}</span>
                         ) : (
-                          <span className="text-[10px] font-mono text-muted-foreground/60">optional</span>
+                          <span className="text-[10px] font-mono text-muted-foreground/60">{tx("optional")}</span>
                         )}
                       </div>
                       <div className="flex items-center gap-2 w-full font-mono">
                         <span className={cn("text-sm font-bold shrink-0", accent.text)}>flow:~$</span>
                         <Input
                           ref={inputRef}
-                          placeholder={currentStep.placeholder}
+                          placeholder={tx(currentStep.placeholder)}
                           value={draft}
                           onChange={(e) => setDraft(e.target.value)}
                           onKeyDown={onKeyDown}
@@ -336,7 +338,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                             className="h-9 shrink-0 text-[11px] text-muted-foreground hover:text-foreground gap-1"
                             title="Skip"
                           >
-                            <SkipForward className="h-3.5 w-3.5" /> skip
+                            <SkipForward className="h-3.5 w-3.5" /> {tx("skip")}
                           </Button>
                         )}
                         <Button
@@ -346,7 +348,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                           className="h-9 px-3 shrink-0 bg-primary text-primary-foreground hover:bg-foreground hover:text-background shadow-md shadow-emerald-500/30 disabled:opacity-40 gap-1.5"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
-                          <span className="text-[11px] font-semibold">enter</span>
+                          <span className="text-[11px] font-semibold">{tx("enter")}</span>
                         </Button>
                       </div>
                     </div>
@@ -370,10 +372,10 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                   </div>
                   <div>
                     <h3 className="font-bold text-lg text-foreground">
-                      Building Bayesian Network...
+                      {tx("Analyzing your idea…")}
                     </h3>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Modeling variables · Running simulations · Assessing risks
+                      {tx("Variables, scenarios and risks. This takes about a minute.")}
                     </p>
                     <div className="mt-4 flex justify-center gap-1.5">
                       {[0, 1, 2, 3, 4].map((i) => (
@@ -399,7 +401,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                   {[
                     { value: "summary", icon: Sparkles, label: "Summary" },
                     { value: "model", icon: Network, label: "Model" },
-                    { value: "simulation", icon: BarChart3, label: "Simulation" },
+                    { value: "simulation", icon: BarChart3, label: "Scenarios" },
                     { value: "risk", icon: AlertTriangle, label: "Risk" },
                     { value: "report", icon: FileText, label: "Report" },
                     { value: "investigate", icon: MessageSquare, label: "Investigate" },
@@ -413,10 +415,11 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                       className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-sans border border-transparent text-muted-foreground hover:text-foreground hover:bg-white/10 data-[state=active]:bg-primary/20 data-[state=active]:text-foreground data-[state=active]:shadow-[0_0_15px_-5px_hsl(160_84%_55%)] data-[state=active]:border-emerald-400/30 transition-all"
                     >
                       <Icon className="h-3.5 w-3.5" />
-                      <span className="hidden md:inline whitespace-nowrap">{label}</span>
+                      <span className="hidden md:inline whitespace-nowrap">{tx(label)}</span>
                     </TabsTrigger>
                   ))}
                 </TabsList>
+                <p className="mt-3 text-xs text-muted-foreground">{tx("Figures estimated by an AI model from your description. No simulation is run.")}</p>
                 <div className="flex-1 overflow-auto mt-4 pr-1">
                   <TabsContent value="summary" className="mt-0 animate-fade-in">
                     <BayesForgeSummary data={result} idea={idea} domain={domain} region={region} />
@@ -476,7 +479,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                     className="text-xs gap-1.5 text-muted-foreground hover:text-foreground"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">New Flow</span>
+                    <span className="hidden sm:inline">{tx("New Flow")}</span>
                   </Button>
                 </div>
               </div>
