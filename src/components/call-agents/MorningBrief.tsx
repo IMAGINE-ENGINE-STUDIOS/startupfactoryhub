@@ -123,7 +123,7 @@ function linkOf(item: BriefItem): string | null {
       return "/dashboard?tab=calendar";
     case "task":
     case "contact":
-      return "/dashboard?tab=tools";
+      return "/dashboard?tab=crm";
     case "signature":
       return "/sign";
     case "message":

@@ -1184,5 +1184,9 @@ export const BUILD_TEXTS: Record<string, Record<string, string>> = {
     "Publish event": "Publicar evento",
     "Create document": "Crear documento",
     "Send email": "Enviar correo",
+    "Documents, sheets and presentations.": "Documentos, hojas de cálculo y presentaciones.",
+    "Write with Genius beside you": "Escribe con Genius a tu lado",
+    "Import a PDF or Word file and edit it": "Importa un PDF o Word y edítalo",
+    "Your files, with search and favorites": "Tus archivos, con búsqueda y favoritos",
   },
 };

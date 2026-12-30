@@ -1,6 +1,6 @@
 import {
-  Bot, Brain, Briefcase, Building2, Calendar, ChartNoAxesCombined, FileSignature, FileText, Globe, GraduationCap,
-  House, Inbox, Layers, Map, MessageCircle, Network, Presentation, User, Wrench, type LucideIcon,
+  BookOpen, Bot, Box, Brain, Briefcase, Building2, Calendar, ChartNoAxesCombined, Clapperboard, FileSignature, FileText, Globe,
+  GraduationCap, House, Inbox, Kanban, Layers, Map, MessageCircle, Network, PenTool, Presentation, User, Wand2, Wrench, type LucideIcon,
 } from "lucide-react";
 import type { ShapeName } from "@/components/about/codeShapes";
 
@@ -29,25 +29,36 @@ export const DASH_TABS = {
   intelligence: { icon: Brain, labelKey: "nav.intelligence" },
   resources: { icon: Globe, labelKey: "nav.resources" },
   learn: { icon: GraduationCap, labelKey: "nav.learn" },
-  tools: { icon: Wrench, labelKey: "nav.tools" },
   "call-agents": { icon: Bot, labelKey: "dash.tabAgents" },
+  tools: { icon: Wrench, labelKey: "dash.tabAllTools" },
   lightpaper: { icon: FileText, labelKey: "dash.tabLightpaper" },
+  crm: { icon: Kanban, labelKey: "dash.tabCrm" },
+  "brochure-studio": { icon: BookOpen, labelKey: "dash.tabBrochures" },
+  "logo-maker": { icon: PenTool, labelKey: "dash.tabLogos" },
+  "video-maker": { icon: Clapperboard, labelKey: "dash.tabVideos" },
+  "image-creator": { icon: Wand2, labelKey: "dash.tabImages" },
+  "modeler-3d": { icon: Box, labelKey: "dash.tabModeler" },
   profile: { icon: User, labelKey: "nav.profile" },
 } satisfies Record<string, DashTab>;
 
 export type DashTabId = keyof typeof DASH_TABS;
 
+/** The Tools section: its start page and one tab per tool. */
+export const TOOL_TABS = [
+  "tools", "lightpaper", "crm", "brochure-studio", "logo-maker", "video-maker", "image-creator", "modeler-3d",
+] as const satisfies readonly DashTabId[];
+
 /** One order for everybody; each user type shows the tabs it has. */
 export const DASH_GROUPS: { labelKey?: string; tabs: DashTabId[] }[] = [
-  { tabs: ["home", "analytics"] },
+  { tabs: ["home", "analytics", "call-agents"] },
   { labelKey: "dash.groupWork", tabs: ["journey", "startups", "portfolio", "cohorts", "applications", "ignition-agreement"] },
   { labelKey: "dash.groupConnect", tabs: ["social", "network", "meetings", "calendar", "jobs"] },
   { labelKey: "dash.groupDiscover", tabs: ["intelligence", "resources", "learn"] },
-  { labelKey: "dash.groupBuild", tabs: ["tools", "call-agents", "lightpaper"] },
+  { labelKey: "nav.tools", tabs: [...TOOL_TABS] },
 ];
 
 const EVERYONE: DashTabId[] = [
-  "home", "analytics", "social", "network", "calendar", "intelligence", "resources", "tools", "call-agents", "lightpaper", "profile",
+  "home", "analytics", "call-agents", "social", "network", "calendar", "intelligence", "resources", ...TOOL_TABS, "profile",
 ];
 
 interface RoleConfig {
@@ -108,7 +119,6 @@ export const DASH_ROLES: Record<DashRole, RoleConfig> = {
 const ALIASES: Record<string, DashTabId> = {
   learning: "learn",
   events: "calendar",
-  crm: "tools",
   investors: "network",
   agents: "call-agents",
   membership: "profile",

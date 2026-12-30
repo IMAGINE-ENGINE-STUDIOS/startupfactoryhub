@@ -107,8 +107,15 @@ html:not(.dark) .bld-glyph { color: hsl(160 84% 27%); }
 }
 @media (prefers-reduced-motion: reduce) { .tl-size i { transition: none; } }
 
-/* The tools' own windows are flat like the page. */
-.tl-window.tl-window { background: hsl(var(--background)) !important; border: 1px solid hsl(var(--border)); box-shadow: none; }
+/* One tool on its own tab. */
+.tl-page { min-width: 0; }
+
+/* The sub tabs of the Tools section, where there is no side menu. */
+.tl-bar { display: flex; gap: 1.25rem; overflow-x: auto; margin: -1rem -1rem 1rem; padding-inline: 1rem; border-bottom: 1px solid hsl(var(--border)); scrollbar-width: none; }
+.tl-bar::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) { .tl-bar { margin: -1.5rem -1.5rem 1.5rem; padding-inline: 1.5rem; } }
+@media (min-width: 1024px) { .tl-bar { display: none; } }
+@media (max-width: 1023px) { .dash-pane .tl-bar ~ .bld-screen { height: calc(100dvh - var(--dash-top) - 3.75rem - 2.8125rem); } }
 
 /* The CRM: stages side by side, split by hairlines. */
 .crm-stages { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border-block: 1px solid hsl(var(--border)); }
