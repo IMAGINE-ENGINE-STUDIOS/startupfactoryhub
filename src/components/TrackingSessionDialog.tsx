@@ -1,3 +1,4 @@
+import { mt } from '@/translations/map';
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -48,10 +49,10 @@ export const TrackingSessionDialog = ({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      toast.success('Session link copied to clipboard');
+      toast.success(mt("Session link copied to clipboard"));
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      toast.error('Failed to copy link');
+      toast.error(mt("Failed to copy link"));
     }
   };
 
@@ -68,10 +69,10 @@ export const TrackingSessionDialog = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="w-5 h-5 text-primary" />
-            Real-Time Location Tracking
+            {mt("Real-Time Location Tracking")}
           </DialogTitle>
           <DialogDescription>
-            Create or join a session to see each other's locations on the map in real-time.
+            {mt("Create or join a session to see each other's locations on the map in real-time.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -80,13 +81,13 @@ export const TrackingSessionDialog = ({
             <>
               {/* Create New Session */}
               <div className="space-y-3">
-                <Label className="text-sm font-medium">Create New Session</Label>
+                <Label className="text-sm font-medium">{mt("Create New Session")}</Label>
                 <Button 
                   onClick={onCreateSession} 
                   className="w-full rounded-xl"
                 >
                   <Link2 className="w-4 h-4 mr-2" />
-                  Create Tracking Session
+                  {mt("Create Tracking Session")}
                 </Button>
               </div>
 
@@ -95,16 +96,16 @@ export const TrackingSessionDialog = ({
                   <span className="w-full border-t border-border/50" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background/80 px-2 text-muted-foreground">Or</span>
+                  <span className="bg-background/80 px-2 text-muted-foreground">{mt("Or")}</span>
                 </div>
               </div>
 
               {/* Join Existing Session */}
               <div className="space-y-3">
-                <Label className="text-sm font-medium">Join Existing Session</Label>
+                <Label className="text-sm font-medium">{mt("Join Existing Session")}</Label>
                 <div className="flex gap-2">
                   <Input
-                    placeholder="Enter session ID..."
+                    placeholder={mt("Enter session ID...")}
                     value={joinSessionId}
                     onChange={(e) => setJoinSessionId(e.target.value)}
                     className="rounded-xl"
@@ -114,7 +115,7 @@ export const TrackingSessionDialog = ({
                     disabled={!joinSessionId.trim()}
                     className="rounded-xl"
                   >
-                    Join
+                    {mt("Join")}
                   </Button>
                 </div>
               </div>
@@ -124,10 +125,10 @@ export const TrackingSessionDialog = ({
               {/* Active Session Info */}
               <div className="p-4 rounded-xl bg-primary/10 border border-primary/20 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Session Active</span>
+                  <span className="text-sm font-medium">{mt("Session Active")}</span>
                   <Badge variant="default" className="bg-green-500/20 text-green-400 border-green-500/30">
                     <div className="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse" />
-                    Live
+                    {mt("Live")}
                   </Badge>
                 </div>
                 
@@ -148,7 +149,7 @@ export const TrackingSessionDialog = ({
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Share this link with others to let them join your tracking session.
+                  {mt("Share this link with others to let them join your tracking session.")}
                 </p>
               </div>
 
@@ -159,7 +160,7 @@ export const TrackingSessionDialog = ({
                     className="w-3 h-3 rounded-full" 
                     style={{ backgroundColor: userColor }}
                   />
-                  Your Location Sharing
+                  {mt("Your Location Sharing")}
                 </Label>
                 
                 {isTracking ? (
@@ -169,7 +170,7 @@ export const TrackingSessionDialog = ({
                     className="w-full rounded-xl"
                   >
                     <Square className="w-4 h-4 mr-2" />
-                    Stop Sharing Location
+                    {mt("Stop Sharing Location")}
                   </Button>
                 ) : (
                   <Button 
@@ -177,7 +178,7 @@ export const TrackingSessionDialog = ({
                     className="w-full rounded-xl"
                   >
                     <Play className="w-4 h-4 mr-2" />
-                    Start Sharing Location
+                    {mt("Start Sharing Location")}
                   </Button>
                 )}
               </div>
@@ -185,7 +186,7 @@ export const TrackingSessionDialog = ({
               {/* Connected Users */}
               <div className="space-y-3">
                 <Label className="text-sm font-medium">
-                  Connected Users ({trackedUsers.length + 1})
+                  {mt('Connected Users')} ({trackedUsers.length + 1})
                 </Label>
                 <div className="space-y-2 max-h-32 overflow-y-auto">
                   {/* Current user */}
@@ -194,11 +195,11 @@ export const TrackingSessionDialog = ({
                       className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: userColor }}
                     />
-                    <span className="text-sm">You</span>
+                    <span className="text-sm">{mt("You")}</span>
                     {isTracking && (
                       <Badge variant="secondary" className="ml-auto text-xs">
                         <MapPin className="w-3 h-3 mr-1" />
-                        Sharing
+                        {mt("Sharing")}
                       </Badge>
                     )}
                   </div>
@@ -217,7 +218,7 @@ export const TrackingSessionDialog = ({
                       {user.latitude && user.longitude && (
                         <Badge variant="secondary" className="ml-auto text-xs">
                           <MapPin className="w-3 h-3 mr-1" />
-                          Active
+                          {mt("Active")}
                         </Badge>
                       )}
                     </div>
@@ -231,7 +232,7 @@ export const TrackingSessionDialog = ({
                 variant="outline"
                 className="w-full rounded-xl"
               >
-                Leave Session
+                {mt("Leave Session")}
               </Button>
             </>
           )}

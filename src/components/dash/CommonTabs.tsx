@@ -8,7 +8,6 @@ import MatchingSystem from "@/components/MatchingSystem";
 import JobsSection from "@/components/JobsSection";
 import AdvisorJobTaskViewer from "@/components/AdvisorJobTaskViewer";
 import { IntelligenceHub } from "@/components/intelligence/IntelligenceHub";
-import { GlobalResourcesMap } from "@/components/GlobalResourcesMap";
 import EducationalResources from "@/components/EducationalResources";
 import StudyRooms from "@/components/StudyRooms";
 import MVPReferralCard from "@/components/referral/MVPReferralCard";
@@ -17,6 +16,7 @@ import SFHCallAgents from "@/components/call-agents/SFHCallAgents";
 import { LightPaperWorkspace } from "@/components/lightpaper/LightPaperWorkspace";
 import { cn } from "@/lib/utils";
 import { DASH_ROLES, type DashRole } from "./dashNav";
+import ResourcesTab from "./resources/ResourcesTab";
 
 function Learn({ withRooms }: { withRooms: boolean }) {
   const [view, setView] = useState<"courses" | "rooms">("courses");
@@ -74,9 +74,7 @@ export default function CommonTabs({ role }: { role: DashRole }) {
         <TabsContent value="learn" className="mt-0 space-y-4"><Learn withRooms={role === "student"} /></TabsContent>
       )}
       <TabsContent value="intelligence" className="mt-0 space-y-4"><IntelligenceHub /></TabsContent>
-      <TabsContent value="resources" className="dash-fill mt-0">
-        <div className="absolute inset-0"><GlobalResourcesMap /></div>
-      </TabsContent>
+      <TabsContent value="resources" className="mt-0"><ResourcesTab role={role} /></TabsContent>
       <TabsContent value="tools" className="mt-0 space-y-4">
         <MVPReferralCard />
         <AIFeaturesHub />

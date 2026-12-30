@@ -18,6 +18,7 @@ import ReactMarkdown from 'react-markdown';
 import { CameraVideoPlayer } from './CameraVideoPlayer';
 import { getAIHeaders } from "@/lib/aiAuth";
 import { getAppLanguage } from "@/lib/aiLanguage";
+import { mt } from '@/translations/map';
 
 interface MapCommandCenterProps {
   map: mapboxgl.Map | null;
@@ -376,7 +377,7 @@ export const MapCommandCenter = ({
       }
     } catch (e) {
       console.error('Genius AI map search error:', e);
-      setAiResponse('Unable to process your request. Try a simpler search.');
+      setAiResponse(mt("Unable to process your request. Try a simpler search."));
     } finally {
       setIsAiLoading(false);
     }
@@ -392,7 +393,7 @@ export const MapCommandCenter = ({
   const getPlaceIcon = (type: string) => {
     switch (type) {
       case 'poi': return <MapPin className="w-3.5 h-3.5 text-red-400" />;
-      case 'address': return <Building className="w-3.5 h-3.5 text-blue-400" />;
+      case 'address': return <Building className="w-3.5 h-3.5 text-emerald-400" />;
       case 'country':
       case 'region': return <Globe2 className="w-3.5 h-3.5 text-emerald-400" />;
       default: return <MapPin className="w-3.5 h-3.5 text-white/40" />;
@@ -426,8 +427,9 @@ export const MapCommandCenter = ({
   return (
     <div
       className={cn(
-        "absolute bottom-4 z-10 pointer-events-auto transition-all duration-300",
-        isLeftPanelOpen ? "left-[348px] right-4" : "left-4 right-4"
+        // Clear of the Genius button: beside it on wide screens, above it on phones.
+        "absolute bottom-28 right-4 lg:bottom-4 lg:right-28 z-10 pointer-events-auto transition-all duration-300",
+        isLeftPanelOpen ? "left-[348px]" : "left-4"
       )}
     >
       <div className="tech-card border-0 backdrop-blur-3xl bg-black/75 border border-emerald-400/25 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.12)] relative">
@@ -438,7 +440,7 @@ export const MapCommandCenter = ({
             <input
               ref={inputRef}
               type="text"
-              placeholder="Search locations, cameras, or ask Genius AI..."
+              placeholder={mt("Search locations, cameras, or ask Genius AI...")}
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -484,7 +486,7 @@ export const MapCommandCenter = ({
                 ? "bg-emerald-400 text-black hover:bg-emerald-300 shadow-lg shadow-emerald-500/25"
                 : "bg-emerald-400/5 text-emerald-400/25 cursor-not-allowed"
             )}
-            title="Search with Genius AI (Enter)"
+            title={mt("Search with Genius AI (Enter)")}
           >
             {isAiLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -498,7 +500,7 @@ export const MapCommandCenter = ({
             <button
               onClick={onOpenDirections}
               className="p-2 rounded-xl bg-emerald-400/5 border border-emerald-400/15 hover:bg-emerald-400 text-emerald-400/70 hover:text-black transition-all flex-shrink-0"
-              title="Get Directions"
+              title={mt("Get Directions")}
             >
               <Navigation2 className="w-4 h-4" />
             </button>
@@ -518,7 +520,7 @@ export const MapCommandCenter = ({
                 });
               }}
               className="p-2 rounded-xl bg-emerald-400/5 border border-emerald-400/15 hover:bg-emerald-400 text-emerald-400/70 hover:text-black transition-all flex-shrink-0"
-              title="Save as favorite"
+              title={mt("Save as favorite")}
             >
               <Star className="w-4 h-4" />
             </button>
@@ -549,7 +551,7 @@ export const MapCommandCenter = ({
               {isAiLoading && !aiResponse ? (
                 <div className="flex items-center gap-2">
                   <Loader2 className="w-3 h-3 text-emerald-400 animate-spin" />
-                  <span className="text-[11px] text-emerald-300">Genius is thinking...</span>
+                  <span className="text-[11px] text-emerald-300">{mt("Genius is thinking...")}</span>
                 </div>
               ) : aiResponse ? (
                 <div className="text-[11px] text-emerald-100/90 prose prose-invert prose-xs max-w-none [&>p]:m-0 [&>p]:leading-relaxed">
@@ -608,8 +610,8 @@ export const MapCommandCenter = ({
                       <div className="rounded-xl p-2.5 bg-white/5 border border-white/10 space-y-1.5">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-1.5">
-                            <HardDrive className="w-4 h-4 text-blue-400" />
-                            <span className="text-xs text-white/70 font-medium">Storage</span>
+                            <HardDrive className="w-4 h-4 text-emerald-400" />
+                            <span className="text-xs text-white/70 font-medium">{mt("Storage")}</span>
                           </div>
                           <span className="text-xs text-white/60">
                             {formatBytes(usage.totalBytesUsed)} / {formatBytes(usage.planLimitBytes)}
@@ -619,7 +621,7 @@ export const MapCommandCenter = ({
                           value={usage.percentUsed}
                           className={cn(
                             "h-1.5",
-                            usage.isOverLimit ? "[&>div]:bg-red-500" : usage.percentUsed > 80 ? "[&>div]:bg-amber-500" : "[&>div]:bg-blue-500"
+                            usage.isOverLimit ? "[&>div]:bg-red-500" : usage.percentUsed > 80 ? "[&>div]:bg-amber-500" : "[&>div]:bg-emerald-500"
                           )}
                         />
                         <div className="flex items-center justify-between">
@@ -630,9 +632,9 @@ export const MapCommandCenter = ({
                             </span>
                           )}
                           {usage.percentUsed > 80 && !usage.isOverLimit && (
-                            <button className="flex items-center gap-0.5 text-[10px] text-blue-400 hover:text-blue-300 transition-colors">
+                            <button className="flex items-center gap-0.5 text-[10px] text-emerald-400 hover:text-emerald-300 transition-colors">
                               <ArrowUpCircle className="w-3.5 h-3.5" />
-                              Upgrade
+                              {mt("Upgrade")}
                             </button>
                           )}
                         </div>
@@ -642,8 +644,8 @@ export const MapCommandCenter = ({
                     {sessions.length === 0 ? (
                       <div className="text-center py-8">
                         <Camera className="w-10 h-10 text-white/20 mx-auto mb-2" />
-                        <p className="text-sm text-white/50">No recording sessions</p>
-                        <p className="text-xs text-white/30 mt-1">Open a CCTV camera and hit Record to start</p>
+                        <p className="text-sm text-white/50">{mt("No recording sessions")}</p>
+                        <p className="text-xs text-white/30 mt-1">{mt("Open a CCTV camera and hit Record to start")}</p>
                       </div>
                     ) : (
                       <>
@@ -694,13 +696,13 @@ export const MapCommandCenter = ({
                     {perks.length === 0 ? (
                       <div className="text-center py-8">
                         <Gift className="w-8 h-8 text-white/20 mx-auto mb-2" />
-                        <p className="text-xs text-white/40">No perks available</p>
+                        <p className="text-xs text-white/40">{mt("No perks available")}</p>
                       </div>
                     ) : (
                       <>
                         {(perks.filter(p => !(p.description || "").includes("Access —"))).length > 0 && (
                           <>
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-2">Founder Perks — real benefits for members</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60 mb-2">{mt("Founder Perks — real benefits for members")}</p>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
                         {perks.filter(p => !(p.description || "").includes("Access —")).map(perk => (
                           <Card
@@ -718,7 +720,7 @@ export const MapCommandCenter = ({
                                 <div className="flex-1 min-w-0">
                                   <h4 className="font-medium text-xs truncate">{perk.title}</h4>
                                   {perk.is_official_partner && (
-                                    <span className="text-[10px] text-amber-400">⭐ Partner</span>
+                                    <span className="text-[10px] text-amber-400">⭐ {mt('Partner')}</span>
                                   )}
                                 </div>
                               </div>
@@ -730,7 +732,7 @@ export const MapCommandCenter = ({
                         )}
                         {(perks.filter(p => (p.description || "").includes("Access —"))).length > 0 && (
                           <>
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60 mt-4 mb-2">Partner Apps — access through SFH</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60 mt-4 mb-2">{mt("Partner Apps — access through SFH")}</p>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
                         {perks.filter(p => (p.description || "").includes("Access —")).map(perk => (
                           <Card
@@ -748,7 +750,7 @@ export const MapCommandCenter = ({
                                 <div className="flex-1 min-w-0">
                                   <h4 className="font-medium text-xs truncate">{perk.title}</h4>
                                   {perk.is_official_partner && (
-                                    <span className="text-[10px] text-amber-400">⭐ Partner</span>
+                                    <span className="text-[10px] text-amber-400">⭐ {mt('Partner')}</span>
                                   )}
                                 </div>
                               </div>
@@ -779,14 +781,14 @@ export const MapCommandCenter = ({
               {!expandedSession.stoppedAt && (
                 <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 border border-red-500/30">
                   <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                  <span className="text-[10px] text-red-400 font-bold">LIVE</span>
+                  <span className="text-[10px] text-red-400 font-bold">{mt("LIVE")}</span>
                 </div>
               )}
               <span className="text-xs text-white/40 font-mono">
                 {new Date(expandedSession.startedAt).toLocaleString()}
               </span>
               {expandedSession.totalSizeBytes ? (
-                <span className="text-xs text-purple-400/70 font-mono">{formatBytes(expandedSession.totalSizeBytes)}</span>
+                <span className="text-xs text-emerald-400/70 font-mono">{formatBytes(expandedSession.totalSizeBytes)}</span>
               ) : null}
               <span className="text-xs text-white/30 font-mono">
                 {expandedSession.snapshots.length} frames
@@ -804,7 +806,7 @@ export const MapCommandCenter = ({
                   }}
                   className="text-red-400 hover:text-red-300 hover:bg-red-500/20 h-8 text-xs"
                 >
-                  <Square className="w-3.5 h-3.5 mr-1.5 fill-current" /> Stop
+                  <Square className="w-3.5 h-3.5 mr-1.5 fill-current" /> {mt("Stop")}
                 </Button>
               ) : null}
               <Button
@@ -817,12 +819,12 @@ export const MapCommandCenter = ({
                 }}
                 className="text-white/30 hover:text-red-400 hover:bg-red-500/10 h-8 text-xs"
               >
-                <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Delete
+                <Trash2 className="w-3.5 h-3.5 mr-1.5" /> {mt("Delete")}
               </Button>
               <button
                 onClick={() => setExpandedSession(null)}
                 className="p-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-white"
-                title="Close (Esc)"
+                title={mt("Close (Esc)")}
               >
                 <X className="w-7 h-7" />
               </button>
@@ -901,13 +903,13 @@ const StudioSessionRow = ({ session, isActive, onStop, onPlay, onRemove, onExpan
             {formatDuration(session.startedAt, session.stoppedAt)}
           </span>
           <span className="text-[10px] text-white/30">·</span>
-          <span className="text-[10px] text-blue-400/80 font-mono">
+          <span className="text-[10px] text-emerald-400/80 font-mono">
             {session.snapshotCount || session.snapshots.length} frames
           </span>
           {sizeDisplay && (
             <>
               <span className="text-[10px] text-white/30">·</span>
-              <span className="text-[10px] text-purple-400/80 font-mono">{sizeDisplay}</span>
+              <span className="text-[10px] text-emerald-400/80 font-mono">{sizeDisplay}</span>
             </>
           )}
         </div>
@@ -921,7 +923,7 @@ const StudioSessionRow = ({ session, isActive, onStop, onPlay, onRemove, onExpan
             size="icon"
             onClick={onStop}
             className="h-7 w-7 text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded-lg"
-            title="Stop recording"
+            title={mt("Stop recording")}
           >
             <Square className="w-3.5 h-3.5 fill-current" />
           </Button>
@@ -931,7 +933,7 @@ const StudioSessionRow = ({ session, isActive, onStop, onPlay, onRemove, onExpan
             size="icon"
             onClick={onPlay}
             className="h-7 w-7 text-green-400 hover:text-green-300 hover:bg-green-500/20 rounded-lg"
-            title="Play session"
+            title={mt("Play session")}
           >
             <Play className="w-3.5 h-3.5 fill-current" />
           </Button>
@@ -941,7 +943,7 @@ const StudioSessionRow = ({ session, isActive, onStop, onPlay, onRemove, onExpan
           size="icon"
           onClick={onRemove}
           className="h-7 w-7 text-white/30 hover:text-red-400 hover:bg-red-500/10 rounded-lg"
-          title="Remove"
+          title={mt("Remove")}
         >
           <Trash2 className="w-3 h-3" />
         </Button>

@@ -22,9 +22,9 @@ interface HubsWorkspaceCardProps {
 
 // Workspace type config matching GlobalResourcesMap RESOURCE_CONFIG pattern
 const WORKSPACE_CONFIG: Record<WorkspaceType, { icon: any; color: string; label: string }> = {
-  hot_desk: { icon: Users, color: '#14b8a6', label: 'Hot Desk' },
-  private_office: { icon: DoorOpen, color: '#3b82f6', label: 'Private Office' },
-  meeting_room: { icon: Presentation, color: '#8b5cf6', label: 'Meeting Room' },
+  hot_desk: { icon: Users, color: '#34d399', label: 'Hot Desk' },
+  private_office: { icon: DoorOpen, color: '#10b981', label: 'Private Office' },
+  meeting_room: { icon: Presentation, color: '#059669', label: 'Meeting Room' },
   coworking: { icon: Building2, color: '#10b981', label: 'Coworking' },
   event_space: { icon: CalendarDays, color: '#f43f5e', label: 'Event Space' },
 };
