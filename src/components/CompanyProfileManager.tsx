@@ -588,6 +588,18 @@ export default function CompanyProfileManager() {
                     Revenue Generating
                   </Badge>
                 )}
+                {((company as any).tags || []).map((tag: string) => (
+                  tag === 'Venture Studio Project' ? (
+                    <Badge key={tag} className="text-[10px] gap-1 bg-violet-500/15 text-violet-300 border border-violet-400/30">
+                      <Sparkles className="h-3 w-3" />
+                      {tag}
+                    </Badge>
+                  ) : (
+                    <Badge key={tag} variant="secondary" className="text-[10px]">
+                      {tag}
+                    </Badge>
+                  )
+                ))}
               </div>
               <p className="text-xs md:text-sm text-muted-foreground mb-2">
                 Founded by <span className="font-medium text-foreground/80">{userProfile?.full_name || 'You'}</span>

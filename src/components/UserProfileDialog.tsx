@@ -359,6 +359,17 @@ export default function UserProfileDialog({
                           <BadgeCheck className="h-3 w-3" /> Revenue Generating
                         </Badge>
                       )}
+                      {((roleData.company as any).tags || []).map((tag: string) => (
+                        tag === 'Venture Studio Project' ? (
+                          <Badge key={tag} className="bg-violet-500/15 text-violet-300 border border-violet-400/30 gap-1 text-[10px]">
+                            <Rocket className="h-3 w-3" /> {tag}
+                          </Badge>
+                        ) : (
+                          <Badge key={tag} variant="secondary" className="text-[10px]">
+                            {tag}
+                          </Badge>
+                        )
+                      ))}
                     </CardTitle>
                     {roleData.company.description && (
                       <p className="text-sm text-muted-foreground mt-2">{roleData.company.description}</p>
