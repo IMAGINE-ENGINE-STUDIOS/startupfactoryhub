@@ -206,12 +206,12 @@ export default function InteractiveMandala({ height = 420 }: { height?: number }
       )}
 
       {/* floating controls — no card, element stays free */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-full backdrop-blur-md bg-background/30 border border-primary/20">
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-full bg-background/90 border border-border">
         {PALETTES.map((p, i) => (
           <button
             key={p}
             onClick={() => setPalette(i)}
-            className={`px-2 py-1 rounded-full text-[9px] font-futuristic tracking-[0.2em] transition-all ${
+            className={`px-2 py-1 rounded-full text-xs transition-all ${
               i === palette ? "bg-primary/25 text-primary" : "text-muted-foreground hover:text-primary"
             }`}
           >

@@ -138,44 +138,33 @@ const HotDealsEventFeedback = () => {
 
   return (
     <div
-      className="rounded-2xl overflow-hidden border-2 border-orange-500/40"
-      style={{
-        boxShadow: "0 0 40px rgba(249,115,22,0.1), inset 0 1px 0 rgba(249,115,22,0.05)",
-      }}
+      className="site-panel rounded-xl"
     >
-      <div className="bg-card/60 backdrop-blur-sm p-5 sm:p-6">
+      <div className="backdrop-blur-sm p-5 sm:p-6">
         {/* Header */}
         <div className="flex items-center gap-3 mb-5">
-          <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center border-2 border-orange-400/40"
-            style={{
-              background: "linear-gradient(135deg, hsl(25 95% 53% / 0.2), hsl(0 72% 51% / 0.1))",
-            }}
-          >
-            <Sparkles className="w-5 h-5 text-orange-400" />
-          </div>
           <div className="flex-1 min-w-0">
-            <h3 className="text-lg sm:text-xl font-black text-orange-400 font-futuristic tracking-wider uppercase">
-              Rate the Experience
+            <h3 className="text-lg sm:text-xl font-semibold text-accent">
+              Rate the event
             </h3>
-            <p className="text-xs text-muted-foreground font-futuristic tracking-wider mt-0.5">
-              ANONYMOUS FEEDBACK · NO LOGIN REQUIRED
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Anonymous, no account needed
             </p>
           </div>
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground font-futuristic tracking-wider">
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
             <Users className="w-3.5 h-3.5" />
-            <span>{feedback.length} TOTAL</span>
+            <span>{feedback.length} in total</span>
           </div>
         </div>
 
         {/* Category Tabs */}
         <Tabs value={category} onValueChange={(v) => setCategory(v as Category)} className="mb-5">
-          <TabsList className="bg-muted/30 border border-orange-500/20 grid grid-cols-2 sm:grid-cols-4 h-auto">
+          <TabsList className="bg-muted/30 border border-border grid grid-cols-2 sm:grid-cols-4 h-auto">
             {CATEGORIES.map((c) => (
               <TabsTrigger
                 key={c.value}
                 value={c.value}
-                className="font-futuristic tracking-wider text-xs uppercase data-[state=active]:bg-orange-500/20 data-[state=active]:text-orange-400 data-[state=active]:shadow-none"
+                className=" text-xs data-[state=active]:bg-primary/15 data-[state=active]:text-accent data-[state=active]:shadow-none"
               >
                 {c.label}
               </TabsTrigger>
@@ -186,24 +175,21 @@ const HotDealsEventFeedback = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* LEFT: Submit form OR thanks */}
           <div
-            className="rounded-xl border border-orange-500/20 p-4 sm:p-5"
-            style={{
-              background: "linear-gradient(135deg, hsl(25 95% 53% / 0.04), hsl(0 0% 0% / 0.2))",
-            }}
+            className="rounded-xl border border-border p-4 sm:p-5"
           >
             {alreadySubmitted ? (
               <div className="flex flex-col items-center justify-center text-center py-8 gap-3">
-                <CheckCircle2 className="w-12 h-12 text-orange-400" />
-                <p className="text-orange-400 font-futuristic tracking-wider font-black text-sm uppercase">
+                <CheckCircle2 className="w-12 h-12 text-accent" />
+                <p className="text-accent font-semibold text-sm">
                   Thanks for your feedback
                 </p>
-                <p className="text-muted-foreground text-xs font-futuristic tracking-wider max-w-xs">
-                  Your anonymous rating has been recorded for the {CATEGORIES.find((c) => c.value === category)?.label.toUpperCase()} category.
+                <p className="text-muted-foreground text-xs max-w-xs">
+                  Your anonymous rating has been recorded for the {CATEGORIES.find((c) => c.value === category)?.label} category.
                 </p>
               </div>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground font-futuristic tracking-wider mb-3 uppercase">
+                <p className="text-xs text-muted-foreground mb-3">
                   How was the {CATEGORIES.find((c) => c.value === category)?.label}?
                 </p>
 
@@ -223,22 +209,22 @@ const HotDealsEventFeedback = () => {
                       >
                         <Star
                           className={`w-8 h-8 transition-colors ${
-                            active ? "fill-orange-400 text-orange-400" : "text-muted-foreground/40"
+                            active ? "fill-current text-accent" : "text-muted-foreground/40"
                           }`}
                         />
                       </button>
                     );
                   })}
                   {rating > 0 && (
-                    <span className="ml-2 text-orange-400 font-futuristic font-black text-lg">{rating}/5</span>
+                    <span className="ml-2 text-accent font-semibold text-lg">{rating}/5</span>
                   )}
                 </div>
 
                 {/* Comment */}
                 <div className="mb-3">
-                  <label className="text-xs text-muted-foreground font-futuristic tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <label className="text-xs text-muted-foreground mb-1.5 flex items-center gap-1.5">
                     <MessageCircle className="w-3.5 h-3.5" />
-                    OPTIONAL COMMENT
+                    Comment (optional)
                   </label>
                   <Textarea
                     value={comment}
@@ -246,27 +232,24 @@ const HotDealsEventFeedback = () => {
                     placeholder="Share what worked or what could improve..."
                     maxLength={1000}
                     rows={3}
-                    className="bg-background/60 border-orange-500/20 focus-visible:ring-orange-400/40 resize-none text-sm"
+                    className="bg-background/60 border-border focus-visible:ring-primary resize-none text-sm"
                   />
-                  <div className="text-right text-[10px] text-muted-foreground/60 mt-1 font-mono">
+                  <div className="text-right text-xs text-muted-foreground/60 mt-1 font-mono">
                     {comment.length}/1000
                   </div>
                 </div>
 
                 {error && (
-                  <p className="text-xs text-red-400 font-futuristic tracking-wider mb-2">{error}</p>
+                  <p className="text-xs text-accent mb-2">{error}</p>
                 )}
 
                 <button
                   onClick={handleSubmit}
                   disabled={submitting || rating === 0}
-                  className="w-full py-2.5 rounded-lg font-futuristic font-black tracking-wider text-sm uppercase border-2 border-orange-400/40 text-orange-400 hover:bg-orange-500/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  style={{
-                    background: "linear-gradient(135deg, hsl(25 95% 53% / 0.15), hsl(0 72% 51% / 0.05))",
-                  }}
+                  className="w-full py-2.5 rounded-lg font-semibold text-sm border border-border text-accent hover:bg-primary/15 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   <Send className="w-4 h-4" />
-                  {submitting ? "Submitting..." : "Submit Anonymous Rating"}
+                  {submitting ? "Submitting..." : "Send anonymous rating"}
                 </button>
               </>
             )}
@@ -274,19 +257,16 @@ const HotDealsEventFeedback = () => {
 
           {/* RIGHT: Aggregate */}
           <div
-            className="rounded-xl border border-orange-500/20 p-4 sm:p-5"
-            style={{
-              background: "linear-gradient(135deg, hsl(0 0% 0% / 0.3), hsl(25 95% 53% / 0.04))",
-            }}
+            className="rounded-xl border border-border p-4 sm:p-5"
           >
-            <p className="text-xs text-muted-foreground font-futuristic tracking-wider mb-3 uppercase">
-              Live Aggregate · {CATEGORIES.find((c) => c.value === category)?.label}
+            <p className="text-xs text-muted-foreground mb-3">
+              Results so far: {CATEGORIES.find((c) => c.value === category)?.label}
             </p>
 
             {total === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 gap-2">
                 <Star className="w-10 h-10 text-muted-foreground/30" />
-                <p className="text-muted-foreground text-sm font-futuristic tracking-wider">
+                <p className="text-muted-foreground text-sm">
                   Be the first to rate
                 </p>
               </div>
@@ -294,11 +274,7 @@ const HotDealsEventFeedback = () => {
               <>
                 <div className="flex items-baseline gap-3 mb-4">
                   <span
-                    className="text-5xl font-black font-futuristic text-transparent bg-clip-text"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(90deg, hsl(0 72% 51%), hsl(25 95% 53%), hsl(48 96% 53%))",
-                    }}
+                    className="text-5xl font-semibold"
                   >
                     {avg.toFixed(1)}
                   </span>
@@ -309,14 +285,14 @@ const HotDealsEventFeedback = () => {
                           key={n}
                           className={`w-4 h-4 ${
                             n <= Math.round(avg)
-                              ? "fill-orange-400 text-orange-400"
+                              ? "fill-current text-accent"
                               : "text-muted-foreground/30"
                           }`}
                         />
                       ))}
                     </div>
-                    <span className="text-xs text-muted-foreground font-futuristic tracking-wider mt-1">
-                      {total} {total === 1 ? "RATING" : "RATINGS"}
+                    <span className="text-xs text-muted-foreground mt-1">
+                      {total} {total === 1 ? "rating" : "ratings"}
                     </span>
                   </div>
                 </div>
@@ -329,14 +305,12 @@ const HotDealsEventFeedback = () => {
                     return (
                       <div key={star} className="flex items-center gap-2 text-xs">
                         <span className="w-3 text-muted-foreground font-mono">{star}</span>
-                        <Star className="w-3 h-3 text-orange-400/60" />
+                        <Star className="w-3 h-3 text-accent" />
                         <div className="flex-1 h-1.5 rounded-full bg-muted/40 overflow-hidden">
                           <div
-                            className="h-full rounded-full transition-all"
+                            className="h-full rounded-full bg-primary transition-all"
                             style={{
-                              width: `${pct}%`,
-                              background:
-                                "linear-gradient(90deg, hsl(0 72% 51%), hsl(25 95% 53%), hsl(48 96% 53%))",
+                              width: `${pct}%`
                             }}
                           />
                         </div>
@@ -349,14 +323,14 @@ const HotDealsEventFeedback = () => {
                 {/* Recent comments */}
                 {recentComments.length > 0 && (
                   <>
-                    <p className="text-[10px] text-muted-foreground font-futuristic tracking-wider mb-2 uppercase flex items-center gap-1.5">
-                      <MessageCircle className="w-3 h-3" /> Recent Anonymous Comments
+                    <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
+                      <MessageCircle className="w-3 h-3" /> Latest comments
                     </p>
                     <div className="space-y-2 max-h-40 overflow-y-auto pr-1 scrollbar-hide">
                       {recentComments.map((c) => (
                         <div
                           key={c.id}
-                          className="text-xs p-2 rounded border border-orange-500/10 bg-background/40"
+                          className="text-xs p-2 rounded border border-border bg-background/40"
                         >
                           <div className="flex items-center gap-1 mb-1">
                             {[1, 2, 3, 4, 5].map((n) => (
@@ -364,7 +338,7 @@ const HotDealsEventFeedback = () => {
                                 key={n}
                                 className={`w-2.5 h-2.5 ${
                                   n <= c.rating
-                                    ? "fill-orange-400 text-orange-400"
+                                    ? "fill-current text-accent"
                                     : "text-muted-foreground/20"
                                 }`}
                               />

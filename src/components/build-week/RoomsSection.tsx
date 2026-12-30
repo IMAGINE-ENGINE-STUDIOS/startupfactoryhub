@@ -92,13 +92,13 @@ export function RoomViewer({
   return (
     <div className="fixed inset-0 z-[100] flex flex-col bg-[#02060f]/95 backdrop-blur-xl">
       <div className="flex items-center gap-3 border-b border-white/15 bg-white/[0.04] px-3 py-2.5 sm:px-5">
-        <Video className="h-5 w-5 shrink-0 text-teal-300" />
+        <Video className="h-5 w-5 shrink-0 text-accent" />
         <p className="min-w-0 flex-1 truncate text-sm font-medium sm:text-base">
           {title}
         </p>
         <Badge
           variant="secondary"
-          className="hidden shrink-0 border border-teal-300/30 bg-teal-400/10 text-teal-200 sm:inline-flex"
+          className="hidden shrink-0 border border-primary/50 bg-primary/15 text-accent sm:inline-flex"
         >
           Live room
         </Badge>
@@ -264,7 +264,7 @@ export function TeamRoomButton({
       {room ? (
         <Button
           onClick={() => setViewing(true)}
-          className="shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+         
         >
           <Video className="mr-2 h-4 w-4" /> Join team room
         </Button>
@@ -272,7 +272,7 @@ export function TeamRoomButton({
         <Button
           onClick={handleOpen}
           disabled={busy}
-          className="shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+         
         >
           {busy ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -544,12 +544,12 @@ export default function RoomsSection({
       <Card className={BW_GLASS_CARD}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 min-w-0">
-            <Video className="h-5 w-5 shrink-0 text-teal-300" />
+            <Video className="h-5 w-5 shrink-0 text-accent" />
             <span className="min-w-0 break-words">Video Build Rooms</span>
             {stage && (
               <Badge
                 variant="secondary"
-                className="shrink-0 border border-teal-300/30 bg-teal-400/10 text-teal-200"
+                className="shrink-0 border border-primary/50 bg-primary/15 text-accent"
               >
                 Networking live
               </Badge>
@@ -567,13 +567,13 @@ export default function RoomsSection({
               {/* ------------------------------------------------ Networking Room */}
               <div className={`rounded-[2px] border ${BW_GLASS_PANEL} p-4 sm:p-5`}>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center min-w-0">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[2px] border border-cyan-300/40 bg-cyan-400/10 shadow-[0_0_18px_rgba(34,211,238,0.25)]">
-                    <Presentation className="h-6 w-6 text-cyan-200" />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[2px] border border-primary/50 bg-primary/15">
+                    <Presentation className="h-6 w-6 text-accent" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold break-words">
                       Networking Room
-                      <span className="ml-2 align-middle font-mono text-[10px] uppercase tracking-[0.25em] text-teal-300">
+                      <span className="ml-2 align-middle text-sm text-accent">
                         Kickoff · Checkpoints · Demo Day
                       </span>
                     </p>
@@ -586,7 +586,7 @@ export default function RoomsSection({
                   <Button
                     onClick={handleJoinStage}
                     disabled={stageBusy}
-                    className="shrink-0 shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                    className="shrink-0"
                   >
                     {stageBusy ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -605,7 +605,7 @@ export default function RoomsSection({
               {/* ------------------------------------------- Room list */}
               {loading ? (
                 <div className="flex justify-center py-4">
-                  <Loader2 className="h-5 w-5 animate-spin text-cyan-300" />
+                  <Loader2 className="h-5 w-5 animate-spin text-accent" />
                 </div>
               ) : !joined ? (
                 <p className="text-sm text-muted-foreground break-words">
@@ -634,7 +634,7 @@ export default function RoomsSection({
                             {room.kind === 'team' ? (
                               <Badge
                                 variant="secondary"
-                                className="shrink-0 border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+                                className="shrink-0 border border-primary/50 bg-primary/15 text-accent"
                               >
                                 <Users className="mr-1 h-3 w-3" /> Team room
                               </Badge>
@@ -655,7 +655,7 @@ export default function RoomsSection({
                           <Button
                             size="sm"
                             onClick={() => setViewing(room)}
-                            className="shadow-[0_0_18px_rgba(45,212,191,0.3)]"
+                           
                           >
                             <Video className="mr-2 h-4 w-4" /> Join room
                           </Button>

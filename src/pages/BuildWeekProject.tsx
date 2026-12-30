@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import SitePage, { SiteLoading } from '@/components/site/SitePage';
 import PortalBackdrop from '@/components/build-week/PortalBackdrop';
 import {
   GitHubHandleLink,
@@ -46,12 +47,10 @@ import {
 // Untyped handle for the hackathon tables (same pattern as Step 1/2 lobby).
 const db = supabase as any;
 
-const NAVY_BG = 'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)';
+const NAVY_BG = 'hsl(var(--background))';
 // Liquid Glass surface (founder order 2026-12-14) — the one shared recipe
 // in components/build-week/glass.ts, applied to every portal surface.
 const TRON_CARD = BW_GLASS_CARD;
-const TRON_GRID =
-  'linear-gradient(rgba(45,212,191,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(45,212,191,0.05) 1px, transparent 1px)';
 
 function initials(name: string | null, userId: string): string {
   if (name) {
@@ -215,16 +214,15 @@ const BuildWeekProject = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: NAVY_BG }}>
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-300" />
-      </div>
+      <SitePage className="site-build"><SiteLoading /></SitePage>
     );
   }
 
   if (unavailable || !event || !team) {
     return (
+      <SitePage className="site-build">
       <div
-        className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
+        className="relative min-h-[80vh] w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
         style={{ background: NAVY_BG }}
       >
         <PortalBackdrop />
@@ -252,6 +250,7 @@ const BuildWeekProject = () => {
           </Card>
         </div>
       </div>
+      </SitePage>
     );
   }
 
@@ -264,17 +263,17 @@ const BuildWeekProject = () => {
     : null;
 
   return (
+    <SitePage className="site-build">
     <div
-      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
+      className="relative min-h-[80vh] w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
       style={{ background: NAVY_BG }}
     >
       {/* Founder's cyberpunk cityscape + scrim + full-page Matrix rain,
           fixed behind everything on this page. */}
       <PortalBackdrop />
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
       {/* Edge to edge (founder order): full width, minimal gutter, deep
           bottom padding so the floating Genius AI button clears content. */}
-      <div className="relative z-10 w-full px-2 py-2 sm:px-3 sm:py-3">
+      <div className="relative z-10 w-full px-2 py-3 sm:px-3">
         <Link
           to={`/build-week/${event.slug}`}
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -283,21 +282,16 @@ const BuildWeekProject = () => {
         </Link>
 
         {/* Hero */}
-        <div className={`relative mt-2 min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_HERO} px-3 py-4 sm:px-5 sm:py-5`}>
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{ backgroundImage: TRON_GRID, backgroundSize: '50px 50px' }}
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
+        <div className={`relative mt-2 min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_HERO} px-4 py-8 sm:px-8 sm:py-12`}>
           <div className="relative z-10 min-w-0">
-            <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
+            <p className="mb-2 text-sm text-accent">
               {team.name}
             </p>
-            <h1 className="text-3xl sm:text-5xl font-bold uppercase tracking-wide min-w-0 break-words [text-shadow:0_0_24px_rgba(45,212,191,0.35)]">
+            <h1 className="site-title min-w-0 break-words">
               {project?.title || 'Untitled project'}
             </h1>
             {project?.pitch && (
-              <p className="mt-3 max-w-2xl text-base sm:text-lg text-cyan-100/90 break-words">
+              <p className="mt-3 max-w-2xl text-base sm:text-lg text-foreground break-words">
                 {project.pitch}
               </p>
             )}
@@ -318,7 +312,7 @@ const BuildWeekProject = () => {
               {team.looking_for_members && !locked && (
                 <Badge
                   variant="secondary"
-                  className="border border-teal-300/30 bg-teal-400/10 text-teal-200"
+                  className="border border-primary/50 bg-primary/15 text-accent"
                 >
                   Looking for members
                 </Badge>
@@ -326,7 +320,7 @@ const BuildWeekProject = () => {
             </p>
             <div className="mt-2 flex flex-wrap gap-3">
               {demoUrl && (
-                <Button asChild className="shadow-[0_0_24px_rgba(45,212,191,0.35)]">
+                <Button asChild>
                   <a href={demoUrl} target="_blank" rel="noreferrer">
                     <Play className="mr-2 h-4 w-4" /> Open the demo
                   </a>
@@ -379,7 +373,7 @@ const BuildWeekProject = () => {
                     href={demoUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-cyan-300 underline underline-offset-2 break-all"
+                    className="inline-flex items-center gap-1.5 text-accent underline underline-offset-2 break-all"
                   >
                     <ExternalLink className="h-4 w-4 shrink-0" /> {demoUrl}
                   </a>
@@ -403,11 +397,11 @@ const BuildWeekProject = () => {
                     key={member.id}
                     className={`flex items-center gap-3 rounded-[2px] border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
                   >
-                    <Avatar className="h-9 w-9 shrink-0 border border-teal-300/30">
+                    <Avatar className="h-9 w-9 shrink-0 border border-primary/50">
                       {member.avatar_url && (
                         <AvatarImage src={member.avatar_url} alt="" />
                       )}
-                      <AvatarFallback className="bg-cyan-400/10 text-[10px] font-semibold text-cyan-200">
+                      <AvatarFallback className="bg-primary/15 text-xs font-semibold text-accent">
                         {initials(member.full_name, member.user_id)}
                       </AvatarFallback>
                     </Avatar>
@@ -472,6 +466,7 @@ const BuildWeekProject = () => {
         </div>
       </div>
     </div>
+    </SitePage>
   );
 };
 

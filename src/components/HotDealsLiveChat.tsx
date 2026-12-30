@@ -20,16 +20,16 @@ const SPACE_MODELS = [
 ];
 
 const ThreeDModelCard = ({ modelName }: { modelName: string }) => (
-  <div className="flex items-center gap-2 rounded-lg border border-orange-400/30 bg-gradient-to-r from-red-500/10 to-orange-500/10 px-3 py-2 my-1">
-    <Rotate3D className="w-4 h-4 text-orange-400 shrink-0" />
-    <span className="text-orange-400 text-xs font-bold truncate">{modelName}</span>
+  <div className="flex items-center gap-2 rounded-lg border border-border bg-primary/10 px-3 py-2 my-1">
+    <Rotate3D className="w-4 h-4 text-accent shrink-0" />
+    <span className="text-accent text-xs font-bold truncate">{modelName}</span>
     <a
       href="#3d-viewer"
       onClick={(e) => {
         e.preventDefault();
         document.getElementById("3d-viewer")?.scrollIntoView({ behavior: "smooth" });
       }}
-      className="ml-auto text-[10px] text-orange-300 hover:text-orange-200 underline shrink-0"
+      className="ml-auto text-xs text-accent hover:text-foreground underline shrink-0"
     >
       View 3D
     </a>
@@ -124,12 +124,11 @@ const HotDealsLiveChat = () => {
   };
 
   return (
-    <div className="racing-card rounded-2xl p-1">
-      <div className="bg-card/60 rounded-xl p-4">
+    <div className="site-panel rounded-xl">
+      <div className="p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-3">
-          <MessageSquare className="w-4 h-4 text-orange-400" />
-          <span className="text-orange-400 text-xs font-futuristic font-bold tracking-wider">PIT STOP CHAT</span>
-          <span className="text-muted-foreground text-[10px] ml-auto">{messages.length} messages</span>
+          <span className="text-lg font-semibold">Chat</span>
+          <span className="text-muted-foreground text-xs ml-auto">{messages.length} messages</span>
         </div>
 
         <div ref={scrollRef} className="h-[300px] overflow-y-auto space-y-2 mb-3 pr-1 scrollbar-thin">
@@ -138,11 +137,11 @@ const HotDealsLiveChat = () => {
           )}
           {messages.map((msg) => (
             <div key={msg.id} className="flex gap-2 items-start">
-              <div className="w-6 h-6 rounded-full bg-gradient-to-br from-red-500/30 to-orange-500/30 flex items-center justify-center text-orange-400 text-[10px] font-bold shrink-0 border border-orange-400/20">
+              <div className="w-6 h-6 rounded-full bg-primary/15 flex items-center justify-center text-accent text-xs font-bold shrink-0 border border-border">
                 {msg.sender_name[0]?.toUpperCase()}
               </div>
               <div className="min-w-0">
-                <span className="text-orange-400 text-[10px] font-semibold">{msg.sender_name}</span>
+                <span className="text-accent text-xs font-semibold">{msg.sender_name}</span>
                 {renderMessageContent(msg)}
               </div>
             </div>
@@ -156,9 +155,9 @@ const HotDealsLiveChat = () => {
               value={voterName}
               onChange={(e) => setVoterName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && register()}
-              className="text-xs border-orange-400/30 focus-visible:ring-orange-400"
+              className="text-xs border-border focus-visible:ring-primary"
             />
-            <Button onClick={register} size="sm" className="bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white text-xs font-bold">
+            <Button onClick={register} size="sm" className="bg-primary text-primary-foreground hover:bg-foreground text-xs font-bold">
               Join
             </Button>
           </div>
@@ -178,9 +177,9 @@ const HotDealsLiveChat = () => {
               </div>
             )}
             {showModels && (
-              <div className="absolute bottom-12 left-8 z-50 bg-card border border-orange-400/30 rounded-lg p-2 shadow-lg min-w-[200px]">
+              <div className="absolute bottom-12 left-8 z-50 bg-card border border-border rounded-lg p-2 shadow-lg min-w-[200px]">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-orange-400 text-[10px] font-bold">Share 3D Model</span>
+                  <span className="text-accent text-xs font-bold">Share 3D Model</span>
                   <button onClick={() => setShowModels(false)} className="text-muted-foreground hover:text-foreground">
                     <X className="w-3 h-3" />
                   </button>
@@ -189,9 +188,9 @@ const HotDealsLiveChat = () => {
                   <button
                     key={m.key}
                     onClick={() => handleModelSelect(m)}
-                    className="w-full text-left px-2 py-1.5 text-xs text-foreground hover:bg-orange-500/10 rounded flex items-center gap-2"
+                    className="w-full text-left px-2 py-1.5 text-xs text-foreground hover:bg-primary/15 rounded flex items-center gap-2"
                   >
-                    <Rotate3D className="w-3 h-3 text-orange-400" />
+                    <Rotate3D className="w-3 h-3 text-accent" />
                     {m.label}
                   </button>
                 ))}
@@ -200,14 +199,14 @@ const HotDealsLiveChat = () => {
             <div className="flex gap-1.5 items-center">
               <button
                 onClick={() => { setShowEmoji(!showEmoji); setShowModels(false); }}
-                className="p-1.5 rounded-md hover:bg-orange-500/10 text-orange-400 transition-colors"
+                className="p-1.5 rounded-md hover:bg-primary/15 text-accent transition-colors"
                 title="Emoji"
               >
                 <Smile className="w-4 h-4" />
               </button>
               <button
                 onClick={() => { setShowModels(!showModels); setShowEmoji(false); }}
-                className="p-1.5 rounded-md hover:bg-orange-500/10 text-orange-400 transition-colors"
+                className="p-1.5 rounded-md hover:bg-primary/15 text-accent transition-colors"
                 title="Share 3D Model"
               >
                 <Rotate3D className="w-4 h-4" />
@@ -220,9 +219,9 @@ const HotDealsLiveChat = () => {
                 onKeyDown={(e) => e.key === "Enter" && sendMessage()}
                 onFocus={() => { setShowEmoji(false); setShowModels(false); }}
                 maxLength={500}
-                className="flex-1 text-xs border-orange-400/30 focus-visible:ring-orange-400"
+                className="flex-1 text-xs border-border focus-visible:ring-primary"
               />
-              <Button onClick={() => sendMessage()} size="sm" className="bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white text-xs font-bold">
+              <Button onClick={() => sendMessage()} size="sm" className="bg-primary text-primary-foreground hover:bg-foreground text-xs font-bold">
                 <Send className="w-3.5 h-3.5" />
               </Button>
             </div>

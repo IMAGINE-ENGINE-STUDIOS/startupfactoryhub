@@ -82,18 +82,18 @@ function ModelCard({
           })
         ) : (
           <div className="grid h-full w-full place-items-center">
-            <Box className="h-10 w-10 text-cyan-300/50" />
+            <Box className="h-10 w-10 text-accent" />
           </div>
         )}
-        <span className="absolute left-2 top-2 flex items-center gap-1 rounded-[2px] border border-teal-300/30 bg-[#02060f]/70 px-2 py-0.5 text-[10px] font-medium text-teal-200">
+        <span className="absolute left-2 top-2 flex items-center gap-1 rounded-[2px] border border-primary/50 bg-[#02060f]/70 px-2 py-0.5 text-xs font-medium text-accent">
           <MapPin className="h-3 w-3" />
           {model.city}
         </span>
-        <span className="absolute bottom-2 right-2 rounded-[2px] bg-[#02060f]/70 px-2 py-0.5 text-[10px] tabular-nums text-slate-300">
+        <span className="absolute bottom-2 right-2 rounded-[2px] bg-[#02060f]/70 px-2 py-0.5 text-xs tabular-nums text-foreground">
           {model.sizeLabel}
         </span>
       </div>
-      <p className="mt-2 text-sm font-semibold text-slate-50 break-words">
+      <p className="mt-2 text-sm font-semibold text-foreground break-words">
         {model.name}
       </p>
       <p className="mt-1 flex-1 text-xs leading-relaxed text-muted-foreground break-words">

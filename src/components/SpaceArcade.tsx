@@ -7,11 +7,11 @@ import LunarLanderGame from "./LunarLanderGame";
 import SpaceTetrisGame from "./SpaceTetrisGame";
 
 const GAMES = [
-  { id: "invaders", name: "INVADERS", icon: Shield, component: SpaceInvadersGame },
-  { id: "asteroids", name: "ASTEROIDS", icon: Rocket, component: AsteroidDodgerGame },
-  { id: "pacman", name: "PAC-MAN", icon: Circle, component: SpacePacmanGame },
-  { id: "lander", name: "LANDER", icon: Moon, component: LunarLanderGame },
-  { id: "tetris", name: "TETRIS", icon: LayoutGrid, component: SpaceTetrisGame },
+  { id: "invaders", name: "Invaders", icon: Shield, component: SpaceInvadersGame },
+  { id: "asteroids", name: "Asteroids", icon: Rocket, component: AsteroidDodgerGame },
+  { id: "pacman", name: "Pac-Man", icon: Circle, component: SpacePacmanGame },
+  { id: "lander", name: "Lander", icon: Moon, component: LunarLanderGame },
+  { id: "tetris", name: "Tetris", icon: LayoutGrid, component: SpaceTetrisGame },
 ] as const;
 
 const SpaceArcade = () => {
@@ -26,9 +26,10 @@ const SpaceArcade = () => {
           const Icon = game.icon;
           return (
             <button
+              aria-label={game.name}
               key={game.id}
               onClick={() => setActiveGame(i)}
-              className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[10px] font-futuristic tracking-wider transition-all ${
+              className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-sm transition-all ${
                 i === activeGame
                   ? "bg-primary/20 text-primary border border-primary/40"
                   : "glass-morphism text-muted-foreground hover:text-primary border border-transparent hover:border-primary/20"

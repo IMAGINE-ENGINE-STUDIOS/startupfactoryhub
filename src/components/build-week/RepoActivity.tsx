@@ -46,7 +46,7 @@ export function GitHubHandleLink({
       href={`https://github.com/${handle}`}
       target="_blank"
       rel="noreferrer"
-      className={`inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200 underline-offset-2 hover:underline ${className}`}
+      className={`inline-flex items-center gap-1 text-accent hover:text-accent underline-offset-2 hover:underline ${className}`}
     >
       <Github className="h-3.5 w-3.5 shrink-0" />@{handle}
       {verified && (
@@ -56,7 +56,7 @@ export function GitHubHandleLink({
           role="img"
           className="inline-flex"
         >
-          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-accent" />
         </span>
       )}
     </a>
@@ -111,12 +111,12 @@ export function RepoLastCommitLine({ repoUrl }: { repoUrl: string | null | undef
 
   return (
     <span ref={rootRef} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
-      <Github className="h-3.5 w-3.5 shrink-0 text-cyan-300/80" />
+      <Github className="h-3.5 w-3.5 shrink-0 text-accent" />
       <a
         href={parsed.url}
         target="_blank"
         rel="noreferrer"
-        className="text-cyan-300/90 hover:text-cyan-200 underline-offset-2 hover:underline truncate"
+        className="text-accent hover:text-accent underline-offset-2 hover:underline truncate"
       >
         {parsed.owner}/{parsed.repo}
       </a>
@@ -132,7 +132,7 @@ export function RepoLastCommitLine({ repoUrl }: { repoUrl: string | null | undef
                   href={`https://github.com/${result.commit.authorLogin}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-cyan-300/90 hover:text-cyan-200 underline-offset-2 hover:underline"
+                  className="text-accent hover:text-accent underline-offset-2 hover:underline"
                 >
                   @{result.commit.authorLogin}
                 </a>
@@ -206,7 +206,7 @@ export function RepoActivityCard({
           </p>
         ) : loading && !activity ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
+            <Loader2 className="h-4 w-4 animate-spin text-accent" />
             Reading the repo from GitHub…
           </p>
         ) : activity?.status === 'not-found' ? (
@@ -224,7 +224,7 @@ export function RepoActivityCard({
               href={parsed.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm text-cyan-300 underline underline-offset-2 break-all"
+              className="inline-flex items-center gap-1.5 text-sm text-accent underline underline-offset-2 break-all"
             >
               <ExternalLink className="h-4 w-4 shrink-0" /> {parsed.url}
             </a>
@@ -237,7 +237,7 @@ export function RepoActivityCard({
               href={parsed.url}
               target="_blank"
               rel="noreferrer"
-              className="text-cyan-300 underline underline-offset-2"
+              className="text-accent underline underline-offset-2"
             >
               {parsed.owner}/{parsed.repo}
             </a>{' '}
@@ -250,7 +250,7 @@ export function RepoActivityCard({
               href={parsed.url}
               target="_blank"
               rel="noreferrer"
-              className="text-cyan-300 underline underline-offset-2"
+              className="text-accent underline underline-offset-2"
             >
               {parsed.owner}/{parsed.repo}
             </a>{' '}
@@ -265,14 +265,14 @@ export function RepoActivityCard({
                   href={activity.meta.htmlUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-medium text-cyan-200 hover:text-cyan-100 underline-offset-2 hover:underline break-all"
+                  className="font-medium text-accent hover:text-foreground underline-offset-2 hover:underline break-all"
                 >
                   {activity.meta.fullName}
                 </a>
                 {activity.meta.language && (
                   <Badge
                     variant="secondary"
-                    className="border border-teal-300/30 bg-teal-400/10 text-teal-200"
+                    className="border border-primary/50 bg-primary/15 text-accent"
                   >
                     {activity.meta.language}
                   </Badge>
@@ -313,13 +313,13 @@ export function RepoActivityCard({
                       key={c.sha}
                       className={`flex items-start gap-2.5 rounded-[2px] border ${BW_GLASS_PANEL} px-3 py-2 min-w-0`}
                     >
-                      <GitCommitHorizontal className="h-4 w-4 mt-0.5 shrink-0 text-teal-300" />
+                      <GitCommitHorizontal className="h-4 w-4 mt-0.5 shrink-0 text-accent" />
                       <div className="min-w-0 flex-1">
                         <a
                           href={c.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="block truncate text-sm text-foreground hover:text-cyan-200"
+                          className="block truncate text-sm text-foreground hover:text-accent"
                           title={c.message}
                         >
                           {c.message}
@@ -330,7 +330,7 @@ export function RepoActivityCard({
                               href={`https://github.com/${c.authorLogin}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-cyan-300/90 hover:text-cyan-200 underline-offset-2 hover:underline"
+                              className="text-accent hover:text-accent underline-offset-2 hover:underline"
                             >
                               @{c.authorLogin}
                             </a>

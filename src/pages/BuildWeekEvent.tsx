@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { UserIdentity } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import SitePage, { SiteLoading } from '@/components/site/SitePage';
 import PortalBackdrop from '@/components/build-week/PortalBackdrop';
 import { ClosedBanner, ClosedTag } from '@/components/build-week/ClosedTag';
 import TeamsSection from '@/components/build-week/TeamsSection';
@@ -72,11 +73,8 @@ const db = supabase as any;
  * (the platform's Accelerated Fundraising gradient), the tech grid and
  * the platform's own Matrix rain in the hero.
  */
-const NAVY_BG =
-  'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)';
+const NAVY_BG = 'hsl(var(--background))';
 const TRON_CARD = BW_GLASS_CARD;
-const TRON_GRID =
-  'linear-gradient(rgba(45,212,191,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(45,212,191,0.05) 1px, transparent 1px)';
 
 const PHASE_COPY: Record<string, { badge: string; headline: string }> = {
   before: { badge: 'Boots up soon', headline: 'Suit up. The build starts soon.' },
@@ -100,10 +98,10 @@ function CountdownBoxes({ target, now }: { target: string; now: Date }) {
           key={c.label}
           className={`min-w-0 rounded-[2px] border ${BW_GLASS_CHIP} px-2 py-3 text-center`}
         >
-          <div className="font-mono text-2xl sm:text-3xl font-bold tabular-nums leading-none text-cyan-200 [text-shadow:0_0_12px_rgba(34,211,238,0.65)]">
+          <div className="font-mono text-2xl sm:text-3xl font-bold tabular-nums leading-none text-accent">
             {String(c.value).padStart(2, '0')}
           </div>
-          <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="mt-1 text-xs text-muted-foreground">
             {c.label}
           </div>
         </div>
@@ -653,19 +651,15 @@ const BuildWeekEvent = () => {
 
   if (loading) {
     return (
-      <div
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: NAVY_BG }}
-      >
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-300" />
-      </div>
+      <SitePage className="site-build"><SiteLoading /></SitePage>
     );
   }
 
   if (unavailable || !event || !state) {
     return (
+      <SitePage className="site-build">
       <div
-        className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
+        className="relative min-h-[80vh] w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
         style={{ background: NAVY_BG }}
       >
         <PortalBackdrop />
@@ -693,25 +687,25 @@ const BuildWeekEvent = () => {
           </Card>
         </div>
       </div>
+      </SitePage>
     );
   }
 
   const phaseCopy = PHASE_COPY[state.phase];
 
   return (
+    <SitePage className="site-build">
     <div
-      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
+      className="relative min-h-[80vh] w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
       style={{ background: NAVY_BG }}
     >
       {/* Founder's cyberpunk cityscape + scrim + full-page Matrix rain,
           fixed behind everything on this page. */}
       <PortalBackdrop />
-      {/* teal→cyan→indigo accent line, as on the Accelerated Fundraising hero */}
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
       {/* Edge to edge (founder order): full viewport width, a few px of
           gutter only; deep bottom padding so the floating Genius AI
           button never covers card content. */}
-      <div className="relative z-10 w-full px-2 py-2 sm:px-3 sm:py-3">
+      <div className="relative z-10 w-full px-2 py-3 sm:px-3">
         <Link
           to="/build-week"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -726,29 +720,21 @@ const BuildWeekEvent = () => {
 
         {/* Hero + countdown — tech grid behind; the Matrix rain is the
             page-wide fixed layer (PortalBackdrop), text on top */}
-        <div className={`relative mt-2 min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_HERO} px-3 py-4 sm:px-5 sm:py-5`}>
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{ backgroundImage: TRON_GRID, backgroundSize: '50px 50px' }}
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
+        <div className={`relative mt-2 min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_HERO} px-4 py-8 sm:px-8 sm:py-12`}>
           <div className="relative z-10 min-w-0">
-          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
-            Hackathon Portal — Zero Gatekeepers
-          </p>
           <Badge
             variant="secondary"
-            className="mb-3 border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+            className="mb-3 border border-primary/50 bg-primary/15 text-accent"
           >
             {(state.phase === 'building' || state.phase === 'voting') && (
               <span className="relative mr-1.5 flex h-2 w-2 shrink-0">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-[2px] bg-teal-300 opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-[2px] bg-teal-300" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-[2px] bg-accent opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-[2px] bg-accent" />
               </span>
             )}
             {phaseCopy.badge}
           </Badge>
-          <h1 className="text-3xl sm:text-5xl font-bold uppercase tracking-wide min-w-0 break-words [text-shadow:0_0_24px_rgba(45,212,191,0.35)]">
+          <h1 className="site-title min-w-0 break-words">
             {eventDisplayName(event)}
           </h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-base text-muted-foreground">
@@ -800,7 +786,7 @@ const BuildWeekEvent = () => {
           <Card className={`${TRON_CARD} md:col-span-2`}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 min-w-0">
-                <Sparkles className="h-5 w-5 shrink-0 text-cyan-300" />
+                <Sparkles className="h-5 w-5 shrink-0 text-accent" />
                 <span className="min-w-0 break-words">
                   Lovable
                 </span>
@@ -819,12 +805,12 @@ const BuildWeekEvent = () => {
                     and keep the code inside the event. Participants only.
                   </p>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
-                    <code className={`min-w-0 flex-1 rounded-[2px] border ${BW_GLASS_CHIP} px-4 py-3 text-center font-mono text-lg sm:text-xl font-bold tracking-[0.2em] text-cyan-200 break-all`}>
+                    <code className={`min-w-0 flex-1 rounded-[2px] border ${BW_GLASS_CHIP} px-4 py-3 text-center font-mono text-lg sm:text-xl font-bold text-accent break-all`}>
                       {event.lovable_code}
                     </code>
                     <Button
                       onClick={handleCopyCode}
-                      className="shrink-0 shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                      className="shrink-0"
                     >
                       <Copy className="mr-2 h-4 w-4" /> Copy code
                     </Button>
@@ -839,7 +825,7 @@ const BuildWeekEvent = () => {
                         href={PORTAL_TOOL_PERKS.lovable.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-cyan-300 underline underline-offset-2"
+                        className="text-accent underline underline-offset-2"
                       >
                         lovable.dev
                       </a>
@@ -858,7 +844,7 @@ const BuildWeekEvent = () => {
                     </li>
                     <li className="break-words">
                       At checkout, enter your discount code:{' '}
-                      <span className="font-mono font-semibold text-cyan-200 break-all">
+                      <span className="font-mono font-semibold text-accent break-all">
                         {event.lovable_code}
                       </span>
                     </li>
@@ -891,7 +877,7 @@ const BuildWeekEvent = () => {
                 </>
               ) : (
                 <div className="flex items-start gap-3 min-w-0">
-                  <Lock className="h-5 w-5 mt-0.5 shrink-0 text-cyan-300" />
+                  <Lock className="h-5 w-5 mt-0.5 shrink-0 text-accent" />
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
                       Join to unlock your Lovable code
@@ -936,7 +922,7 @@ const BuildWeekEvent = () => {
               {joined ? (
                 <>
                   <p className="flex items-start gap-2 text-sm text-muted-foreground break-words">
-                    <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-400" />
+                    <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-accent" />
                     You&apos;re on the roster for {eventDisplayName(event)}.
                     No approval. No waiting. You&apos;re live.
                   </p>
@@ -955,7 +941,7 @@ const BuildWeekEvent = () => {
                       unverified fallback below it. */}
                   <div className={`rounded-[2px] border ${BW_GLASS_PANEL} p-4 space-y-3`}>
                     <p className="flex items-center gap-2 text-sm font-medium">
-                      <Github className="h-4 w-4 shrink-0 text-cyan-300" />
+                      <Github className="h-4 w-4 shrink-0 text-accent" />
                       Your GitHub
                     </p>
                     {ghIdentity ? (
@@ -968,7 +954,7 @@ const BuildWeekEvent = () => {
                         {myHandle && (
                           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                             <GitHubHandleLink handle={myHandle} verified />
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-300">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-accent">
                               <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
                               verified by GitHub
                             </span>
@@ -998,7 +984,7 @@ const BuildWeekEvent = () => {
                         <Button
                           onClick={handleConnectGitHub}
                           disabled={!ghChecked || ghBusy}
-                          className="w-full sm:w-auto shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                          className="w-full sm:w-auto"
                         >
                           {ghBusy ? (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1021,7 +1007,7 @@ const BuildWeekEvent = () => {
                                 verified={myVerified}
                               />
                               {myVerified ? (
-                                <span className="text-xs text-emerald-300">
+                                <span className="text-xs text-accent">
                                   verified by GitHub
                                 </span>
                               ) : (
@@ -1103,7 +1089,7 @@ const BuildWeekEvent = () => {
                   <Button
                     onClick={handleJoin}
                     disabled={joining}
-                    className="w-full sm:w-auto shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                    className="w-full sm:w-auto"
                   >
                     {joining ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1120,7 +1106,7 @@ const BuildWeekEvent = () => {
                   </p>
                   <Button
                     onClick={handleJoin}
-                    className="w-full sm:w-auto shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                    className="w-full sm:w-auto"
                   >
                     Sign in to join
                   </Button>
@@ -1150,7 +1136,7 @@ const BuildWeekEvent = () => {
                       }`}
                     >
                       {row.done ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-accent" />
                       ) : (
                         <Clock3 className="h-4 w-4 shrink-0 text-muted-foreground" />
                       )}
@@ -1229,6 +1215,7 @@ const BuildWeekEvent = () => {
         </div>
       </div>
     </div>
+    </SitePage>
   );
 };
 

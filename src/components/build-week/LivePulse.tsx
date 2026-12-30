@@ -24,8 +24,8 @@ import {
 function LiveDot() {
   return (
     <span className="relative mr-1.5 flex h-2 w-2 shrink-0">
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-[2px] bg-teal-300 opacity-60" />
-      <span className="relative inline-flex h-2 w-2 rounded-[2px] bg-teal-300" />
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-[2px] bg-accent opacity-60" />
+      <span className="relative inline-flex h-2 w-2 rounded-[2px] bg-accent" />
     </span>
   );
 }
@@ -93,7 +93,7 @@ export default function LivePulse({
     <Card className={BW_GLASS_CARD}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 min-w-0">
-          <span className="flex items-center text-teal-300">
+          <span className="flex items-center text-accent">
             <LiveDot />
           </span>
           <span className="min-w-0 break-words">{title}</span>
@@ -115,7 +115,7 @@ export default function LivePulse({
                   key={item.id}
                   className={`flex items-center gap-3 min-w-0 rounded-[2px] border px-3 py-2 ${BW_GLASS_PANEL}`}
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-cyan-300" />
+                  <Icon className="h-4 w-4 shrink-0 text-accent" />
                   <span className="min-w-0 flex-1 break-words text-sm">
                     {itemText(item)}
                     {showCity && item.city && (

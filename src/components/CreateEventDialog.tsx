@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { useEventText } from '@/translations/eventWindows';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Upload, Loader2, ExternalLink, MapPin, Users } from 'lucide-react';
@@ -61,6 +62,7 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
   } | null>(null);
   
   const { user } = useAuth();
+  const t = useEventText();
   const { toast } = useToast();
 
   // Prefill form when dialog opens with initialDate / preset (e.g. clicked from calendar day)
@@ -191,10 +193,10 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
         .getPublicUrl(fileName);
 
       setFormData(prev => ({ ...prev, banner_url: publicUrl }));
-      toast({ title: 'Banner uploaded successfully!' });
+      toast({ title: t("Banner uploaded successfully!") });
     } catch (error) {
       console.error('Error uploading banner:', error);
-      toast({ title: 'Failed to upload banner', variant: 'destructive' });
+      toast({ title: t("Failed to upload banner"), variant: 'destructive' });
     } finally {
       setUploading(false);
     }
@@ -212,8 +214,8 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
       // Validate end date is after start date
       if (endDateTime <= startDateTime) {
         toast({ 
-          title: 'Invalid dates', 
-          description: 'End date and time must be after start date and time.',
+          title: t("Invalid dates"), 
+          description: t("End date and time must be after start date and time."),
           variant: 'destructive' 
         });
         setLoading(false);
@@ -228,8 +230,8 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
         const titleSlug = formData.title.substring(0, 20).replace(/\s+/g, '-').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'event';
         meetingLocation = `https://startupfactoryhub.com/live-video?room=evt-${titleSlug}-${crypto.randomUUID().slice(0, 8)}&host=${user.id}`;
         toast({
-          title: 'Video room created!',
-          description: 'Meeting link has been generated.',
+          title: t("Video room created!"),
+          description: t("Meeting link has been generated."),
         });
       }
 
@@ -308,7 +310,7 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
         } as any);
       }
 
-      toast({ title: 'Event created successfully!' });
+      toast({ title: t("Event created successfully!") });
       onEventCreated();
       onOpenChange(false);
       setFormData({
@@ -334,7 +336,7 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
       setAddressSuggestions([]);
     } catch (error) {
       console.error('Error creating event:', error);
-      toast({ title: 'Failed to create event', variant: 'destructive' });
+      toast({ title: t("Failed to create event"), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -344,22 +346,22 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create New Event</DialogTitle>
+          <DialogTitle>{t("Create New Event")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Meeting Type */}
           <div className="space-y-2">
-            <Label>Meeting Type</Label>
+            <Label>{t("Meeting Type")}</Label>
             <Select value={meetingType} onValueChange={(v: 'event' | 'pitch') => setMeetingType(v)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="event">
-                  <span className="flex items-center gap-2">Community Event</span>
+                  <span className="flex items-center gap-2">{t("Community Event")}</span>
                 </SelectItem>
                 <SelectItem value="pitch">
-                  <span className="flex items-center gap-2">Pitch Meeting</span>
+                  <span className="flex items-center gap-2">{t("Pitch Meeting")}</span>
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -367,19 +369,19 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
 
           {/* Pitch Meeting Fields */}
           {meetingType === 'pitch' && (
-            <div className="space-y-4 p-4 rounded-lg border border-primary/20 bg-primary/5">
+            <div className="space-y-4 rounded-lg border border-border bg-background p-4">
               <p className="text-sm font-medium text-primary flex items-center gap-2">
                 <Users className="h-4 w-4" />
-                Pitch Meeting Details
+                {t("Pitch Meeting Details")}
               </p>
               
               {/* Company Selection */}
               <div className="space-y-2">
-                <Label>Your Company *</Label>
+                <Label>{t("Your Company *")}</Label>
                 {userCompanies.length > 0 ? (
                   <Select value={pitchCompanyId} onValueChange={setPitchCompanyId}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select your company" />
+                      <SelectValue placeholder={t("Select your company")} />
                     </SelectTrigger>
                     <SelectContent>
                       {userCompanies.map((c) => (
@@ -388,33 +390,33 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
                     </SelectContent>
                   </Select>
                 ) : (
-                  <p className="text-sm text-muted-foreground">No companies found. Create a company profile first.</p>
+                  <p className="text-sm text-muted-foreground">{t("No companies found. Create a company profile first.")}</p>
                 )}
               </div>
 
               {/* Participant Email/ID */}
               <div className="space-y-2">
-                <Label>Investor / Participant ID (optional)</Label>
+                <Label>{t("Investor / Participant ID (optional)")}</Label>
                 <Input
                   value={pitchParticipantId}
                   onChange={(e) => setPitchParticipantId(e.target.value)}
-                  placeholder="Investor user ID (leave blank if open pitch)"
+                  placeholder={t("Investor user ID (leave blank if open pitch)")}
                 />
-                <p className="text-xs text-muted-foreground">Leave empty to create an open pitch meeting</p>
+                <p className="text-xs text-muted-foreground">{t("Leave empty to create an open pitch meeting")}</p>
               </div>
 
               {/* Duration */}
               <div className="space-y-2">
-                <Label>Pitch Duration</Label>
+                <Label>{t("Pitch Duration")}</Label>
                 <Select value={pitchDuration} onValueChange={setPitchDuration}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="15">15 minutes</SelectItem>
-                    <SelectItem value="30">30 minutes</SelectItem>
-                    <SelectItem value="45">45 minutes</SelectItem>
-                    <SelectItem value="60">60 minutes</SelectItem>
+                    <SelectItem value="15">{t("15 minutes")}</SelectItem>
+                    <SelectItem value="30">{t("30 minutes")}</SelectItem>
+                    <SelectItem value="45">{t("45 minutes")}</SelectItem>
+                    <SelectItem value="60">{t("60 minutes")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -423,7 +425,7 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
 
           {/* Banner Upload */}
           <div className="space-y-2">
-            <Label>Event Banner</Label>
+            <Label>{t("Event Banner")}</Label>
             {formData.banner_url && (
               <img src={formData.banner_url} alt="Banner preview" className="w-full h-48 object-cover rounded-lg" />
             )}
@@ -446,12 +448,12 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
                 {uploading ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Uploading...
+                    {t("Uploading...")}
                   </>
                 ) : (
                   <>
                     <Upload className="h-4 w-4 mr-2" />
-                    Upload Banner
+                    {t("Upload Banner")}
                   </>
                 )}
               </Button>
@@ -460,24 +462,24 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
 
           {/* Title */}
           <div className="space-y-2">
-            <Label htmlFor="title">Event Title *</Label>
+            <Label htmlFor="title">{t("Event Title *")}</Label>
             <Input
               id="title"
               value={formData.title}
               onChange={e => setFormData(prev => ({ ...prev, title: e.target.value }))}
               required
-              placeholder="Enter event title"
+              placeholder={t("Enter event title")}
             />
           </div>
 
           {/* Description */}
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">{t("Description")}</Label>
             <Textarea
               id="description"
               value={formData.description}
               onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              placeholder="Describe your event..."
+              placeholder={t("Describe your event...")}
               rows={4}
             />
           </div>
@@ -496,13 +498,13 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
                   // Room will be created on form submit when dates are available
                 }}
               />
-              <span>Online Event (Generate video conference link)</span>
+              <span>{t("Online Event (Generate video conference link)")}</span>
             </Label>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="location">
-              {isOnlineEvent ? 'Meeting Link (Generated on submit)' : 'Location *'}
+              {isOnlineEvent ? t("Meeting Link (Generated on submit)") : t("Location *")}
             </Label>
             <div className="relative">
               <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -516,7 +518,7 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
                   }
                 }}
                 onFocus={() => addressSuggestions.length > 0 && setShowSuggestions(true)}
-                placeholder={isOnlineEvent ? 'Video meeting link will be created when you submit' : 'Start typing an address...'}
+                placeholder={isOnlineEvent ? t("Video meeting link will be created when you submit") : t("Start typing an address...")}
                 readOnly={isOnlineEvent}
                 className={`pl-10 ${isOnlineEvent ? 'bg-muted' : ''}`}
               />
@@ -541,9 +543,9 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
             
             {/* Show selected location confirmation */}
             {selectedCoords && !isOnlineEvent && (
-              <div className="flex items-center gap-2 text-sm text-emerald-500">
+              <div className="flex items-center gap-2 text-sm text-accent">
                 <MapPin className="h-3 w-3" />
-                Location confirmed: {selectedCoords.city}, {selectedCoords.country}
+                {t("Location confirmed:")} {selectedCoords.city}, {selectedCoords.country}
               </div>
             )}
             
@@ -555,15 +557,15 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
                 className="text-sm text-primary hover:underline flex items-center gap-1"
               >
                 <ExternalLink className="h-3 w-3" />
-                Open link
+                {t("Open link")}
               </a>
             )}
           </div>
 
           {/* Start Date & Time */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="start_date">Start Date *</Label>
+              <Label htmlFor="start_date">{t("Start Date *")}</Label>
               <Input
                 id="start_date"
                 type="date"
@@ -573,7 +575,7 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="start_time">Start Time *</Label>
+              <Label htmlFor="start_time">{t("Start Time *")}</Label>
               <Input
                 id="start_time"
                 type="time"
@@ -585,9 +587,9 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
           </div>
 
           {/* End Date & Time */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="end_date">End Date *</Label>
+              <Label htmlFor="end_date">{t("End Date *")}</Label>
               <Input
                 id="end_date"
                 type="date"
@@ -597,7 +599,7 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="end_time">End Time *</Label>
+              <Label htmlFor="end_time">{t("End Time *")}</Label>
               <Input
                 id="end_time"
                 type="time"
@@ -610,20 +612,20 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
 
           {/* Max Attendees */}
           <div className="space-y-2">
-            <Label htmlFor="max_attendees">Maximum Attendees (Optional)</Label>
+            <Label htmlFor="max_attendees">{t("Maximum Attendees (Optional)")}</Label>
             <Input
               id="max_attendees"
               type="number"
               min="1"
               value={formData.max_attendees}
               onChange={e => setFormData(prev => ({ ...prev, max_attendees: e.target.value }))}
-              placeholder="Leave empty for unlimited"
+              placeholder={t("Leave empty for unlimited")}
             />
           </div>
 
           {/* Ticket Price */}
           <div className="space-y-2">
-            <Label htmlFor="ticket_price">Ticket Price (USD)</Label>
+            <Label htmlFor="ticket_price">{t("Ticket Price (USD)")}</Label>
             <Input
               id="ticket_price"
               type="number"
@@ -631,25 +633,25 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
               step="0.01"
               value={formData.ticket_price}
               onChange={e => setFormData(prev => ({ ...prev, ticket_price: e.target.value }))}
-              placeholder="0.00 (free)"
+              placeholder={t("0.00 (free)")}
             />
             <p className="text-xs text-muted-foreground">
-              Leave at $0 for free events. A 5% platform fee is deducted from the organizer payout for tickets sold here. External registration links are handled by their provider.
+              {t("Leave at $0 for free events. A 5% platform fee is deducted from the organizer payout for tickets sold here. External registration links are handled by their provider.")}
             </p>
           </div>
 
           {/* External Registration URL */}
           <div className="space-y-2">
-            <Label htmlFor="external_registration_url">External Registration Link (Optional)</Label>
+            <Label htmlFor="external_registration_url">{t("External Registration Link (Optional)")}</Label>
             <Input
               id="external_registration_url"
               type="url"
               value={formData.external_registration_url}
               onChange={e => setFormData(prev => ({ ...prev, external_registration_url: e.target.value }))}
-              placeholder="https://eventbrite.com/your-event or https://lu.ma/..."
+              placeholder={t("https://eventbrite.com/your-event or https://lu.ma/...")}
             />
             <p className="text-xs text-muted-foreground">
-              Add a link to Eventbrite, Luma, Meetup, or any external registration platform
+              {t("Add a link to Eventbrite, Luma, Meetup, or any external registration platform")}
             </p>
           </div>
 
@@ -663,19 +665,19 @@ export function CreateEventDialog({ open, onOpenChange, onEventCreated, initialD
               }
             />
             <Label htmlFor="post_to_feed" className="cursor-pointer">
-              Post event announcement to community feed
+              {t("Post event announcement to community feed")}
             </Label>
           </div>
 
           <div className="flex justify-end gap-2 pt-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Creating...
+                  {t("Creating...")}
                 </>
               ) : (
                 'Create Event'

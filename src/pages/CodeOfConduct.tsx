@@ -5,7 +5,7 @@ const CodeOfConduct = () => {
     <SitePage>
       <div className="site-legal container mx-auto px-4 py-12 sm:px-6 lg:py-20">
         <header>
-          <h1 className="site-title !text-[clamp(2rem,3.4vw,3rem)]">Code of conduct</h1>
+          <h1 className="site-title !text-[clamp(2rem,3.4vw,3rem)]">Event code of conduct</h1>
           <p className="mt-4 text-sm">Applies to all Startup Factory Hub events, in person, online, and hybrid — including conferences, workshops, pitch events, meetups, and community programs — and to all related spaces: event platforms, live-video rooms, chat, and social channels run by Startup Factory Hub.</p>
         </header>
         <div>
