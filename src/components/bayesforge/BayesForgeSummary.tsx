@@ -26,14 +26,14 @@ function verdict(score: number) {
       label: "Strong",
       plain: "The model thinks this idea works if you keep executing.",
       tone: "text-emerald-300",
-      ring: "from-emerald-400 to-cyan-400",
+      ring: "from-emerald-400 to-teal-400",
     };
   if (score >= 55)
     return {
       label: "Promising",
       plain: "It can work, but a couple of things must go right first.",
-      tone: "text-cyan-300",
-      ring: "from-cyan-400 to-violet-400",
+      tone: "text-teal-300",
+      ring: "from-teal-400 to-emerald-400",
     };
   if (score >= 35)
     return {
@@ -46,7 +46,7 @@ function verdict(score: number) {
     label: "High risk",
     plain: "As modelled today, this is more likely to fail than succeed.",
     tone: "text-rose-300",
-    ring: "from-rose-400 to-fuchsia-400",
+    ring: "from-rose-400 to-teal-400",
   };
 }
 
@@ -122,7 +122,7 @@ export default function BayesForgeSummary({ data, idea, domain, region }: Props)
       {/* What has to go right */}
       <div className="tech-card border-0 rounded-2xl p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-cyan-300" />
+          <TrendingUp className="h-4 w-4 text-teal-300" />
           <h4 className="text-sm font-semibold">What has to go right</h4>
         </div>
         <p className="text-xs text-muted-foreground">

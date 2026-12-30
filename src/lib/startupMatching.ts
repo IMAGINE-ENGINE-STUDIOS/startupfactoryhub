@@ -1,5 +1,5 @@
 // Shared scoring helpers for ranking startups against a viewer's profile.
-// Mirrors the algorithm in MatchingSystem.tsx so the Network "Recommended" lists
+// Mirrors the algorithm in the former MatchingSystem.tsx so the Network "Recommended" lists
 // and the StartupBrowser "Recommended for you" section stay in sync.
 
 export interface ScoreableCompany {

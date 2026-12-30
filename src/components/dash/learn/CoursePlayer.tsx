@@ -55,7 +55,8 @@ export default function CoursePlayer({ course, done, certificate, start, onBack,
   const list = useRef<HTMLOListElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const player = useRef<any>(null);
-  const at = useRef(readResume(course)?.index ?? 0);
+  // Where they stopped, or else the first lesson not done yet.
+  const at = useRef(readResume(course)?.index ?? Math.max(0, course.lessons.findIndex((l) => !done.has(lessonId(l.videoId)))));
   const from = useRef(readResume(course)?.time ?? 0);
   const [index, setIndex] = useState(at.current);
   const [playing, setPlaying] = useState(start);
@@ -150,7 +151,7 @@ export default function CoursePlayer({ course, done, certificate, start, onBack,
 
   const lesson = course.lessons[index];
   return (
-    <div ref={top} className="scroll-mt-20">
+    <div ref={top} className="scroll-mt-28">
       <div className="dash-panel mb-px !py-3">
         <button type="button" onClick={onBack} className="dash-link inline-flex items-center gap-2 py-1"><ArrowLeft className="h-4 w-4 rtl:rotate-180" />{x("allCourses")}</button>
       </div>

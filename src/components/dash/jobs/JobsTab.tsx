@@ -7,7 +7,7 @@ import { useNarrow } from "./useNarrow";
 import { useMembershipPrompt } from "@/features/basic-plan/components/MembershipGate";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { Blank, CellsWait, Chips, Face, SearchField, Views } from "../TabUI";
+import { Blank, CellsWait, Chips, Face, SearchField, Views, type Option, type View } from "../TabUI";
 import Hiring from "./Hiring";
 import { JobDetail, useJobWords } from "./JobDetail";
 import { useJobs, type Category, type Job, type MyTask } from "./useJobs";
@@ -102,12 +102,12 @@ export default function JobsTab({ onProfile }: { onProfile?: () => void }) {
   return (
     <div className="tab-bleed">
       {dialog}
-      <Views<Place> label={x("views")} view={place} onView={setPlace} views={[
+      <Views label={x("views")} view={place} onView={setPlace} views={[
         { id: "open", label: x("open"), count: openings.data?.length },
         { id: "sent", label: x("sent"), count: mine.data?.applications.length },
         { id: "tasks", label: x("myTasks"), count: undone, hot: true },
         { id: "hiring", label: x("hiring"), count: waiting, hot: true },
-      ]} />
+      ] as View<Place>[]} />
 
       {place === "open" && (openings.isError && !openings.data ? failed(openings) : !openings.data ? <CellsWait n={4} /> : !openings.data.length ? (
         <Blank title={x("none")} text={x(company ? "noneTextCompany" : "noneText")}
@@ -116,10 +116,10 @@ export default function JobsTab({ onProfile }: { onProfile?: () => void }) {
         <>
           <div className="tab-tools">
             <SearchField value={query} onChange={setQuery} label={x("search")} />
-            <Chips<Category | "all"> label={x("type")} value={cat} onChange={setCat}
-              options={[{ id: "all", label: x("all") }, ...(["full-time", "part-time", "contract", "internship"] as const).map((id) => ({ id, label: x(`cat.${id}`) }))]} />
-            <Chips<typeof where> label={x("fMode")} value={where} onChange={setWhere}
-              options={[{ id: "any", label: x("anywhere") }, ...(["remote", "hybrid", "onsite"] as const).map((id) => ({ id, label: x(`mode.${id}`) }))]} />
+            <Chips label={x("type")} value={cat} onChange={setCat}
+              options={[{ id: "all", label: x("all") }, ...(["full-time", "part-time", "contract", "internship"] as const).map((id) => ({ id, label: x(`cat.${id}`) }))] as Option<Category | "all">[]} />
+            <Chips label={x("fMode")} value={where} onChange={setWhere}
+              options={[{ id: "any", label: x("anywhere") }, ...(["remote", "hybrid", "onsite"] as const).map((id) => ({ id, label: x(`mode.${id}`) }))] as Option<typeof where>[]} />
           </div>
           {!current ? <Blank title={x("noMatch")} text={x("noMatchText")} action={<Button variant="outline" onClick={clear}>{x("clear")}</Button>} /> : (
             <div className="grid gap-px lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">

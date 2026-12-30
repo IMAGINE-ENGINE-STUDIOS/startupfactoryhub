@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
 import StartupRoadmap from '@/components/StartupRoadmap';
 
-import CompanyProfileManager from '@/components/CompanyProfileManager';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import UpcomingFeed from '@/components/UpcomingFeed';
 import { CreateEventDialog } from '@/components/CreateEventDialog';
@@ -442,13 +441,6 @@ const Dashboard = () => {
 
         }
 
-
-          {/* Profile Tab */}
-          {activeTab === "profile" &&
-        <TabsContent value="profile" className="space-y-4">
-              <CompanyProfileManager />
-            </TabsContent>
-        }
 
           {/* Meetings Tab */}
           {activeTab === "meetings" && (

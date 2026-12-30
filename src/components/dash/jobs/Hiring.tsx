@@ -100,7 +100,8 @@ function Tasks({ job, tasks, onChanged }: { job: Job; tasks: HiringTask[]; onCha
               <div className="dash-row flex-wrap">
                 <div className="min-w-[12rem] flex-1">
                   <p className="break-words text-sm font-semibold">{t.title}</p>
-                  <p className="break-words text-sm text-muted-foreground">{[t.description, t.due_date && x("dueOn", { x: date(t.due_date) })].filter(Boolean).join(" ")}</p>
+                  {t.description && <p className="break-words text-sm text-muted-foreground">{t.description}</p>}
+                  {t.due_date && <p className="text-sm text-muted-foreground">{x("dueOn", { x: date(t.due_date) })}</p>}
                 </div>
                 <div className="w-40">
                   <p className="mb-1.5 text-xs tabular-nums text-muted-foreground">{t.total ? x("doneOf", { a: t.done, b: t.total }) : x("nobodyYet")}</p>

@@ -13,7 +13,6 @@ import MeetingsConsole from '@/components/MeetingsConsole';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import CalendarBookingSettings from '@/components/CalendarBookingSettings';
 import BookingsList from '@/components/BookingsList';
-import StudentProfileView from '@/components/StudentProfileView';
 
 import CreateSessionDialog from '@/components/CreateSessionDialog';
 import { CreateEventDialog } from '@/components/CreateEventDialog';
@@ -56,10 +55,6 @@ export default function StudentDashboard() {
 
           <TabsContent value="meetings" className="space-y-4">
             <MeetingsConsole subtitle="Join live rooms and upcoming sessions." />
-          </TabsContent>
-
-          <TabsContent value="profile" className="space-y-4">
-            <StudentProfileView />
           </TabsContent>
 
           <TabsContent value="calendar" className="space-y-4">

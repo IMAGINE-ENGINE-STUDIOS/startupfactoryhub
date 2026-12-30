@@ -142,7 +142,7 @@ export default function DashShell({
         <TabsContent value="home" className="mt-0"><DashHome role={role} onSelect={onSelect} /></TabsContent>
         <div className={cn(tab !== "home" && tab !== "resources" && "dash-pane")}>
           {children}
-          <CommonTabs role={role} />
+          <CommonTabs role={role} onSelect={onSelect} />
         </div>
       </Tabs>
 

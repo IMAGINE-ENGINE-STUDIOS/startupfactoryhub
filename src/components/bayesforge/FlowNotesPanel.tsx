@@ -38,7 +38,7 @@ export default function FlowNotesPanel({ api }: Props) {
           </div>
         </div>
         <div className="flex-1">
-          <h3 className="text-sm font-semibold bg-gradient-to-r from-amber-300 to-rose-300 bg-clip-text text-transparent">
+          <h3 className="text-sm font-semibold text-foreground">
             Investigation Notes
           </h3>
           <p className="text-[11px] text-muted-foreground">
@@ -48,7 +48,7 @@ export default function FlowNotesPanel({ api }: Props) {
       </div>
 
       {/* New note */}
-      <div className="rounded-2xl border border-amber-400/30 bg-background/60 backdrop-blur-xl p-3 shadow-[0_0_28px_-10px_hsl(40_90%_55%)]">
+      <div className="rounded-2xl border border-amber-400/30 bg-background/60  p-3">
         <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -82,7 +82,7 @@ export default function FlowNotesPanel({ api }: Props) {
               key={n.id}
               className={cn(
                 "rounded-xl border bg-background/50 backdrop-blur p-3 transition group",
-                n.pinned ? "border-amber-400/40 shadow-[0_0_20px_-10px_hsl(40_90%_55%)]" : "border-white/10 hover:border-white/20"
+                n.pinned ? "border-amber-400/40" : "border-white/10 hover:border-white/20"
               )}
             >
               {editingId === n.id ? (

@@ -8,16 +8,13 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useProfileWithRole } from "@/hooks/useProfileWithRole";
 import { cn } from "@/lib/utils";
 import { DASH_ROLES, type DashRole } from "./dashNav";
-import { DayBars, Decode, Empty, Loaded, Meter, Panel, PanelLink } from "./DashUI";
+import { DayBars, Decode, Empty, Loaded, Meter, Panel, PanelLink, fill } from "./DashUI";
 import {
   useDashAgenda, useDashFeed, useDashPredictions, useDashPulse, useDashRole, useDashWaiting,
   type AgendaItem, type PulseKey, type RolePanel, type Vital,
 } from "./useDashHome";
 
 type Select = (tab: string) => void;
-
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (whole, key) => String(values[key] ?? whole));
 
 const KIND_KEYS: Record<AgendaItem["kind"], string> = {
   booking: "dash.kindBooking",
@@ -407,7 +404,7 @@ export default function DashHome({ role, onSelect }: { role: DashRole; onSelect:
                     <button type="button" onClick={() => onSelect("intelligence")} className="dash-row items-start">
                       <span className="w-14 shrink-0 font-display text-xl font-semibold tabular-nums">{Math.round(p.probability * 100)}%</span>
                       <span className="min-w-0 flex-1">
-                        <span className="mb-2.5 line-clamp-2 text-sm leading-snug">{p.question}</span>
+                        <span className="mb-2.5 line-clamp-2 text-sm leading-snug">{t(`market.q.${p.id}`, p.question)}</span>
                         <Meter share={p.probability} cells={40} />
                       </span>
                     </button>

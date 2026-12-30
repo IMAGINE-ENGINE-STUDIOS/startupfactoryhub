@@ -8,7 +8,7 @@ import OfficialBadge from "@/components/OfficialBadge";
 import { netTexts, type NetKey } from "@/translations/net";
 import { cn } from "@/lib/utils";
 import { Loaded, Panel, PanelLink } from "../DashUI";
-import { Blank, CellsWait, Chips, Face, IconButton, SearchField, Views } from "../TabUI";
+import { Blank, CellsWait, Chips, Face, IconButton, SearchField, Views, type View } from "../TabUI";
 import { useTexts } from "../useTexts";
 import NetFunds from "./NetFunds";
 import NetGroups from "./NetGroups";
@@ -210,7 +210,7 @@ export default function NetTab() {
     <>
       <div className="tab-tools">
         <SearchField value={query} onChange={setQuery} label={x("search")} />
-        <Chips<Kind | "all"> label={x("kinds")} value={kind} onChange={setKind}
+        <Chips label={x("kinds")} value={kind} onChange={setKind}
           options={(["all", "startup", "investor", "mentor", "accelerator", "member"] as const).map((id) => ({ id, label: x(id) }))} />
         <div className="tab-chips">
           <button type="button" className="tab-chip" aria-pressed={common} onClick={() => setCommon(!common)}>{x("forYou")}</button>
@@ -248,13 +248,13 @@ export default function NetTab() {
 
   return (
     <div className="tab-bleed">
-      <Views<Place> label={x("views")} view={place} onView={setPlace} views={[
+      <Views label={x("views")} view={place} onView={setPlace} views={[
         { id: "people", label: x("people") },
         { id: "mine", label: x("mine"), count: [...link.values()].filter((l) => l === "connected").length },
         { id: "requests", label: x("requests"), count: received.length, hot: true },
         { id: "groups", label: x("groups") },
         { id: "funds", label: x("funds") },
-      ]} />
+      ] as View<Place>[]} />
 
       {place === "people" && (
         <div className="dash-grid lg:grid-cols-[minmax(0,1fr)_minmax(19rem,23rem)]">
@@ -263,8 +263,8 @@ export default function NetTab() {
               selected={selected} onSelect={setSelected} youLabel={x("you")} nameOf={nameOf} />
             <ul aria-hidden="true" className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border px-4 py-3 text-xs text-muted-foreground md:px-6">
               <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-accent" />{x("legendConnected")}</li>
-              <li className="flex items-center gap-1.5"><span className="font-mono text-sm font-bold text-accent">1</span>{x("legendCommon")}</li>
-              <li className="flex items-center gap-1.5"><span className="font-mono">0</span>{x("legendRest")}</li>
+              <li className="flex items-center gap-1.5"><span className="font-mono text-sm font-bold text-accent">{"{ }"}</span>{x("legendCommon")}</li>
+              <li className="flex items-center gap-1.5"><span className="font-mono">{"< >"}</span>{x("legendRest")}</li>
               <li className="ms-auto hidden sm:block">{x("mapHint")}</li>
             </ul>
           </section>

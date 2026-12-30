@@ -73,7 +73,7 @@ export default function NetMap({ people, link, kind, onKind, kindLabel, selected
     const color = (name: string, a = 1) => `hsl(${getComputedStyle(document.documentElement).getPropertyValue(name).trim()} / ${a})`;
     let ink = { bright: "", mid: "", dim: "", text: "", line: "" };
     const dye = () => {
-      ink = { bright: color("--accent"), mid: color("--primary"), dim: color("--muted-foreground", 0.55), text: color("--foreground"), line: color("--border") };
+      ink = { bright: color("--accent"), mid: color("--primary"), dim: color("--muted-foreground", 0.85), text: color("--foreground"), line: color("--border") };
     };
 
     const draw = (now: number) => {

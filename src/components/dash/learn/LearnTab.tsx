@@ -4,10 +4,10 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { learnTexts, type LearnKey } from "@/translations/learn";
 import { DayBars, Loaded, Meter, Panel } from "../DashUI";
-import { Blank, Chips, SearchField, Views } from "../TabUI";
+import { Blank, Chips, SearchField, Views, type Option, type View } from "../TabUI";
 import { useTexts } from "../useTexts";
 import CoursePlayer, { minutes, thumb } from "./CoursePlayer";
-import { CATEGORIES, COURSES, providerOf, stepsOf, type Category, type Course } from "./courses";
+import { CATEGORIES, COURSES, lessonId, providerOf, stepsOf, type Category, type Course } from "./courses";
 import StudyRooms from "./StudyRooms";
 import { useLearn } from "./useLearn";
 
@@ -61,14 +61,14 @@ export default function LearnTab({ rooms }: { rooms?: boolean }) {
     );
   }
 
-  const at = next?.course.lessons[next.resume?.index ?? next.course.lessons.findIndex((l) => !done.has(`yt-${l.videoId}`))];
+  const at = next?.course.lessons[next.resume?.index ?? next.course.lessons.findIndex((l) => !done.has(lessonId(l.videoId)))];
   return (
     <div className="tab-bleed">
-      <Views<Place> label={x("views")} view={place} onView={setPlace} views={[
+      <Views label={x("views")} view={place} onView={setPlace} views={[
         { id: "courses", label: x("courses"), count: COURSES.length },
         { id: "certificates", label: x("certificates"), count: certificates.length },
         ...(rooms ? [{ id: "rooms" as const, label: x("rooms") }] : []),
-      ]} />
+      ] as View<Place>[]} />
 
       {place === "courses" && (
         <>
@@ -113,8 +113,8 @@ export default function LearnTab({ rooms }: { rooms?: boolean }) {
           </div>
           <div className="tab-tools">
             <SearchField value={search} onChange={setSearch} label={x("search")} />
-            <Chips<Category | "all"> label={x("topic")} value={topic} onChange={setTopic}
-              options={[{ id: "all", label: x("all") }, ...CATEGORIES.map((id) => ({ id, label: x(`topic.${id}`) }))]} />
+            <Chips label={x("topic")} value={topic} onChange={setTopic}
+              options={[{ id: "all", label: x("all") }, ...CATEGORIES.map((id) => ({ id, label: x(`topic.${id}`) }))] as Option<Category | "all">[]} />
           </div>
           {shown.length ? (
             <ul className="tab-cells sm:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4">
