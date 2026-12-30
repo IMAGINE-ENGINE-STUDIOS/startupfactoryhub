@@ -119,6 +119,18 @@ export default function IgnitionStartupsBrochure() {
             </DarkCard>
           ))}
         </div>
+        <div className="grid grid-cols-3 gap-4 mt-4">
+          {[
+            { n: '2', l: 'cohorts per year' },
+            { n: '3 months', l: 'building in the platform' },
+            { n: '1 week', l: 'in person in the USA' },
+          ].map((s) => (
+            <DarkCard key={s.l} padding="p-5">
+              <div className="font-black" style={{ fontSize: 26, ...IGNITION_GRADIENT }}>{s.n}</div>
+              <div className="font-mono text-[11.5px] tracking-[0.22em] uppercase mt-1.5" style={{ ...MONO, color: MX.soft }}>{s.l}</div>
+            </DarkCard>
+          ))}
+        </div>
         <DarkCard className="mt-4" padding="p-6">
           <div className="font-mono text-[12px] tracking-[0.3em] uppercase mb-3" style={{ ...MONO, color: MX.green }}>How applying works</div>
           <p style={{ fontSize: 16, lineHeight: 1.6, color: MX.textDim }}>

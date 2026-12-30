@@ -70,6 +70,9 @@ export default function IgnitionInvestorsBrochure() {
             <Chip>Full company profiles</Chip>
             <Chip>Pitch calls with startups</Chip>
           </div>
+          <div className="mt-9 font-mono text-[12.5px] font-bold tracking-[0.22em] uppercase" style={{ ...MONO, color: MX.green }}>
+            2 cohorts per year · 3 months building in the platform · 1 week in person in the USA
+          </div>
         </div>
       </Page>,
 
