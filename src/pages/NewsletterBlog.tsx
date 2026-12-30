@@ -1,7 +1,6 @@
 import SitePage, { SiteHero } from "@/components/site/SitePage";
 import { SiteSection } from "@/components/site/Program";
 import { Link } from "react-router-dom";
-import seriesLogo from "@/assets/newsletter-series-logo.png";
 import {
   EDITIONS,
   NEWSLETTER,
@@ -26,12 +25,11 @@ const featuredPerks = FEATURED_PERK_NAMES.map((name) =>
 const newestFirst = [...EDITIONS].sort((a, b) => b.edition - a.edition);
 
 const NewsletterBlog = () => {
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long" });
   return (
     <SitePage>
       <SiteHero
-        visual={
-          <img src={seriesLogo} alt="The Founder's Path, the Startup Factory Hub newsletter" className="mx-auto w-full max-w-md rounded-lg border border-border lg:my-10" />
-        }
+        shape="summit"
         title={<>The Founder&rsquo;s <span className="text-accent">Path</span></>}
         lead={
           <>
@@ -50,21 +48,26 @@ const NewsletterBlog = () => {
             from the founder journey to the raise. Every edition will be archived here in full as it appears.
           </p>
         ) : (
-          <ul className="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
-            {newestFirst.map((edition) => (
-              <li key={edition.slug}>
-                <Link to={`/blog/${edition.slug}`} className="group block">
+          <ul className="grid gap-x-8 gap-y-12 md:grid-cols-2">
+            {newestFirst.map((edition, i) => (
+              <li key={edition.slug} className={i === 0 ? "border-b border-border pb-12 md:col-span-2" : ""}>
+                <Link
+                  to={`/blog/${edition.slug}`}
+                  className={`group block ${i === 0 ? "lg:grid lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-14" : "sm:grid sm:grid-cols-[13rem_1fr] sm:gap-6"}`}
+                >
                   <img
                     src={edition.cover}
                     alt=""
                     className="aspect-[3/2] w-full rounded-lg border border-border bg-card object-contain transition-colors group-hover:border-primary"
-                    loading="lazy"
+                    loading={i === 0 ? "eager" : "lazy"}
                   />
-                  <p className="mt-5 text-sm text-muted-foreground">
-                    Edition {edition.edition}, {formatEditionDate(edition.date)} <span className="ml-2 text-accent">{edition.topic}</span>
-                  </p>
-                  <h3 className="mt-2 text-xl leading-snug group-hover:text-accent">{edition.title}</h3>
-                  <p className="mt-2 line-clamp-3 leading-relaxed text-foreground/75">{edition.standfirst}</p>
+                  <div>
+                    <p className={`mt-5 text-sm text-muted-foreground ${i === 0 ? "lg:mt-0" : "sm:mt-0"}`}>
+                      Edition {edition.edition}, {formatEditionDate(edition.date)} <span className="ml-2 text-accent">{edition.topic}</span>
+                    </p>
+                    <h3 className={`mt-2 leading-snug group-hover:text-accent ${i === 0 ? "text-3xl sm:text-4xl" : "text-xl"}`}>{edition.title}</h3>
+                    <p className={`mt-3 leading-relaxed text-foreground/75 ${i === 0 ? "text-lg" : "line-clamp-3"}`}>{edition.standfirst}</p>
+                  </div>
                 </Link>
               </li>
             ))}
@@ -76,7 +79,10 @@ const NewsletterBlog = () => {
         <ul>
           {WEEKLY_TOPICS.map((item) => (
             <li key={item.day} className="grid gap-x-6 gap-y-1 border-t border-border py-5 sm:grid-cols-[8rem_minmax(0,1fr)]">
-              <span className="font-display font-semibold text-accent">{item.day}</span>
+              <span className="font-display font-semibold text-accent">
+                {item.day}
+                {item.day === today && <span className="block text-sm font-normal text-foreground/75">Today</span>}
+              </span>
               <div>
                 <h3 className="text-lg">{item.topic}</h3>
                 <p className="mt-1 leading-relaxed text-foreground/75">{item.detail}</p>

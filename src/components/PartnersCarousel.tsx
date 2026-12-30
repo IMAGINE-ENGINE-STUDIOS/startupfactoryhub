@@ -63,7 +63,7 @@ function PartnerTile({ partner, copy }: { partner: Partner; copy: boolean }) {
  * background goes, dark marks turn light, and the margins are cropped so that
  * all logos look the same size. If the file can't be read, it shows as it is.
  */
-export function PartnerLogo({ partner, onError }: { partner: Partner; onError: () => void }) {
+export function PartnerLogo({ partner, onError }: { partner: Pick<Partner, "name" | "logo">; onError?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [plain, setPlain] = useState(false);
 
