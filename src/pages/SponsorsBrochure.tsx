@@ -55,6 +55,12 @@ import eventVoyagerOsu from '@/assets/event-voyager-osu.jpg.asset.json';
 import eventLaunchingOrlando from '@/assets/event-launching-orlando.jpg';
 import eventLakeCounty from '@/assets/event-lake-county.jpg';
 import eventPlugAndPlay from '@/assets/event-plug-and-play.jpg';
+import eventBg1 from '@/assets/event-bg-1.jpg';
+import eventBg2 from '@/assets/event-bg-2.jpg';
+import eventBg3 from '@/assets/event-bg-3.webp';
+import eventBg4 from '@/assets/event-bg-4.jpg';
+import eventBg5 from '@/assets/event-bg-5.webp';
+import innovationCoffeeTable from '@/assets/membership/innovation-coffee-table.jpg';
 import nasaLogo from '@/assets/nasa-logo.png';
 import nasaTechTransfer from '@/assets/nasa-tech-transfer.webp';
 import nvidiaLogo from '@/assets/NVIDIA.jpeg';
@@ -2361,19 +2367,24 @@ export default function SponsorsBrochure() {
 
                       <div className="flex-1 min-h-0 grid grid-rows-2 gap-4">
                         {[
-                          { kicker: 'Pitch Events · Twice a Month', title: 'Startup Factory Hub Pitch Events', desc: 'Founders from the Startup Factory Hub community pitch live to investors, advisors and fellow builders. Pre-seed and seed startups in AI, software and SaaS present, take questions and meet the room. Two editions every month make this the community\u2019s front door, and the fastest way to see what is being built right now.', meta: ['Thu 5:00–7:00 PM ET', 'Virtual · Inside Startup Factory Hub'], stat: '24', statLabel: 'editions a year', accent: NEON.cyan },
-                          { kicker: 'Reverse Pitch · Monthly', title: 'Decahedron Ventures Reverse Pitch', desc: 'The investors pitch, the founders ask the questions. Decahedron Ventures and guest investors present their mandate, what they are actively looking for and how they work with founders, then take questions live. Early stage founders hear it straight from the capital side, once a month.', meta: ['Tue 4:00–5:30 PM ET', 'Virtual · Inside Startup Factory Hub'], stat: '12', statLabel: 'editions a year', accent: NEON.magenta },
+                          { kicker: 'Pitch Events · Twice a Month', title: 'Startup Factory Hub Pitch Events', desc: 'Founders from the Startup Factory Hub community pitch live to investors, advisors and fellow builders. Pre-seed and seed startups in AI, software and SaaS present, take questions and meet the room. Two editions every month make this the community\u2019s front door, and the fastest way to see what is being built right now.', meta: ['Thu 5:00–7:00 PM ET', 'Virtual · Inside Startup Factory Hub'], stat: '24', statLabel: 'editions a year', banner: eventBg1, accent: NEON.cyan },
+                          { kicker: 'Reverse Pitch · Monthly', title: 'Decahedron Ventures Reverse Pitch', desc: 'The investors pitch, the founders ask the questions. Decahedron Ventures and guest investors present their mandate, what they are actively looking for and how they work with founders, then take questions live. Early stage founders hear it straight from the capital side, once a month.', meta: ['Tue 4:00–5:30 PM ET', 'Virtual · Inside Startup Factory Hub'], stat: '12', statLabel: 'editions a year', banner: eventBg2, accent: NEON.magenta },
                         ].map((e, i) => (
                           <motion.div
                             key={e.title}
                             initial={{ opacity: 0, y: 16 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.5, delay: 0.1 + i * 0.1, ease: 'easeOut' }}
-                            className="relative overflow-hidden min-h-0 bg-white flex"
+                            className="relative overflow-hidden min-h-0 bg-white flex flex-col"
                             style={{ boxShadow: '0 26px 50px -26px rgba(15,23,42,0.35)' }}
                           >
+                            <div className="relative h-[72px] shrink-0 overflow-hidden">
+                              <img src={e.banner} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                              <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: e.accent }} />
+                            </div>
+                            <div className="flex flex-1 min-h-0">
                             <div className="w-[6px] shrink-0" style={{ background: `linear-gradient(180deg, ${e.accent}, ${NEON.cyan})` }} />
-                            <div className="flex-1 min-w-0 flex flex-col justify-center p-6">
+                            <div className="flex-1 min-w-0 flex flex-col justify-center px-6 py-4">
                               <span className="text-[12px] font-bold tracking-[0.3em] uppercase" style={{ color: e.accent }}>{e.kicker}</span>
                               <h3 className="font-futuristic font-extrabold tracking-tight text-slate-900 leading-[1.08] mt-2" style={{ fontSize: '29px' }}>
                                 {e.title}
@@ -2388,6 +2399,7 @@ export default function SponsorsBrochure() {
                             <div className="shrink-0 self-center pr-7 pl-2 text-right">
                               <div className="font-futuristic font-extrabold text-slate-900" style={{ fontSize: '36px', lineHeight: 1 }}>{e.stat}</div>
                               <div className="text-[11px] font-bold tracking-[0.22em] uppercase text-slate-400 mt-1">{e.statLabel}</div>
+                            </div>
                             </div>
                           </motion.div>
                         ))}
@@ -2475,19 +2487,24 @@ export default function SponsorsBrochure() {
 
                       <div className="flex-1 min-h-0 grid grid-rows-2 gap-4">
                         {[
-                          { kicker: 'Accelerators Networking · Monthly', title: 'Accelerators Networking', desc: 'A working session for accelerator operators, program managers and the ecosystems that support them. Peers running cohorts share what is working, compare notes and find partners for the next program. One room for the people who run the rooms.', meta: ['Fri 12:00–1:30 PM ET', 'Virtual · Inside Startup Factory Hub'], stat: '12', statLabel: 'editions a year', accent: NEON.cyan },
-                          { kicker: 'Innovation Coffee Table · Monthly · Orlando', title: 'Innovation Coffee Table', desc: 'A small, in person coffee table for founders, builders and operators in Orlando. One table, real conversation about what you are building, what is stuck and what comes next. Deliberately the size of a coffee table, at Foxtail Coffee in Belle Isle, on the last Monday of every month.', meta: ['Last Monday 9:00–10:30 AM ET', 'In person · Foxtail Coffee · Orlando'], stat: '12', statLabel: 'editions a year', accent: NEON.lime },
+                          { kicker: 'Accelerators Networking · Monthly', title: 'Accelerators Networking', desc: 'A working session for accelerator operators, program managers and the ecosystems that support them. Peers running cohorts share what is working, compare notes and find partners for the next program. One room for the people who run the rooms.', meta: ['Fri 12:00–1:30 PM ET', 'Virtual · Inside Startup Factory Hub'], stat: '12', statLabel: 'editions a year', banner: eventBg3, accent: NEON.cyan },
+                          { kicker: 'Innovation Coffee Table · Monthly · Orlando', title: 'Innovation Coffee Table', desc: 'A small, in person coffee table for founders, builders and operators in Orlando. One table, real conversation about what you are building, what is stuck and what comes next. Deliberately the size of a coffee table, at Foxtail Coffee in Belle Isle, on the last Monday of every month.', meta: ['Last Monday 9:00–10:30 AM ET', 'In person · Foxtail Coffee · Orlando'], stat: '12', statLabel: 'editions a year', banner: innovationCoffeeTable, accent: NEON.lime },
                         ].map((e, i) => (
                           <motion.div
                             key={e.title}
                             initial={{ opacity: 0, y: 16 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.5, delay: 0.1 + i * 0.1, ease: 'easeOut' }}
-                            className="relative overflow-hidden min-h-0 bg-white flex"
+                            className="relative overflow-hidden min-h-0 bg-white flex flex-col"
                             style={{ boxShadow: '0 26px 50px -26px rgba(15,23,42,0.35)' }}
                           >
+                            <div className="relative h-[72px] shrink-0 overflow-hidden">
+                              <img src={e.banner} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                              <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: e.accent }} />
+                            </div>
+                            <div className="flex flex-1 min-h-0">
                             <div className="w-[6px] shrink-0" style={{ background: `linear-gradient(180deg, ${e.accent}, ${NEON.magenta})` }} />
-                            <div className="flex-1 min-w-0 flex flex-col justify-center p-6">
+                            <div className="flex-1 min-w-0 flex flex-col justify-center px-6 py-4">
                               <span className="text-[12px] font-bold tracking-[0.3em] uppercase" style={{ color: e.accent }}>{e.kicker}</span>
                               <h3 className="font-futuristic font-extrabold tracking-tight text-slate-900 leading-[1.08] mt-2" style={{ fontSize: '29px' }}>
                                 {e.title}
@@ -2502,6 +2519,7 @@ export default function SponsorsBrochure() {
                             <div className="shrink-0 self-center pr-7 pl-2 text-right">
                               <div className="font-futuristic font-extrabold text-slate-900" style={{ fontSize: '36px', lineHeight: 1 }}>{e.stat}</div>
                               <div className="text-[11px] font-bold tracking-[0.22em] uppercase text-slate-400 mt-1">{e.statLabel}</div>
+                            </div>
                             </div>
                           </motion.div>
                         ))}
@@ -2589,19 +2607,24 @@ export default function SponsorsBrochure() {
 
                       <div className="flex-1 min-h-0 grid grid-rows-2 gap-4">
                         {[
-                          { kicker: 'Hot Deals in Space Industry · Every Two Months', title: 'Hot Deals in Space Industry', desc: 'A look at the deals moving the space industry: companies raising, partnerships forming and where the momentum is. Presented by Startup Factory Hub with Decahedron Ventures for founders, investors and operators tracking the space economy, every two months.', meta: ['Thu 5:00–6:30 PM ET', 'Virtual · Inside Startup Factory Hub'], stat: '6', statLabel: 'editions a year', accent: NEON.cyan },
-                          { kicker: 'New Series · Research & Development', title: 'Accelerated Research and Technology Development', desc: 'The newest room in the program. Research teams and technology developers present work moving from the lab toward the market: what is proven, what is being built next and what it needs to move faster. Built to connect researchers with the founders, investors and industry partners who carry technology into development.', meta: ['New series', 'Inside Startup Factory Hub'], stat: 'NEW', statLabel: 'series · 2027', accent: NEON.lime },
+                          { kicker: 'Hot Deals in Space Industry · Every Two Months', title: 'Hot Deals in Space Industry', desc: 'A look at the deals moving the space industry: companies raising, partnerships forming and where the momentum is. Presented by Startup Factory Hub with Decahedron Ventures for founders, investors and operators tracking the space economy, every two months.', meta: ['Thu 5:00–6:30 PM ET', 'Virtual · Inside Startup Factory Hub'], stat: '6', statLabel: 'editions a year', banner: eventBg5, accent: NEON.cyan },
+                          { kicker: 'New Series · Research & Development', title: 'Accelerated Research and Technology Development', desc: 'The newest room in the program. Research teams and technology developers present work moving from the lab toward the market: what is proven, what is being built next and what it needs to move faster. Built to connect researchers with the founders, investors and industry partners who carry technology into development.', meta: ['New series', 'Inside Startup Factory Hub'], stat: 'NEW', statLabel: 'series · 2027', banner: eventBg4, accent: NEON.lime },
                         ].map((e, i) => (
                           <motion.div
                             key={e.title}
                             initial={{ opacity: 0, y: 16 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.5, delay: 0.1 + i * 0.1, ease: 'easeOut' }}
-                            className="relative overflow-hidden min-h-0 bg-white flex"
+                            className="relative overflow-hidden min-h-0 bg-white flex flex-col"
                             style={{ boxShadow: '0 26px 50px -26px rgba(15,23,42,0.35)' }}
                           >
+                            <div className="relative h-[72px] shrink-0 overflow-hidden">
+                              <img src={e.banner} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                              <div className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: e.accent }} />
+                            </div>
+                            <div className="flex flex-1 min-h-0">
                             <div className="w-[6px] shrink-0" style={{ background: `linear-gradient(180deg, ${e.accent}, ${NEON.lime})` }} />
-                            <div className="flex-1 min-w-0 flex flex-col justify-center p-6">
+                            <div className="flex-1 min-w-0 flex flex-col justify-center px-6 py-4">
                               <span className="text-[12px] font-bold tracking-[0.3em] uppercase" style={{ color: e.accent }}>{e.kicker}</span>
                               <h3 className="font-futuristic font-extrabold tracking-tight text-slate-900 leading-[1.08] mt-2" style={{ fontSize: '29px' }}>
                                 {e.title}
@@ -2616,6 +2639,7 @@ export default function SponsorsBrochure() {
                             <div className="shrink-0 self-center pr-7 pl-2 text-right">
                               <div className="font-futuristic font-extrabold text-slate-900" style={{ fontSize: '36px', lineHeight: 1 }}>{e.stat}</div>
                               <div className="text-[11px] font-bold tracking-[0.22em] uppercase text-slate-400 mt-1">{e.statLabel}</div>
+                            </div>
                             </div>
                           </motion.div>
                         ))}
