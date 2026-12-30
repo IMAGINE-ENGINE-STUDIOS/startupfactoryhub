@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
-import StartupRoadmap from '@/components/StartupRoadmap';
+import JourneyTab from '@/components/dash/work/JourneyTab';
 
 import CompanyProfileManager from '@/components/CompanyProfileManager';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
@@ -302,8 +302,8 @@ const Dashboard = () => {
 
           {/* Journey Tab */}
           {activeTab === "journey" &&
-        <TabsContent value="journey" className="space-y-4">
-              <StartupRoadmap />
+        <TabsContent value="journey" className="mt-0">
+              <JourneyTab onSelect={setActiveTab} />
             </TabsContent>
         }
 

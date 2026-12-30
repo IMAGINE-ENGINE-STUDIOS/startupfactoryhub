@@ -5,15 +5,15 @@ import BookingsList from '@/components/BookingsList';
 import MeetingsHubHeader from '@/components/MeetingsHubHeader';
 import LiveRooms from '@/components/LiveRooms';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
-import MemberStartupsTab from '@/components/member/MemberStartupsTab';
+import MyStartupsTab from '@/components/dash/work/MyStartupsTab';
 
 const MemberDashboard = () => {
   const [activeTab, setActiveTab] = useDashTab('member');
 
   return (
     <DashShell role="member" tab={activeTab} onSelect={setActiveTab}>
-      <TabsContent value="startups" className="mt-0 space-y-4">
-        <MemberStartupsTab />
+      <TabsContent value="startups" className="mt-0">
+        <MyStartupsTab />
       </TabsContent>
 
       <TabsContent value="calendar" className="mt-0 space-y-4">
