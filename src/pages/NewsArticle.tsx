@@ -1,99 +1,59 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
-import Navigation from "@/components/Navigation";
-import Footer from "@/components/Footer";
-import { getArticle } from "@/data/news";
+import SitePage, { SiteMessage } from "@/components/site/SitePage";
+import { NEWS_BY_DATE, getArticle, type NewsArticle as Article } from "@/data/news";
 
-/**
- * /news/:slug — one Startup Factory Hub news article: a milestone, a
- * startup that joined, or a partner. Unknown slugs get an honest
- * not-published state.
- */
+const Neighbour = ({ article, label }: { article?: Article; label: string }) =>
+  article ? (
+    <Link to={`/news/${article.slug}`} className="group block transition-colors hover:!bg-card">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="mt-2 block font-display text-lg font-semibold leading-snug group-hover:text-accent">{article.title}</span>
+    </Link>
+  ) : (
+    <span aria-hidden className="hidden sm:block" />
+  );
+
+/** /news/:slug: one article, with the one before and the one after it in the story. */
 const NewsArticle = () => {
   const { slug } = useParams<{ slug: string }>();
   const article = getArticle(slug);
 
+  if (!article) {
+    return (
+      <SitePage>
+        <SiteMessage shape="dish" title="This article isn't published yet" actions={<Link to="/news" className="site-btn">See all the news</Link>}>
+          Articles appear here as Startup Factory Hub milestones happen: events, startups joining, and the partners behind them.
+        </SiteMessage>
+      </SitePage>
+    );
+  }
+
+  const place = NEWS_BY_DATE.indexOf(article);
   return (
-    <div className="min-h-screen bg-[#050d0f] text-[#D0EEEC]">
-      <Navigation />
-
-      <main className="container mx-auto px-4 pb-20 pt-32 sm:px-6 sm:pt-36">
-        <Link
-          to="/news"
-          className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-[0.18em] text-[#2BE08A] hover:text-[#33F3A6]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          ALL NEWS
-        </Link>
-
-        {!article ? (
-          <div className="mt-10 rounded-lg border border-[#2BE08A]/30 bg-white/[0.02] p-8 sm:p-12">
-            <p className="font-mono text-xs font-bold tracking-[0.24em] text-[#40C8D7]">
-              NEWS&nbsp;&nbsp;//&nbsp;&nbsp;STARTUP FACTORY HUB
-            </p>
-            <h1 className="mt-5 font-display text-3xl font-black text-white sm:text-4xl">
-              This article has not been published yet.
-            </h1>
-            <p className="mt-4 max-w-2xl leading-relaxed text-[#D0EEEC]/80">
-              Articles appear here as Startup Factory Hub milestones happen — events,
-              startups joining, and the partners behind them.
-            </p>
-            <Link
-              to="/news"
-              className="mt-8 inline-flex min-h-[48px] items-center rounded-md border border-white/20 px-6 font-display text-sm font-extrabold uppercase tracking-wide text-white transition hover:border-[#2BE08A]/60 hover:text-[#2BE08A]"
-            >
-              Back to the news
-            </Link>
+    <SitePage>
+      <article>
+        <div className="container mx-auto px-4 pb-10 pt-10 sm:px-6 lg:pt-16">
+          <Link to="/news" className="site-link">All the news</Link>
+          <h1 className="mt-8 max-w-4xl text-4xl leading-[1.08] sm:text-5xl">{article.title}</h1>
+          <p className="mt-5 max-w-3xl text-lg leading-relaxed text-foreground/80">{article.summary}</p>
+          {/* Partners with no date on record carry the word "Partner" as their date. */}
+          <p className="mt-5 text-sm text-muted-foreground">{article.dateLabel}</p>
+          {article.imageFit === "logo" ? (
+            <div className="mt-10 flex h-64 items-center justify-center rounded-lg border border-border bg-white p-10 sm:h-96 sm:p-16">
+              <img src={article.image} alt={article.title} className="max-h-full max-w-full object-contain" />
+            </div>
+          ) : (
+            <img src={article.image} alt="" className="mt-10 w-full rounded-lg border border-border object-cover" />
+          )}
+          <div className="mt-10 max-w-[46rem] space-y-6 text-lg leading-[1.8] text-foreground/90">
+            {article.body.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
           </div>
-        ) : (
-          <article className="mt-10">
-            <p className="font-mono text-xs font-bold tracking-[0.24em] text-[#2BE08A]">
-              NEWS&nbsp;&nbsp;//&nbsp;&nbsp;{article.category}
-              <span className="ml-3 font-normal text-[#40C8D7]">{article.dateLabel}</span>
-            </p>
-            <h1 className="mt-5 max-w-4xl font-display text-4xl font-black leading-[1.05] text-white sm:text-5xl">
-              {article.title}
-            </h1>
-            <p className="mt-5 max-w-3xl text-lg leading-relaxed text-[#D0EEEC]/85">
-              {article.summary}
-            </p>
-
-            {article.imageFit === "logo" ? (
-              <div className="mt-10 flex w-full items-center justify-center rounded-lg border border-white/10 bg-white p-10 sm:p-16">
-                <img
-                  src={article.image}
-                  alt={article.title}
-                  className="max-h-64 w-auto max-w-full object-contain"
-                />
-              </div>
-            ) : (
-              <img
-                src={article.image}
-                alt={article.title}
-                className="mt-10 w-full rounded-lg border border-white/10 object-cover"
-              />
-            )}
-
-            <div className="mt-10 max-w-3xl space-y-6 text-base leading-[1.85] text-[#D0EEEC]/90 sm:text-lg">
-              {article.body.map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
-              ))}
-            </div>
-
-            <div className="mt-12 flex flex-wrap gap-4">
-              <Link
-                to="/news"
-                className="inline-flex min-h-[48px] items-center rounded-md border border-white/20 px-6 font-display text-sm font-extrabold uppercase tracking-wide text-white transition hover:border-[#2BE08A]/60 hover:text-[#2BE08A]"
-              >
-                Back to the news
-              </Link>
-            </div>
-          </article>
-        )}
-      </main>
-
-      <Footer />
-    </div>
+        </div>
+      </article>
+      <nav aria-label="More news" className="site-grid mt-10 border-x-0 border-b-0 sm:grid-cols-2">
+        <Neighbour article={NEWS_BY_DATE[place - 1]} label="Before this" />
+        <Neighbour article={NEWS_BY_DATE[place + 1]} label="After this" />
+      </nav>
+    </SitePage>
   );
 };
 

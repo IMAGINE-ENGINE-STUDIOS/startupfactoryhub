@@ -35,6 +35,10 @@ const POSES: Record<ShapeName, Pose & { spin: number }> = {
   pages: { yaw: 0.5, pitch: 0.1, scale: 0.98, spin: 0 },
   trophy: { yaw: 0.3, pitch: 0.16, scale: 1, spin: 0.25 },
   network: { yaw: 0.2, pitch: 0.2, scale: 0.95, spin: 0.12 },
+  cookie: { yaw: -0.3, pitch: 0.12, scale: 1.02, spin: 0 },
+  summit: { yaw: 0.2, pitch: 0.42, scale: 0.98, spin: 0.14 },
+  dish: { yaw: -0.25, pitch: 0.12, scale: 1, spin: 0 },
+  book: { yaw: -0.3, pitch: 0.55, scale: 0.92, spin: 0 },
 };
 const VIDEO_ASPECT = 16 / 9;
 

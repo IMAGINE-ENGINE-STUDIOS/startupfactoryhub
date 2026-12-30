@@ -5,7 +5,6 @@ import { useAuth } from "@/contexts/AuthContext";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
-import artemisLogo from "@/assets/artemis-ii-logo.png";
 import GuestPrompt from "@/components/GuestPrompt";
 
 interface ChatMessage {
@@ -123,14 +122,11 @@ const ArtemisLiveChat = () => {
 
   if (!user) {
     return (
-      <div className="tech-card rounded-2xl p-4">
+      <div className="tech-card rounded-xl p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-3">
-          <img src={artemisLogo} alt="Artemis II" className="h-6 w-auto object-contain" />
-          <span className="text-primary text-xs font-futuristic font-bold tracking-wider">
-            MISSION LIVE CHAT
-          </span>
+          <h2 className="text-lg font-semibold">Live chat</h2>
         </div>
-        <GuestPrompt feature="Live Chat" description="Sign in to chat with other viewers during the Artemis II launch." />
+        <GuestPrompt feature="Live Chat" description="Sign in to chat with other viewers during the event." />
       </div>
     );
   }
@@ -145,26 +141,19 @@ const ArtemisLiveChat = () => {
   };
 
   return (
-    <div className="tech-card rounded-2xl p-1 hover:shadow-glow transition-shadow duration-500">
-      <div className="bg-card/60 rounded-xl p-3 flex flex-col" style={{ height: "380px" }}>
+    <div className="tech-card rounded-xl">
+      <div className="p-4 sm:p-6 flex flex-col" style={{ height: "420px" }}>
         {/* Header */}
         <div className="flex items-center gap-2 mb-2 shrink-0">
-          <img src={artemisLogo} alt="Artemis II" className="h-6 w-auto object-contain" />
-          <span className="text-primary text-xs font-futuristic font-bold tracking-wider">
-            MISSION LIVE CHAT
-          </span>
-          <div className="ml-auto flex items-center gap-1">
-            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-            <span className="text-muted-foreground text-[10px] font-mono">LIVE</span>
-          </div>
+          <h2 className="text-lg font-semibold">Live chat</h2>
         </div>
 
         {/* Messages */}
         <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-2 pr-1 mb-2 scrollbar-thin">
           {messages.length === 0 && (
             <div className="flex items-center justify-center h-full">
-              <p className="text-muted-foreground/50 text-xs font-mono text-center">
-                No messages yet.<br />Be the first to say something! 🚀
+              <p className="text-muted-foreground text-sm text-center">
+                No messages yet.<br />Be the first to say something.
               </p>
             </div>
           )}
@@ -194,7 +183,7 @@ const ArtemisLiveChat = () => {
                     {formatTime(msg.created_at)}
                   </span>
                 </div>
-                <p className="text-xs text-foreground/90 break-words">{msg.content}</p>
+                <p className="text-sm text-foreground/90 break-words">{msg.content}</p>
               </div>
             </div>
           ))}
@@ -207,13 +196,14 @@ const ArtemisLiveChat = () => {
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
             placeholder="Type a message..."
-            className="flex-1 h-8 text-xs bg-secondary/30 border-border/30"
+            className="flex-1"
             maxLength={500}
           />
           <button
             onClick={handleSend}
             disabled={!newMessage.trim() || sending}
-            className="glass-morphism border border-primary/30 text-primary hover:bg-primary/20 p-1.5 rounded-lg transition-all disabled:opacity-30"
+            aria-label="Send message"
+            className="flex w-12 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-foreground disabled:opacity-40"
           >
             <Send className="w-3.5 h-3.5" />
           </button>

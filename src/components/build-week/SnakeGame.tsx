@@ -194,7 +194,7 @@ export default function SnakeGame({
   };
 
   const padBtn =
-    'flex h-11 w-11 items-center justify-center rounded-[2px] border border-cyan-300/30 bg-white/[0.06] font-mono text-base text-cyan-200 active:bg-cyan-400/25 touch-none select-none';
+    'flex h-11 w-11 items-center justify-center rounded-[2px] border border-primary/50 bg-white/[0.06] font-mono text-base text-accent active:bg-primary/15 touch-none select-none';
 
   return (
     <div className="flex flex-col items-center">
@@ -224,7 +224,7 @@ export default function SnakeGame({
             >
               {state === 'menu' ? 'START RUN' : 'RETRY'}
             </button>
-            <span className="text-muted-foreground/40 text-[9px] font-mono mt-2">
+            <span className="text-muted-foreground/40 text-xs font-mono mt-2">
               ← → ↑ ↓ / WASD / SWIPE — DON&apos;T EAT YOURSELF
             </span>
           </div>

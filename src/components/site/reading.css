@@ -1,0 +1,62 @@
+/* Long pages with an index that stays beside the text. html, body and #root
+   hide sideways overflow, which stops position: sticky; clip does not. */
+:is(html, body, #root):has(.site-reading) { overflow-x: clip; }
+
+.site-reading { display: grid; gap: 2rem; }
+.site-reading [id] { scroll-margin-top: 6.5rem; }
+@media (min-width: 1024px) {
+  .site-reading { grid-template-columns: 17rem minmax(0, 46rem); gap: 5rem; }
+  .site-reading-index { position: sticky; top: 6.5rem; max-height: calc(100svh - 8rem); overflow-y: auto; }
+}
+.site-reading-index a {
+  position: relative; display: block; padding: 0.4rem 0 0.4rem 1.1rem; font-size: 0.925rem; line-height: 1.4;
+  color: hsl(var(--foreground) / 0.68); border-inline-start: 2px solid var(--site-line); transition: color 0.2s, border-color 0.2s;
+}
+.site-reading-index a:hover { color: hsl(var(--foreground)); }
+.site-reading-index a[data-read="true"] { border-color: hsl(var(--primary)); }
+.site-reading-index a[aria-current="true"] { color: hsl(var(--accent)); font-weight: 600; }
+.site-reading-index a:focus-visible, .site-reading summary:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+
+/* The text the reader jumped to announces itself once. */
+.site-reading :target h2 { animation: site-found 1.6s ease-out; }
+@keyframes site-found { from { color: hsl(36 100% 68%); } }
+
+/* Text of the legal pages: no boxes, only hairlines. */
+.site-prose-legal section + section { border-top: 1px solid var(--site-line); padding-top: 2.5rem; margin-top: 2.5rem; }
+.site-prose-legal h2 { font-size: 1.6rem; line-height: 1.2; margin-bottom: 1rem; }
+.site-prose-legal h3 { font-size: 1.1rem; margin: 1.75rem 0 0.6rem; }
+.site-prose-legal :is(p, li) { line-height: 1.75; color: hsl(var(--foreground) / 0.84); }
+.site-prose-legal :is(p, li) strong { color: hsl(var(--foreground)); }
+.site-prose-legal :is(ul, ol) { margin-block: 0.75rem; padding-inline-start: 1.25rem; }
+.site-prose-legal ul { list-style: square; }
+.site-prose-legal ol { list-style: decimal; }
+.site-prose-legal li { margin-block: 0.45rem; padding-inline-start: 0.25rem; }
+.site-prose-legal li::marker { color: hsl(var(--accent)); }
+.site-prose-legal p + p { margin-top: 0.75rem; }
+.site-prose-legal a { color: hsl(var(--accent)); text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
+
+/* Keys, as they sit on a keyboard. */
+.site-key {
+  display: inline-flex; min-width: 2rem; height: 2rem; align-items: center; justify-content: center; padding-inline: 0.55rem;
+  border: 1px solid hsl(220 18% 34%); border-bottom-width: 3px; border-radius: 0.4rem; background: hsl(var(--card));
+  font: 600 0.8rem/1 Sora, Manrope, sans-serif; color: hsl(var(--foreground));
+}
+.site-reading mark { background: hsl(36 100% 65% / 0.25); color: inherit; border-radius: 2px; }
+@media (prefers-reduced-motion: reduce) { .site-reading :target h2 { animation: none; } }
+
+/* The clause a reader must not miss. */
+.site-note { margin-block: 1.25rem; padding: 1.25rem 1.5rem; border: 1px solid hsl(36 100% 65% / 0.45); border-radius: 0.5rem; }
+.site-note > p > strong:first-child { color: hsl(36 100% 68%) !important; }
+
+/* News: the year stays in view while its stories go by. */
+:is(html, body, #root):has(.site-year) { overflow-x: clip; }
+.site-year { display: grid; gap: 2.5rem; }
+@media (min-width: 1024px) { .site-year { grid-template-columns: 17rem minmax(0, 1fr); gap: 5rem; } }
+
+/* Partner logos edge to edge, neighbours sharing one hairline. */
+.site-logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(10rem, 20%), 1fr)); overflow: hidden; border-top: 1px solid var(--site-line); }
+.site-logos li { margin: 0 -1px -1px 0; border: 1px solid var(--site-line); border-width: 0 1px 1px 0; }
+.site-logos a { display: block; height: 100%; padding: 2rem 1rem 1.5rem; color: hsl(var(--foreground) / 0.75); transition: background-color 0.2s, color 0.2s; }
+.site-logos a:hover { background: hsl(var(--primary) / 0.14); color: hsl(var(--foreground)); }
+.site-logos a:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: -2px; }
+.site-logos canvas { max-width: 100%; }

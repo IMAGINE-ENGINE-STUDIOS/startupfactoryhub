@@ -1,3 +1,4 @@
+import SitePage, { SiteSplit } from '@/components/site/SitePage';
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -9,10 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { GraduationCap, Home, Users, Lightbulb, Heart, MapPin, Globe, Plus, X } from "lucide-react";
-import MatrixBackground from "@/components/MatrixBackground";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import mentorBadge from "@/assets/mentor-badge.png";
+import { GraduationCap, Users, Lightbulb, Heart, MapPin, Globe, Plus, X } from "lucide-react";
 
 const INDUSTRIES = [
   { value: "aerospace", label: "Aerospace" },
@@ -147,64 +145,22 @@ export default function JoinAsMentor() {
     }
 
     toast.success("Welcome to the Mentor Program! Your account has been created successfully.");
-    navigate("/mentor-dashboard");
+    navigate("/dashboard");
     setLoading(false);
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-background">
-      <MatrixBackground />
-      
-      {/* Navigation */}
-      <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate("/")}
-          className="hover-glow"
-        >
-          <Home className="h-5 w-5" />
-        </Button>
-        <ThemeToggle />
-      </div>
-
-      {/* Main Content */}
-      <div className="relative z-10 min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto">
-          {/* Card */}
-          <div className="tech-card p-8 rounded-2xl border border-primary/20 backdrop-blur-xl bg-background/80">
-            {/* Mentor Badge Avatar */}
-            <div className="flex justify-center mb-6">
-              <div className="relative">
-                <img 
-                  src={mentorBadge} 
-                  alt="Mentor Badge" 
-                  className="h-24 w-24 object-contain rounded-full border-4 border-emerald-500/30 neon-glow"
-                />
-                <div className="absolute -inset-2 bg-emerald-500/20 rounded-full blur-xl -z-10" />
-              </div>
-            </div>
-
-            {/* Role Badge */}
-            <div className="flex justify-center mb-4">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/30">
-                <GraduationCap className="h-5 w-5 text-emerald-400" />
-                <span className="text-sm font-semibold text-emerald-400">Mentor</span>
-              </div>
-            </div>
-
-            {/* Title */}
-            <h1 className="text-3xl font-bold text-center mb-2 bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent">
-              Join as a Mentor
-            </h1>
-
-            {/* Welcome Message */}
-            <p className="text-center text-muted-foreground mb-6 text-sm">
-              Share your experience and guide the next generation of entrepreneurs. 
-              Make a lasting impact on startup success stories.
-            </p>
-
-            {/* Sign Up Form */}
+    <SitePage footer={false}>
+      <SiteSplit
+        shape="brain"
+        title="Join as a mentor"
+        lead="Share your experience and guide the next generation of founders."
+        aside={
+          <p className="text-foreground/80">
+            Already have an account? <button type="button" onClick={() => navigate("/auth")} className="site-link">Sign in</button>
+          </p>
+        }
+      >
             <form onSubmit={handleSignUp} className="space-y-4">
               {/* Basic Info */}
               <div className="space-y-2">
@@ -216,7 +172,7 @@ export default function JoinAsMentor() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  className="bg-background/50 border-primary/20 focus:border-emerald-400 transition-colors"
+                  
                 />
               </div>
 
@@ -229,7 +185,7 @@ export default function JoinAsMentor() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="bg-background/50 border-primary/20 focus:border-emerald-400 transition-colors"
+                  
                 />
               </div>
 
@@ -243,7 +199,7 @@ export default function JoinAsMentor() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={6}
-                  className="bg-background/50 border-primary/20 focus:border-emerald-400 transition-colors"
+                  
                 />
               </div>
 
@@ -256,12 +212,12 @@ export default function JoinAsMentor() {
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   rows={3}
-                  className="bg-background/50 border-primary/20 focus:border-emerald-400 transition-colors resize-none"
+                  
                 />
               </div>
 
               {/* Location & Website */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="location" className="text-foreground">Location</Label>
                   <div className="relative">
@@ -272,7 +228,7 @@ export default function JoinAsMentor() {
                       placeholder="City, Country"
                       value={location}
                       onChange={(e) => setLocation(e.target.value)}
-                      className="pl-10 bg-background/50 border-primary/20 focus:border-emerald-400 transition-colors"
+                      className="pl-10"
                     />
                   </div>
                 </div>
@@ -287,7 +243,7 @@ export default function JoinAsMentor() {
                       placeholder="https://..."
                       value={website}
                       onChange={(e) => setWebsite(e.target.value)}
-                      className="pl-10 bg-background/50 border-primary/20 focus:border-emerald-400 transition-colors"
+                      className="pl-10"
                     />
                   </div>
                 </div>
@@ -297,7 +253,7 @@ export default function JoinAsMentor() {
               <div className="space-y-2">
                 <Label htmlFor="industry" className="text-foreground">Industry/Expertise</Label>
                 <Select value={industry} onValueChange={setIndustry}>
-                  <SelectTrigger className="bg-background/50 border-primary/20 focus:border-emerald-400">
+                  <SelectTrigger >
                     <SelectValue placeholder="Select your area of expertise" />
                   </SelectTrigger>
                   <SelectContent>
@@ -319,7 +275,7 @@ export default function JoinAsMentor() {
                     value={currentSkill}
                     onChange={(e) => setCurrentSkill(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
-                    className="bg-background/50 border-primary/20 focus:border-emerald-400 transition-colors"
+                    
                   />
                   <Button 
                     type="button" 
@@ -359,8 +315,8 @@ export default function JoinAsMentor() {
                       onClick={() => toggleGoal(id)}
                       className={`p-3 rounded-lg border-2 transition-all flex flex-col items-center text-center ${
                         goals.includes(id)
-                          ? 'border-emerald-500 bg-emerald-500/10'
-                          : 'border-primary/20 hover:border-emerald-500/50'
+                          ? 'border-primary bg-primary/15'
+                          : 'border-border hover:border-primary'
                       }`}
                     >
                       <Icon className={`h-5 w-5 mb-1 ${goals.includes(id) ? 'text-emerald-400' : 'text-muted-foreground'}`} />
@@ -375,7 +331,7 @@ export default function JoinAsMentor() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-semibold py-6 rounded-lg shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all duration-300"
+                className="w-full"
               >
                 {loading ? (
                   <div className="flex items-center gap-2">
@@ -391,19 +347,7 @@ export default function JoinAsMentor() {
               </Button>
             </form>
 
-            {/* Already have account */}
-            <p className="text-center text-sm text-muted-foreground mt-6">
-              Already have an account?{" "}
-              <button
-                onClick={() => navigate("/auth")}
-                className="text-emerald-400 hover:text-emerald-300 font-medium underline-offset-4 hover:underline transition-colors"
-              >
-                Sign in here
-              </button>
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+      </SiteSplit>
+    </SitePage>
   );
 }

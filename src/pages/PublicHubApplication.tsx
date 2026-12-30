@@ -1,3 +1,4 @@
+import SitePage, { SiteHero, SiteHomeLink, SiteMessage } from '@/components/site/SitePage';
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -7,8 +8,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Globe, Building2, Rocket, Users, Shield, Award, CheckCircle2 } from 'lucide-react';
-import sfhLogo from '@/assets/sfh-logo-sphere.png';
-import MatrixBackground from '@/components/MatrixBackground';
 
 const ROLE_OPTIONS = [
   'Founder / Entrepreneur',
@@ -189,46 +188,21 @@ export default function PublicHubApplication() {
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
-        <MatrixBackground />
-        <div className="max-w-lg text-center space-y-6">
-          <div className="h-20 w-20 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto">
-            <CheckCircle2 className="h-10 w-10 text-emerald-500" />
-          </div>
-          <h1 className="text-3xl font-bold">Application Submitted</h1>
-          <p className="text-muted-foreground">
-            Thank you for your interest in becoming a Startup Factory Hub Chapter Leader. Selected applicants will be invited to a leadership interview, regional ecosystem evaluation, and licensing review.
-          </p>
-          <Button onClick={() => window.location.href = '/'} variant="outline">
-            Return to Homepage
-          </Button>
-        </div>
-      </div>
+      <SitePage>
+        <SiteMessage shape="globe" title="Your application is in" actions={<SiteHomeLink>Go to the main page</SiteHomeLink>}>
+          Thank you for your interest in leading a Startup Factory Hub chapter. Selected applicants are invited to a leadership interview, a regional evaluation and a licensing review.
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden">
-      <MatrixBackground />
-      {/* Hero */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-background via-primary/5 to-background border-b border-border">
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, hsl(var(--primary)) 1px, transparent 0)', backgroundSize: '40px 40px' }} />
-        </div>
-        <div className="max-w-4xl mx-auto px-4 py-16 text-center relative z-10">
-          <img src={sfhLogo} alt="Startup Factory Hub" className="h-16 w-16 mx-auto mb-6 rounded-full" />
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">STARTUP FACTORY HUB</h1>
-          <p className="text-lg text-primary font-semibold mb-4">GLOBAL HUB OWNER / CHAPTER LEADER APPLICATION</p>
-          <p className="text-muted-foreground max-w-2xl mx-auto text-sm leading-relaxed">
-            Startup Factory Hub is expanding internationally through a selective network of licensed Hub Owners and Chapter Leaders committed to building world-class innovation ecosystems in their regions.
-          </p>
-          <div className="mt-6 p-4 rounded-lg bg-primary/5 border border-primary/10 max-w-xl mx-auto">
-            <p className="text-xs text-muted-foreground">
-              Completion of this application does not guarantee selection. Only a limited number of leaders are approved per region.
-            </p>
-          </div>
-        </div>
-      </div>
+    <SitePage>
+      <SiteHero
+        shape="globe"
+        title="Open a Startup Factory Hub in your city"
+        lead="We are growing through a selective network of licensed Hub Owners and Chapter Leaders who build innovation ecosystems in their regions. Only a limited number are approved per region, so applying does not guarantee selection."
+      />
 
       <div className="max-w-3xl mx-auto px-4 py-10">
         {/* Progress */}
@@ -242,7 +216,7 @@ export default function PublicHubApplication() {
               }`}
             >
               <div className={`h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-                i < currentSection ? 'bg-emerald-500 text-white' : i === currentSection ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                i < currentSection ? 'bg-primary/25 text-accent' : i === currentSection ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
               }`}>
                 {i < currentSection ? '✓' : s.number}
               </div>
@@ -255,7 +229,7 @@ export default function PublicHubApplication() {
         <div className="rounded-xl border border-border bg-card p-6 md:p-8 space-y-6">
           <div className="flex items-center gap-3 mb-2">
             {(() => { const Icon = sections[currentSection].icon; return <Icon className="h-5 w-5 text-primary" />; })()}
-            <h2 className="text-xl font-bold">Section {sections[currentSection].number} — {sections[currentSection].title}</h2>
+            <h2 className="text-xl font-bold">{sections[currentSection].title}</h2>
           </div>
 
           {/* Section 1 - Applicant Profile */}
@@ -566,6 +540,6 @@ export default function PublicHubApplication() {
           </p>
         </div>
       </div>
-    </div>
+    </SitePage>
   );
 }

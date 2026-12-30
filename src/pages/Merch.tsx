@@ -1,10 +1,8 @@
 import { useEffect, useState, type InputHTMLAttributes } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Crown,
   Loader2,
   Minus,
   Plus,
@@ -32,7 +30,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import PortalBackdrop from '@/components/build-week/PortalBackdrop';
+import SitePage from '@/components/site/SitePage';
 import {
   BW_GLASS_BUTTON,
   BW_GLASS_CARD,
@@ -69,8 +67,6 @@ import {
  * (founder order 2026-12-15) — checks out the exact same way.
  */
 
-const NAVY_BG = 'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)';
-
 /** The checkout line — shown in the drawer before paying. */
 const CHECKOUT_NOTE =
   'Printful prints and ships every order. Shipping is calculated from your address and added before you pay — you see the full total on the payment page.';
@@ -92,19 +88,18 @@ function ProductVisual({
   const [imageFailed, setImageFailed] = useState(false);
   return (
     <div
-      className={`relative flex items-center justify-center overflow-hidden rounded-[2px] border border-white/15 ${
-        tall ? 'h-64' : 'h-44'
+      className={`relative flex items-center justify-center overflow-hidden rounded-[2px] border border-border ${
+        tall ? 'h-72' : 'h-64'
       }`}
       style={{
-        background: `linear-gradient(155deg, ${colorHex} 0%, rgba(4,16,31,0.85) 78%)`,
+        background: imageFailed ? colorHex : '#fff',
       }}
     >
-      <div className="absolute inset-0 bg-[linear-gradient(155deg,rgba(165,243,252,0.10),transparent_55%)]" />
       {!imageFailed ? (
         <img
           src={product.image}
           alt={product.name}
-          className="relative z-10 h-full w-full object-contain p-2 drop-shadow-[0_0_18px_rgba(45,212,191,0.25)]"
+          className="relative z-10 h-full w-full object-contain p-2"
           loading="lazy"
           onError={() => setImageFailed(true)}
         />
@@ -113,10 +108,10 @@ function ProductVisual({
           <img
             src={SFH_LOGO_URL}
             alt={`Startup Factory Hub logo on the ${product.name}`}
-            className="relative z-10 max-h-[62%] w-auto max-w-[72%] object-contain drop-shadow-[0_0_18px_rgba(45,212,191,0.35)]"
+            className="relative z-10 max-h-[62%] w-auto max-w-[72%] object-contain"
             loading="lazy"
           />
-          <span className="absolute bottom-2 right-2 font-mono text-[10px] uppercase tracking-[0.25em] text-white/50">
+          <span className="absolute bottom-2 right-2 text-sm text-white/50">
             SFH
           </span>
         </>
@@ -130,9 +125,9 @@ function CartThumb({ product }: { product: MerchProduct }) {
   const [imageFailed, setImageFailed] = useState(false);
   return (
     <div
-      className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[2px] border border-white/15"
+      className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[2px] border border-border"
       style={{
-        background: `linear-gradient(155deg, ${product.colors[0].hex} 0%, rgba(4,16,31,0.85) 78%)`,
+        background: '#fff',
       }}
     >
       <img
@@ -168,7 +163,7 @@ function ColorDots({
             onClick={onSelect ? () => onSelect(c.name) : undefined}
             className={`h-5 w-5 rounded-[2px] border transition-shadow ${
               active
-                ? 'border-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.55)]'
+                ? 'border-accent ring-2 ring-primary'
                 : 'border-white/30'
             } ${onSelect ? 'cursor-pointer' : 'cursor-default'}`}
             style={{ background: c.hex }}
@@ -243,10 +238,10 @@ function ProductDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className={`max-w-lg border-white/25 bg-[#071426] text-slate-100 ${BW_GLASS_CARD}`}>
+      <DialogContent className={`dark max-w-lg text-foreground ${BW_GLASS_CARD}`}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 pr-6">
-            <Shirt className="h-5 w-5 shrink-0 text-teal-300" />
+            <Shirt className="h-5 w-5 shrink-0 text-accent" />
             <span className="min-w-0 break-words">{product.name}</span>
           </DialogTitle>
         </DialogHeader>
@@ -259,20 +254,20 @@ function ProductDialog({
             <span className="text-2xl font-bold">{formatUsd(product.priceCents)}</span>
             <Badge
               variant="secondary"
-              className="border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+              className="border border-primary/50 bg-primary/15 text-accent"
             >
               Made to order
             </Badge>
           </div>
           <div className="space-y-2">
-            <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-teal-300">
+            <p className="text-sm text-accent">
               Color
             </p>
             <ColorDots product={product} selected={color} onSelect={setColor} />
           </div>
           {product.sizes && (
             <div className="space-y-2">
-              <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-teal-300">
+              <p className="text-sm text-accent">
                 Size
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -283,8 +278,8 @@ function ProductDialog({
                     onClick={() => setSize(s)}
                     className={`min-w-10 rounded-[2px] border px-2.5 py-1.5 text-sm font-medium transition-shadow ${
                       size === s
-                        ? 'border-cyan-200 bg-cyan-400/15 text-white shadow-[0_0_12px_rgba(34,211,238,0.35)]'
-                        : 'border-white/25 bg-white/[0.05] text-slate-300 hover:border-white/45'
+                        ? 'border-primary bg-primary/20 text-foreground'
+                        : 'border-border bg-background text-foreground hover:border-primary'
                     }`}
                   >
                     {s}
@@ -296,7 +291,7 @@ function ProductDialog({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <QtyStepper qty={qty} setQty={setQty} />
             <Button
-              className="shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+             
               onClick={() => {
                 add({ productId: product.id, color, size, qty });
                 toast({
@@ -307,7 +302,7 @@ function ProductDialog({
               }}
             >
               <ShoppingBag className="mr-2 h-4 w-4" />
-              Add to Cart — {formatUsd(product.priceCents * qty)}
+              Add to cart, {formatUsd(product.priceCents * qty)}
             </Button>
           </div>
         </div>
@@ -349,7 +344,7 @@ function CheckoutField({
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1 block font-mono text-[10px] uppercase tracking-[0.25em] text-teal-300">
+      <span className="mb-1 block text-sm text-accent">
         {label}
       </span>
       <Input
@@ -448,20 +443,20 @@ function CartDrawer() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button className="relative shadow-[0_0_24px_rgba(45,212,191,0.35)]">
+        <Button className="relative">
           <ShoppingBag className="mr-2 h-4 w-4" />
           Cart
           {count > 0 && (
-            <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-[2px] border border-cyan-200/50 bg-cyan-400 px-1 text-[11px] font-bold text-slate-950">
+            <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-[2px] border border-primary/50 bg-accent px-1 text-xs font-bold text-accent-foreground">
               {count}
             </span>
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent className="flex w-full flex-col border-white/25 bg-[#071426] text-slate-100 sm:max-w-md">
+      <SheetContent className="flex w-full flex-col dark border-border bg-card text-foreground sm:max-w-md">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2 text-slate-100">
-            <ShoppingBag className="h-5 w-5 text-teal-300" />
+          <SheetTitle className="flex items-center gap-2 text-foreground">
+            <ShoppingBag className="h-5 w-5 text-accent" />
             Your cart
           </SheetTitle>
         </SheetHeader>
@@ -504,7 +499,7 @@ function CartDrawer() {
                         type="button"
                         aria-label={`Remove ${p.name}`}
                         onClick={() => remove(idx)}
-                        className="text-slate-400 transition-colors hover:text-rose-300"
+                        className="text-foreground transition-colors hover:text-rose-300"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -517,7 +512,7 @@ function CartDrawer() {
                   name, email and the shipping address fulfillment
                   will send the order to. */}
               <div className={`space-y-2 border p-3 ${BW_GLASS_PANEL}`}>
-                <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-teal-300">
+                <p className="text-sm text-accent">
                   Where it goes
                 </p>
                 <CheckoutField
@@ -574,13 +569,13 @@ function CartDrawer() {
                     autoComplete="country-name"
                   />
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   No account needed — anybody can buy. We only ask for
                   what it takes to ship your order to you.
                 </p>
               </div>
             </div>
-            <div className="space-y-3 border-t border-white/10 pt-4">
+            <div className="space-y-3 border-t border-border pt-4">
               <div className="flex items-center justify-between text-base">
                 <span className="text-muted-foreground">Subtotal</span>
                 <span className="text-xl font-bold tabular-nums">
@@ -589,7 +584,7 @@ function CartDrawer() {
               </div>
               <p className="text-xs text-muted-foreground">{CHECKOUT_NOTE}</p>
               <Button
-                className="w-full shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                className="w-full"
                 onClick={checkout}
                 disabled={saving || !formComplete}
               >
@@ -598,7 +593,7 @@ function CartDrawer() {
                 ) : null}
                 Continue to payment
               </Button>
-              <p className="text-center text-[11px] text-muted-foreground">
+              <p className="text-center text-xs text-muted-foreground">
                 You pay on Stripe's secure checkout page. Once payment
                 lands, Printful prints your order and ships it to the
                 address above.
@@ -620,17 +615,10 @@ function CartDrawer() {
 function MembershipsSection() {
   return (
     <div className="mt-2">
-      <div
-        className={`rounded-[2px] border px-3 py-4 sm:px-5 sm:py-5 ${BW_GLASS_CARD}`}
-      >
-        <p className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
-          <Crown className="h-4 w-4" />
-          Memberships — join the factory
-        </p>
-        <p className="max-w-2xl text-muted-foreground break-words">
-          The merch is only half the market. Membership is the other
-          half — pick a plan and Join takes you to the membership page
-          to subscribe.
+      <div className="px-2 pb-6 pt-14 sm:px-6">
+        <h2 className="site-h2">Memberships</h2>
+        <p className="mt-3 max-w-2xl text-foreground/80">
+          Pick a plan and subscribe on the membership page.
         </p>
       </div>
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -639,11 +627,7 @@ function MembershipsSection() {
             <CardHeader>
               <CardTitle className="flex items-start justify-between gap-3 text-lg">
                 <span className="min-w-0 break-words">{m.name}</span>
-                <span
-                  className={`shrink-0 border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200 ${BW_GLASS_CHIP}`}
-                >
-                  Membership
-                </span>
+                
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -659,7 +643,7 @@ function MembershipsSection() {
                 </span>
                 <Button
                   asChild
-                  className="shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                 
                 >
                   <Link to={MEMBERSHIP_JOIN_PATH}>
                     Join
@@ -671,10 +655,6 @@ function MembershipsSection() {
           </Card>
         ))}
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Memberships are subscriptions — they check out on the
-        membership page, never in the merch cart.
-      </p>
     </div>
   );
 }
@@ -744,47 +724,29 @@ function MerchStorefront() {
       : MERCH_PRODUCTS.filter((p) => p.category === category);
 
   return (
-    <div
-      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-24"
-      style={{ background: NAVY_BG }}
-    >
-      <PortalBackdrop />
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
-      <div className="relative z-10 w-full px-2 py-2 sm:px-3 sm:py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" /> Back to Dashboard
-          </Link>
-          <CartDrawer />
-        </div>
+    <SitePage className="site-build">
+      <div className="w-full min-w-0 px-2 pb-24 pt-3 sm:px-3">
 
-        {/* Header */}
-        <div className={`mt-2 rounded-[2px] border px-3 py-4 sm:px-5 sm:py-5 ${BW_GLASS_CARD}`}>
-          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
-            Startup Factory Hub — Official Merch
+        <div className="px-2 py-8 sm:px-6 sm:py-12">
+          <div className="flex flex-wrap items-start justify-between gap-6">
+            <h1 className="site-title">SFH merch</h1>
+            <CartDrawer />
+          </div>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-foreground/80 sm:text-lg">
+            Every piece carries the Startup Factory Hub mark and is made to
+            order. Printful prints and ships it, so nothing sits in a
+            warehouse. Pay by card, no account needed.
           </p>
-          <h1 className="text-3xl font-bold uppercase tracking-wide sm:text-5xl [text-shadow:0_0_24px_rgba(45,212,191,0.35)]">
-            SFH Merch
-          </h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground break-words">
-            Wear the factory. Every piece carries the SFH mark and is made
-            to order — printed and shipped by Printful, so nothing sits in
-            a warehouse. Checkout is live: pay by card and your order goes
-            straight into production.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="mt-6 flex flex-wrap gap-1.5">
             {['All', ...categories].map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => setCategory(c)}
-                className={`rounded-[2px] border px-3 py-1.5 text-sm font-medium transition-shadow ${
+                className={`rounded-[2px] border px-4 py-2 text-sm font-medium transition-colors ${
                   category === c
-                    ? 'border-cyan-200 bg-cyan-400/15 text-white shadow-[0_0_12px_rgba(34,211,238,0.35)]'
-                    : 'border-white/25 bg-white/[0.05] text-slate-300 hover:border-white/45'
+                    ? 'border-primary bg-primary/20 text-foreground'
+                    : 'border-border bg-background text-foreground hover:border-primary'
                 }`}
               >
                 {c}
@@ -798,8 +760,8 @@ function MerchStorefront() {
             className={`mt-2 flex items-start gap-2 border px-3 py-3 sm:px-5 ${BW_GLASS_PANEL}`}
             role="status"
           >
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
-            <p className="text-sm text-slate-100 break-words">{checkoutNote}</p>
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+            <p className="text-sm text-foreground break-words">{checkoutNote}</p>
           </div>
         )}
 
@@ -811,7 +773,7 @@ function MerchStorefront() {
                 <CardTitle className="flex items-start justify-between gap-3 text-lg">
                   <span className="min-w-0 break-words">{p.name}</span>
                   <span
-                    className={`shrink-0 border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200 ${BW_GLASS_CHIP}`}
+                    className={`shrink-0 border px-2 py-1 text-sm text-accent ${BW_GLASS_CHIP}`}
                   >
                     {p.category}
                   </span>
@@ -847,12 +809,12 @@ function MerchStorefront() {
 
         <p className="mt-4 text-xs text-muted-foreground">
           Prices in USD. Every item is made to order by Printful — no
-          stock, no waste, shipped straight to you.
+          stock and no waste.
         </p>
       </div>
 
       <ProductDialog product={selected} onClose={() => setSelected(null)} />
-    </div>
+    </SitePage>
   );
 }
 

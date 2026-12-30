@@ -1,4 +1,5 @@
 // Public demo page: pick a demo role and try the live platform in an embedded window.
+import SitePage from "@/components/site/SitePage";
 import { useState } from "react";
 import { Check, Copy, ExternalLink, Loader2, Rocket, TrendingUp, GraduationCap, Lightbulb, BookOpen, Building2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,12 +31,11 @@ export default function DemoAccounts() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="max-w-7xl mx-auto px-4 py-10 space-y-6">
-        <header className="text-center space-y-2">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-primary">Live Demo Access</p>
-          <h1 className="text-3xl sm:text-5xl font-black">Try Startup Factory Hub</h1>
-          <p className="text-muted-foreground">Click a role to sign in instantly. All demo accounts use password <span className="font-mono font-bold text-foreground">{PASSWORD}</span></p>
+    <SitePage>
+      <div className="container mx-auto space-y-6 px-4 py-10 sm:px-6">
+        <header>
+          <h1 className="site-title">Try the platform live</h1>
+          <p className="mt-4 text-foreground/80">Pick a role to sign in to its demo account. The password of every demo account is <span className="font-mono font-bold text-foreground">{PASSWORD}</span></p>
         </header>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
@@ -49,7 +49,7 @@ export default function DemoAccounts() {
                 tabIndex={0}
                 onClick={() => { if (!active) { setLoading(true); setRole(r.id); } }}
                 onKeyDown={(e) => e.key === "Enter" && !active && (setLoading(true), setRole(r.id))}
-                className={`tech-card border-0 rounded-xl p-3 cursor-pointer transition-all hover:-translate-y-0.5 ${active ? "ring-2 ring-primary" : ""}`}
+                className={`tech-card border-0 rounded-xl p-3 cursor-pointer transition-all ${active ? "!border-primary !bg-primary/15" : ""}`}
               >
                 <div className="flex items-center gap-2 mb-2">
                   <Icon className="h-4 w-4 text-primary" />
@@ -71,7 +71,7 @@ export default function DemoAccounts() {
 
         <div className="tech-card border-0 rounded-2xl overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2 border-b border-border/50">
-            <span className="font-mono text-xs uppercase tracking-[0.2em] text-primary">● Live session · {role}</span>
+            <span className="text-sm font-semibold capitalize">{role}</span>
             <Button size="sm" variant="ghost" className="gap-1" onClick={() => window.open(demoUrl(role), "_blank")}>
               Open full screen <ExternalLink className="h-3.5 w-3.5" />
             </Button>
@@ -87,12 +87,12 @@ export default function DemoAccounts() {
             {loading && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/90">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Signing in as {role}…</span>
+                <span className="text-sm text-muted-foreground">Signing in as {role}…</span>
               </div>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </SitePage>
   );
 }

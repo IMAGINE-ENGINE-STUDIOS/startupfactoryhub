@@ -1,3 +1,5 @@
+import SitePage, { SiteHero, SiteMessage } from '@/components/site/SitePage';
+import { SiteSection, SiteSteps } from '@/components/site/Program';
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,15 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Gift, Link2, Copy, Check, Users, MousePointerClick, DollarSign, ArrowRight, TrendingUp, Plus, Clock, XCircle, Trash2, ExternalLink } from "lucide-react";
+import { Link2, Copy, Check, Users, MousePointerClick, DollarSign, Plus, Trash2, ExternalLink } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Link, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { MEMBERSHIP_TIERS } from "@/lib/membership-tiers";
-import MatrixBackground from "@/components/MatrixBackground";
-import logo from "@/assets/logo.png";
 import ProgramReferralLinks from "@/components/referral/ProgramReferralLinks";
 import { PROGRAM_LABELS } from "@/lib/referral-programs";
 
@@ -165,91 +165,50 @@ export default function ReferralProgram() {
   // Public landing / application view
   if (!user || !referralAccount) {
     return (
-      <div className="min-h-screen relative overflow-hidden">
-        <MatrixBackground />
-        <div className="relative z-10">
-          <div className="container mx-auto px-4 py-6">
-            <Link to="/" className="flex items-center gap-3">
-              <img src={logo} alt="SFH" className="w-8 h-8 glow-effect" />
-              <span className="font-bold bg-gradient-primary bg-clip-text text-transparent">STARTUP FACTORY HUB</span>
-            </Link>
-          </div>
+      <SitePage>
+        <SiteHero
+          shape="network"
+          title={<>Earn a <span className="text-accent">20% commission</span> on every member you refer</>}
+          lead="Apply to become a referral partner. Once approved, share your links, track conversions, and earn 20% of the first payment of every referred member, monthly or yearly."
+        >
+          {user ? <a href="#apply" className="site-btn">Apply to join</a> : <Link to="/auth" className="site-btn">Sign up to apply</Link>}
+          <a href="#commission" className="site-link">See what you earn</a>
+        </SiteHero>
 
-          <div className="container mx-auto px-4 py-16 sm:py-24 text-center max-w-4xl">
-            <Badge className="mb-6 bg-primary/10 text-primary border-primary/30 text-sm px-4 py-1">
-              <Gift className="h-4 w-4 mr-2" />
-              Referral Partner Program
-            </Badge>
-            <h1 className="text-4xl sm:text-6xl font-bold mb-6 bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
-              Earn 20% Commission
-            </h1>
-            <p className="text-lg sm:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-              Apply to become a referral partner. Once approved, share your unique links, track conversions, 
-              and earn a one-time 20% commission on the first payment of every referred member — monthly or yearly.
-            </p>
+        <SiteSection title="How it works">
+          <SiteSteps
+            steps={[
+              { title: "Apply and get approved", desc: "Submit your application. Once our team approves it, you can create referral links." },
+              { title: "Share and refer", desc: "Create a tracking link for each campaign and share it with your network." },
+              { title: "Get paid", desc: "Earn 20% of the first payment. If your referral pays yearly, you earn 20% of the full annual payment. Connect your bank to withdraw." },
+            ]}
+          />
+        </SiteSection>
 
-            {user ? (
-              <Card className="tech-card border-0 max-w-lg mx-auto text-left">
-                <CardHeader>
-                  <CardTitle className="text-lg">Apply to Join</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-2">Tell us why you'd like to become a referral partner (optional)</p>
-                    <Textarea
-                      value={applicationMessage}
-                      onChange={(e) => setApplicationMessage(e.target.value)}
-                      placeholder="e.g. I run a startup community with 5,000+ members..."
-                      rows={4}
-                    />
-                  </div>
-                  <Button className="w-full hover-glow" onClick={handleApply} disabled={joining}>
-                    {joining ? "Submitting..." : "Submit Application"}
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                  <p className="text-xs text-muted-foreground text-center">
-                    Applications are reviewed by our team. You'll be notified once approved.
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <Button size="lg" className="hover-glow text-lg px-8 py-6" onClick={() => navigate("/auth")}>
-                Sign Up to Apply
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-            )}
-
-            {/* How it works */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-16">
-              {[
-                { icon: Link2, title: "Apply & Get Approved", desc: "Submit your application. Once approved by our team, you get access to create referral links." },
-                { icon: Users, title: "Share & Refer", desc: "Create multiple tracking links for different campaigns. Share them with your network." },
-                { icon: DollarSign, title: "Get Paid", desc: "Earn a one-time 20% commission on the first payment — if your referral pays yearly, you earn 20% of the full annual payment. Connect your bank to withdraw." },
-              ].map((step, i) => (
-                <Card key={i} className="tech-card border-0 text-left">
-                  <CardContent className="pt-6">
-                    <div className="rounded-full w-12 h-12 flex items-center justify-center bg-primary/10 mb-4">
-                      <step.icon className="h-6 w-6 text-primary" />
-                    </div>
-                    <h3 className="font-semibold text-foreground mb-2">{step.title}</h3>
-                    <p className="text-sm text-muted-foreground">{step.desc}</p>
-                  </CardContent>
-                </Card>
-              ))}
+        {user && (
+          <SiteSection id="apply" title="Apply to join" lead="Our team reviews every application. We'll notify you once it is approved.">
+            <div className="site-panel space-y-4 rounded-xl p-5 sm:p-8">
+              <label htmlFor="referral-why" className="block text-sm">Why would you like to become a referral partner? (optional)</label>
+              <Textarea
+                id="referral-why"
+                value={applicationMessage}
+                onChange={(e) => setApplicationMessage(e.target.value)}
+                placeholder="e.g. I run a startup community with 5,000+ members..."
+                rows={4}
+              />
+              <button type="button" className="site-btn w-full" onClick={handleApply} disabled={joining}>
+                {joining ? "Submitting" : "Submit application"}
+              </button>
             </div>
+          </SiteSection>
+        )}
 
-            {/* Commission Table */}
-            <Card className="tech-card border-0 mt-12 text-left">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-primary" />
-                  Commission Structure
-                </CardTitle>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Members can subscribe monthly or yearly on most plans. Your commission is 20% of the first payment regardless of billing cycle.
-                </p>
-              </CardHeader>
-              <CardContent>
+        <SiteSection
+          id="commission"
+          wide
+          title="What you earn"
+          lead="Most plans can be paid monthly or yearly. Your commission is 20% of the first payment either way, so a yearly member earns you more."
+        >
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -291,105 +250,43 @@ export default function ReferralProgram() {
                     ))}
                   </TableBody>
                 </Table>
-                <p className="text-xs text-muted-foreground mt-4">
-                  💡 <strong>Tip:</strong> Referred users who choose yearly billing pay less — and you earn a higher one-time commission based on the full annual payment.
-                </p>
-                <div className="mt-3 p-3 rounded-lg border border-amber-400/20 bg-amber-400/5">
-                  <p className="text-xs text-amber-400 font-medium flex items-center gap-1.5">
-                    ⭐ <strong>Official Mentors & Advisors</strong> earn <strong>25% commission</strong> instead of 20% on all referrals. <a href="/official-mentor-invite" className="underline hover:text-amber-300">Learn more</a>
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </div>
+          <p className="mt-6">
+            Official mentors and advisors earn 25% instead of 20% on all referrals. <a href="/official-mentor-invite" className="site-link">Learn more</a>
+          </p>
+        </SiteSection>
+      </SitePage>
     );
   }
 
   // Pending status
   if (referralAccount.status === "pending") {
     return (
-      <div className="min-h-screen relative overflow-hidden">
-        <MatrixBackground />
-        <div className="relative z-10">
-          <div className="container mx-auto px-4 py-6">
-            <Link to="/" className="flex items-center gap-3">
-              <img src={logo} alt="SFH" className="w-8 h-8 glow-effect" />
-              <span className="font-bold bg-gradient-primary bg-clip-text text-transparent">STARTUP FACTORY HUB</span>
-            </Link>
-          </div>
-          <div className="container mx-auto px-4 py-16 text-center max-w-lg">
-            <div className="tech-card p-8 rounded-2xl">
-              <Clock className="h-16 w-16 text-yellow-500 mx-auto mb-4" />
-              <h1 className="text-2xl font-bold mb-2">Application Under Review</h1>
-              <p className="text-muted-foreground mb-6">
-                Your referral partner application has been submitted and is being reviewed by our team. 
-                We'll notify you once a decision is made.
-              </p>
-              <Link to="/dashboard">
-                <Button variant="outline">Back to Dashboard</Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+      <SitePage>
+        <SiteMessage shape="lock" title="Your application is under review" actions={<Link to="/dashboard" className="site-btn">Back to the dashboard</Link>}>
+          Our team is reviewing your referral partner application. We'll notify you once a decision is made.
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   // Rejected status
   if (referralAccount.status === "rejected") {
     return (
-      <div className="min-h-screen relative overflow-hidden">
-        <MatrixBackground />
-        <div className="relative z-10">
-          <div className="container mx-auto px-4 py-6">
-            <Link to="/" className="flex items-center gap-3">
-              <img src={logo} alt="SFH" className="w-8 h-8 glow-effect" />
-              <span className="font-bold bg-gradient-primary bg-clip-text text-transparent">STARTUP FACTORY HUB</span>
-            </Link>
-          </div>
-          <div className="container mx-auto px-4 py-16 text-center max-w-lg">
-            <div className="tech-card p-8 rounded-2xl">
-              <XCircle className="h-16 w-16 text-destructive mx-auto mb-4" />
-              <h1 className="text-2xl font-bold mb-2">Application Not Approved</h1>
-              <p className="text-muted-foreground mb-6">
-                Unfortunately, your referral partner application was not approved at this time. 
-                Please contact support if you have questions.
-              </p>
-              <Link to="/dashboard">
-                <Button variant="outline">Back to Dashboard</Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+      <SitePage>
+        <SiteMessage shape="lock" title="Your application was not approved" actions={<Link to="/dashboard" className="site-btn">Back to the dashboard</Link>}>
+          Your referral partner application was not approved at this time. Please contact support if you have questions.
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   // Approved partner dashboard
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      <MatrixBackground />
-      <div className="relative z-10">
-        <div className="container mx-auto px-4 py-6">
-          <Link to="/" className="flex items-center gap-3">
-            <img src={logo} alt="SFH" className="w-8 h-8 glow-effect" />
-            <span className="font-bold bg-gradient-primary bg-clip-text text-transparent">STARTUP FACTORY HUB</span>
-          </Link>
-        </div>
-
-        <div className="container mx-auto px-4 py-8 max-w-5xl space-y-6">
-          <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold flex items-center gap-2">
-              <Gift className="h-6 w-6 text-primary" />
-              Referral Partner Dashboard
-            </h1>
-            <div className="flex gap-2">
-              <Link to="/dashboard">
-                <Button variant="outline" size="sm">Back to Dashboard</Button>
-              </Link>
-            </div>
+    <SitePage>
+        <div className="container mx-auto space-y-6 px-4 py-10 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h1 className="text-3xl sm:text-4xl">Your referrals</h1>
+            <Link to="/dashboard" className="site-link">Back to the dashboard</Link>
           </div>
 
           {/* Payout Connection Banner */}
@@ -555,7 +452,6 @@ export default function ReferralProgram() {
             </CardContent>
           </Card>
         </div>
-      </div>
-    </div>
+    </SitePage>
   );
 }

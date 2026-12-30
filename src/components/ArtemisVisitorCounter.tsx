@@ -1,5 +1,4 @@
 import { useEffect, useState, useRef } from "react";
-import { Users, Eye, CalendarDays, Globe } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 const SESSION_KEY = "artemis-visitor-session";
@@ -87,58 +86,22 @@ const ArtemisVisitorCounter = () => {
     return () => clearInterval(heartbeat);
   }, []);
 
+  const counts: [string, number][] = [
+    ["Here now", liveVisitors],
+    ["On this page today", todayVisitors],
+    ["On this page in total", totalVisitors],
+    ["On the whole site", websiteTodayVisitors],
+  ];
+
   return (
-    <div className="tech-card rounded-2xl p-4">
-      <span className="text-primary text-xs font-futuristic font-bold tracking-wider block mb-3">
-        MISSION ATTENDANCE
-      </span>
-      <div className="grid grid-cols-4 gap-3">
-        {/* Website Visitors Today */}
-        <div className="glass-morphism rounded-xl p-3 text-center">
-          <Globe className="w-5 h-5 text-primary mx-auto mb-1.5" />
-          <span className="text-2xl font-bold text-foreground font-futuristic block">
-            {websiteTodayVisitors.toLocaleString()}
-          </span>
-          <span className="text-muted-foreground text-[10px] font-mono tracking-wider">
-            SITE TOTAL
-          </span>
+    <dl className="site-grid grid-cols-2 lg:grid-cols-4">
+      {counts.map(([label, n]) => (
+        <div key={label}>
+          <dt className="text-sm text-muted-foreground">{label}</dt>
+          <dd className="mt-1 text-2xl font-semibold tabular-nums">{n.toLocaleString()}</dd>
         </div>
-
-        {/* Total Visitors */}
-        <div className="glass-morphism rounded-xl p-3 text-center">
-          <Users className="w-5 h-5 text-primary mx-auto mb-1.5" />
-          <span className="text-2xl font-bold text-foreground font-futuristic block">
-            {totalVisitors.toLocaleString()}
-          </span>
-          <span className="text-muted-foreground text-[10px] font-mono tracking-wider">
-            TOTAL
-          </span>
-        </div>
-
-        {/* Today */}
-        <div className="glass-morphism rounded-xl p-3 text-center">
-          <CalendarDays className="w-5 h-5 text-primary mx-auto mb-1.5" />
-          <span className="text-2xl font-bold text-foreground font-futuristic block">
-            {todayVisitors.toLocaleString()}
-          </span>
-          <span className="text-muted-foreground text-[10px] font-mono tracking-wider">
-            PAGE TODAY
-          </span>
-        </div>
-
-        {/* Live Now */}
-        <div className="glass-morphism rounded-xl p-3 text-center relative overflow-hidden">
-          <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-          <Eye className="w-5 h-5 text-primary mx-auto mb-1.5" />
-          <span className="text-2xl font-bold text-foreground font-futuristic block">
-            {liveVisitors.toLocaleString()}
-          </span>
-          <span className="text-muted-foreground text-[10px] font-mono tracking-wider">
-            LIVE
-          </span>
-        </div>
-      </div>
-    </div>
+      ))}
+    </dl>
   );
 };
 

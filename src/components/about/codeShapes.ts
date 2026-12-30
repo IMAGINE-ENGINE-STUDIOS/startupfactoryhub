@@ -8,7 +8,8 @@
 export type ShapeName =
   | "shares"
   | "screen" | "orb" | "brain" | "city" | "globe" | "growth" | "rocket"
-  | "spacecraft" | "chip" | "quantum" | "ticket" | "lock" | "pages" | "trophy" | "network";
+  | "spacecraft" | "chip" | "quantum" | "ticket" | "lock" | "pages" | "trophy" | "network"
+  | "cookie" | "summit" | "dish" | "book";
 
 export const EXHAUST_LENGTH = 1.1;
 export const EXHAUST_TOP = -0.62;
@@ -619,6 +620,134 @@ const network = (r: Rng): Point => {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 0.35];
 };
 
+/** A cookie with a bite out of its edge and chips of gold. */
+const CHIPS = [[-0.42, 0.36], [-0.02, 0.5], [-0.12, 0.02], [0.36, -0.04], [-0.58, -0.2], [-0.2, -0.5], [0.3, -0.5], [0.62, -0.34]];
+const BITES = [[0.38, 0.86, 0.26], [0.72, 0.62, 0.36], [0.92, 0.18, 0.24]];
+const bitten = (x: number, y: number) => BITES.some(([bx, by, br]) => Math.hypot(x - bx, y - by) < br - 0.001);
+const cookie = (r: Rng): Point => {
+  const thick = 0.15;
+  for (;;) {
+    const pick = r();
+    const face = r() < 0.75 ? 1 : -1;
+    if (pick < 0.24) {
+      const [cx, cy] = CHIPS[Math.floor(r() * CHIPS.length)];
+      const [dx, dy, dz] = onSphere(r);
+      return [cx + dx * 0.095, cy + dy * 0.095, face * (thick + Math.abs(dz) * 0.06), 2];
+    }
+    if (pick < 0.44) {
+      // Crust: the round edge and the edge of each bite.
+      const a = r() * Math.PI * 2;
+      const n = Math.floor(r() * 6);
+      const [bx, by, br] = BITES[n] ?? [0, 0, 0.92 + 0.015 * Math.sin(a * 9)];
+      const x = bx + Math.cos(a) * br;
+      const y = by + Math.sin(a) * br;
+      if (n < 3 && Math.hypot(x, y) > 0.92) continue;
+      if (bitten(x, y)) continue;
+      return [x, y, (Math.floor(r() * 5) / 2 - 1) * thick, 1];
+    }
+    const k = 0.92 * Math.sqrt(r());
+    const a = r() * Math.PI * 2;
+    const x = Math.cos(a) * k;
+    const y = Math.sin(a) * k;
+    if (bitten(x, y)) continue;
+    const crumb = Math.sin(x * 13 + 2) * Math.sin(y * 11 + x * 5);
+    return [x, y, face * (thick * (1.25 - 0.3 * k * k) + crumb * 0.015), clamp01(0.22 + crumb * 0.35)];
+  }
+};
+
+/** A mountain drawn as a relief map; the founder's path climbs it to the flag. */
+const slope = (u: number, a: number) => (1 - u) * (1 + 0.17 * Math.sin(3 * a + 1 + u) + 0.09 * Math.sin(5 * a - 4 * u));
+const climb = (u: number) => -0.78 + 1.36 * Math.pow(u, 0.82);
+const summit = (r: Rng): Point => {
+  const pick = r();
+  if (pick < 0.2) {
+    const u = r();
+    const a = u * Math.PI * 4.6 + 0.6;
+    const k = slope(u, a) * 1.02 + 0.015;
+    return [Math.cos(a) * k, climb(u) + 0.02 + (r() - 0.5) * 0.03, Math.sin(a) * k, 2];
+  }
+  if (pick < 0.28) {
+    const h = r();
+    if (r() < 0.3) return [0, 0.58 + h * 0.42, 0, 1];
+    const w = r();
+    return [w * 0.36, 0.86 + (r() * 2 - 1) * 0.13 * (1 - w), 0.03 * Math.sin(w * 7), 2];
+  }
+  const u = Math.floor(Math.pow(r(), 1.35) * 17) / 17;
+  const a = r() * Math.PI * 2;
+  const k = slope(u, a);
+  return [Math.cos(a) * k, climb(u), Math.sin(a) * k, 0.2 + 0.75 * u];
+};
+
+/** A dish on its stand, sending waves of gold. */
+const dish = (r: Rng): Point => {
+  const aim = (x: number, y: number, z: number, w: number): Point => {
+    const c = Math.cos(0.75);
+    const s = Math.sin(0.75);
+    // The bowl opens along +y before it leans toward the sky.
+    return [c * x + s * y - 0.22, -s * x + c * y - 0.12, z, w];
+  };
+  const pick = r();
+  const a = r() * Math.PI * 2;
+  if (pick < 0.46) {
+    const spoke = r() < 0.35;
+    const k = spoke ? r() * 0.8 : (Math.floor(r() * 9) + 1) * (0.8 / 9);
+    const b = spoke ? (Math.floor(r() * 16) / 16) * Math.PI * 2 : a;
+    return aim(Math.cos(b) * k, k * k * 0.55 - 0.1, Math.sin(b) * k, spoke ? 0.3 : 0.35 + k * 0.6);
+  }
+  if (pick < 0.54) return aim(Math.cos(a) * 0.8, 0.252, Math.sin(a) * 0.8, 1);
+  if (pick < 0.62) {
+    const t = r();
+    const b = (Math.floor(r() * 3) / 3) * Math.PI * 2;
+    return aim(Math.cos(b) * 0.72 * (1 - t), 0.2 + t * 0.32, Math.sin(b) * 0.72 * (1 - t), 0.8);
+  }
+  if (pick < 0.66) {
+    const [x, y, z] = onSphere(r);
+    return aim(x * 0.06, 0.54 + y * 0.06, z * 0.06, 2);
+  }
+  if (pick < 0.84) {
+    const ring = Math.floor(r() * 3);
+    const out = 0.24 + ring * 0.17;
+    const open = 0.75 * Math.sqrt(r() < 0.55 ? 1 : r());
+    return aim(Math.cos(a) * Math.sin(open) * out, 0.54 + Math.cos(open) * out, Math.sin(a) * Math.sin(open) * out, 2);
+  }
+  const t = Math.floor(r() * 9) / 8;
+  const b = r() < 0.6 ? (Math.floor(r() * 4) / 4 + 0.125) * Math.PI * 2 : a;
+  const up = r() < 0.6 && b !== a ? r() : t;
+  const k = 0.44 - up * 0.36;
+  return [-0.25 + Math.cos(b) * k, -0.95 + up * 0.7, Math.sin(b) * k, 0.45];
+};
+
+/** An open book with its lines of text and a gold ribbon. */
+const book = (r: Rng): Point => {
+  const H = 0.68;
+  const leaf = (x: number, y: number, layer: number, w: number): Point => {
+    const k = Math.abs(x);
+    const rise = 0.34 * Math.sin(Math.min(1, k / 1.05) * 2.5) * Math.exp(-k * 0.35) - layer * 0.035 * Math.min(1, k * 4);
+    return [x * (1 - layer * 0.004), y, rise - 0.12, w];
+  };
+  const side = r() < 0.5 ? -1 : 1;
+  const pick = r();
+  if (pick < 0.12) return leaf(0.12 + (r() - 0.5) * 0.05, H * 1.16 - r() * H * 2.36, -0.4, 2);
+  if (pick < 0.42) {
+    // Edges of the stacked leaves.
+    const layer = Math.floor(r() * 7);
+    const tone = layer === 0 ? 1 : 0.5;
+    if (r() < 0.45) return leaf(side * 1.02, (r() * 2 - 1) * H, layer, tone);
+    return leaf(side * r() * 1.02, r() < 0.5 ? -H : H, layer, tone);
+  }
+  if (pick < 0.47) return leaf(0, (r() * 2 - 1) * H, 0, 0.9);
+  const row = Math.floor(r() * 13);
+  const y = H * 0.82 - row * 0.092;
+  // The right page opens with a drawing, the left one with a title.
+  if (side > 0 && row < 5) {
+    const a = r() * Math.PI * 2;
+    const k = 0.045 + Math.floor(r() * 4) * 0.055;
+    return leaf(0.58 + Math.cos(a) * k, 0.36 + Math.sin(a) * k, 0, k > 0.2 ? 2 : 0.8);
+  }
+  const long = row === 0 ? 0.5 : row % 5 === 4 ? 0.55 : 1;
+  return leaf(side > 0 ? 0.2 + r() * 0.7 * long : -0.9 + r() * 0.72 * long, y, 0, row === 0 ? 1 : 0.45);
+};
+
 /**
  * A company in 100 blocks, 5 x 5 x 4. The gold one has left the corner nearest
  * to the viewer. Most characters outline the three sides in view, one square
@@ -655,6 +784,7 @@ const shares = (r: Rng): Point => {
 
 const MAKERS: Record<Exclude<ShapeName, "screen">, (r: Rng) => Point> = {
   orb, brain, city, globe, growth, rocket, spacecraft, chip, quantum, shares, ticket, lock, pages, trophy, network,
+  cookie, summit, dish, book,
 };
 
 /** An even grid of cells over the whole stage, in random order. */
