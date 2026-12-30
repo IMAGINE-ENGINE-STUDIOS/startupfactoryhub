@@ -8,16 +8,13 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useProfileWithRole } from "@/hooks/useProfileWithRole";
 import { cn } from "@/lib/utils";
 import { DASH_ROLES, type DashRole } from "./dashNav";
-import { DayBars, Decode, Empty, Loaded, Meter, Panel, PanelLink } from "./DashUI";
+import { DayBars, Decode, Empty, Loaded, Meter, Panel, PanelLink, fill } from "./DashUI";
 import {
   useDashAgenda, useDashFeed, useDashPredictions, useDashPulse, useDashRole, useDashWaiting,
   type AgendaItem, type PulseKey, type RolePanel, type Vital,
 } from "./useDashHome";
 
 type Select = (tab: string) => void;
-
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (whole, key) => String(values[key] ?? whole));
 
 const KIND_KEYS: Record<AgendaItem["kind"], string> = {
   booking: "dash.kindBooking",

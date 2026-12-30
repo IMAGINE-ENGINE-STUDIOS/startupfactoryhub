@@ -1,0 +1,22 @@
+/* The Analytics tab (src/components/dash/analytics). */
+.dash-chart { position: relative; height: 17rem; cursor: crosshair; touch-action: pan-y; }
+@media (min-width: 768px) { .dash-chart { height: 21rem; } }
+.dash-chart:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: -2px; }
+.dash-chart-tick {
+  position: absolute; left: 0; transform: translateY(-50%); padding: 0 0.5rem 0 1rem;
+  background: hsl(var(--card)); font-size: 0.75rem; line-height: 1rem; color: hsl(var(--muted-foreground)); pointer-events: none;
+}
+@media (min-width: 768px) { .dash-chart-tick { padding-left: 1.5rem; } }
+.dash-chart-dot {
+  position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: hsl(var(--primary)); border: 2px solid hsl(var(--card)); pointer-events: none;
+}
+.dash-chart-tip {
+  position: absolute; top: 2.25rem; z-index: 10; min-width: 12rem; transform: translateX(-50%); padding: 0.625rem 0.75rem;
+  border: 1px solid hsl(var(--border)); border-radius: 0.5rem; background: hsl(var(--popover)); color: hsl(var(--popover-foreground));
+  font-size: 0.8125rem; line-height: 1.4; white-space: nowrap; pointer-events: none;
+}
+.dash-metric[aria-pressed="true"] { background: hsl(var(--primary) / 0.1); }
+.dash-metric:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: -2px; }
+.dash-heat { height: 1.75rem; border-radius: 3px; background: hsl(var(--muted)); }
+.dash-heat:hover, .dash-heat:focus-visible { outline: 2px solid hsl(var(--foreground)); outline-offset: -1px; }

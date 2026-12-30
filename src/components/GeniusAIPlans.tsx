@@ -19,9 +19,9 @@ const ICONS: Record<GeniusPlanKey, typeof Zap> = {
 
 const GRADIENTS: Record<GeniusPlanKey, string> = {
   free: 'from-slate-500 to-slate-400',
-  starter: 'from-blue-500 to-cyan-500',
+  starter: 'from-primary to-primary',
   pro: 'from-primary to-teal-400',
-  studio: 'from-purple-500 to-pink-500',
+  studio: 'from-primary to-accent',
 };
 
 export default function GeniusAIPlans() {

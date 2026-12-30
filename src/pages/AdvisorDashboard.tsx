@@ -11,10 +11,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { useRealtime } from '@/hooks/useRealtime';
 import { Calendar as CalendarIcon, User, Users, TrendingUp, Star, Clock, Plus, MapPin, MessageCircle, BarChart, Video } from 'lucide-react';
 
-import AnalyticsDashboard from '@/components/AnalyticsDashboard';
 import { useProfileWithRole } from '@/hooks/useProfileWithRole';
 import StartupProfileDialog from '@/components/StartupProfileDialog';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
@@ -25,14 +23,11 @@ import CreateAdvisorSessionDialog from '@/components/CreateAdvisorSessionDialog'
 import { CreateEventDialog } from '@/components/CreateEventDialog';
 import { EventDetailsDialog } from '@/components/EventDetailsDialog';
 import { useMentorDashboard } from '@/hooks/useMentorDashboard';
-import AdvisorProfileView from '@/components/AdvisorProfileView';
-import MentorSessionHistory from '@/components/MentorSessionHistory';
 import { useEvents } from '@/hooks/useEvents';
 import { format, parseISO } from 'date-fns';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import VideoConferencing from '@/components/VideoConferencing';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { DangerZoneCard } from "@/components/DangerZoneCard";
 
 export default function AdvisorDashboard() {
   
@@ -67,90 +62,12 @@ export default function AdvisorDashboard() {
     loading: dashboardLoading,
     refetch
   } = useMentorDashboard();
-  const [mentorStats, setMentorStats] = useState({
-    activeMentees: 0,
-    totalSessions: 0,
-    sessionsThisMonth: 0,
-    pendingRequests: 0,
-    averageRating: 0
-  });
   useEffect(() => {
     if (user) {
       fetchMentorProfile();
-      fetchMentorStats();
     }
   }, [user]);
 
-  const fetchMentorStats = async () => {
-    if (!user) return;
-    try {
-      // Get active mentorships count
-      const {
-        count: activeMenteesCount
-      } = await supabase.from('mentorship_relationships').select('*', {
-        count: 'exact',
-        head: true
-      }).eq('mentor_id', user.id).eq('status', 'active');
-
-      // Get pending mentorship requests
-      const {
-        count: pendingCount
-      } = await supabase.from('mentorship_relationships').select('*', {
-        count: 'exact',
-        head: true
-      }).eq('mentor_id', user.id).eq('status', 'pending');
-
-      // Get sessions this month
-      const startOfMonth = new Date();
-      startOfMonth.setDate(1);
-      startOfMonth.setHours(0, 0, 0, 0);
-      const {
-        count: sessionsThisMonth
-      } = await supabase.from('mentoring_sessions').select('*', {
-        count: 'exact',
-        head: true
-      }).eq('mentor_id', user.id).eq('status', 'completed').gte('scheduled_at', startOfMonth.toISOString());
-
-      // Get total sessions count
-      const {
-        count: totalSessionsCount
-      } = await supabase.from('mentoring_sessions').select('*', {
-        count: 'exact',
-        head: true
-      }).eq('mentor_id', user.id).in('status', ['completed', 'scheduled']);
-
-      // Calculate average rating from session_feedback
-      const {
-        data: sessionIds
-      } = await supabase.from('mentoring_sessions').select('id').eq('mentor_id', user.id);
-      let averageRating = 0;
-      if (sessionIds && sessionIds.length > 0) {
-        const {
-          data: feedback
-        } = await supabase.from('session_feedback').select('rating').in('session_id', sessionIds.map(s => s.id));
-        if (feedback && feedback.length > 0) {
-          const totalRating = feedback.reduce((sum, f) => sum + (f.rating || 0), 0);
-          averageRating = totalRating / feedback.length;
-        }
-      }
-      setMentorStats({
-        activeMentees: activeMenteesCount || 0,
-        totalSessions: totalSessionsCount || 0,
-        sessionsThisMonth: sessionsThisMonth || 0,
-        pendingRequests: pendingCount || 0,
-        averageRating: averageRating
-      });
-    } catch (error) {
-      console.error('Error fetching mentor stats:', error);
-    }
-  };
-
-  // Real-time subscription for rating updates
-  useRealtime({
-    table: 'session_feedback',
-    onInsert: fetchMentorStats,
-    onUpdate: fetchMentorStats
-  });
   const fetchMentorProfile = async () => {
     if (!user) return;
     const {
@@ -181,29 +98,7 @@ export default function AdvisorDashboard() {
       description: action === 'accept' ? "You can now schedule sessions with your new mentee." : "The mentorship request has been declined."
     });
     refetch();
-    fetchMentorStats();
   };
-  const stats = [{
-    title: 'Active Mentees',
-    value: mentorStats.activeMentees.toString(),
-    icon: Users,
-    color: 'text-primary'
-  }, {
-    title: 'Sessions This Month',
-    value: mentorStats.sessionsThisMonth.toString(),
-    icon: CalendarIcon,
-    color: 'text-accent'
-  }, {
-    title: 'Total Sessions',
-    value: mentorStats.totalSessions.toString(),
-    icon: TrendingUp,
-    color: 'text-green-500'
-  }, {
-    title: 'Rating',
-    value: mentorStats.averageRating.toFixed(1),
-    icon: Star,
-    color: 'text-yellow-500'
-  }];
   const formatTime = (dateString: string) => {
     return new Date(dateString).toLocaleTimeString('en-US', {
       hour: 'numeric',
@@ -523,45 +418,6 @@ export default function AdvisorDashboard() {
 
           </TabsContent>
 
-          <TabsContent value="profile" className="space-y-6">
-            <Tabs defaultValue="profile" className="space-y-4">
-              <TabsList className="bg-transparent p-0 h-auto gap-2 flex">
-                <TabsTrigger value="profile" className="shrink-0 h-10 px-4 rounded-2xl gap-2 border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl text-muted-foreground hover:text-foreground hover:bg-white/[0.08] transition-all data-[state=active]:bg-white/[0.12] data-[state=active]:text-foreground data-[state=active]:shadow-[0_0_20px_hsl(var(--primary)/0.15)] data-[state=active]:border-white/[0.12]">
-                  <User className="h-4 w-4" />
-                  <span className="text-xs font-semibold tracking-wide">Profile</span>
-                </TabsTrigger>
-                <TabsTrigger value="analytics" className="shrink-0 h-10 px-4 rounded-2xl gap-2 border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl text-muted-foreground hover:text-foreground hover:bg-white/[0.08] transition-all data-[state=active]:bg-white/[0.12] data-[state=active]:text-foreground data-[state=active]:shadow-[0_0_20px_hsl(var(--primary)/0.15)] data-[state=active]:border-white/[0.12]">
-                  <BarChart className="h-4 w-4" />
-                  <span className="text-xs font-semibold tracking-wide">Analytics</span>
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="profile" className="space-y-4">
-            <AdvisorProfileView />
-            <DangerZoneCard />
-              </TabsContent>
-              <TabsContent value="analytics" className="space-y-4">
-            {/* Advisor Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-6">
-              {stats.map(stat => <Card key={stat.title} className="tech-card border-0">
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
-                        <p className="text-2xl font-bold text-foreground">{stat.value}</p>
-                      </div>
-                      <stat.icon className={`h-8 w-8 ${stat.color}`} />
-                    </div>
-                  </CardContent>
-                </Card>)}
-            </div>
-            
-            {/* Session History with Ratings */}
-            <MentorSessionHistory showStats={false} />
-            
-            <AnalyticsDashboard />
-              </TabsContent>
-            </Tabs>
-          </TabsContent>
       </DashShell>
 
       <StartupProfileDialog company={selectedStartup} open={dialogOpen} onOpenChange={setDialogOpen} />

@@ -28,7 +28,6 @@ import StartupProfileDialog from '@/components/StartupProfileDialog';
 import UnifiedCalendar from '@/components/UnifiedCalendar';
 import BookingLinkBar from '@/components/BookingLinkBar';
 import UpcomingFeed from '@/components/UpcomingFeed';
-import InvestorProfileView from '@/components/InvestorProfileView';
 import VideoConferencing from '@/components/VideoConferencing';
 import IgnitionAgreementSection from '@/components/IgnitionAgreementSection';
 import MeetingsConsole from '@/components/MeetingsConsole';
@@ -824,11 +823,6 @@ export default function InvestorDashboard() {
               <BookingsList variant="scheduled" emptyLabel="No confirmed meetings yet." />
             </div>
           </TabsContent>
-
-          <TabsContent value="profile" className="space-y-4">
-            <InvestorProfileView />
-          </TabsContent>
-
 
           <TabsContent value="meetings" className="space-y-4">
             <MeetingsConsole subtitle="Incoming pitches, scheduled calls & live rooms." icon={Presentation} action={
