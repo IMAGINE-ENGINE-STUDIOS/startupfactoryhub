@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import RouteSeo from "@/components/seo/RouteSeo";
+import ScrollToTop from "@/components/ScrollToTop";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
@@ -187,6 +188,7 @@ const App = () => (
               >
                 <Suspense fallback={<PageLoader />}>
                   <RouteSeo />
+                  <ScrollToTop />
                   <Routes>
                     {/* Build Week takeover (founder order 2026-12-14): for the
                         event week the home page IS the Build Week portal. The
