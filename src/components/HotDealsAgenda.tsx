@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useUserRole } from "@/hooks/useUserRole";
+import { toast } from "sonner";
 import { ChevronUp, ChevronDown } from "lucide-react";
 
 interface AgendaItem {
@@ -12,13 +14,11 @@ interface AgendaItem {
   sort_order: number;
 }
 
-const ADMIN_PASSWORD = "StartupFactoryHot";
-
 const HotDealsAgenda = () => {
   const [items, setItems] = useState<AgendaItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [expanded, setExpanded] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const isAdmin = useUserRole().roles.includes("admin");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ time_slot: "", title: "", description: "" });
@@ -43,12 +43,6 @@ const HotDealsAgenda = () => {
     if (data) setItems(data);
   };
 
-  const handleAdminLogin = () => {
-    const pwd = prompt("Enter admin password:");
-    if (pwd === ADMIN_PASSWORD) setIsAdmin(true);
-    else if (pwd !== null) alert("Incorrect password");
-  };
-
   const startEdit = (item: AgendaItem) => {
     setEditingId(item.id);
     setEditForm({ time_slot: item.time_slot, title: item.title, description: item.description || "" });
@@ -56,9 +50,10 @@ const HotDealsAgenda = () => {
 
   const saveEdit = async () => {
     if (!editingId) return;
-    await supabase.from("hot_deals_agenda").update({
+    const { error } = await supabase.from("hot_deals_agenda").update({
       time_slot: editForm.time_slot, title: editForm.title, description: editForm.description || null,
     }).eq("id", editingId);
+    if (error) { toast.error("The agenda was not saved. Please try again."); return; }
     setEditingId(null);
     fetchAgenda();
   };
@@ -66,10 +61,11 @@ const HotDealsAgenda = () => {
   const addItem = async () => {
     if (!newItem.time_slot || !newItem.title) return;
     const maxOrder = items.length > 0 ? Math.max(...items.map(i => i.sort_order)) : 0;
-    await supabase.from("hot_deals_agenda").insert({
+    const { error } = await supabase.from("hot_deals_agenda").insert({
       time_slot: newItem.time_slot, title: newItem.title,
       description: newItem.description || null, sort_order: maxOrder + 1,
     });
+    if (error) { toast.error("The agenda was not saved. Please try again."); return; }
     setNewItem({ time_slot: "", title: "", description: "" });
     setShowAdd(false);
     fetchAgenda();
@@ -80,7 +76,8 @@ const HotDealsAgenda = () => {
     // webview, so the first click arms the button and the second deletes.
     if (confirmDeleteId !== id) { setConfirmDeleteId(id); return; }
     setConfirmDeleteId(null);
-    await supabase.from("hot_deals_agenda").delete().eq("id", id);
+    const { error } = await supabase.from("hot_deals_agenda").delete().eq("id", id);
+    if (error) { toast.error("The agenda was not saved. Please try again."); return; }
     fetchAgenda();
   };
 
@@ -106,11 +103,6 @@ const HotDealsAgenda = () => {
             ))}
           </div>
           {expanded ? <ChevronUp className="w-3 h-3 text-muted-foreground" /> : <ChevronDown className="w-3 h-3 text-muted-foreground" />}
-          {!isAdmin && (
-            <button onClick={(e) => { e.stopPropagation(); handleAdminLogin(); }} className="text-xs text-muted-foreground/50 hover:text-foreground transition-colors font-mono">
-              Edit
-            </button>
-          )}
         </div>
       </div>
 
