@@ -13,10 +13,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { 
   Rocket, 
   Calendar, 
-  DollarSign, 
-  Percent, 
-  Clock, 
-  CheckCircle,
   Building2,
   User,
   Mail,
@@ -26,9 +22,7 @@ import {
   Video,
   Loader2,
   ShieldCheck,
-  Cpu,
-  TrendingUp,
-  Info
+  TrendingUp
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { format, differenceInDays } from 'date-fns';

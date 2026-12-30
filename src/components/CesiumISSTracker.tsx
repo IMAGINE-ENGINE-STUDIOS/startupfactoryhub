@@ -218,20 +218,20 @@ export const CesiumISSTracker = () => {
       {!loaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-card/80 rounded-xl">
           <div className="flex flex-col items-center gap-3">
-            <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
-            <span className="text-xs text-muted-foreground font-mono">LOADING CESIUM GLOBE...</span>
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            <span className="text-xs text-muted-foreground font-mono">Loading the globe</span>
           </div>
         </div>
       )}
 
       {/* ISS Telemetry overlay */}
       {issData && (
-        <div className="absolute top-3 left-3 bg-black/70 backdrop-blur-sm border border-cyan-500/30 rounded-lg p-3 text-[10px] font-mono text-cyan-300 space-y-1">
-          <div className="text-cyan-400 font-bold text-xs mb-1">🛰 ISS TELEMETRY</div>
-          <div>LAT: {issData.latitude.toFixed(4)}°</div>
-          <div>LNG: {issData.longitude.toFixed(4)}°</div>
-          <div>ALT: {issData.altitude.toFixed(1)} km</div>
-          <div>VEL: {issData.velocity.toFixed(1)} km/h</div>
+        <div className="absolute top-3 left-3 rounded-lg border border-border bg-background/90 p-3 text-xs tabular-nums text-foreground space-y-1">
+          <div className="mb-1 font-semibold text-accent">Space station</div>
+          <div>Latitude {issData.latitude.toFixed(4)}°</div>
+          <div>Longitude {issData.longitude.toFixed(4)}°</div>
+          <div>Altitude {issData.altitude.toFixed(1)} km</div>
+          <div>Speed {issData.velocity.toFixed(1)} km/h</div>
         </div>
       )}
     </div>

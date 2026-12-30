@@ -2,8 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { useEventText } from '@/translations/eventWindows';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, MapPin, Users, Clock, UserPlus, Check, X, Video, Pencil, ExternalLink, Copy, Link as LinkIcon, Loader2 } from 'lucide-react';
@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import VideoConferencing from './VideoConferencing';
 import { EditEventDialog } from './EditEventDialog';
 import { ExternalRegistrationsViewer } from './ExternalRegistrationsViewer';
-import { cn } from '@/lib/utils';
+import { es as esLocale } from 'date-fns/locale';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { useMembershipPrompt } from '@/features/basic-plan/components/MembershipGate';
 
 interface Event {
@@ -43,6 +44,7 @@ interface EventDetailsDialogProps {
 }
 
 export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }: EventDetailsDialogProps) {
+  const { language } = useLanguage();
   const [userStatus, setUserStatus] = useState<string | null>(null);
   const { requireMembership, dialog: membershipDialog } = useMembershipPrompt('Events, conferences & pitch nights');
   const [attendees, setAttendees] = useState<any[]>([]);
@@ -57,6 +59,7 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
   const [hasPaidTicket, setHasPaidTicket] = useState(false);
   const [buyingTicket, setBuyingTicket] = useState(false);
   const { user } = useAuth();
+  const t = useEventText();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -98,7 +101,7 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
         window.location.href = data.url;
       }
     } catch (err: any) {
-      toast({ title: 'Payment error', description: err.message || 'Failed to start payment', variant: 'destructive' });
+      toast({ title: t("Payment error"), description: err.message || t('Failed to start payment'), variant: 'destructive' });
     } finally {
       setBuyingTicket(false);
     }
@@ -192,17 +195,17 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
         event_id: event.id,
         user_id: user.id,
         status
-      });
+      }, { onConflict: 'event_id,user_id' });
 
     if (error) {
-      toast({ title: 'Failed to update attendance', variant: 'destructive' });
+      toast({ title: t("Failed to update attendance"), variant: 'destructive' });
       return;
     }
 
     setUserStatus(status);
     fetchAttendees();
     onEventUpdated();
-    toast({ title: `Marked as ${status}!` });
+    toast({ title: t('Your answer is saved') });
   };
 
   const inviteUser = async () => {
@@ -218,16 +221,20 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
 
     if (error) {
       if (error.code === '23505') {
-        toast({ title: 'User already invited', variant: 'destructive' });
+        toast({ title: t("User already invited"), variant: 'destructive' });
       } else {
-        toast({ title: 'Failed to send invite', variant: 'destructive' });
+        toast({ title: t("Failed to send invite"), variant: 'destructive' });
       }
       return;
     }
 
-    toast({ title: 'Invite sent!' });
+    toast({ title: t("Invite sent!") });
     setSelectedUser('');
   };
+
+  const when = (iso: string, pattern: string) => format(parseISO(iso), pattern, language === 'es' ? { locale: esLocale } : undefined);
+  const day = (iso: string) => when(iso, language === 'es' ? "EEEE, d 'de' MMMM 'de' yyyy" : 'EEEE, MMMM d, yyyy');
+  const hour = (iso: string) => when(iso, 'p');
 
   const isOrganizer = user?.id === event.organizer_id;
   const isFull = event.max_attendees && registrationCount >= event.max_attendees;
@@ -256,8 +263,8 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
     
     if (!event.location) {
       toast({ 
-        title: 'No video link available', 
-        description: 'This event does not have a video call link.',
+        title: t("No video link available"), 
+        description: t("This event does not have a video call link."),
         variant: 'destructive' 
       });
       return;
@@ -301,16 +308,16 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
       {membershipDialog}
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto overflow-x-hidden break-words" style={{ wordBreak: 'break-word' }}>
-          <DialogHeader className="flex flex-row items-center justify-between space-y-0">
-            <DialogTitle>{event.title}</DialogTitle>
+          <DialogHeader className="flex flex-row flex-wrap items-center gap-3 space-y-0 pr-10 text-left">
+            <DialogTitle className="min-w-0 text-2xl leading-tight">{event.title}</DialogTitle>
             {isOrganizer && (
               <Button 
-                variant="ghost" 
-                size="icon"
+                variant="outline"
+                size="sm"
                 onClick={() => setShowEditDialog(true)}
-                className="h-8 w-8"
               >
-                <Pencil className="h-4 w-4" />
+                <Pencil className="mr-2 h-4 w-4" />
+                {t('Edit event')}
               </Button>
             )}
           </DialogHeader>
@@ -325,84 +332,69 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
             />
           )}
 
-          {/* Event Info */}
-          <div className="space-y-4">
+          {/* When, where and how many */}
+          <dl className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
             {event.start_date && (
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Calendar className="h-5 w-5" />
-                <span>
-                  {format(
-                    typeof event.start_date === 'string' ? parseISO(event.start_date) : event.start_date,
-                    'EEEE, MMMM d, yyyy'
-                  )}
-                </span>
+              <div className="flex items-center gap-3 bg-card p-4">
+                <Calendar className="h-5 w-5 shrink-0 text-accent" />
+                <span className="first-letter:uppercase">{day(event.start_date)}</span>
               </div>
             )}
             {event.start_date && event.end_date && (
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Clock className="h-5 w-5" />
-                <span>
-                  {format(
-                    typeof event.start_date === 'string' ? parseISO(event.start_date) : event.start_date,
-                    'h:mm a'
-                  )} - {format(
-                    typeof event.end_date === 'string' ? parseISO(event.end_date) : event.end_date,
-                    'h:mm a'
-                  )}
-                </span>
+              <div className="flex items-center gap-3 bg-card p-4 tabular-nums">
+                <Clock className="h-5 w-5 shrink-0 text-accent" />
+                <span>{hour(event.start_date)} – {hour(event.end_date)}</span>
               </div>
             )}
             {event.location && (
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <MapPin className="h-5 w-5" />
-                {event.location.startsWith('http') ? (
-                  <a 
-                    href={event.location}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    {event.location}
+              <div className="flex min-w-0 items-center gap-3 bg-card p-4">
+                <MapPin className="h-5 w-5 shrink-0 text-accent" />
+                {isOnlineEvent ? (
+                  <span>{t('Online')}</span>
+                ) : event.location.startsWith('http') ? (
+                  <a href={event.location} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-accent underline underline-offset-4">
+                    {event.location.replace(/^https?:\/\//, '')}
                   </a>
                 ) : (
-                  <span>{event.location}</span>
+                  <span className="min-w-0">{event.location}</span>
                 )}
               </div>
             )}
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Users className="h-5 w-5" />
+            <div className="flex items-center gap-3 bg-card p-4 tabular-nums">
+              <Users className="h-5 w-5 shrink-0 text-accent" />
               <span>
-                {registrationCount} registered
-                {event.max_attendees && ` / ${event.max_attendees} max`}
+                {event.max_attendees
+                  ? t('{n} registered of {m}', { n: registrationCount, m: event.max_attendees })
+                  : t('{n} registered', { n: registrationCount })}
               </span>
             </div>
-          </div>
+          </dl>
 
           {/* Description */}
           {event.description && (
             <div>
-              <h3 className="font-semibold mb-2">About This Event</h3>
+              <h3 className="font-semibold mb-2">{t("About This Event")}</h3>
               <p className="text-muted-foreground whitespace-pre-wrap">{event.description}</p>
             </div>
           )}
 
           {/* Organizer */}
           <div>
-            <h3 className="font-semibold mb-2">Organized By</h3>
+            <h3 className="font-semibold mb-2">{t("Organized By")}</h3>
             <div className="flex items-center gap-2">
               <Avatar className="h-8 w-8">
                 <AvatarFallback className="bg-primary/10">
                   {event.profiles?.full_name?.charAt(0) || 'U'}
                 </AvatarFallback>
               </Avatar>
-              <span>{event.profiles?.full_name || 'Anonymous'}</span>
+              <span>{event.profiles?.full_name || t('Anonymous')}</span>
             </div>
           </div>
 
           {/* Attendees */}
           {attendees.length > 0 && (
             <div>
-              <h3 className="font-semibold mb-3">Platform attendees ({attendees.length})</h3>
+              <h3 className="font-semibold mb-3">{t('Platform attendees')} ({attendees.length})</h3>
               <div className="grid grid-cols-2 gap-2">
                 {attendees.slice(0, 8).map(attendee => (
                   <div key={attendee.id} className="flex items-center gap-2">
@@ -411,13 +403,13 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
                         {attendee.profiles?.full_name?.charAt(0) || 'U'}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm">{attendee.profiles?.full_name || 'Anonymous'}</span>
+                    <span className="text-sm">{attendee.profiles?.full_name || t('Anonymous')}</span>
                   </div>
                 ))}
               </div>
               {attendees.length > 8 && (
                 <p className="text-sm text-muted-foreground mt-2">
-                  And {attendees.length - 8} more...
+                  {t('And {n} more', { n: attendees.length - 8 })}
                 </p>
               )}
             </div>
@@ -428,28 +420,28 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
             <div className="pt-4 border-t">
               <h3 className="font-semibold mb-3 flex items-center gap-2">
                 <LinkIcon className="h-4 w-4" />
-                Share Event Registration
+                {t("Share Event Registration")}
               </h3>
               <div className="flex gap-2">
                 <input
                   type="text"
                   readOnly
                   value={`https://startupfactoryhub.com/events/${event.id}/register`}
-                  className="flex-1 px-3 py-2 text-sm bg-muted rounded-md border border-border"
+                  className="flex-1 px-3 py-2 text-sm bg-background rounded-md border border-input min-w-0"
                 />
                 <Button
                   variant="outline"
                   onClick={() => {
                     navigator.clipboard.writeText(`https://startupfactoryhub.com/events/${event.id}/register`);
-                    toast({ title: 'Link copied!', description: 'Share this link for external registrations.' });
+                    toast({ title: t("Link copied!"), description: t("Share this link for external registrations.") });
                   }}
                 >
                   <Copy className="h-4 w-4 mr-2" />
-                  Copy
+                  {t("Copy")}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground mt-2">
-                Anyone with this link can register for your event without an account
+                {t("Anyone with this link can register for your event without an account")}
               </p>
             </div>
           )}
@@ -459,7 +451,7 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
             <div className="pt-4 border-t">
               <h3 className="font-semibold mb-3 flex items-center gap-2">
                 <Users className="h-4 w-4" />
-                External Registrations
+                {t("External Registrations")}
               </h3>
               <ExternalRegistrationsViewer eventId={event.id} eventTitle={event.title} />
             </div>
@@ -468,23 +460,23 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
           {/* Invite Users (Organizer Only) */}
           {isOrganizer && allUsers.length > 0 && (
             <div>
-              <h3 className="font-semibold mb-3">Invite People</h3>
+              <h3 className="font-semibold mb-3">{t("Invite People")}</h3>
               <div className="flex gap-2">
                 <Select value={selectedUser} onValueChange={setSelectedUser}>
                   <SelectTrigger className="flex-1">
-                    <SelectValue placeholder="Select a user to invite" />
+                    <SelectValue placeholder={t("Select a user to invite")} />
                   </SelectTrigger>
                   <SelectContent>
                     {allUsers.map(u => (
                       <SelectItem key={u.user_id} value={u.user_id}>
-                        {u.full_name || 'Anonymous'}
+                        {u.full_name || t('Anonymous')}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <Button onClick={inviteUser} disabled={!selectedUser}>
                   <UserPlus className="h-4 w-4 mr-2" />
-                  Invite
+                  {t("Invite")}
                 </Button>
               </div>
               <div className="flex gap-2 mt-2">
@@ -492,15 +484,15 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
                   type="text"
                   value={externalEmails}
                   onChange={(e) => setExternalEmails(e.target.value)}
-                  placeholder="Invite people outside the platform: emails, comma separated"
-                  className="flex-1 px-3 py-2 text-sm bg-muted rounded-md border border-border"
+                  placeholder={t("Invite people outside the platform: emails, comma separated")}
+                  className="flex-1 px-3 py-2 text-sm bg-background rounded-md border border-input min-w-0"
                 />
                 <Button
                   variant="outline"
                   disabled={!externalEmails.trim()}
                   onClick={() => {
                     const emails = externalEmails.split(/[\s,;]+/).filter(e => /.+@.+\..+/.test(e));
-                    if (!emails.length) { toast({ title: 'Enter at least one valid email', variant: 'destructive' }); return; }
+                    if (!emails.length) { toast({ title: t("Enter at least one valid email"), variant: 'destructive' }); return; }
                     const link = `https://startupfactoryhub.com/events/${event.id}/register`;
                     const subject = encodeURIComponent(`You're invited: ${event.title}`);
                     const body = encodeURIComponent(`You're invited to ${event.title} on ${format(parseISO(event.start_date), 'PPP p')}.\n\nRegister here (no account needed): ${link}`);
@@ -509,7 +501,7 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
                   }}
                 >
                   <UserPlus className="h-4 w-4 mr-2" />
-                  Email invite
+                  {t("Email invite")}
                 </Button>
               </div>
             </div>
@@ -519,31 +511,18 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
           {isOnlineEvent && user && (userStatus === 'going' || isOrganizer) && !hasEnded && (
             <div className="pt-4 border-t space-y-4">
               {isOrganizer && (
-                <div className="bg-primary/10 border border-primary/20 rounded-lg p-3 text-sm">
-                  <p className="font-semibold text-primary">Host Tip:</p>
-                  <p className="text-muted-foreground">
-                    You can start the meeting anytime. Attendees will join the same Whereby room automatically.
-                  </p>
-                </div>
+                <p className="text-sm text-muted-foreground">
+                  {t('You can start the meeting anytime. Attendees join the same room.')}
+                </p>
               )}
               <Button
                 onClick={handleJoinEvent}
                 disabled={!isWithin15Min && !hasStarted && !isOrganizer}
-                className={cn(
-                  "w-full gap-2",
-                  (isWithin15Min || hasStarted) && "bg-green-600 hover:bg-green-700"
-                )}
+                className="w-full gap-2"
                 size="lg"
               >
                 <Video className="h-5 w-5" />
-                {isOrganizer 
-                  ? 'Start Meeting' 
-                  : hasStarted 
-                    ? 'Join Meeting Now' 
-                    : isWithin15Min 
-                      ? 'Join Meeting (Available)' 
-                      : 'Join Meeting (Opens 15 min before)'
-                }
+                {t(isOrganizer ? t("Start Meeting") : hasStarted || isWithin15Min ? t("Join Meeting Now") : 'Join Meeting (Opens 15 min before)')}
               </Button>
             </div>
           )}
@@ -553,20 +532,12 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
             <div className="pt-4 border-t">
               <div className="p-4 bg-muted border border-border rounded-lg">
                 <p className="text-sm text-muted-foreground text-center">
-                  This event has ended. The video meeting is no longer available.
+                  {t("This event has ended. The video meeting is no longer available.")}
                 </p>
               </div>
             </div>
           )}
           
-          {isOnlineEvent && !event.location && (
-            <div className="p-4 bg-yellow-50 dark:bg-yellow-950/20 border border-yellow-200 dark:border-yellow-800 rounded-lg mt-4">
-              <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                ⚠️ Video link not available. Please contact the organizer.
-              </p>
-            </div>
-          )}
-
           {/* External Registration Link */}
           {event.external_registration_url && (
             <div className="pt-4 border-t">
@@ -574,10 +545,10 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
                 href={event.external_registration_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white rounded-lg font-medium transition-all shadow-lg shadow-emerald-500/25"
+                className="flex items-center justify-center gap-2 w-full rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground transition-colors hover:bg-foreground"
               >
                 <ExternalLink className="h-5 w-5" />
-                Register on {(() => {
+                {t('Register on {n}', { n: (() => {
                   try {
                     const url = new URL(event.external_registration_url);
                     const hostname = url.hostname.replace('www.', '');
@@ -588,12 +559,12 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
                     if (hostname.includes('forms.google')) return 'Google Forms';
                     return hostname.split('.')[0].charAt(0).toUpperCase() + hostname.split('.')[0].slice(1);
                   } catch {
-                    return 'External Site';
+                    return t('External Site');
                   }
-                })()}
+                })() })}
               </a>
               <p className="text-xs text-muted-foreground text-center mt-2">
-                You'll be redirected to an external registration page
+                {t("You'll be redirected to an external registration page")}
               </p>
             </div>
           )}
@@ -602,7 +573,7 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
           {!event.external_registration_url && event.is_paid && event.ticket_price_cents && event.ticket_price_cents > 0 && user && !isOrganizer && !hasPaidTicket && (
             <div className="pt-4 border-t space-y-3">
               <div className="bg-muted/50 rounded-lg p-4">
-                <p className="text-sm font-medium mb-1">Ticket Price</p>
+                <p className="text-sm font-medium mb-1">{t("Ticket Price")}</p>
                 <p className="text-lg font-bold">
                   ${(event.ticket_price_cents / 100).toFixed(2)}
                 </p>
@@ -616,12 +587,12 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
                 {buyingTicket ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Processing...
+                    {t("Processing...")}
                   </>
                 ) : isFull ? (
-                  'Event Full'
+                  t('Event Full')
                 ) : (
-                  `Buy Ticket — $${(event.ticket_price_cents / 100).toFixed(2)}`
+                  t('Buy ticket, {n}', { n: `$${(event.ticket_price_cents / 100).toFixed(2)}` })
                 )}
               </Button>
             </div>
@@ -637,14 +608,14 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
                 disabled={isFull && userStatus !== 'going'}
               >
                 <Check className="h-4 w-4 mr-2" />
-                {isFull && userStatus !== 'going' ? 'Event Full' : 'Going'}
+                {isFull && userStatus !== 'going' ? t('Event Full') : t('Going')}
               </Button>
               <Button
                 onClick={() => updateAttendance('maybe')}
                 variant={userStatus === 'maybe' ? 'default' : 'outline'}
                 className="flex-1"
               >
-                Maybe
+                {t("Maybe")}
               </Button>
               <Button
                 onClick={() => updateAttendance('declined')}
@@ -652,7 +623,7 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
                 className="flex-1"
               >
                 <X className="h-4 w-4 mr-2" />
-                Can't Go
+                {t("Can't Go")}
               </Button>
             </div>
           )}

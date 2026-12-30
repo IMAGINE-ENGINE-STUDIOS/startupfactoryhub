@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { useEventText } from '@/translations/eventWindows';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Upload, Loader2, ExternalLink } from 'lucide-react';
@@ -46,6 +47,7 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
     external_registration_url: '',
   });
   const { user } = useAuth();
+  const t = useEventText();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -91,10 +93,10 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
         .getPublicUrl(fileName);
 
       setFormData(prev => ({ ...prev, banner_url: publicUrl }));
-      toast({ title: 'Banner uploaded successfully!' });
+      toast({ title: t("Banner uploaded successfully!") });
     } catch (error) {
       console.error('Error uploading banner:', error);
-      toast({ title: 'Failed to upload banner', variant: 'destructive' });
+      toast({ title: t("Failed to upload banner"), variant: 'destructive' });
     } finally {
       setUploading(false);
     }
@@ -112,8 +114,8 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
       // Validate end date is after start date
       if (endDateTime <= startDateTime) {
         toast({ 
-          title: 'Invalid dates', 
-          description: 'End date and time must be after start date and time.',
+          title: t("Invalid dates"), 
+          description: t("End date and time must be after start date and time."),
           variant: 'destructive' 
         });
         setLoading(false);
@@ -138,8 +140,8 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
         // Changed from physical to online - create new room
         meetingLocation = newLiveLink;
         toast({
-          title: 'Video room created!',
-          description: 'Meeting link has been generated.',
+          title: t("Video room created!"),
+          description: t("Meeting link has been generated."),
         });
       } else if (!nowOnline && wasOnline) {
         // Changed from online to physical - clear live video link
@@ -148,7 +150,7 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
         // Room expired but end date extended to future - regenerate room
         meetingLocation = newLiveLink;
         toast({
-          title: 'Video room regenerated!',
+          title: t("Video room regenerated!"),
           description: 'A new meeting link has been created since the previous one expired.',
         });
       } else if (nowOnline && wasOnline) {
@@ -173,12 +175,12 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
 
       if (error) throw error;
 
-      toast({ title: 'Event updated successfully!' });
+      toast({ title: t("Event updated successfully!") });
       onEventUpdated();
       onOpenChange(false);
     } catch (error) {
       console.error('Error updating event:', error);
-      toast({ title: 'Failed to update event', variant: 'destructive' });
+      toast({ title: t("Failed to update event"), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -188,12 +190,12 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Edit Event</DialogTitle>
+          <DialogTitle>{t("Edit Event")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Banner Upload */}
           <div className="space-y-2">
-            <Label>Event Banner</Label>
+            <Label>{t("Event Banner")}</Label>
             {formData.banner_url && (
               <img src={formData.banner_url} alt="Banner preview" className="w-full h-48 object-cover rounded-lg" />
             )}
@@ -216,12 +218,12 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
                 {uploading ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Uploading...
+                    {t("Uploading...")}
                   </>
                 ) : (
                   <>
                     <Upload className="h-4 w-4 mr-2" />
-                    Upload Banner
+                    {t("Upload Banner")}
                   </>
                 )}
               </Button>
@@ -230,24 +232,24 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
 
           {/* Title */}
           <div className="space-y-2">
-            <Label htmlFor="title">Event Title *</Label>
+            <Label htmlFor="title">{t("Event Title *")}</Label>
             <Input
               id="title"
               value={formData.title}
               onChange={e => setFormData(prev => ({ ...prev, title: e.target.value }))}
               required
-              placeholder="Enter event title"
+              placeholder={t("Enter event title")}
             />
           </div>
 
           {/* Description */}
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">{t("Description")}</Label>
             <Textarea
               id="description"
               value={formData.description}
               onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              placeholder="Describe your event..."
+              placeholder={t("Describe your event...")}
               rows={4}
             />
           </div>
@@ -264,25 +266,25 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
                     // Startup Factory Hub live video link (local generation)
                     const checkboxSlug = formData.title ? formData.title.substring(0, 20).replace(/\s+/g, '-').toLowerCase().replace(/[^a-z0-9-]/g, '') : '';
                     setFormData(prev => ({ ...prev, location: `https://startupfactoryhub.com/live-video?room=evt-${checkboxSlug || 'event'}-${crypto.randomUUID().slice(0, 8)}&host=${user.id}` }));
-                    toast({ title: 'Video conference room created!' });
+                    toast({ title: t("Video conference room created!") });
                   } else {
                     setFormData(prev => ({ ...prev, location: '' }));
                   }
                 }}
               />
-              <span>Online Event (Generate video conference link)</span>
+              <span>{t("Online Event (Generate video conference link)")}</span>
             </Label>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="location">
-              {isOnlineEvent ? 'Meeting Link (Auto-generated)' : 'Location'}
+              {isOnlineEvent ? t("Meeting Link (Auto-generated)") : t("Location")}
             </Label>
             <Input
               id="location"
               value={formData.location}
               onChange={e => !isOnlineEvent && setFormData(prev => ({ ...prev, location: e.target.value }))}
-              placeholder={isOnlineEvent ? 'Startup Factory Hub live video link will be generated' : 'Event location or virtual link'}
+              placeholder={isOnlineEvent ? t("Startup Factory Hub live video link will be generated") : t("Event location or virtual link")}
               readOnly={isOnlineEvent}
               className={isOnlineEvent ? 'bg-muted' : ''}
             />
@@ -294,15 +296,15 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
                 className="text-sm text-primary hover:underline flex items-center gap-1"
               >
                 <ExternalLink className="h-3 w-3" />
-                Open link
+                {t("Open link")}
               </a>
             )}
           </div>
 
           {/* Start Date & Time */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="start_date">Start Date *</Label>
+              <Label htmlFor="start_date">{t("Start Date *")}</Label>
               <Input
                 id="start_date"
                 type="date"
@@ -312,7 +314,7 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="start_time">Start Time *</Label>
+              <Label htmlFor="start_time">{t("Start Time *")}</Label>
               <Input
                 id="start_time"
                 type="time"
@@ -324,9 +326,9 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
           </div>
 
           {/* End Date & Time */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="end_date">End Date *</Label>
+              <Label htmlFor="end_date">{t("End Date *")}</Label>
               <Input
                 id="end_date"
                 type="date"
@@ -336,7 +338,7 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="end_time">End Time *</Label>
+              <Label htmlFor="end_time">{t("End Time *")}</Label>
               <Input
                 id="end_time"
                 type="time"
@@ -349,41 +351,41 @@ export function EditEventDialog({ open, onOpenChange, onEventUpdated, event }: E
 
           {/* Max Attendees */}
           <div className="space-y-2">
-            <Label htmlFor="max_attendees">Maximum Attendees (Optional)</Label>
+            <Label htmlFor="max_attendees">{t("Maximum Attendees (Optional)")}</Label>
             <Input
               id="max_attendees"
               type="number"
               min="1"
               value={formData.max_attendees}
               onChange={e => setFormData(prev => ({ ...prev, max_attendees: e.target.value }))}
-              placeholder="Leave empty for unlimited"
+              placeholder={t("Leave empty for unlimited")}
             />
           </div>
 
           {/* External Registration URL */}
           <div className="space-y-2">
-            <Label htmlFor="external_registration_url">External Registration Link (Optional)</Label>
+            <Label htmlFor="external_registration_url">{t("External Registration Link (Optional)")}</Label>
             <Input
               id="external_registration_url"
               type="url"
               value={formData.external_registration_url}
               onChange={e => setFormData(prev => ({ ...prev, external_registration_url: e.target.value }))}
-              placeholder="https://eventbrite.com/your-event or https://lu.ma/..."
+              placeholder={t("https://eventbrite.com/your-event or https://lu.ma/...")}
             />
             <p className="text-xs text-muted-foreground">
-              Add a link to Eventbrite, Luma, Meetup, or any external registration platform
+              {t("Add a link to Eventbrite, Luma, Meetup, or any external registration platform")}
             </p>
           </div>
 
           <div className="flex justify-end gap-2 pt-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Updating...
+                  {t("Updating...")}
                 </>
               ) : (
                 'Update Event'

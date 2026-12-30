@@ -96,9 +96,9 @@ function initials(name: string | null, userId: string): string {
 function MemberAvatar({ member, size = 'md' }: { member: RosterMember; size?: 'sm' | 'md' }) {
   const cls = size === 'sm' ? 'h-7 w-7' : 'h-9 w-9';
   return (
-    <Avatar className={`${cls} shrink-0 border border-teal-300/30`}>
+    <Avatar className={`${cls} shrink-0 border border-primary/50`}>
       {member.avatar_url && <AvatarImage src={member.avatar_url} alt="" />}
-      <AvatarFallback className="bg-cyan-400/10 text-[10px] font-semibold text-cyan-200">
+      <AvatarFallback className="bg-primary/15 text-xs font-semibold text-accent">
         {initials(member.full_name, member.user_id)}
       </AvatarFallback>
     </Avatar>
@@ -156,7 +156,7 @@ function PublicBoardCard({
                   <div className="min-w-0">
                     <p className="font-medium break-words">{team.name}</p>
                     {team.project_title ? (
-                      <p className="mt-0.5 text-sm text-cyan-200 break-words">
+                      <p className="mt-0.5 text-sm text-accent break-words">
                         {team.project_title}
                       </p>
                     ) : (
@@ -173,7 +173,7 @@ function PublicBoardCard({
                   {team.looking_for_members ? (
                     <Badge
                       variant="secondary"
-                      className="shrink-0 border border-teal-300/30 bg-teal-400/10 text-teal-200"
+                      className="shrink-0 border border-primary/50 bg-primary/15 text-accent"
                     >
                       Looking for members
                     </Badge>
@@ -203,7 +203,7 @@ function PublicBoardCard({
                       <Button
                         size="sm"
                         onClick={onJoinPrompt}
-                        className="shadow-[0_0_18px_rgba(45,212,191,0.3)]"
+                       
                       >
                         <UserPlus className="mr-2 h-4 w-4" />
                         {user ? 'Join the event to team up' : 'Sign in to join'}
@@ -870,8 +870,8 @@ export default function TeamsSection({
     <section className="mt-2 min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-3 min-w-0">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-xl sm:text-2xl font-bold uppercase tracking-wide min-w-0">
-            <Users className="h-6 w-6 shrink-0 text-teal-300" />
+          <h2 className="flex items-center gap-2 text-xl sm:text-2xl font-bold min-w-0">
+            <Users className="h-6 w-6 shrink-0 text-accent" />
             <span className="min-w-0 break-words">Teams &amp; Projects</span>
           </h2>
           <p className="mt-1 text-sm text-muted-foreground break-words">
@@ -929,7 +929,7 @@ export default function TeamsSection({
                 {inviteTeam ? (
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
                     <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <UserPlus className="h-5 w-5 mt-0.5 shrink-0 text-cyan-300" />
+                      <UserPlus className="h-5 w-5 mt-0.5 shrink-0 text-accent" />
                       <div className="min-w-0">
                         <p className="font-medium break-words">
                           You&apos;re invited to join {inviteTeam.name}
@@ -944,7 +944,7 @@ export default function TeamsSection({
                     <Button
                       onClick={handleAcceptInvite}
                       disabled={inviteBusy || locked || !!myTeam}
-                      className="shrink-0 shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                      className="shrink-0"
                     >
                       {inviteBusy ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -972,7 +972,7 @@ export default function TeamsSection({
 
           {loading ? (
             <div className="mt-2 flex justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-cyan-300" />
+              <Loader2 className="h-6 w-6 animate-spin text-accent" />
             </div>
           ) : myTeam ? (
             <>
@@ -985,7 +985,7 @@ export default function TeamsSection({
                     {iAmOwner && (
                       <Badge
                         variant="secondary"
-                        className="border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+                        className="border border-primary/50 bg-primary/15 text-accent"
                       >
                         You lead this team
                       </Badge>
@@ -1267,7 +1267,7 @@ export default function TeamsSection({
                       className="flex items-center gap-1.5 text-sm font-medium"
                       htmlFor="bw-project-repo"
                     >
-                      <Github className="h-4 w-4 shrink-0 text-cyan-300" />
+                      <Github className="h-4 w-4 shrink-0 text-accent" />
                       GitHub repo
                     </label>
                     <Input
@@ -1288,12 +1288,12 @@ export default function TeamsSection({
                     </p>
                     {savedRepoUrl && repoMetaState === 'loading' && (
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
                         Checking the linked repo on GitHub…
                       </p>
                     )}
                     {savedRepoUrl && repoMetaState === 'ok' && repoMeta && (
-                      <p className="mt-1 flex items-start gap-1.5 text-xs text-emerald-300/90 break-words">
+                      <p className="mt-1 flex items-start gap-1.5 text-xs text-accent break-words">
                         <CheckCircle2 className="h-3.5 w-3.5 mt-px shrink-0" />
                         <span className="min-w-0">
                           Linked: {repoMeta.fullName}
@@ -1321,7 +1321,7 @@ export default function TeamsSection({
                       className="flex items-center gap-1.5 text-sm font-medium"
                       htmlFor="bw-project-model"
                     >
-                      <Box className="h-4 w-4 shrink-0 text-cyan-300" />
+                      <Box className="h-4 w-4 shrink-0 text-accent" />
                       3D model (GLB link)
                     </label>
                     <Input
@@ -1347,7 +1347,7 @@ export default function TeamsSection({
                     <Button
                       onClick={handleSaveProject}
                       disabled={locked || savingProject}
-                      className="shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                     
                     >
                       {savingProject ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1400,7 +1400,7 @@ export default function TeamsSection({
                       <Button
                         onClick={handleCreateTeam}
                         disabled={locked || creating || !newTeamName.trim()}
-                        className="shrink-0 shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                        className="shrink-0"
                       >
                         {creating ? (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1468,7 +1468,7 @@ export default function TeamsSection({
                           <div className="min-w-0">
                             <p className="font-medium break-words">{team.name}</p>
                             {project?.title ? (
-                              <p className="mt-0.5 text-sm text-cyan-200 break-words">
+                              <p className="mt-0.5 text-sm text-accent break-words">
                                 {project.title}
                               </p>
                             ) : (
@@ -1490,7 +1490,7 @@ export default function TeamsSection({
                           {team.looking_for_members ? (
                             <Badge
                               variant="secondary"
-                              className="shrink-0 border border-teal-300/30 bg-teal-400/10 text-teal-200"
+                              className="shrink-0 border border-primary/50 bg-primary/15 text-accent"
                             >
                               Looking for members
                             </Badge>
@@ -1527,7 +1527,7 @@ export default function TeamsSection({
                                 size="sm"
                                 onClick={() => handleJoinTeam(team)}
                                 disabled={busyKey === `join:${team.id}`}
-                                className="shadow-[0_0_18px_rgba(45,212,191,0.3)]"
+                               
                               >
                                 {busyKey === `join:${team.id}` ? (
                                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1546,7 +1546,7 @@ export default function TeamsSection({
               )}
               {myTeam && (
                 <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground break-words">
-                  <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-400" />
+                  <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-accent" />
                   One team per builder per event — leave your team above if
                   you want to switch.
                 </p>

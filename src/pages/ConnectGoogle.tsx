@@ -1,6 +1,6 @@
+import SitePage, { SiteLoading } from "@/components/site/SitePage";
 import { useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { connectReturnPath } from "@/features/integrations/useIntegrations";
@@ -41,8 +41,6 @@ export default function ConnectGoogle() {
   }, [loading, user, params, navigate]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center gap-2 text-sm text-muted-foreground">
-      <Loader2 className="h-4 w-4 animate-spin" /> Connecting Google…
-    </div>
+    <SitePage nav={false} footer={false}><SiteLoading label="Connecting Google" /></SitePage>
   );
 }

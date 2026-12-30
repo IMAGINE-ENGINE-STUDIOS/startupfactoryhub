@@ -1,6 +1,7 @@
+import { useEventText } from '@/translations/eventWindows';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -29,6 +30,7 @@ interface ExternalRegistrationsViewerProps {
 }
 
 export function ExternalRegistrationsViewer({ eventId, eventTitle }: ExternalRegistrationsViewerProps) {
+  const t = useEventText();
   const [registrations, setRegistrations] = useState<ExternalRegistration[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -144,11 +146,11 @@ export function ExternalRegistrationsViewer({ eventId, eventTitle }: ExternalReg
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'registered':
-        return <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30">Registered</Badge>;
+        return <Badge className="border-border bg-background text-foreground">{t("Registered")}</Badge>;
       case 'attended':
-        return <Badge className="bg-green-500/20 text-green-400 border-green-500/30">Attended</Badge>;
+        return <Badge className="border-primary/50 bg-primary/15 text-accent">{t("Attended")}</Badge>;
       case 'cancelled':
-        return <Badge className="bg-red-500/20 text-red-400 border-red-500/30">Cancelled</Badge>;
+        return <Badge className="border-border bg-background text-muted-foreground">{t("Cancelled")}</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -166,22 +168,22 @@ export function ExternalRegistrationsViewer({ eventId, eventTitle }: ExternalReg
     <div className="space-y-4">
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3">
-        <Card className="bg-blue-500/10 border-blue-500/30">
+        <Card className="border border-border bg-background bg-none">
           <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-blue-400">{statusCounts.registered}</p>
-            <p className="text-xs text-muted-foreground">Registered</p>
+            <p className="text-2xl font-semibold tabular-nums">{statusCounts.registered}</p>
+            <p className="text-xs text-muted-foreground">{t("Registered")}</p>
           </CardContent>
         </Card>
-        <Card className="bg-green-500/10 border-green-500/30">
+        <Card className="border border-border bg-background bg-none">
           <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-green-400">{statusCounts.attended}</p>
-            <p className="text-xs text-muted-foreground">Attended</p>
+            <p className="text-2xl font-semibold tabular-nums">{statusCounts.attended}</p>
+            <p className="text-xs text-muted-foreground">{t("Attended")}</p>
           </CardContent>
         </Card>
-        <Card className="bg-red-500/10 border-red-500/30">
+        <Card className="border border-border bg-background bg-none">
           <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-red-400">{statusCounts.cancelled}</p>
-            <p className="text-xs text-muted-foreground">Cancelled</p>
+            <p className="text-2xl font-semibold tabular-nums">{statusCounts.cancelled}</p>
+            <p className="text-xs text-muted-foreground">{t("Cancelled")}</p>
           </CardContent>
         </Card>
       </div>
@@ -191,7 +193,7 @@ export function ExternalRegistrationsViewer({ eventId, eventTitle }: ExternalReg
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by name, email, or company..."
+            placeholder={t("Search by name, email, or company...")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -199,7 +201,7 @@ export function ExternalRegistrationsViewer({ eventId, eventTitle }: ExternalReg
         </div>
         <Button variant="outline" onClick={exportToCSV} disabled={registrations.length === 0}>
           <Download className="h-4 w-4 mr-2" />
-          Export CSV
+          {t("Export CSV")}
         </Button>
       </div>
 
@@ -219,12 +221,12 @@ export function ExternalRegistrationsViewer({ eventId, eventTitle }: ExternalReg
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead>Company</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Registered</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("Name")}</TableHead>
+                  <TableHead>{t("Contact")}</TableHead>
+                  <TableHead>{t("Company")}</TableHead>
+                  <TableHead>{t("Status")}</TableHead>
+                  <TableHead>{t("Registered")}</TableHead>
+                  <TableHead className="text-right">{t("Actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -276,20 +278,20 @@ export function ExternalRegistrationsViewer({ eventId, eventTitle }: ExternalReg
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => updateStatus(registration.id, 'attended')}>
-                            <Check className="h-4 w-4 mr-2 text-green-500" />
-                            Mark as Attended
+                            <Check className="h-4 w-4 mr-2" />
+                            {t("Mark as Attended")}
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => updateStatus(registration.id, 'registered')}>
-                            <Users className="h-4 w-4 mr-2 text-blue-500" />
-                            Mark as Registered
+                            <Users className="h-4 w-4 mr-2" />
+                            {t("Mark as Registered")}
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => updateStatus(registration.id, 'cancelled')}>
-                            <X className="h-4 w-4 mr-2 text-red-500" />
-                            Mark as Cancelled
+                            <X className="h-4 w-4 mr-2" />
+                            {t("Mark as Cancelled")}
                           </DropdownMenuItem>
                           <DropdownMenuItem 
                             onClick={() => deleteRegistration(registration.id)}
-                            className="text-red-500"
+                            className="text-destructive"
                           >
                             <X className="h-4 w-4 mr-2" />
                             Remove Registration

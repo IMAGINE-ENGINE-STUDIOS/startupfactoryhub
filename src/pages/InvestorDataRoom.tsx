@@ -1,8 +1,10 @@
+import { PartnerLogo } from "@/components/PartnersCarousel";
 /**
  * Investor Data Room (/data-room) — same Startup Factory Hub design as /onepager.
  * Approved investors (data_room_access) and admins can view; only admins upload.
  * Credits: Imagine Engine Studios Corp.
  */
+import SitePage, { SiteHero } from "@/components/site/SitePage";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Lock, FileText, Upload, Trash2, UserPlus, Link2, Copy, Share2 } from "lucide-react";
@@ -11,7 +13,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useMembershipAccess } from "@/features/basic-plan/hooks/useMembershipAccess";
 import { usePageSeo } from "@/hooks/usePageSeo";
 import { WEBSITE_PARTNERS } from "@/config/partners";
-import sfhLogo from "@/assets/sfh-main-logo.png.asset.json";
 
 
 const CATEGORIES = [
@@ -38,7 +39,7 @@ interface Doc { id: string; category: string; title: string; description: string
 const db = supabase as any;
 
 const Eyebrow = ({ children }: { children: React.ReactNode }) => (
-  <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">{children}</div>
+  <h2 className="mb-3 text-xl font-semibold">{children}</h2>
 );
 
 export default function InvestorDataRoom() {
@@ -173,37 +174,23 @@ export function DataRoomContent({ embedded = false }: { embedded?: boolean }) {
   };
 
   const field = "w-full rounded-md border border-border bg-background/60 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary";
-  return (
-    <div className={embedded ? "space-y-6" : "min-h-screen bg-background py-8 px-4"}>
-      <div className="mx-auto flex max-w-5xl flex-col gap-6">
-        {!embedded && (
-          <header className="flex flex-wrap items-center justify-between gap-3">
-            <Link to="/" className="flex items-center gap-3">
-              <img src={sfhLogo.url} alt="Startup Factory Hub" className="h-9 w-auto" />
-              <span className="text-sm font-semibold tracking-wide text-foreground">Startup Factory Hub</span>
-            </Link>
-            <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-              <Lock className="h-3.5 w-3.5" /> Confidential
-            </span>
+  const lead = "One secure place for due diligence: the deck, the one-pager, our partner network, accelerator startup contracts and company documents.";
+  const body = (
+    <div className={embedded ? "space-y-6" : "container mx-auto px-4 py-12 sm:px-6 sm:py-16"}>
+      <div className={`flex flex-col ${embedded ? "mx-auto max-w-5xl gap-8" : "gap-12"}`}>
+        {embedded && (
+          <header>
+            <h1 className="text-2xl font-semibold">Investor data room</h1>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{lead}</p>
           </header>
         )}
-
-        <section className="tech-card border-0 rounded-2xl p-6">
-          <Eyebrow>Investors · Data Room</Eyebrow>
-          <h1 className={embedded ? "text-2xl font-bold text-foreground" : "text-4xl font-bold text-foreground"}>
-            Investor <span className="text-primary">Data Room</span>
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            One secure place for due diligence: the deck, the one-pager, our partner network, accelerator startup contracts and company documents.
-          </p>
-        </section>
 
         {allowed === null ? (
           <div className="tech-card border-0 rounded-2xl p-6 text-sm text-muted-foreground">Loading…</div>
         ) : !allowed ? (
           <div className="tech-card border-0 rounded-2xl p-6 flex flex-col items-start gap-3">
             <Lock className="h-6 w-6 text-primary" />
-            <h2 className="text-xl font-semibold text-foreground">Access by invitation</h2>
+            <h2 className="text-2xl font-semibold text-foreground">Access by invitation</h2>
             <p className="max-w-xl text-sm text-muted-foreground">
               {user ? "Your account hasn't been approved for the data room yet. Contact the Startup Factory Hub team to request access." : "Sign in with the email address the Startup Factory Hub team approved for you."}
             </p>
@@ -229,15 +216,15 @@ export function DataRoomContent({ embedded = false }: { embedded?: boolean }) {
             </section>
 
             <section>
-              <Eyebrow>Partners and Collaborators · {WEBSITE_PARTNERS.length} partners</Eyebrow>
-              <div className="tech-card border-0 rounded-xl p-4 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-3">
+              <Eyebrow>{WEBSITE_PARTNERS.length} partners and collaborators</Eyebrow>
+              <div className="tech-card border-0 rounded-xl p-4 grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-5 lg:grid-cols-8">
                 {WEBSITE_PARTNERS.map((p) => (
                   <div key={p.name} className="flex flex-col items-center gap-1.5 text-center">
-                    <div className="flex h-12 w-full items-center justify-center rounded-md bg-foreground/90 p-1.5">
-                      <img src={p.logo} alt={p.name} loading="lazy" className="max-h-full max-w-full object-contain" />
+                    <div className="flex h-14 w-full items-center justify-center [&_canvas]:max-h-full [&_canvas]:object-contain">
+                      <PartnerLogo partner={p} onError={() => undefined} />
                     </div>
-                    <span className="text-[10px] leading-tight text-muted-foreground">{p.name}</span>
-                    <span className="text-[9px] uppercase tracking-wider text-primary">{p.tier}</span>
+                    <span className="text-xs leading-tight text-muted-foreground">{p.name}</span>
+                    <span className="text-xs text-accent">{p.tier}</span>
                   </div>
                 ))}
               </div>
@@ -270,7 +257,7 @@ export function DataRoomContent({ embedded = false }: { embedded?: boolean }) {
             {isAdmin && (
               <section className="grid gap-4 lg:grid-cols-2">
                 <div className="tech-card border-0 rounded-xl p-5 flex flex-col gap-2.5">
-                  <Eyebrow>Admin · Add document</Eyebrow>
+                  <Eyebrow>Add a document</Eyebrow>
                   <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={field}>
                     {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
                   </select>
@@ -283,7 +270,7 @@ export function DataRoomContent({ embedded = false }: { embedded?: boolean }) {
                   </button>
                 </div>
                 <div className="tech-card border-0 rounded-xl p-5 flex flex-col gap-2.5">
-                  <Eyebrow>Admin · Investor access</Eyebrow>
+                  <Eyebrow>Investor access</Eyebrow>
                   <div className="flex gap-2">
                     <input placeholder="investor@email.com" value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
                     <button onClick={grant} disabled={busy} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-60">
@@ -308,7 +295,7 @@ export function DataRoomContent({ embedded = false }: { embedded?: boolean }) {
                   </div>
                 </div>
                 <div className="tech-card border-0 rounded-xl p-5 flex flex-col gap-2.5 lg:col-span-2">
-                  <Eyebrow>Admin · External share link</Eyebrow>
+                  <Eyebrow>External share link</Eyebrow>
                   <p className="text-xs text-muted-foreground">
                     A read-only link anyone can open without an account — no sign-in required. Revoke it at any time.
                   </p>
@@ -336,12 +323,14 @@ export function DataRoomContent({ embedded = false }: { embedded?: boolean }) {
           </>
         )}
 
-        {!embedded && (
-          <footer className="border-t border-border pt-4 text-xs text-muted-foreground">
-            Confidential · Startup Factory Hub · Built by Imagine Engine Studios Corp
-          </footer>
-        )}
       </div>
     </div>
+  );
+
+  return embedded ? body : (
+    <SitePage>
+      <SiteHero shape="lock" title={<>Investor <span className="text-accent">data room</span></>} lead={lead} />
+      {body}
+    </SitePage>
   );
 }

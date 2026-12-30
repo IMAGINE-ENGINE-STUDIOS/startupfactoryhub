@@ -20,6 +20,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import SitePage from '@/components/site/SitePage';
 import PortalBackdrop from '@/components/build-week/PortalBackdrop';
 import CityLightBanner from '@/components/build-week/CityLightBanner';
 import { ClosedTag } from '@/components/build-week/ClosedTag';
@@ -56,7 +57,7 @@ import {
 // up" state instead of crashing.
 const db = supabase as any;
 
-const NAVY_BG = 'linear-gradient(160deg,#050b16 0%,#04101f 45%,#050914 100%)';
+const NAVY_BG = 'hsl(var(--background))';
 // Liquid Glass surface (founder order 2026-12-14) — the one shared recipe
 // in components/build-week/glass.ts, applied to every portal surface.
 const TRON_CARD = BW_GLASS_CARD;
@@ -64,8 +65,8 @@ const TRON_CARD = BW_GLASS_CARD;
 function LiveDot() {
   return (
     <span className="relative mr-1.5 flex h-2 w-2 shrink-0">
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-[2px] bg-teal-300 opacity-60" />
-      <span className="relative inline-flex h-2 w-2 rounded-[2px] bg-teal-300" />
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-[2px] bg-accent opacity-60" />
+      <span className="relative inline-flex h-2 w-2 rounded-[2px] bg-accent" />
     </span>
   );
 }
@@ -90,7 +91,7 @@ function EventCard({
       <CardHeader>
         <CardTitle className="flex items-start justify-between gap-3 min-w-0">
           <span className="flex items-center gap-2 min-w-0">
-            <MapPin className="h-5 w-5 shrink-0 text-teal-300" />
+            <MapPin className="h-5 w-5 shrink-0 text-accent" />
             <span className="min-w-0 break-words">
               {eventDisplayName(ev)}
             </span>
@@ -100,7 +101,7 @@ function EventCard({
           ) : (
             <Badge
               variant="secondary"
-              className="shrink-0 border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+              className="shrink-0 border border-primary/50 bg-primary/15 text-accent"
             >
               {live && <LiveDot />}
               {PHASE_BADGE[state.phase]}
@@ -123,19 +124,19 @@ function EventCard({
               <span className="font-semibold text-foreground tabular-nums">
                 {animated}
               </span>{' '}
-              {count === 1 ? 'builder' : 'builders'} in the arena
+              {count === 1 ? 'builder' : 'builders'} taking part
             </span>
           </p>
         )}
         {joined && (
-          <p className="flex items-center gap-2 text-sm text-emerald-300">
+          <p className="flex items-center gap-2 text-sm text-accent">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             You&apos;re in — this city is yours
           </p>
         )}
         <Button
           asChild
-          className="w-full sm:w-auto shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+          className="w-full sm:w-auto"
         >
           <Link to={`/build-week/${ev.slug}`}>
             Enter {ev.city ?? 'event'}
@@ -146,8 +147,6 @@ function EventCard({
     </Card>
   );
 }
-const TRON_GRID =
-  'linear-gradient(rgba(45,212,191,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(45,212,191,0.05) 1px, transparent 1px)';
 
 const PHASE_BADGE: Record<string, string> = {
   before: 'Boots up soon',
@@ -175,17 +174,16 @@ function MerchCarouselCard({ product }: { product: MerchProduct }) {
       className={`group block w-[248px] shrink-0 snap-start border p-2 ${BW_GLASS_PANEL}`}
     >
       <div
-        className="relative flex h-36 items-center justify-center overflow-hidden rounded-[2px] border border-white/15"
+        className="relative flex h-52 items-center justify-center overflow-hidden rounded-[2px] border border-white/15"
         style={{
-          background: `linear-gradient(155deg, ${colorHex} 0%, rgba(4,16,31,0.85) 78%)`,
+          background: imageFailed ? colorHex : '#fff',
         }}
       >
-        <div className="absolute inset-0 bg-[linear-gradient(155deg,rgba(165,243,252,0.10),transparent_55%)]" />
         {!imageFailed ? (
           <img
             src={product.image}
             alt={product.name}
-            className="relative z-10 h-full w-full object-contain p-1.5 drop-shadow-[0_0_18px_rgba(45,212,191,0.25)]"
+            className="relative z-10 h-full w-full object-contain p-1.5"
             loading="lazy"
             onError={() => setImageFailed(true)}
           />
@@ -194,24 +192,24 @@ function MerchCarouselCard({ product }: { product: MerchProduct }) {
             <img
               src={SFH_LOGO_URL}
               alt={`Startup Factory Hub logo on the ${product.name}`}
-              className="relative z-10 max-h-[62%] w-auto max-w-[72%] object-contain drop-shadow-[0_0_18px_rgba(45,212,191,0.35)]"
+              className="relative z-10 max-h-[62%] w-auto max-w-[72%] object-contain"
               loading="lazy"
             />
-            <span className="absolute bottom-2 right-2 font-mono text-[10px] uppercase tracking-[0.25em] text-white/50">
+            <span className="absolute bottom-2 right-2 text-sm text-white/50">
               SFH
             </span>
           </>
         )}
       </div>
-      <p className="mt-2 truncate text-sm font-medium text-slate-100">
+      <p className="mt-2 truncate text-sm font-medium text-foreground">
         {product.name}
       </p>
       <p className="flex items-center justify-between gap-2">
         <span className="font-bold tabular-nums">
           {formatUsd(product.priceCents)}
         </span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200 opacity-0 transition-opacity group-hover:opacity-100">
-          View →
+        <span className="text-sm text-accent opacity-0 transition-opacity group-hover:opacity-100">
+          View
         </span>
       </p>
     </Link>
@@ -239,7 +237,7 @@ function MerchScrollSection() {
     <Card className={TRON_CARD}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 min-w-0">
-          <ShoppingBag className="h-5 w-5 shrink-0 text-teal-300" />
+          <ShoppingBag className="h-5 w-5 shrink-0 text-accent" />
           <span className="min-w-0 break-words">SFH Merch</span>
           <span className="ml-auto flex shrink-0 gap-1">
             <button
@@ -413,20 +411,20 @@ const BuildWeek = () => {
       : undefined;
 
   return (
+    <SitePage className="site-build">
     <div
-      className="relative min-h-screen w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
+      className="relative min-h-[80vh] w-full min-w-0 overflow-x-clip pb-36 lg:pb-32"
       style={{ background: NAVY_BG }}
     >
       {/* Founder's cyberpunk cityscape + scrim + full-page Matrix rain,
           fixed behind everything on this page. */}
       <PortalBackdrop />
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-teal-400 via-cyan-400 to-indigo-500" />
       {/* Edge to edge (founder order): full viewport width, only a few px
           of gutter so text never touches the physical screen edge. The
           generous bottom padding keeps the platform's floating Genius AI
           button from ever sitting on portal content. Dense grid (founder
           order 2026-12-14): sections sit ~8px apart, panels nearly touch. */}
-      <div className="relative z-10 w-full px-2 py-2 sm:px-3 sm:py-3">
+      <div className="relative z-10 w-full px-2 py-3 sm:px-3">
         <Link
           to="/dashboard"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -447,24 +445,15 @@ const BuildWeek = () => {
 
         {/* Hero — the Matrix rain is the page-wide fixed layer now
             (PortalBackdrop); the hero keeps only its Tron grid. */}
-        <div className={`relative mt-2 min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_HERO} px-3 py-4 sm:px-5 sm:py-5`}>
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{ backgroundImage: TRON_GRID, backgroundSize: '50px 50px' }}
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#04101f]/55" />
+        <div className={`relative mt-2 min-w-0 overflow-hidden rounded-[2px] border ${BW_GLASS_HERO} px-4 py-8 sm:px-8 sm:py-12`}>
           <div className="relative z-10 min-w-0">
-            <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.35em] text-teal-300">
-              Hackathon Portal — Zero Gatekeepers
-            </p>
-            <h1 className="text-3xl sm:text-5xl font-bold uppercase tracking-wide min-w-0 break-words [text-shadow:0_0_24px_rgba(45,212,191,0.35)]">
+            <h1 className="site-title min-w-0 break-words">
               Build Week
             </h1>
             <p className="mt-2 max-w-2xl text-muted-foreground break-words">
-              Pick a city. Jack in. One click and you&apos;re in — no
-              application, no approval, nobody guarding the door. Every
-              city runs itself off its own clock: build rooms, Demo Day,
-              voting, winners. All week. All neon.
+              A week of building, in several cities at once. Joining takes one
+              click: no application and no approval. Each city has its own
+              build rooms, Demo Day, voting and winners.
             </p>
           </div>
         </div>
@@ -472,7 +461,7 @@ const BuildWeek = () => {
         {/* Event list */}
         {loading ? (
           <div className="mt-2 flex justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-cyan-300" />
+            <Loader2 className="h-8 w-8 animate-spin text-accent" />
           </div>
         ) : unavailable || events.length === 0 ? (
           <Card className={`mt-2 ${TRON_CARD}`}>
@@ -531,14 +520,14 @@ const BuildWeek = () => {
               <Card className={TRON_CARD}>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 min-w-0">
-                    <Globe2 className="h-5 w-5 shrink-0 text-teal-300" />
+                    <Globe2 className="h-5 w-5 shrink-0 text-accent" />
                     <span className="min-w-0 break-words">
                       Around the World, Live
                     </span>
                     {totalBuilders > 0 && (
                       <Badge
                         variant="secondary"
-                        className="ml-auto shrink-0 border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+                        className="ml-auto shrink-0 border border-primary/50 bg-primary/15 text-accent"
                       >
                         <LiveDot />
                         {animatedTotal} building
@@ -556,7 +545,7 @@ const BuildWeek = () => {
                     </div>
                   ) : (
                     <div className="flex h-[420px] sm:h-[560px] lg:h-[600px] items-center justify-center">
-                      <Loader2 className="h-7 w-7 animate-spin text-cyan-300" />
+                      <Loader2 className="h-7 w-7 animate-spin text-accent" />
                     </div>
                   )}
                   <p className="mt-2 text-xs text-muted-foreground break-words">
@@ -575,7 +564,7 @@ const BuildWeek = () => {
             <Card className={`mt-2 ${TRON_CARD}`}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 min-w-0">
-                  <Box className="h-5 w-5 shrink-0 text-teal-300" />
+                  <Box className="h-5 w-5 shrink-0 text-accent" />
                   <span className="min-w-0 break-words">
                     3D Model Vault — in every city lobby
                   </span>
@@ -602,6 +591,7 @@ const BuildWeek = () => {
         )}
       </div>
     </div>
+    </SitePage>
   );
 };
 

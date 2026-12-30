@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Mic, MessageSquare, LogIn } from "lucide-react";
+import { MessageSquare, LogIn } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
@@ -56,23 +56,22 @@ export default function HotDealsSpeakers() {
   if (speakers.length === 0) return null;
 
   return (
-    <div className="racing-card rounded-2xl p-1">
-      <div className="bg-card/60 rounded-xl p-6">
+    <div className="site-panel rounded-xl">
+      <div className="p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-6">
-          <Mic className="w-4 h-4 text-orange-400" />
-          <span className="text-orange-400 text-sm font-futuristic font-bold tracking-wider">
-            RACE COMMENTATORS
+          <span className="text-lg font-semibold">
+            Speakers
           </span>
         </div>
         <div className="flex flex-col gap-3">
           {speakers.map((speaker) => (
             <div
               key={speaker.id}
-              className="rounded-xl p-3 flex flex-row items-center gap-3 bg-gradient-to-r from-red-500/5 via-orange-500/5 to-transparent border border-orange-400/20 hover:border-orange-400/40 transition-all"
+              className="rounded-xl p-3 flex flex-row items-center gap-3 bg-primary/10 border border-border hover:border-border transition-all"
             >
-              <Avatar className="h-14 w-14 border-2 border-orange-400/40 shrink-0 ring-2 ring-red-500/20">
+              <Avatar className="h-14 w-14 border border-border shrink-0 ">
                 <AvatarImage src={speaker.avatar_url || undefined} />
-                <AvatarFallback className="bg-gradient-to-br from-red-500/20 to-orange-500/20 text-orange-400 font-bold text-xl">
+                <AvatarFallback className="bg-primary/15 text-accent font-bold text-xl">
                   {(speaker.full_name || "?").charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
@@ -82,10 +81,10 @@ export default function HotDealsSpeakers() {
                 </p>
                 {SPEAKERS_META[speaker.id] && (
                   <>
-                    <p className="text-orange-400 text-[11px] font-semibold truncate">
+                    <p className="text-accent text-xs font-semibold truncate">
                       {SPEAKERS_META[speaker.id].title}
                     </p>
-                    <p className="text-muted-foreground text-[10px] truncate">
+                    <p className="text-muted-foreground text-xs truncate">
                       {SPEAKERS_META[speaker.id].organization}
                     </p>
                   </>
@@ -95,7 +94,7 @@ export default function HotDealsSpeakers() {
                 onClick={() => handleContact(speaker.user_id)}
                 size="sm"
                 variant="ghost"
-                className="shrink-0 text-orange-400 hover:text-orange-300 hover:bg-orange-500/10 border border-orange-400/20 text-[10px] gap-1 h-7 px-2"
+                className="shrink-0 text-accent hover:text-foreground hover:bg-primary/15 border border-border gap-1.5"
               >
                 {user ? (
                   <>

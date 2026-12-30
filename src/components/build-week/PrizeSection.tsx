@@ -92,7 +92,7 @@ export default function PrizeSection() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        <p className="font-mono text-4xl sm:text-5xl font-bold tabular-nums leading-none text-amber-200 [text-shadow:0_0_24px_rgba(251,191,36,0.45)]">
+        <p className="font-mono text-4xl sm:text-5xl font-bold tabular-nums leading-none text-amber-200">
           $19,495
         </p>
         <p className="text-sm text-muted-foreground break-words">
@@ -110,7 +110,7 @@ export default function PrizeSection() {
                 <span className="min-w-0 break-words text-sm font-medium">
                   {item.name}
                 </span>
-                <span className="shrink-0 text-sm font-semibold text-cyan-200 tabular-nums">
+                <span className="shrink-0 text-sm font-semibold text-accent tabular-nums">
                   {item.value}
                 </span>
               </div>

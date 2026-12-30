@@ -108,7 +108,7 @@ export default function MusicSection() {
           <span className="min-w-0 break-words">Build Week Radio</span>
           <Badge
             variant="secondary"
-            className="ml-auto shrink-0 border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+            className="ml-auto shrink-0 border border-primary/50 bg-primary/15 text-accent"
           >
             Live streams
           </Badge>
@@ -127,9 +127,9 @@ export default function MusicSection() {
             <button
               key={p.name}
               onClick={() => setPlaylistIdx(i)}
-              className={`rounded-[2px] border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] transition-all ${
+              className={`rounded-[2px] border px-3 py-1.5 text-sm transition-all ${
                 i === playlistIdx
-                  ? 'border-cyan-300/50 bg-cyan-400/15 text-cyan-200 shadow-[0_0_18px_rgba(34,211,238,0.25)]'
+                  ? 'border-primary/50 bg-primary/15 text-accent'
                   : 'border-white/25 bg-white/[0.05] text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -151,7 +151,7 @@ export default function MusicSection() {
                   <p className="text-sm font-medium break-words">
                     {track.name}
                     {isCurrent && playing && (
-                      <span className="ml-2 text-xs font-medium text-emerald-300">
+                      <span className="ml-2 text-xs font-medium text-accent">
                         on air
                       </span>
                     )}
