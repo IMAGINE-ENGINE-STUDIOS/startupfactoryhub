@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import CodeModel from "@/components/about/CodeModel";
+import CodeRain from "./CodeRain";
 import type { ShapeName } from "@/components/about/codeShapes";
 import "./site.css";
 
@@ -84,6 +85,7 @@ export function SiteSplit({
 }) {
   return (
     <div className="site-split">
+    <CodeRain className="site-split-rain" />
     <div className="site-split-code"><Model shape={shape} className="h-full" /></div>
     <div className="container pointer-events-none mx-auto grid px-4 pb-16 sm:px-6 lg:min-h-[calc(100svh-78px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-16 lg:py-12 [&>*>*]:pointer-events-auto">
       <div className="min-w-0 pb-8 lg:pb-0">
