@@ -7,6 +7,8 @@ import { Users, CheckCircle, XCircle, ExternalLink } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { fetchPeople } from '@/lib/people';
+import { isMentorOffer } from '@/lib/mentorships';
 import StartupProfileDialog from './StartupProfileDialog';
 
 interface MentorshipRequest {
@@ -83,15 +85,7 @@ export default function MentorshipRequests({ onRequestHandled }: MentorshipReque
 
     const { data, error } = await supabase
       .from('mentorship_relationships')
-      .select(`
-        *,
-        mentee:profiles!mentorship_relationships_mentee_id_fkey (
-          full_name,
-          avatar_url,
-          bio,
-          user_id
-        )
-      `)
+      .select('*')
       .eq('mentor_id', user.id)
       .eq('status', 'pending')
       .order('created_at', { ascending: false });
@@ -101,33 +95,18 @@ export default function MentorshipRequests({ onRequestHandled }: MentorshipReque
       return;
     }
 
-    // Fetch company info separately for each mentee
-    if (data) {
-      const requestsWithCompanies = await Promise.all(
-        data.map(async (request: any) => {
-          const { data: companyData } = await supabase
-            .from('companies')
-            .select('*')
-            .eq('user_id', request.mentee?.user_id)
-            .single();
-          
-          return {
-            ...request,
-            company: companyData || null
-          };
-        })
-      );
-
-      // Deduplicate by mentee_id to prevent showing duplicate requests
-      const seen = new Set<string>();
-      const uniqueRequests = requestsWithCompanies.filter((request: any) => {
-        if (seen.has(request.mentee_id)) return false;
-        seen.add(request.mentee_id);
-        return true;
-      });
-
-      setRequests(uniqueRequests as any);
-    }
+    // The mentor's own offers wait for the mentee, not for the mentor.
+    const asked = data.filter((row) => !isMentorOffer(row));
+    const ids = asked.map((row) => row.mentee_id);
+    const [people, companies] = await Promise.all([
+      fetchPeople(ids),
+      ids.length ? supabase.from('companies').select('*').in('user_id', ids) : null,
+    ]);
+    setRequests(asked.map((row) => ({
+      ...row,
+      mentee: people.get(row.mentee_id) ?? null,
+      company: companies?.data?.find((c) => c.user_id === row.mentee_id) ?? null,
+    })) as any);
   };
 
   const handleRequest = async (requestId: string, action: 'accept' | 'decline') => {

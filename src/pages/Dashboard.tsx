@@ -1,5 +1,6 @@
 import DashShell from '@/components/dash/DashShell';
 import { useDashTab } from '@/components/dash/useDashTab';
+import { fetchPeople } from '@/lib/people';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
@@ -251,14 +252,13 @@ const Dashboard = () => {
       // Fetch connected investors who have invested
       const { data: investments } = await supabase.
       from('investments').
-      select('investor_id, profiles(full_name)').
+      select('investor_id').
       eq('company_id', data.id).
       eq('status', 'active');
 
-      const investors = (investments || []).map((inv) => ({
-        id: inv.investor_id,
-        name: inv.profiles ? (inv.profiles as any).full_name || 'Investor' : 'Investor'
-      }));
+      const ids = [...new Set((investments || []).map((inv) => inv.investor_id))];
+      const people = await fetchPeople(ids);
+      const investors = ids.map((id) => ({ id, name: people.get(id)?.full_name || 'Investor' }));
 
       setConnectedInvestors(investors);
     }
