@@ -1,13 +1,10 @@
+import SitePage, { SiteSplit } from '@/components/site/SitePage';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CheckCircle2, XCircle, Loader2, Rocket, Mail, RefreshCw } from 'lucide-react';
-import MatrixBackground from '@/components/MatrixBackground';
-import { ThemeToggle } from '@/components/ThemeToggle';
-import logo from '@/assets/logo.png';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -181,26 +178,9 @@ export default function VerifyEmail() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      <MatrixBackground />
-
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
-      </div>
-
-      <div className="w-full max-w-md relative z-10">
-        <Card className="tech-card border-0">
-          <CardHeader className="text-center">
-            <div className="flex justify-center mb-4">
-              <img src={logo} alt="Startup Factory Hub" className="w-16 h-16 glow-effect" />
-            </div>
-            <CardTitle className="text-xl tracking-wide bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              STARTUP FACTORY HUB
-            </CardTitle>
-            <CardDescription>Email Verification</CardDescription>
-          </CardHeader>
-
-          <CardContent className="flex flex-col items-center gap-6 py-8">
+    <SitePage footer={false}>
+      <SiteSplit shape="lock" title="Verify your email" lead="This confirms the address is yours and opens your account.">
+          <div className="flex flex-col items-center gap-6 py-4">
             {status === 'verifying' && (
               <>
                 <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center animate-pulse">
@@ -294,9 +274,8 @@ export default function VerifyEmail() {
                 </div>
               </>
             )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          </div>
+      </SiteSplit>
+    </SitePage>
   );
 }

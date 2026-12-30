@@ -1,7 +1,7 @@
+import SitePage, { SiteLoading, SiteSplit } from '@/components/site/SitePage';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -159,23 +159,19 @@ export default function AcceptInvitation() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
+      <SitePage footer={false}>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
   return (
-    <div className="container max-w-md mx-auto py-16 px-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Complete Your Registration</CardTitle>
-          <CardDescription>
-            You've been accepted for {invitation?.public_job_applications?.jobs?.title}!
-            Create your account to access your tasks.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+    <SitePage footer={false}>
+      <SiteSplit
+        shape="network"
+        title="Complete your registration"
+        lead={<>You've been accepted for {invitation?.public_job_applications?.jobs?.title}. Create your account to see your tasks.</>}
+      >
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="fullName">Full Name</Label>
@@ -236,8 +232,7 @@ export default function AcceptInvitation() {
               )}
             </Button>
           </form>
-        </CardContent>
-      </Card>
-    </div>
+      </SiteSplit>
+    </SitePage>
   );
 }

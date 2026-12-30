@@ -1,3 +1,4 @@
+import SitePage, { SiteLoading, SiteMessage, SiteHero } from '@/components/site/SitePage';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -6,10 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Briefcase, MapPin, DollarSign, Clock, Building2, CheckCircle } from 'lucide-react';
+import { Briefcase, MapPin, DollarSign, Clock, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import logo from '@/assets/logo.png';
 
 interface Job {
   id: string;
@@ -164,98 +163,40 @@ export default function PublicJobApplicationPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading job details...</p>
-        </div>
-      </div>
+      <SitePage>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
   if (!job) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="max-w-md">
-          <CardContent className="py-8">
-            <p className="text-center text-muted-foreground">Job not found</p>
-            <Button className="w-full mt-4" onClick={() => navigate('/')}>
-              Back to Home
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <SitePage>
+        <SiteMessage shape="globe" title="We can't find this job" actions={<button className="site-btn" onClick={() => navigate('/')}>Go to the main page</button>}>
+          It may have been filled or removed.
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   if (submitted) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
-          <CardContent className="py-8 text-center space-y-4">
-            <CheckCircle className="w-16 h-16 text-green-600 mx-auto" />
-            <div>
-              <h2 className="text-2xl font-bold mb-2">Application Submitted!</h2>
-              <p className="text-muted-foreground">
-                Thank you for applying to {job.title} at {job.companies?.name}. 
-                The company will review your application and get back to you soon.
-              </p>
-            </div>
-            <Button className="w-full" onClick={() => navigate('/')}>
-              Browse More Jobs
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <SitePage>
+        <SiteMessage shape="rocket" title="Your application is in" actions={<button className="site-btn" onClick={() => navigate('/')}>Go to the main page</button>}>
+          Thank you for applying to {job.title} at {job.companies?.name}. The company will review it and get back to you.
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header with Startup Factory Hub Branding */}
-      <div className="bg-gradient-to-r from-purple-600 to-pink-600 py-6 mb-8">
-        <div className="container mx-auto px-4 max-w-4xl">
-          <div className="flex items-center gap-3">
-            <img 
-              src={logo} 
-              alt="Startup Factory Hub" 
-              className="h-12 w-12"
-            />
-            <div>
-              <h1 className="text-xl font-bold text-white tracking-wide">STARTUP FACTORY HUB</h1>
-              <p className="text-white/90 text-sm">AI-Powered Startup Accelerator Platform</p>
-            </div>
-          </div>
-        </div>
-      </div>
+    <SitePage>
+      <SiteHero shape="network" title={job.title} lead={`${job.companies?.name ?? ''}${job.category ? ` · ${job.category}` : ''}`}>
+        <a href="#apply" className="site-btn">Apply for this job</a>
+      </SiteHero>
 
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
-        {/* Job Details */}
-        <Card className="mb-8">
-          <CardHeader>
-            <div className="flex items-start gap-4">
-              {job.companies?.logo_url && (
-                <img
-                  src={job.companies.logo_url}
-                  alt={job.companies.name}
-                  className="w-16 h-16 rounded object-cover"
-                />
-              )}
-              <div className="flex-1">
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div>
-                    <CardTitle className="text-2xl">{job.title}</CardTitle>
-                    <CardDescription className="flex items-center gap-2 text-base mt-1">
-                      <Building2 className="w-4 h-4" />
-                      {job.companies?.name}
-                    </CardDescription>
-                  </div>
-                  <Badge className="text-sm">{job.category}</Badge>
-                </div>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
+      <div className="container mx-auto grid gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16 lg:py-20">
+          <div className="space-y-8">
             <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
               {job.location && (
                 <div className="flex items-center gap-1">
@@ -276,13 +217,13 @@ export default function PublicJobApplicationPage() {
             </div>
 
             <div>
-              <h3 className="font-semibold mb-2">About the Role</h3>
+              <h2 className="mb-3 text-xl">About the Role</h2>
               <p className="text-muted-foreground">{job.description}</p>
             </div>
 
             {job.responsibilities && job.responsibilities.length > 0 && (
               <div>
-                <h3 className="font-semibold mb-2">Responsibilities</h3>
+                <h2 className="mb-3 text-xl">Responsibilities</h2>
                 <ul className="list-disc list-inside space-y-1 text-muted-foreground">
                   {job.responsibilities.map((item, idx) => (
                     <li key={idx}>{item}</li>
@@ -293,7 +234,7 @@ export default function PublicJobApplicationPage() {
 
             {job.requirements && job.requirements.length > 0 && (
               <div>
-                <h3 className="font-semibold mb-2">Requirements</h3>
+                <h2 className="mb-3 text-xl">Requirements</h2>
                 <ul className="list-disc list-inside space-y-1 text-muted-foreground">
                   {job.requirements.map((item, idx) => (
                     <li key={idx}>{item}</li>
@@ -304,7 +245,7 @@ export default function PublicJobApplicationPage() {
 
             {job.benefits && job.benefits.length > 0 && (
               <div>
-                <h3 className="font-semibold mb-2">Benefits</h3>
+                <h2 className="mb-3 text-xl">Benefits</h2>
                 <ul className="list-disc list-inside space-y-1 text-muted-foreground">
                   {job.benefits.map((item, idx) => (
                     <li key={idx}>{item}</li>
@@ -315,14 +256,14 @@ export default function PublicJobApplicationPage() {
 
             {job.companies?.description && (
               <div>
-                <h3 className="font-semibold mb-2">About {job.companies.name}</h3>
+                <h2 className="mb-3 text-xl">About {job.companies.name}</h2>
                 <p className="text-muted-foreground">{job.companies.description}</p>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
 
         {/* Application Form */}
+        <div id="apply" className="site-panel scroll-mt-24 self-start rounded-xl p-5 sm:p-8">
         <Card>
           <CardHeader>
             <CardTitle>Apply for this Position</CardTitle>
@@ -391,7 +332,8 @@ export default function PublicJobApplicationPage() {
             </form>
           </CardContent>
         </Card>
+        </div>
       </div>
-    </div>
+    </SitePage>
   );
 }

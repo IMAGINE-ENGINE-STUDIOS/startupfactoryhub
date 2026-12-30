@@ -1,8 +1,9 @@
+import SitePage, { SiteLoading, SiteMessage } from '@/components/site/SitePage';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import CertificateDesign from '@/components/CertificateDesign';
-import { Download, Loader2, ShieldCheck, XCircle } from 'lucide-react';
+import { Download, ShieldCheck } from 'lucide-react';
 
 // Public certificate page — founder order 2026-12-16.
 // Renders the member's issued certificate in the platform's own certificate
@@ -88,7 +89,7 @@ export default function VerifyCertificate() {
     : '';
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center px-4 py-8 print:bg-black print:p-0">
+    <SitePage className="print:!bg-black">
       <style>{`
         @media print {
           @page { size: A4 landscape; margin: 0; }
@@ -105,24 +106,18 @@ export default function VerifyCertificate() {
       `}</style>
 
       {loading && (
-        <div className="flex items-center gap-2 text-slate-300 py-24">
-          <Loader2 className="w-5 h-5 animate-spin" /> Verifying certificate…
-        </div>
+        <SiteLoading label="Verifying certificate…" />
       )}
 
       {!loading && notFound && (
-        <div className="max-w-md text-center space-y-3 py-24 text-white">
-          <XCircle className="w-10 h-10 text-red-400 mx-auto" />
-          <h1 className="text-xl font-bold">Certificate not found</h1>
-          <p className="text-sm text-slate-400">
-            No Startup Factory Hub certificate matches the ID{' '}
-            <span className="font-mono">{certificateId}</span>. Check the ID and try again.
-          </p>
-        </div>
+        <SiteMessage shape="pages" title="We can't find this certificate">
+          No Startup Factory Hub certificate matches the ID{' '}
+          <span className="break-all font-mono text-accent">{certificateId}</span>. Check the ID and try again.
+        </SiteMessage>
       )}
 
       {!loading && cert && (
-        <div className="w-full max-w-[1200px] space-y-5">
+        <div className="mx-auto w-full max-w-[1200px] space-y-5 px-4 py-10 print:p-0">
           <div className="flex items-center justify-center gap-2 text-emerald-400 print:hidden">
             <ShieldCheck className="w-5 h-5" />
             <span className="text-sm font-medium tracking-wide">
@@ -158,7 +153,7 @@ export default function VerifyCertificate() {
           </div>
 
           <div className="mx-auto max-w-2xl text-center space-y-3 print:hidden">
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               This certificate was issued by Startup Factory Hub to {cert.member_name} for completing
               all {cert.lessons_completed} lessons of “{cert.course_title}” on the Startup Factory
               Hub platform on {issuedDateEn} ({formatHours(cert.total_hours)} course hours,{' '}
@@ -168,13 +163,13 @@ export default function VerifyCertificate() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-teal-400 transition-colors"
+              className="site-btn"
             >
               <Download className="w-4 h-4" /> Download PDF
             </button>
           </div>
         </div>
       )}
-    </div>
+    </SitePage>
   );
 }

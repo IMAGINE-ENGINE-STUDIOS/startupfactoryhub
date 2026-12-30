@@ -1,10 +1,10 @@
+import SitePage, { SiteLoading, SiteMessage, SiteSplit } from '@/components/site/SitePage';
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Shield, Star, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Shield, CheckCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function OfficialMentorInvite() {
@@ -97,42 +97,34 @@ export default function OfficialMentorInvite() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <SitePage footer={false}>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full tech-card">
-          <CardContent className="flex flex-col items-center py-8 gap-4">
-            <XCircle className="h-12 w-12 text-destructive" />
-            <p className="text-lg font-semibold">{error}</p>
-            <Button onClick={() => navigate('/')} variant="outline">Go Home</Button>
-          </CardContent>
-        </Card>
-      </div>
+      <SitePage footer={false}>
+        <SiteMessage
+          shape="ticket"
+          title="This invitation can't be used"
+          actions={<button className="site-btn" onClick={() => navigate('/')}>Go to the main page</button>}
+        >
+          {error}
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="max-w-lg w-full tech-card border-amber-400/20">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <div className="relative">
-              <Shield className="h-16 w-16 text-amber-400" />
-              <Star className="h-8 w-8 text-amber-300 fill-amber-300 absolute inset-0 m-auto" />
-            </div>
-          </div>
-          <CardTitle className="text-2xl">Official Mentor Program</CardTitle>
-          <p className="text-muted-foreground mt-2">
-            You've been invited to join the Official Mentor/Advisor Program on Startup Factory Hub.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-4">
+    <SitePage footer={false}>
+      <SiteSplit
+        shape="ticket"
+        title="Join the Official Program"
+        lead="You've been invited to be an official mentor or advisor at Startup Factory Hub."
+      >
+        <div className="space-y-6">
           <div className="space-y-2 text-sm">
             <p className="font-medium">Benefits include:</p>
             <ul className="space-y-1 text-muted-foreground">
@@ -185,8 +177,8 @@ export default function OfficialMentorInvite() {
               </Button>
             </div>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </SiteSplit>
+    </SitePage>
   );
 }

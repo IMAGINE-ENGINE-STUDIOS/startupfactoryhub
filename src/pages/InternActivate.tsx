@@ -1,11 +1,11 @@
+import SitePage, { SiteLoading, SiteMessage, SiteSplit } from '@/components/site/SitePage';
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 type Invitation = {
@@ -79,44 +79,33 @@ export default function InternActivate() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <SitePage footer={false}>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <Card className="max-w-md w-full tech-card border-0">
-          <CardHeader>
-            <div className="flex items-center gap-3">
-              <AlertCircle className="h-6 w-6 text-destructive" />
-              <CardTitle>Activation Issue</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">{error}</p>
-            <Button onClick={() => navigate("/auth")} className="w-full">Go to Sign In</Button>
-          </CardContent>
-        </Card>
-      </div>
+      <SitePage footer={false}>
+        <SiteMessage
+          shape="lock"
+          title="We couldn't activate this profile"
+          actions={<button className="site-btn" onClick={() => navigate("/auth")}>Go to sign in</button>}
+        >
+          {error}
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background to-muted">
-      <Card className="max-w-md w-full tech-card border-0">
-        <CardHeader>
-          <div className="flex items-center gap-3 mb-2">
-            <CheckCircle2 className="h-6 w-6 text-primary" />
-            <CardTitle>Activate Your Intern Profile</CardTitle>
-          </div>
-          <CardDescription>
-            Welcome to Startup Factory Hub. Set a password to access your dashboard.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+    <SitePage footer={false}>
+      <SiteSplit
+        shape="network"
+        title="Activate your intern profile"
+        lead="Welcome to Startup Factory Hub. Set a password to open your dashboard."
+      >
           <form onSubmit={handleActivate} className="space-y-4">
             <div>
               <Label>Email</Label>
@@ -139,8 +128,7 @@ export default function InternActivate() {
               Activate Profile
             </Button>
           </form>
-        </CardContent>
-      </Card>
-    </div>
+      </SiteSplit>
+    </SitePage>
   );
 }

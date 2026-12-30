@@ -100,3 +100,10 @@
   [class*="border-cyan-"], [class*="border-teal-"], [class*="border-sky-"], [class*="border-blue-"], [class*="border-indigo-"],
   [class*="border-violet-"], [class*="border-purple-"], [class*="border-fuchsia-"], [class*="border-pink-"], [class*="border-orange-"], [class*="border-amber-"]
 ) { border-color: hsl(var(--border)); }
+
+/* A card that is the whole content of a panel needs no second frame. */
+.site-panel > .tech-card, .site-panel > .tech-card:hover { background: none; border: 0; border-radius: 0; }
+.site-panel > .tech-card > * { padding: 0; }
+.site-panel > .tech-card > * + * { margin-top: 1.5rem; }
+.site-page .site-panel button[type="submit"]:not(.site-btn) { min-height: 3rem; font-size: 1rem; font-weight: 600; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: none; }
+.site-page .site-panel button[type="submit"]:not(.site-btn):hover { background: hsl(var(--foreground)); }
