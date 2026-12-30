@@ -19,6 +19,7 @@ const RAIN_COLUMNS = 64;
 type Pose = { yaw: number; pitch: number; scale: number };
 /** Models with spin 0 swing around their front; the others keep turning. */
 const POSES: Record<ShapeName, Pose & { spin: number }> = {
+  shares: { yaw: -0.55, pitch: 0.42, scale: 0.98, spin: 0 },
   screen: { yaw: 0, pitch: 0, scale: 1, spin: 0 },
   orb: { yaw: 0, pitch: 0.12, scale: 1, spin: 0 },
   brain: { yaw: 1.05, pitch: 0.12, scale: 1.02, spin: 0 },

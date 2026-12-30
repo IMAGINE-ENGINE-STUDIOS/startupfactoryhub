@@ -6,6 +6,7 @@
  * Points are in random order, so any prefix of a cloud is a thinner whole model.
  */
 export type ShapeName =
+  | "shares"
   | "screen" | "orb" | "brain" | "city" | "globe" | "growth" | "rocket"
   | "spacecraft" | "chip" | "quantum" | "ticket" | "lock" | "pages" | "trophy" | "network"
   | "cookie" | "summit" | "dish" | "book";
@@ -747,8 +748,42 @@ const book = (r: Rng): Point => {
   return leaf(side > 0 ? 0.2 + r() * 0.7 * long : -0.9 + r() * 0.72 * long, y, 0, row === 0 ? 1 : 0.45);
 };
 
+/**
+ * A company in 100 blocks, 5 x 5 x 4. The gold one has left the corner nearest
+ * to the viewer. Most characters outline the three sides in view, one square
+ * per block, so the blocks can be told apart also in the 2D version.
+ */
+const shares = (r: Rng): Point => {
+  const step = 0.34;
+  const half = 0.128;
+  const end = () => (r() < 0.5 ? -half : half);
+  const free = () => (r() * 2 - 1) * half;
+  const place = (at: number[], p: number[], out: number, tone: number): Point => [
+    (at[0] - 2) * step + p[0] + out,
+    (at[1] - 2) * step + p[1] + out,
+    (at[2] - 1.5) * step + p[2] + out,
+    tone,
+  ];
+  const turn = (p: number[], by: number) => [p[(3 - by) % 3], p[(4 - by) % 3], p[(5 - by) % 3]];
+  if (r() < 0.06) return place([4, 4, 3], turn([end(), end(), free()], Math.floor(r() * 3)), 0.24, 2);
+  const at = [Math.floor(r() * 5), Math.floor(r() * 5), Math.floor(r() * 4)];
+  const front = r() < 0.86;
+  const side = Math.floor(r() * 3);
+  if (front) at[side] = side === 2 ? 3 : 4;
+  if (at[0] === 4 && at[1] === 4 && at[2] === 3) return shares(r);
+  if (!front) return place(at, turn([end(), end(), free()], side), 0, 0.15);
+  const border = r() < 0.9;
+  const p = turn([half, border ? end() : free(), free()], side);
+  // The free side of the border runs along either of the two directions.
+  if (border && r() < 0.5) {
+    const [u, v] = [(side + 1) % 3, (side + 2) % 3];
+    [p[u], p[v]] = [p[v], p[u]];
+  }
+  return place(at, p, 0, border ? [0.55, 1, 0.75][side] : 0.2);
+};
+
 const MAKERS: Record<Exclude<ShapeName, "screen">, (r: Rng) => Point> = {
-  orb, brain, city, globe, growth, rocket, spacecraft, chip, quantum, ticket, lock, pages, trophy, network,
+  orb, brain, city, globe, growth, rocket, spacecraft, chip, quantum, shares, ticket, lock, pages, trophy, network,
   cookie, summit, dish, book,
 };
 
