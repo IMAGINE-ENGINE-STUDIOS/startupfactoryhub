@@ -8,13 +8,14 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useProfileWithRole } from "@/hooks/useProfileWithRole";
 import { useToast } from "@/hooks/use-toast";
 import { FEED_WINDOW_DAYS } from "@/lib/feedMix";
 import { cn } from "@/lib/utils";
 import { Loaded } from "../dash/DashUI";
 import { framesFrom, holds, LENSES, postOf, SHAPES, withPrograms, type FeedPost, type Lens } from "./feedModel";
 import FeedComposer from "./FeedComposer";
-import FeedFrame, { frameTitle, type FrameHandlers } from "./FeedFrame";
+import FeedFrame, { Face, frameTitle, type FrameHandlers } from "./FeedFrame";
 import FeedTalk from "./FeedTalk";
 import { useFeedText } from "./feedText";
 import {
@@ -27,10 +28,12 @@ const LinkedInShareDialog = lazy(() => import("@/components/LinkedInShareDialog"
 const UserProfileDialog = lazy(() => import("@/components/UserProfileDialog"));
 const VideoMeetingDialog = lazy(() => import("@/components/VideoMeetingDialog"));
 
+const WIDE = "(min-width: 1200px)";
+
 /**
- * The feed of every user type. One frame fills the screen at a time and shows
- * its content in its own form; the 3D model beside it changes with it.
- * `lead` goes above the first frame's title.
+ * The feed of every user type: one stream that scrolls. On wide screens the 3D
+ * model beside it turns into the subject of the post that is being read.
+ * `lead` goes above the first post.
  */
 export default function FeedTab({ lead }: { lead?: ReactNode }) {
   const { user } = useAuth();
@@ -51,6 +54,15 @@ export default function FeedTab({ lead }: { lead?: ReactNode }) {
   const [room, setRoom] = useState<FeedPost | null>(null);
   const [pictures, setPictures] = useState<{ urls: string[]; at: number } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const { profile: me } = useProfileWithRole();
+  // The side column costs work to draw, so narrow screens never create it.
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const query = window.matchMedia(WIDE);
+    const update = () => setWide(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   const feed = useFeedPosts();
   const saved = useSavedPosts(userId);
@@ -94,14 +106,14 @@ export default function FeedTab({ lead }: { lead?: ReactNode }) {
     ? feed.data?.find((p) => p.id === talkId) ?? saved.data?.find((p) => p.id === talkId) ?? (linkedPost.data?.id === talkId ? linkedPost.data : null)
     : null;
 
-  // Which frame covers the middle of the screen.
+  // Which post is being read: the last one that starts above the upper third.
   const measure = useCallback(() => {
     const box = scroller.current;
     if (!box) return;
-    const middle = box.scrollTop + box.clientHeight / 2;
+    const line = box.scrollTop + box.clientHeight * 0.4;
     const all = box.querySelectorAll<HTMLElement>("[data-frame]");
     let at = 0;
-    all.forEach((el, i) => { if (el.offsetTop <= middle) at = i; });
+    all.forEach((el, i) => { if (el.offsetTop <= line) at = i; });
     setActive(at);
   }, []);
   const goTo = useCallback((i: number, smooth = true) => {
@@ -168,20 +180,26 @@ export default function FeedTab({ lead }: { lead?: ReactNode }) {
         </button>
       </div>
 
-      <div className="feed-stage">
-        <CodeModel shapes={SHAPES} active={shape} className="feed-model" />
-        <div
-          ref={scroller} onScroll={measure} tabIndex={0} aria-label={ft("index")} role="region" className="feed-scroll"
-          onKeyDown={(e) => {
-            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-            const by = e.key === "ArrowDown" || e.key === "j" ? 1 : e.key === "ArrowUp" || e.key === "k" ? -1 : 0;
-            if (!by) return;
-            e.preventDefault();
-            goTo(Math.max(0, active + by));
-          }}
-        >
+      <div
+        ref={scroller} onScroll={measure} tabIndex={0} aria-label={ft("index")} role="region" className="feed-scroll"
+        onKeyDown={(e) => {
+          if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+          const by = e.key === "j" ? 1 : e.key === "k" ? -1 : 0;
+          if (!by) return;
+          e.preventDefault();
+          goTo(Math.max(0, active + by));
+        }}
+      >
+        <div className="feed-stream">
+          {lens === "all" && lead && <div className="feed-frame">{lead}</div>}
+          {lens !== "saved" && (
+            <button type="button" className="feed-prompt" onClick={() => setComposing(true)}>
+              <Face name={me?.full_name ?? ""} src={me?.avatar_url ?? null} className="h-10 w-10" />
+              <span className="min-w-0 truncate">{ft("composeText")}</span>
+            </button>
+          )}
           {!source.data?.length ? (
-            <div className="feed-frame feed-frame-text">
+            <div className="feed-frame">
               <div className="feed-main">
                 <Loaded query={source}>
                   {() => (
@@ -198,11 +216,10 @@ export default function FeedTab({ lead }: { lead?: ReactNode }) {
               {source.data.map((frame, i) => (
                 <FeedFrame
                   key={`${lens}-${frame.key}`} frame={frame} active={i === active} linked={linked} handlers={handlers}
-                  lead={i === 0 && lens === "all" ? lead : undefined}
                 />
               ))}
               {lens === "all" && (
-                <section data-frame="end" className="feed-frame feed-frame-text">
+                <section data-frame="end" className="feed-frame">
                   <div className="feed-main">
                     <h2 className="feed-title">{ft("endTitle")}</h2>
                     <p className="mb-6 mt-2 text-muted-foreground">{ft("endText", { n: FEED_WINDOW_DAYS })}</p>
@@ -216,28 +233,32 @@ export default function FeedTab({ lead }: { lead?: ReactNode }) {
             </>
           )}
         </div>
+        {wide && (
+          <aside className="feed-side">
+            <CodeModel shapes={SHAPES} active={shape} className="feed-model" />
+            <nav aria-label={ft("index")} className="feed-index">
+              <ol>
+                {source.data?.map((frame, i) => {
+                  const post = postOf(frame, 0);
+                  return (
+                    <li key={frame.key}>
+                      <button type="button" aria-current={i === active ? "true" : undefined} onClick={() => goTo(i)}>
+                        <span className="line-clamp-2">{frameTitle(frame, ft)}</span>
+                        {frame.time && post && (
+                          <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+                            {new Date(frame.time).toLocaleDateString(language, { month: "short", day: "numeric" })}
+                            {isNew(frame.time) && <span className="font-semibold text-accent">{ft("new")}</span>}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          </aside>
+        )}
       </div>
-
-      <nav aria-label={ft("index")} className="feed-index">
-        <ol>
-          {source.data?.map((frame, i) => {
-            const post = postOf(frame, 0);
-            return (
-              <li key={frame.key}>
-                <button type="button" aria-current={i === active ? "true" : undefined} onClick={() => goTo(i)}>
-                  <span className="line-clamp-2">{frameTitle(frame, ft)}</span>
-                  {frame.time && post && (
-                    <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                      {new Date(frame.time).toLocaleDateString(language, { month: "short", day: "numeric" })}
-                      {isNew(frame.time) && <span className="font-semibold text-accent">{ft("new")}</span>}
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
 
       <FeedComposer open={composing} onClose={() => setComposing(false)} userId={userId} onPublished={reload} />
       <FeedTalk post={talk ?? null} onClose={() => setTalkId(null)} comment={actions.comment} />

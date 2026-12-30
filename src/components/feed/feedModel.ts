@@ -2,8 +2,8 @@ import { postImageUrl, postVideoUrl } from "@/lib/feedMix";
 import type { ShapeName } from "@/components/about/codeShapes";
 import { FEATURED_FUNDS, FIRMS } from "./partners";
 
-// Turns posts into frames: a frame fills the screen and shows its content in
-// the form it really has (a ranking, a set of funding options, cities...).
+// Turns posts into frames: a frame is one entry of the feed and shows its content
+// in the form it really has (a ranking, a set of funding options, cities...).
 
 export interface FeedComment {
   id: string;
