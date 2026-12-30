@@ -33,7 +33,6 @@ import MeetingsConsole from '@/components/MeetingsConsole';
 
 import { CreateEventDialog } from '@/components/CreateEventDialog';
 import { EventDetailsDialog } from '@/components/EventDetailsDialog';
-import AcceleratorProfileView from '@/components/AcceleratorProfileView';
 
 const AcceleratorDashboard = () => {
   const { user } = useAuth();
@@ -423,9 +422,6 @@ const AcceleratorDashboard = () => {
           </TabsContent>
 
           {/* Profile Tab */}
-          <TabsContent value="profile" className="space-y-6">
-            <AcceleratorProfileView />
-          </TabsContent>
         </>}
       </DashShell>
 
