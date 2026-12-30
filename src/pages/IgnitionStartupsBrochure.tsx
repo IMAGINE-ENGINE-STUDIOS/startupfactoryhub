@@ -6,23 +6,29 @@
  * is copied from the live Ignition page (src/pages/Ignition.tsx): hero,
  * the 7 industries, the 9 "What You Get" deliverables verbatim, Who It's
  * For, and the apply flow. Key pages shared with the other brochures
- * (About SFH, Capabilities, Ecosystem Growth Tree, Nasdaq Tower, partner
- * roster) come from the kit. No invented features, figures or deadlines.
+ * (Operating System, Capabilities, Ecosystem Growth Tree, Nasdaq Tower,
+ * partner roster) come from the kit. No invented features, figures or deadlines.
+ *
+ * Design pass (founder order, 2026-12-30): the Operating System page is
+ * the other brochures' page in black; the deliverable/program cards wear
+ * the sponsor-packages card treatment in the dark palette; the
+ * industries are a full page with the platform's own imagery.
  *
  * Layout law: every page is flex flow (kit Page) — no element overlaps
  * another, on desktop or at phone width.
  */
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import sfhEmblem from '@/assets/sfh-logo-emblem.png';
 import {
   MX, MONO, IGNITION_GRADIENT, MatrixRain, Page, Kicker, PageTitle, GreenWord,
-  DarkCard, FlipShell, AboutSfhPage, CapabilitiesPage, GrowthPage,
+  DarkCard, PkgCard, PkgCheck, FlipShell, OperatingSystemPage, IndustriesPage,
+  STARTUP_INDUSTRIES, CapabilitiesPage, GrowthPage,
   NasdaqPage, PartnerPages, BENEFIT_PARTNERS, NETWORK_PARTNERS,
 } from '@/components/brochure/IgnitionBrochureKit';
 
-const TOTAL = 14;
+const TOTAL = 15;
 const PARTNER_PAGES = Math.ceil(BENEFIT_PARTNERS.length / 29) + Math.ceil(NETWORK_PARTNERS.length / 52);
 
 const INDUSTRIES = ['Aerospace', 'Deep Tech', 'Photonics', 'AI/ML', 'Robotics', 'CleanTech', 'BioTech'];
@@ -90,8 +96,8 @@ export default function IgnitionStartupsBrochure() {
         </div>
       </Page>,
 
-      /* ---------------- 02 · ABOUT SFH ---------------- */
-      AboutSfhPage({ n: 2, total: TOTAL }),
+      /* ---------------- 02 · OPERATING SYSTEM ---------------- */
+      OperatingSystemPage({ n: 2, total: TOTAL }),
 
       /* ---------------- 03 · THE PROGRAM ---------------- */
       <Page key="pg3" n={3} total={TOTAL} code="02" label="The Program">
@@ -105,11 +111,11 @@ export default function IgnitionStartupsBrochure() {
             { t: 'Starts early 2027', d: 'Apply now to be reviewed for this cohort.' },
             { t: 'Rolling review', d: 'Applications are reviewed on a rolling basis.' },
             { t: 'Closes with Demo Day', d: 'Pitch live in front of investors, aerospace primes and ecosystem leaders.' },
-          ].map((c) => (
-            <DarkCard key={c.t} padding="p-6">
+          ].map((c, i) => (
+            <PkgCard key={c.t} padding="p-6" ghost={String(i + 1).padStart(2, '0')}>
               <div className="font-black text-white" style={{ fontSize: 23 }}>{c.t}</div>
               <p className="mt-2" style={{ fontSize: 15.5, lineHeight: 1.55, color: MX.textDim }}>{c.d}</p>
-            </DarkCard>
+            </PkgCard>
           ))}
         </div>
         <div className="grid grid-cols-3 gap-4 mt-4">
@@ -133,13 +139,13 @@ export default function IgnitionStartupsBrochure() {
             <span className="font-bold text-white">Cohort 2</span> — October – December 2027 · Final week in person in the USA: Nov 29 – Dec 3, 2027 (the week after Thanksgiving).
           </p>
         </DarkCard>
-        <DarkCard className="mt-4" padding="p-6">
+        <PkgCard className="mt-4" padding="p-6">
           <div className="font-mono text-[12px] tracking-[0.3em] uppercase mb-3" style={{ ...MONO, color: MX.green }}>How applying works</div>
           <p style={{ fontSize: 16, lineHeight: 1.6, color: MX.textDim }}>
             Create your free Startup Factory Hub account and submit your application
             through the platform.
           </p>
-        </DarkCard>
+        </PkgCard>
       </Page>,
 
       /* ---------------- 04 · INDUSTRIES & WHO IT'S FOR ---------------- */
@@ -152,57 +158,62 @@ export default function IgnitionStartupsBrochure() {
           U.S. and international Aerospace, Deep Tech, Photonics and AI companies
           at seed stage.
         </p>
-        <div className="grid grid-cols-3 gap-3 mt-8">
-          {INDUSTRIES.map((ind, i) => (
-            <div key={ind} className="rounded-2xl px-5 py-5" style={{ background: 'rgba(16,185,129,0.07)', border: `1px solid ${MX.line}` }}>
-              <div className="font-mono text-[12px] tracking-[0.24em]" style={{ ...MONO, color: MX.green }}>{String(i + 1).padStart(2, '0')}</div>
-              <div className="font-black text-white mt-2" style={{ fontSize: 21 }}>{ind}</div>
+        <div className="grid grid-rows-2 gap-4 mt-8 flex-1 min-h-0">
+          <PkgCard padding="p-7" ghost="US">
+            <div className="flex flex-col justify-center h-full">
+              <div className="font-mono text-[12px] tracking-[0.24em]" style={{ ...MONO, color: MX.green }}>Eligibility</div>
+              <div className="font-black text-white mt-2" style={{ fontSize: 30 }}>U.S. companies too</div>
+              <p className="mt-2" style={{ fontSize: 16, lineHeight: 1.55, color: MX.textDim }}>U.S.-based companies are eligible to apply.</p>
             </div>
-          ))}
-          <div className="rounded-2xl px-5 py-5" style={{ background: 'rgba(16,185,129,0.07)', border: `1px solid ${MX.line}` }}>
-            <div className="font-mono text-[12px] tracking-[0.24em]" style={{ ...MONO, color: MX.green }}>US</div>
-            <div className="font-black text-white mt-2" style={{ fontSize: 21 }}>U.S. companies too</div>
-            <p style={{ fontSize: 13.5, lineHeight: 1.5, color: MX.textDim }}>U.S.-based companies are eligible to apply.</p>
-          </div>
-          <div className="rounded-2xl px-5 py-5 flex flex-col justify-center" style={{ background: 'rgba(16,185,129,0.07)', border: `1px solid ${MX.line}` }}>
-            <div className="font-black" style={{ fontSize: 21, ...IGNITION_GRADIENT }}>Seed stage</div>
-            <p style={{ fontSize: 13.5, lineHeight: 1.5, color: MX.textDim }}>For seed-stage founders scaling into the U.S.</p>
-          </div>
+          </PkgCard>
+          <PkgCard padding="p-7" ghost="SEED">
+            <div className="flex flex-col justify-center h-full">
+              <div className="font-mono text-[12px] tracking-[0.24em]" style={{ ...MONO, color: MX.green }}>Stage</div>
+              <div className="font-black mt-2" style={{ fontSize: 30, ...IGNITION_GRADIENT }}>Seed stage</div>
+              <p className="mt-2" style={{ fontSize: 16, lineHeight: 1.55, color: MX.textDim }}>For seed-stage founders scaling into the U.S.</p>
+            </div>
+          </PkgCard>
         </div>
       </Page>,
 
-      /* ---------------- 05 · WHAT YOU GET ---------------- */
-      <Page key="pg5" n={5} total={TOTAL} code="04" label="What You Get">
+      /* ---------------- 05 · INDUSTRIES — FULL PAGE WITH IMAGERY ---------------- */
+      IndustriesPage({
+        n: 5, total: TOTAL, items: STARTUP_INDUSTRIES, variant: 'grid',
+        title: <>Seven industries.<br />One <GreenWord>cohort.</GreenWord></>,
+      }),
+
+      /* ---------------- 06 · WHAT YOU GET ---------------- */
+      <Page key="pg5" n={6} total={TOTAL} code="05" label="What You Get">
         <Kicker>What you get — specific deliverables</Kicker>
         <PageTitle size={46}>Nine deliverables.<br /><GreenWord>Zero fluff.</GreenWord></PageTitle>
         <div className="grid grid-cols-3 gap-3 mt-7 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
           {DELIVERABLES.map((d, i) => (
-            <div key={d.title} className="rounded-2xl p-5 flex flex-col" style={{ background: 'linear-gradient(150deg, rgba(16,185,129,0.10), rgba(255,255,255,0.03))', border: `1px solid ${MX.line}` }}>
+            <PkgCard key={d.title} padding="p-5" ghost={String(i + 1).padStart(2, '0')}>
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[12px] tracking-[0.24em]" style={{ ...MONO, color: MX.green }}>{String(i + 1).padStart(2, '0')}</span>
-                <Check className="h-4 w-4" style={{ color: MX.green }} />
+                <PkgCheck />
               </div>
               <div className="font-black text-white mt-2.5" style={{ fontSize: 19, lineHeight: 1.2 }}>{d.title}</div>
               <p className="mt-2" style={{ fontSize: 13, lineHeight: 1.5, color: MX.textDim }}>{d.desc}</p>
-            </div>
+            </PkgCard>
           ))}
         </div>
       </Page>,
 
-      /* ---------------- 06 · CAPABILITIES ---------------- */
-      CapabilitiesPage({ n: 6, total: TOTAL }),
+      /* ---------------- 07 · CAPABILITIES ---------------- */
+      CapabilitiesPage({ n: 7, total: TOTAL }),
 
-      /* ---------------- 07 · ECOSYSTEM GROWTH TREE ---------------- */
-      GrowthPage({ n: 7, total: TOTAL, variant: 'startups' }),
+      /* ---------------- 08 · ECOSYSTEM GROWTH TREE ---------------- */
+      GrowthPage({ n: 8, total: TOTAL, variant: 'startups' }),
 
-      /* ---------------- 08 · NASDAQ ---------------- */
-      NasdaqPage({ n: 8, total: TOTAL }),
+      /* ---------------- 09 · NASDAQ ---------------- */
+      NasdaqPage({ n: 9, total: TOTAL }),
 
-      /* ---------------- 09–13 · PARTNERS ---------------- */
-      ...PartnerPages({ startAt: 9, total: TOTAL, compact: true }),
+      /* ---------------- 10–14 · PARTNERS ---------------- */
+      ...PartnerPages({ startAt: 10, total: TOTAL, compact: true }),
 
-      /* ---------------- 14 · APPLY / CLOSING ---------------- */
-      <Page key="pgclosing" n={9 + PARTNER_PAGES} total={TOTAL} code={String(8 + PARTNER_PAGES).padStart(2, '0')} label="Apply" bg={<MatrixRain opacity={0.22} />}>
+      /* ---------------- 15 · APPLY / CLOSING ---------------- */
+      <Page key="pgclosing" n={10 + PARTNER_PAGES} total={TOTAL} code={String(9 + PARTNER_PAGES).padStart(2, '0')} label="Apply" bg={<MatrixRain opacity={0.22} />}>
         <div className="flex flex-col items-center text-center flex-1 justify-center">
           <Kicker>Apply · Cohort 2027</Kicker>
           <h2 className="font-black uppercase leading-[0.95] text-white" style={{ fontSize: 84 }}>

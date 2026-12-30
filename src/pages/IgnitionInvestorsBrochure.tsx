@@ -14,8 +14,14 @@
  *    $25K and $250K on the standard terms; the $250K-for-10% U.S. anchor
  *    and the $50K LATAM / international check sit inside the section;
  *    SFH takes 30% of the equity, the investor keeps 70%.
- * Key pages shared with the other brochures (About SFH, Capabilities,
- * Ecosystem Growth Tree, Nasdaq Tower, partner roster) come from the kit.
+ * Key pages shared with the other brochures (Operating System,
+ * Capabilities, Ecosystem Growth Tree, Nasdaq Tower, partner roster)
+ * come from the kit.
+ *
+ * Design pass (founder order, 2026-12-30): the Operating System page is
+ * the other brochures' page in black; the portal / categories / access
+ * cards wear the sponsor-packages card treatment in the dark palette;
+ * the industries are a full page with the platform's own imagery.
  *
  * Layout law: every page is flex flow (kit Page) — no element overlaps
  * another, on desktop or at phone width.
@@ -28,13 +34,14 @@ import { QRCodeSVG } from 'qrcode.react';
 import sfhEmblem from '@/assets/sfh-logo-emblem.png';
 import {
   MX, MONO, IGNITION_GRADIENT, MatrixRain, Page, Kicker, PageTitle, GreenWord,
-  DarkCard, Chip, FlipShell, AboutSfhPage, CapabilitiesPage, GrowthPage,
+  DarkCard, PkgCard, Chip, FlipShell, OperatingSystemPage, IndustriesPage,
+  INVESTOR_INDUSTRIES, CapabilitiesPage, GrowthPage,
   NasdaqPage, PartnerPages, BENEFIT_PARTNERS, NETWORK_PARTNERS,
 } from '@/components/brochure/IgnitionBrochureKit';
 
-const TOTAL = 16;
+const TOTAL = 17;
 const PARTNER_PAGES = Math.ceil(BENEFIT_PARTNERS.length / 29) + Math.ceil(NETWORK_PARTNERS.length / 52);
-const FIRST_PARTNER_PAGE = 11;
+const FIRST_PARTNER_PAGE = 12;
 const CLOSING_PAGE = FIRST_PARTNER_PAGE + PARTNER_PAGES;
 
 export default function IgnitionInvestorsBrochure() {
@@ -80,8 +87,8 @@ export default function IgnitionInvestorsBrochure() {
         </div>
       </Page>,
 
-      /* ---------------- 02 · ABOUT SFH ---------------- */
-      AboutSfhPage({ n: 2, total: TOTAL }),
+      /* ---------------- 02 · OPERATING SYSTEM ---------------- */
+      OperatingSystemPage({ n: 2, total: TOTAL }),
 
       /* ---------------- 03 · THE PORTAL ---------------- */
       <Page key="pg3" n={3} total={TOTAL} code="02" label="The Investor Portal">
@@ -99,11 +106,11 @@ export default function IgnitionInvestorsBrochure() {
             { t: 'Logo and location', d: 'Every company shows its real logo and where it is based, right on its card.' },
             { t: 'Deck-verified revenue', d: 'Revenue figures are read from each company’s own pitch deck — shown exactly as the deck states them.' },
             { t: 'Book pitch calls', d: 'Book a pitch call with a startup from its profile — synced with your Calendar and your Meetings.' },
-          ].map((c) => (
-            <DarkCard key={c.t} padding="p-6">
+          ].map((c, i) => (
+            <PkgCard key={c.t} padding="p-6" ghost={String(i + 1).padStart(2, '0')}>
               <div className="font-black text-white" style={{ fontSize: 22 }}>{c.t}</div>
               <p className="mt-2" style={{ fontSize: 15.5, lineHeight: 1.55, color: MX.textDim }}>{c.d}</p>
-            </DarkCard>
+            </PkgCard>
           ))}
         </div>
         <div className="mt-6 flex items-center gap-3">
@@ -119,28 +126,28 @@ export default function IgnitionInvestorsBrochure() {
         <Kicker>Inside the portal</Kicker>
         <PageTitle size={48}>Three categories.<br /><GreenWord>One standard.</GreenWord></PageTitle>
         <div className="grid grid-cols-3 gap-4 mt-9">
-          <DarkCard padding="p-7">
+          <PkgCard padding="p-7" ghost="01">
             <BadgeCheck className="h-9 w-9" style={{ color: MX.green }} />
             <div className="font-black text-white mt-4" style={{ fontSize: 25, lineHeight: 1.2 }}>Revenue Generating</div>
             <p className="mt-3" style={{ fontSize: 15, lineHeight: 1.6, color: MX.textDim }}>
               Companies already generating revenue — verified from their own pitch decks,
               with the figure shown exactly as the deck states it.
             </p>
-          </DarkCard>
-          <DarkCard padding="p-7">
+          </PkgCard>
+          <PkgCard padding="p-7" ghost="02">
             <TrendingUp className="h-9 w-9" style={{ color: MX.green }} />
             <div className="font-black text-white mt-4" style={{ fontSize: 25, lineHeight: 1.2 }}>Traction</div>
             <p className="mt-3" style={{ fontSize: 15, lineHeight: 1.6, color: MX.textDim }}>
               Companies with paying customers — real traction, ahead of stated revenue.
             </p>
-          </DarkCard>
-          <DarkCard padding="p-7">
+          </PkgCard>
+          <PkgCard padding="p-7" ghost="03">
             <Lightbulb className="h-9 w-9" style={{ color: MX.green }} />
             <div className="font-black text-white mt-4" style={{ fontSize: 25, lineHeight: 1.2 }}>Idea</div>
             <p className="mt-3" style={{ fontSize: 15, lineHeight: 1.6, color: MX.textDim }}>
               Earlier-stage companies in the cohort pipeline.
             </p>
-          </DarkCard>
+          </PkgCard>
         </div>
         <p className="mt-8 max-w-3xl" style={{ fontSize: 16, lineHeight: 1.65, color: MX.textDim }}>
           Companies from Ignition and the Hub's other cohorts appear here as they qualify —
@@ -159,14 +166,14 @@ export default function IgnitionInvestorsBrochure() {
             { i: FileSignature, n: '03', t: 'Sign the Accelerator Funder Agreement', d: 'The Investor Version of the agreement — the signature that unlocks the portal.' },
             { i: DoorOpen, n: '04', t: 'The portal opens', d: 'Full access to /invest-ignition: every category, every profile, pitch calls included.' },
           ].map((s) => (
-            <DarkCard key={s.n} padding="p-7">
+            <PkgCard key={s.n} padding="p-7">
               <div className="flex items-center justify-between">
                 <s.i className="h-8 w-8" style={{ color: MX.green }} />
                 <span className="font-mono text-[13px] tracking-[0.3em]" style={{ ...MONO, color: MX.green }}>{s.n}</span>
               </div>
               <div className="font-black text-white mt-4" style={{ fontSize: 22, lineHeight: 1.25 }}>{s.t}</div>
               <p className="mt-2" style={{ fontSize: 15, lineHeight: 1.55, color: MX.textDim }}>{s.d}</p>
-            </DarkCard>
+            </PkgCard>
           ))}
         </div>
         <div className="mt-7 rounded-2xl px-7 py-5 text-center" style={{ background: 'rgba(16,185,129,0.10)', border: `1px solid ${MX.line}` }}>
@@ -176,14 +183,20 @@ export default function IgnitionInvestorsBrochure() {
         </div>
       </Page>,
 
-      /* ---------------- 06 · CAPABILITIES ---------------- */
-      CapabilitiesPage({ n: 6, total: TOTAL }),
+      /* ---------------- 06 · INDUSTRIES — FULL PAGE WITH IMAGERY ---------------- */
+      IndustriesPage({
+        n: 6, total: TOTAL, items: INVESTOR_INDUSTRIES, variant: 'bands',
+        title: <>The sectors<br />behind the <GreenWord>cohort.</GreenWord></>,
+      }),
 
-      /* ---------------- 07 · ECOSYSTEM GROWTH TREE ---------------- */
-      GrowthPage({ n: 7, total: TOTAL, variant: 'investors' }),
+      /* ---------------- 07 · CAPABILITIES ---------------- */
+      CapabilitiesPage({ n: 7, total: TOTAL }),
 
-      /* ---------------- 08 · STANDARD PROGRAM VALUATION — LEAD ---------------- */
-      <Page key="pg8" n={8} total={TOTAL} code="07" label="Standard Program Valuation">
+      /* ---------------- 08 · ECOSYSTEM GROWTH TREE ---------------- */
+      GrowthPage({ n: 8, total: TOTAL, variant: 'investors' }),
+
+      /* ---------------- 09 · STANDARD PROGRAM VALUATION — LEAD ---------------- */
+      <Page key="pg8" n={9} total={TOTAL} code="08" label="Standard Program Valuation">
         <Kicker>The Standard Program Valuation</Kicker>
         <div className="font-black text-white" style={{ fontSize: 30, letterSpacing: '0.01em' }}>Checks between</div>
         <h2 className="font-black leading-[0.98]" style={{ fontSize: 96, ...IGNITION_GRADIENT }}>
@@ -212,8 +225,8 @@ export default function IgnitionInvestorsBrochure() {
         </div>
       </Page>,
 
-      /* ---------------- 09 · STANDARD TERMS — DETAIL ---------------- */
-      <Page key="pg9" n={9} total={TOTAL} code="08" label="Standard Program Valuation">
+      /* ---------------- 10 · STANDARD TERMS — DETAIL ---------------- */
+      <Page key="pg9" n={10} total={TOTAL} code="09" label="Standard Program Valuation">
         <Kicker>The standard position</Kicker>
         <PageTitle size={46}>10% of the startup,<br /><GreenWord>split 70 / 30.</GreenWord></PageTitle>
 
@@ -295,13 +308,13 @@ export default function IgnitionInvestorsBrochure() {
         </div>
       </Page>,
 
-      /* ---------------- 10 · NASDAQ ---------------- */
-      NasdaqPage({ n: 10, total: TOTAL }),
+      /* ---------------- 11 · NASDAQ ---------------- */
+      NasdaqPage({ n: 11, total: TOTAL }),
 
-      /* ---------------- 11–15 · PARTNERS ---------------- */
+      /* ---------------- 12–16 · PARTNERS ---------------- */
       ...PartnerPages({ startAt: FIRST_PARTNER_PAGE, total: TOTAL, compact: true }),
 
-      /* ---------------- 16 · CLOSING / CTA ---------------- */
+      /* ---------------- 17 · CLOSING / CTA ---------------- */
       <Page key="pgclosing" n={CLOSING_PAGE} total={TOTAL} code={String(CLOSING_PAGE - 1).padStart(2, '0')} label="Enter the Portal" bg={<MatrixRain opacity={0.22} />}>
         <div className="flex flex-col items-center text-center flex-1 justify-center">
           <Kicker>Ignition · For Investors</Kicker>
