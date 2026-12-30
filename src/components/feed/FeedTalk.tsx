@@ -25,7 +25,7 @@ function Write({ label, focus, onSend }: { label: string; focus?: boolean; onSen
         value={text} onChange={(e) => setText(e.target.value)} aria-label={label} placeholder={label} autoFocus={focus}
         className="feed-input"
       />
-      <button type="submit" disabled={busy || !text.trim()} aria-label={ft("send")} className="feed-cta !px-3"><Send aria-hidden="true" /></button>
+      <button type="submit" disabled={busy || !text.trim()} aria-label={ft("send")} className="feed-act text-accent"><Send aria-hidden="true" /></button>
     </form>
   );
 }

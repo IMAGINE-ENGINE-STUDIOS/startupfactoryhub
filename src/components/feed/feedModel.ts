@@ -39,6 +39,10 @@ export interface FeedPost {
   details: Record<string, unknown> | null;
   room: { room_id?: string; meeting_link?: string; room_name?: string; description?: string } | null;
   likes: string[];
+  likers: { id: string; name: string; avatar: string | null }[];
+  shares: number;
+  /** Written by the platform's own account. */
+  house: boolean;
   comments: FeedComment[];
   name: string;
   avatar: string | null;
@@ -77,13 +81,14 @@ export interface FocusItem {
   event?: FeedEvent;
 }
 
-export type Lens = "all" | "rankings" | "funding" | "events" | "news" | "community" | "saved";
-export const LENSES: Lens[] = ["all", "rankings", "funding", "events", "news", "community", "saved"];
+/** "all" is the member's own order; "following" and "latest" go by time. */
+export type Lens = "all" | "following" | "latest" | "rankings" | "funding" | "events" | "news" | "community" | "saved";
+export const LENSES: Lens[] = ["all", "following", "latest", "rankings", "funding", "events", "news", "community", "saved"];
 
 export interface Frame {
   key: string;
   kind: "ranking" | "money" | "series" | "events" | "programs" | "partners" | "post";
-  lens: Exclude<Lens, "all" | "saved">;
+  lens: Exclude<Lens, "all" | "following" | "latest" | "saved">;
   time: string | null;
   /** Written by people. Frames the site puts together have none and get theirs from the translations. */
   title?: string;
@@ -228,6 +233,9 @@ export const hasPicture = (post: FeedPost) => !!(postImageUrl(post) || postVideo
 
 /* ── Putting the feed together ─────────────────────────────────────────── */
 
+/** The topic of one post. */
+export const topicOf = (post: FeedPost) => framesFrom([post])[0]?.lens;
+
 /** Newest first. Posts that belong together share one frame. */
 export function framesFrom(all: FeedPost[]): Frame[] {
   // The same text published twice shows once, the newest time.
@@ -318,7 +326,6 @@ export function withPrograms(frames: Frame[], cohorts: FeedCohort[]): Frame[] {
   });
   return out;
 }
-
 
 /** The post that likes, comments and saves go to while this item is open. */
 export const postOf = (frame: Frame, at: number) => frame.post ?? frame.items[at]?.post;
