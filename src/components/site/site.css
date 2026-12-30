@@ -1,0 +1,155 @@
+/* Pages outside the dashboards (src/components/site). One flat, dark, emerald
+   surface: the cards, glows and gradients of older sections are restyled here,
+   so a section only has to sit inside .site-page to match the main page. */
+.site-page {
+  --site-line: hsl(var(--border));
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  min-height: 100vh;
+  overflow-x: clip;
+}
+.site-page :is(h1, h2, h3, h4) { font-family: Sora, Manrope, sans-serif; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+.site-page .font-futuristic { font-family: Sora, Manrope, sans-serif; letter-spacing: -0.01em; }
+
+.site-title { font-size: clamp(2.1rem, 4.6vw, 4.25rem); line-height: 1.06; letter-spacing: -0.035em; }
+.site-page h1.site-title { letter-spacing: -0.035em; }
+.site-h2 { font-size: clamp(1.6rem, 2.8vw, 2.5rem); line-height: 1.12; }
+
+/* Cards: flat panels with one hairline. */
+.site-page :is(.tech-card, .racing-card, .glass-morphism, .site-panel):not(nav),
+.site-page :is(.tech-card, .racing-card):hover {
+  background: hsl(var(--card));
+  border: 1px solid var(--site-line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.site-page .racing-card::before { display: none; }
+.site-page a.tech-card:hover, .site-page a > .tech-card:hover, .site-page button.tech-card:hover { border-color: hsl(var(--primary)); }
+.site-page .tech-card .tech-card { background: hsl(var(--background)); }
+.site-page :is(.glow-effect, .neon-glow, .shadow-glow, .pulse-primary, .hover-glow):not(img) { box-shadow: none; animation: none; }
+.site-page .hover\:scale-105:hover { transform: none; }
+
+/* Gradient lettering becomes plain ink; the accent marks what matters. */
+.site-page .bg-clip-text.text-transparent { background: none; -webkit-text-fill-color: currentColor; color: hsl(var(--foreground)); }
+.site-page .bg-clip-text.text-transparent.site-accent { color: hsl(var(--accent)); }
+
+/* Small print stays readable. */
+.site-page :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\]) { font-size: 0.75rem; line-height: 1.1rem; }
+.site-page .uppercase[class*="tracking-"] { letter-spacing: 0.06em; }
+
+/* Fields and main buttons share one height and one focus ring. */
+.site-page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), [role="combobox"]) { min-height: 2.875rem; }
+.site-page :is(input:not([type="checkbox"], [type="radio"]), textarea, [role="combobox"]) { background: hsl(var(--background)); border-color: hsl(220 18% 30%); }
+.site-page .relative > svg.absolute.left-3.top-3 { top: 0.95rem; }
+.site-page .bg-gradient-primary { background: hsl(var(--primary)); }
+
+.site-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0.75rem 1.75rem;
+  border-radius: 0.5rem; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 600; transition: background-color 0.2s;
+}
+.site-btn:hover { background: hsl(var(--foreground)); }
+.site-btn:disabled { opacity: 0.55; pointer-events: none; }
+.site-btn-line { background: transparent; color: hsl(var(--foreground)); box-shadow: inset 0 0 0 1px hsl(220 18% 32%); }
+.site-btn-line:hover { background: hsl(var(--primary) / 0.12); }
+.site-link { font-weight: 600; color: hsl(var(--accent)); text-decoration: underline; text-decoration-color: hsl(var(--accent) / 0.4); text-underline-offset: 6px; }
+.site-link:hover { text-decoration-color: currentColor; }
+.site-page :is(.site-btn, .site-link):focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
+
+/* Facts laid edge to edge, neighbours sharing one hairline. */
+.site-grid { display: grid; gap: 1px; background: var(--site-line); border: 1px solid var(--site-line); }
+.site-grid > * { background: hsl(var(--background)); padding: 1.25rem; min-width: 0; }
+@media (min-width: 640px) { .site-grid > * { padding: 1.75rem; } }
+
+/* Long reads: legal pages and guidelines. */
+.site-prose { max-width: 46rem; line-height: 1.75; }
+
+/* The ticket beside the registration form. */
+.site-ticket {
+  position: relative; display: flex; overflow: hidden; border-radius: 0.75rem;
+  border: 1px solid hsl(var(--primary) / 0.55); background: hsl(var(--card));
+}
+.site-ticket-on { border-color: hsl(var(--accent)); background: hsl(160 60% 9%); }
+.site-ticket-stub {
+  position: relative; display: flex; width: 5.25rem; flex: none; flex-direction: column; justify-content: center; gap: 4px;
+  padding-inline: 1.35rem; border-inline-start: 2px dashed hsl(36 100% 65%);
+}
+.site-ticket-stub i { display: block; background: hsl(var(--accent)); }
+.site-ticket-stub::before, .site-ticket-stub::after {
+  content: ""; position: absolute; inset-inline-start: -0.72rem; width: 1.35rem; height: 1.35rem; border-radius: 50%;
+  background: hsl(var(--background)); border: 1px solid hsl(var(--primary) / 0.55);
+}
+.site-ticket-stub::before { top: -0.72rem; }
+.site-ticket-stub::after { bottom: -0.72rem; }
+
+/* Older sections used every hue. Here there are two: emerald, and the gold of
+   the logo for what needs attention. Red stays for live signals and errors. */
+.site-page :is(
+  [class^="text-cyan-"], [class*=" text-cyan-"], [class^="text-teal-"], [class*=" text-teal-"], [class^="text-sky-"], [class*=" text-sky-"],
+  [class^="text-blue-"], [class*=" text-blue-"], [class^="text-indigo-"], [class*=" text-indigo-"], [class^="text-violet-"], [class*=" text-violet-"],
+  [class^="text-purple-"], [class*=" text-purple-"], [class^="text-fuchsia-"], [class*=" text-fuchsia-"], [class^="text-pink-"], [class*=" text-pink-"],
+  [class^="text-lime-"], [class*=" text-lime-"], [class^="text-green-"], [class*=" text-green-"], [class^="text-emerald-"], [class*=" text-emerald-"]
+) { color: hsl(var(--accent)); }
+.site-page :is(
+  [class^="text-orange-"], [class*=" text-orange-"], [class^="text-amber-"], [class*=" text-amber-"], [class^="text-yellow-"], [class*=" text-yellow-"]
+) { color: hsl(36 100% 68%); }
+.site-page :is(
+  [class*="bg-cyan-"], [class*="bg-teal-"], [class*="bg-sky-"], [class*="bg-blue-"], [class*="bg-indigo-"], [class*="bg-violet-"],
+  [class*="bg-purple-"], [class*="bg-fuchsia-"], [class*="bg-pink-"]
+):is([class*="-400/"], [class*="-500/"], [class*="-300/"], [class*="-600/"]) { background-color: hsl(var(--primary) / 0.12); }
+.site-page :is(
+  [class*="border-cyan-"], [class*="border-teal-"], [class*="border-sky-"], [class*="border-blue-"], [class*="border-indigo-"],
+  [class*="border-violet-"], [class*="border-purple-"], [class*="border-fuchsia-"], [class*="border-pink-"], [class*="border-orange-"], [class*="border-amber-"]
+) { border-color: hsl(var(--border)); }
+
+/* A card that is the whole content of a panel needs no second frame. */
+.site-panel > .tech-card, .site-panel > .tech-card:hover { background: none; border: 0; border-radius: 0; }
+.site-panel > .tech-card > * { padding: 0; }
+.site-panel > .tech-card > * + * { margin-top: 1.5rem; }
+.site-page .site-panel button[type="submit"]:not(.site-btn) { min-height: 3rem; font-size: 1rem; font-weight: 600; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: none; }
+.site-page .site-panel button[type="submit"]:not(.site-btn):hover { background: hsl(var(--foreground)); }
+
+/* Key figures: two per row on phones, one row on a computer. */
+.site-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.site-facts > *:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 1024px) {
+  .site-facts { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+  .site-facts > *:last-child:nth-child(odd) { grid-column: auto; }
+}
+.site-page :is([role="checkbox"], [role="radio"]) { border-color: hsl(220 15% 52%); }
+
+/* Older marketing sections, kept for their content (add "site-flat" to the
+   page): their glows, grids, brackets, scan lines and pills are switched off. */
+.site-flat section { background: none !important; border-bottom: 1px solid var(--site-line); }
+.site-flat section:is(.py-20, .py-24, .py-28, .py-32) { padding-block: clamp(3.5rem, 7vw, 6rem); }
+.site-flat section > .absolute, .site-flat [class*="blur-["], .site-flat .blur-3xl, .site-flat .blur-2xl, .site-flat .blur-xl, .site-flat .blur-lg,
+.site-flat .absolute[class*="-inset-"], .site-flat .absolute.border-l-2, .site-flat .absolute.border-r-2, .site-flat .absolute.border-b-2.w-6,
+.site-flat .absolute.inset-0:not(iframe, video, img, canvas):not(:has(img, canvas, video, iframe, button, a, input, p, h2, h3)) { display: none; }
+.site-flat :is([class*="bg-card/"], [class*="bg-gradient-to"]):not(button, a, svg, [class*="bg-clip-text"]):is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-lg) {
+  background: hsl(var(--card)); border-color: var(--site-line); box-shadow: none; backdrop-filter: none;
+}
+.site-flat h2:not(.site-h2) { font-size: clamp(1.6rem, 2.8vw, 2.5rem); line-height: 1.12; }
+.site-flat h2 + p { font-size: 1.05rem; }
+.site-flat .inline-flex.rounded-full:not(button, a) { background: none; border: 0; padding: 0; margin-bottom: 0.75rem; box-shadow: none; }
+.site-flat .inline-flex.rounded-full:not(button, a) > svg { display: none; }
+.site-flat [class*="drop-shadow"] { filter: none; }
+.site-flat [class*="shadow-["] { box-shadow: none; }
+/* The Japan and official pages used red and orange as brand colors. */
+.site-flat main .text-red-400, .site-flat main .text-red-500 { color: hsl(36 100% 68%); }
+.site-page :is(button, a)[class*="bg-gradient-to-r"]:is([class*="from-amber-"], [class*="from-orange-"], [class*="from-cyan-"], [class*="from-purple-"], [class*="from-violet-"], [class*="from-teal-"], [class*="from-blue-"]) {
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: none;
+}
+.site-page :is(button, a)[class*="bg-gradient-to-r"]:is([class*="from-amber-"], [class*="from-orange-"], [class*="from-cyan-"], [class*="from-purple-"], [class*="from-violet-"], [class*="from-teal-"], [class*="from-blue-"]):hover { background: hsl(var(--foreground)); }
+
+/* Legal pages: a reading column beside the title, no boxes. */
+.site-legal { display: grid; gap: 2.5rem; }
+@media (min-width: 1024px) { .site-legal { grid-template-columns: 20rem minmax(0, 46rem); gap: 5rem; } }
+.site-legal section + section { border-top: 1px solid var(--site-line); padding-top: 2rem; margin-top: 2rem; }
+.site-legal h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+.site-legal h3 { font-size: 1.1rem; margin: 1.5rem 0 0.6rem; }
+.site-legal :is(p, li) { line-height: 1.75; color: hsl(var(--foreground) / 0.82); }
+.site-legal :is(ul, ol) { margin-block: 0.75rem; padding-inline-start: 1.25rem; }
+.site-legal ul { list-style: square; }
+.site-legal ol { list-style: decimal; }
+.site-legal li { margin-block: 0.45rem; padding-inline-start: 0.25rem; }
+.site-legal li::marker { color: hsl(var(--accent)); }
+.site-legal p + p { margin-top: 0.75rem; }
