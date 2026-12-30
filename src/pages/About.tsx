@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
+import CommunitySection from "@/components/CommunitySection";
 import FeaturesSection from "@/components/FeaturesSection";
 import CodeStage from "@/components/about/CodeStage";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -129,6 +130,8 @@ const About = () => {
           </div>
         </section>
 
+        {/* The story above already has a globe. */}
+        <CommunitySection showGlobe={false} />
         <FeaturesSection autoOpen={false} />
       </main>
 
