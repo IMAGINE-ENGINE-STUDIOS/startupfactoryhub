@@ -280,7 +280,7 @@ export default function SignalChart({ points, before, marks, period, label }: Pr
         {n > 8 && <span className="hidden sm:inline">{dates(Math.floor((n - 1) / 2))}</span>}
         <span>{period.step === 1 ? t("dash.today") : dates(n - 1)}</span>
       </div>
-      <table className="sr-only">
+      <div className="sr-only"><table>
         <caption>{label}</caption>
         <thead><tr><th>{t("dash.day")}</th><th>{t("an.now")}</th>{before && <th>{t("an.before")}</th>}<th>{t("an.posts")}</th></tr></thead>
         <tbody>
@@ -288,7 +288,7 @@ export default function SignalChart({ points, before, marks, period, label }: Pr
             <tr key={i}><td>{dates(i)}</td><td>{v}</td>{before && <td>{before[i]}</td>}<td>{marks[i]}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
