@@ -27,7 +27,11 @@ import { motion } from 'framer-motion';
 import HTMLFlipBook from 'react-pageflip';
 import { useBrochureLiveBridge } from '@/lib/brochureLive';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ChevronLeft, ChevronRight, Building2, Globe2, Handshake, ShieldCheck,
+  Award, Users, MapPin, Briefcase, Rocket, Brain, GraduationCap,
+  DollarSign, Lightbulb, BarChart3, Cpu, TrendingUp, type LucideIcon,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Navigation from '@/components/Navigation';
 import { PARTNERS, type Partner } from '@/config/partners';
@@ -275,8 +279,20 @@ export const chunk = <T,>(arr: T[], size: number): T[][] => {
 
 const isFaviconLogo = (p: Partner) => p.logo.includes('google.com/s2/favicons');
 
-/** Partner tile for the black brochure: logo on its own light plate (in
- *  flow), name below — nothing overlaps. Mirrors the CONAE roster tile. */
+/** White-on-transparent marks (founder fix, 2026-12-29): these partners'
+ *  real logos are white artwork — verified from the shipped SVG files
+ *  themselves (fill="white") and the CONAE brochure's chip set. On a light
+ *  plate they vanish, so they render on a dark slate chip instead, exactly
+ *  as the CONAE roster does. Artwork is never altered. */
+const WHITE_MARK_NAMES = new Set(['Flashpoint VC', 'Proof VC', 'Mana Ventures']);
+const onDarkChip = (p: Partner) => !!p.logoChip || WHITE_MARK_NAMES.has(p.name);
+
+/** Partner tile for the black brochure: the partner's REAL logo on its own
+ *  plate (in flow), name below — nothing overlaps. Light plate for normal
+ *  and dark wordmarks; dark slate chip for white-on-transparent marks
+ *  (logoChip flag or the verified white-mark set). Partners whose only
+ *  logo source anywhere is a favicon render as clean name tiles — a
+ *  favicon is never presented as a logo, and no logo is ever invented. */
 export const PartnerTile = ({ partner, compact = false }: { partner: Partner; compact?: boolean }) => (
   <div className="rounded-xl flex flex-col items-center justify-center gap-1.5 px-2 py-2 min-h-0" style={{
     background: 'rgba(16,185,129,0.06)', border: `1px solid rgba(16,185,129,0.22)`,
@@ -288,7 +304,10 @@ export const PartnerTile = ({ partner, compact = false }: { partner: Partner; co
       </>
     ) : (
       <>
-        <div className="flex items-center justify-center w-full flex-1 min-h-0 rounded-lg bg-neutral-100 px-1">
+        <div
+          className={`flex items-center justify-center w-full flex-1 min-h-0 rounded-lg px-1 ${onDarkChip(partner) ? '' : 'bg-neutral-100'}`}
+          style={onDarkChip(partner) ? { background: '#0F172A' } : undefined}
+        >
           <img src={partner.logo} alt={partner.name} className={`object-contain ${compact ? 'max-h-7' : 'max-h-10'} max-w-[88%]`} loading="lazy" />
         </div>
         <div className="font-mono uppercase text-center leading-tight" style={{ ...MONO, fontSize: 8.5, letterSpacing: '0.12em', color: MX.textDim }}>{partner.name}</div>
@@ -298,41 +317,74 @@ export const PartnerTile = ({ partner, compact = false }: { partner: Partner; co
 );
 
 /* ============================ CAPABILITIES ============================ */
-/** The 16 combined capabilities — content copied from the capability
- *  matrix in src/pages/InvestorPlanBrochure.tsx (SFH·01 … SFH·16).
- *  Presented as a clean flow grid (the lava-blob treatment positions
- *  labels absolutely over animated blobs, which the no-overlap law
- *  forbids here). */
-export const CAPABILITIES: { l: string; tag: string }[] = [
-  { l: 'Corporate HQ', tag: 'SFH·01' },
-  { l: 'Global Network', tag: 'SFH·02' },
-  { l: 'Commercial Channels', tag: 'SFH·03' },
-  { l: 'Institutional Relationships', tag: 'SFH·04' },
-  { l: 'Brand Authority', tag: 'SFH·05' },
-  { l: 'Corporate Members', tag: 'SFH·06' },
-  { l: 'Intl. Delegations', tag: 'SFH·07' },
-  { l: 'Executive Spaces', tag: 'SFH·08' },
-  { l: 'Accelerator', tag: 'SFH·09' },
-  { l: 'AI Platform', tag: 'SFH·10' },
-  { l: 'Mentor Network', tag: 'SFH·11' },
-  { l: 'Investment Operations', tag: 'SFH·12' },
-  { l: 'Corporate Innovation', tag: 'SFH·13' },
-  { l: 'Executive Programs', tag: 'SFH·14' },
-  { l: 'Digital Infrastructure', tag: 'SFH·15' },
-  { l: 'Growth Engine', tag: 'SFH·16' },
+/** The 16 combined capabilities — names verbatim from the capability
+ *  matrix in src/pages/InvestorPlanBrochure.tsx (SFH·01 … SFH·16), icons
+ *  mirroring that matrix.
+ *
+ *  Treatment (founder order, 2026-12-29): THE BUBBLES, matrix green — the
+ *  bubble treatment of the website brochures' capability matrix, restyled
+ *  to this book's black + matrix-green language. The website's lava blobs
+ *  float freely and carry their labels on top of moving blobs; the
+ *  founder's no-overlap law forbids that here, so the bubbles sit in a
+ *  controlled 4×4 flow grid at fixed sizes: the icon and the SFH tag ride
+ *  INSIDE each bubble, and the capability name is a clean label UNDER its
+ *  bubble. Nothing moves, nothing collides, nothing is clipped. */
+export const CAPABILITIES: { l: string; tag: string; i: LucideIcon }[] = [
+  { l: 'Corporate HQ', tag: 'SFH·01', i: Building2 },
+  { l: 'Global Network', tag: 'SFH·02', i: Globe2 },
+  { l: 'Commercial Channels', tag: 'SFH·03', i: Handshake },
+  { l: 'Institutional Relationships', tag: 'SFH·04', i: ShieldCheck },
+  { l: 'Brand Authority', tag: 'SFH·05', i: Award },
+  { l: 'Corporate Members', tag: 'SFH·06', i: Users },
+  { l: 'Intl. Delegations', tag: 'SFH·07', i: MapPin },
+  { l: 'Executive Spaces', tag: 'SFH·08', i: Briefcase },
+  { l: 'Accelerator', tag: 'SFH·09', i: Rocket },
+  { l: 'AI Platform', tag: 'SFH·10', i: Brain },
+  { l: 'Mentor Network', tag: 'SFH·11', i: GraduationCap },
+  { l: 'Investment Operations', tag: 'SFH·12', i: DollarSign },
+  { l: 'Corporate Innovation', tag: 'SFH·13', i: Lightbulb },
+  { l: 'Executive Programs', tag: 'SFH·14', i: BarChart3 },
+  { l: 'Digital Infrastructure', tag: 'SFH·15', i: Cpu },
+  { l: 'Growth Engine', tag: 'SFH·16', i: TrendingUp },
 ];
+
+/** Matrix-green bubble skins — radial spheres with a top-left light catch,
+ *  cycled deterministically so the grid reads as a bubble field, not a
+ *  repeated stamp. */
+const BUBBLE_SKINS = [
+  'radial-gradient(circle at 32% 28%, #a7f3d0 0%, #34d399 34%, #059669 68%, #064e3b 100%)',
+  'radial-gradient(circle at 32% 28%, #6ee7b7 0%, #10b981 38%, #047857 70%, #022c22 100%)',
+  'radial-gradient(circle at 32% 28%, #d1fae5 0%, #4ade80 36%, #059669 70%, #064e3b 100%)',
+  'radial-gradient(circle at 32% 28%, #a7f3d0 0%, #00e676 34%, #059669 68%, #052e22 100%)',
+];
+/** Fixed bubble diameters (px on the 842-wide page canvas) — a gentle,
+ *  deterministic size rhythm. Every bubble fits its grid cell with room
+ *  to spare, so neighbours can never touch. */
+const BUBBLE_SIZES = [128, 138, 122, 134];
 
 export const CapabilitiesGrid = () => (
   <div className="grid grid-cols-4 gap-3 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
-    {CAPABILITIES.map((c) => (
-      <div key={c.tag} className="rounded-2xl flex flex-col items-center justify-center gap-2 px-3 py-3 text-center" style={{
-        background: 'linear-gradient(150deg, rgba(16,185,129,0.12), rgba(255,255,255,0.03))',
-        border: `1px solid ${MX.line}`,
-      }}>
-        <span className="font-mono text-[11px] tracking-[0.24em]" style={{ ...MONO, color: MX.green }}>{c.tag}</span>
-        <span className="font-black text-white leading-tight" style={{ fontSize: 17 }}>{c.l}</span>
-      </div>
-    ))}
+    {CAPABILITIES.map((c, idx) => {
+      const Icon = c.i;
+      const size = BUBBLE_SIZES[idx % BUBBLE_SIZES.length];
+      return (
+        <div key={c.tag} className="flex flex-col items-center justify-center gap-3 px-2 py-2 text-center">
+          <div
+            className="rounded-full flex flex-col items-center justify-center shrink-0"
+            style={{
+              width: size, height: size,
+              background: BUBBLE_SKINS[idx % BUBBLE_SKINS.length],
+              border: '1px solid rgba(167,243,208,0.45)',
+              boxShadow: 'inset 0 -14px 24px rgba(2,44,34,0.45), inset 0 10px 18px rgba(236,253,245,0.35), 0 18px 34px -14px rgba(0,230,118,0.40)',
+            }}
+          >
+            <Icon style={{ width: 30, height: 30, color: '#ecfdf5' }} strokeWidth={2.1} />
+            <span className="font-mono mt-1.5" style={{ ...MONO, fontSize: 10, letterSpacing: '0.22em', color: 'rgba(236,253,245,0.95)', fontWeight: 700 }}>{c.tag}</span>
+          </div>
+          <span className="font-black text-white leading-tight" style={{ fontSize: 16.5 }}>{c.l}</span>
+        </div>
+      );
+    })}
   </div>
 );
 
@@ -450,12 +502,6 @@ export const AboutSfhPage = ({ n, total }: { n: number; total: number }) => (
       connecting an AI-powered acceleration platform, strategic capital and a globally
       connected innovation network.
     </p>
-    <DarkCard className="mt-7" padding="p-7">
-      <p className="italic" style={{ fontSize: 20, lineHeight: 1.55, color: '#ecfdf5' }}>
-        “Infrastructure is the new intellectual property. The platforms that accompany the
-        founder's journey will define the future of innovation.”
-      </p>
-    </DarkCard>
     <div className="mt-7">
       <NumbersStrip items={[
         { v: '300+', l: 'Members on the platform' },
@@ -464,14 +510,9 @@ export const AboutSfhPage = ({ n, total }: { n: number; total: number }) => (
         { v: '14', l: 'Venture networks' },
       ]} />
     </div>
-    <div className="mt-7 flex flex-wrap gap-2.5">
-      <Chip>AI-powered acceleration platform</Chip>
-      <Chip>Strategic capital</Chip>
-      <Chip>Globally connected innovation network</Chip>
-    </div>
     <p className="mt-auto pt-6" style={{ fontSize: 15, lineHeight: 1.6, color: MX.textDim }}>
       Ignition is the Hub's accelerator cohort for aerospace, deep tech, photonics and AI
-      startups — one program inside this operating system, plugged into everything above.
+      startups.
     </p>
   </Page>
 );
@@ -484,11 +525,9 @@ export const CapabilitiesPage = ({ n, total }: { n: number; total: number }) => 
     <PageTitle size={46}>
       16 combined capabilities.<br />One single <GreenWord>platform.</GreenWord>
     </PageTitle>
-    <p className="mt-4 mb-6 max-w-3xl" style={{ fontSize: 16.5, lineHeight: 1.6, color: MX.textDim }}>
-      Sixteen capabilities fused into one platform — the machine every Ignition company
-      and every Ignition investor plugs into.
-    </p>
-    <CapabilitiesGrid />
+    <div className="mt-6 flex-1 min-h-0 flex flex-col">
+      <CapabilitiesGrid />
+    </div>
   </Page>
 );
 
@@ -551,12 +590,13 @@ export const GrowthPage = ({ n, total, variant }: { n: number; total: number; va
         monthFocus={variant === 'startups' ? STARTUP_GROWTH_FOCUS : INVESTOR_GROWTH_FOCUS}
         stages={GROWTH_STAGES}
         focusLabel={variant === 'startups' ? 'Focus' : 'Your Batch'}
-        intro={variant === 'startups' ? (
+        intro={(
           <p className="text-[15px] leading-snug text-slate-700">
-            A focused, in-person U.S. expansion sprint — <strong className="font-semibold" style={{ color: '#059669' }}>mentorship, access, infrastructure and exposure</strong>,
-            compounding stage by stage until Demo Day.
+            {variant === 'startups'
+              ? 'Your company, stage by stage — from U.S. landing to Demo Day.'
+              : 'Your position, stage by stage — from first dealflow to Demo Day.'}
           </p>
-        ) : undefined}
+        )}
       />
     </div>
   </Page>
@@ -582,8 +622,7 @@ export const NasdaqPage = ({ n, total }: { n: number; total: number }) => (
       Startup Factory Hub <span style={IGNITION_GRADIENT}>on the Nasdaq Tower</span>
     </h3>
     <p className="mt-2 max-w-3xl" style={{ fontSize: 15.5, lineHeight: 1.6, color: MX.textDim }}>
-      Broadcast live in Times Square, New York — the ecosystem's brand projected on the
-      Nasdaq Tower screen before millions of people.
+      Broadcast live on the Nasdaq Tower screen in Times Square, New York.
     </p>
     <div className="grid grid-cols-4 gap-3 mt-5">
       {[

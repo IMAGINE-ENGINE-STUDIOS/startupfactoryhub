@@ -65,13 +65,17 @@ export default function IgnitionInvestorsBrochure() {
               REVENUE · TRACTION · IDEA
             </span>
           </div>
-          <div className="mt-9 flex flex-wrap justify-center gap-2.5">
-            <Chip>Revenue-generating companies</Chip>
-            <Chip>Full company profiles</Chip>
-            <Chip>Pitch calls with startups</Chip>
-          </div>
           <div className="mt-9 font-mono text-[12.5px] font-bold tracking-[0.22em] uppercase" style={{ ...MONO, color: MX.green }}>
-            2 cohorts per year · 3 months building in the platform · 1 week in person in the USA
+            2 cohorts per year · 3 months building in the platform · the last week in person in the USA
+          </div>
+          <div className="mt-8 rounded-2xl px-7 py-5 max-w-2xl text-left" style={{ background: 'rgba(16,185,129,0.07)', border: `1px solid ${MX.line}` }}>
+            <div className="font-mono text-[11px] tracking-[0.3em] uppercase text-center" style={{ ...MONO, color: MX.green }}>The 2027 calendar</div>
+            <p className="mt-3" style={{ fontSize: 15, lineHeight: 1.55, color: MX.textDim }}>
+              <span className="font-bold text-white">Cohort 1</span> — kicks off March 1, 2027 · ends June 2027 · last week in person in the USA.
+            </p>
+            <p className="mt-2" style={{ fontSize: 15, lineHeight: 1.55, color: MX.textDim }}>
+              <span className="font-bold text-white">Cohort 2</span> — October – December 2027 · Final week in person in the USA: Nov 29 – Dec 3, 2027 (the week after Thanksgiving).
+            </p>
           </div>
         </div>
       </Page>,
@@ -134,8 +138,7 @@ export default function IgnitionInvestorsBrochure() {
             <Lightbulb className="h-9 w-9" style={{ color: MX.green }} />
             <div className="font-black text-white mt-4" style={{ fontSize: 25, lineHeight: 1.2 }}>Idea</div>
             <p className="mt-3" style={{ fontSize: 15, lineHeight: 1.6, color: MX.textDim }}>
-              Earlier-stage companies in the cohort pipeline — the earliest look the
-              program offers.
+              Earlier-stage companies in the cohort pipeline.
             </p>
           </DarkCard>
         </div>
@@ -203,15 +206,9 @@ export default function IgnitionInvestorsBrochure() {
             <div className="font-black text-white" style={{ fontSize: 56, lineHeight: 1 }}>30%</div>
             <div className="font-mono text-[12px] tracking-[0.26em] uppercase mt-2" style={{ ...MONO, color: MX.textDim }}>Startup Factory Hub</div>
             <p className="mt-2" style={{ fontSize: 15, lineHeight: 1.55, color: MX.textDim }}>
-              Our compensation for sourcing, building and structuring the company
-              before your check ever lands.
+              Our compensation for sourcing, building and structuring the company.
             </p>
           </DarkCard>
-        </div>
-        <div className="mt-8 flex flex-wrap gap-2.5">
-          <Chip>Standard terms for all</Chip>
-          <Chip>No per-deal negotiation</Chip>
-          <Chip>One standard valuation</Chip>
         </div>
       </Page>,
 
@@ -295,7 +292,6 @@ export default function IgnitionInvestorsBrochure() {
 
         <div className="mt-6 flex flex-wrap gap-2.5">
           <Chip>Space</Chip><Chip>Deep Tech</Chip><Chip>Quantum — software included</Chip>
-          <Chip>Same valuation for every company</Chip><Chip>No per-deal negotiation</Chip>
         </div>
       </Page>,
 
@@ -332,7 +328,7 @@ export default function IgnitionInvestorsBrochure() {
             startupfactoryhub.com/invest-ignition
           </div>
           <div className="mt-3 font-mono text-[12px] tracking-[0.3em] uppercase" style={{ ...MONO, color: 'rgba(167,243,208,0.4)' }}>
-            info@startupfactoryhub.com · END · TRANSMISSION
+            info@startupfactoryhub.com
           </div>
         </div>
       </Page>,
