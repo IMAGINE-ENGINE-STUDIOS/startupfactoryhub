@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Languages, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 
 export type TxLine = { id: string; speaker: string; text: string; ts: number };
@@ -18,8 +19,8 @@ const CHUNK_MS = 6000;
 const NOISE = /^(thank you\.?|thanks for watching!?|you|\.|bye\.?)$/i;
 
 /** Free transcript: records mic in short chunks and sends them to the speech-to-text service. */
-export function useSpeechTranscriber(on: boolean, onFinal: (text: string) => void, onPartial?: (text: string) => void) {
-  const cb = useRef({ onFinal, onPartial }); cb.current = { onFinal, onPartial };
+export function useSpeechTranscriber(on: boolean, onFinal: (text: string) => void) {
+  const cb = useRef({ onFinal }); cb.current = { onFinal };
   useEffect(() => {
     if (!on || !speechSupported()) return;
     let stopped = false;
@@ -30,7 +31,6 @@ export function useSpeechTranscriber(on: boolean, onFinal: (text: string) => voi
     const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
     const send = async (blob: Blob) => {
       if (blob.size < 2000) return;
-      cb.current.onPartial?.('Writing...');
       try {
         const fd = new FormData();
         fd.append('audio', new File([blob], `chunk.${ext}`, { type: blob.type || mime }));
@@ -41,7 +41,6 @@ export function useSpeechTranscriber(on: boolean, onFinal: (text: string) => voi
         if (t && !NOISE.test(t)) cb.current.onFinal(t);
         else if (!r.ok) console.warn('Transcribe failed', d);
       } catch (e) { console.warn('Transcribe failed', e); }
-      cb.current.onPartial?.('');
     };
     // Each chunk is a fresh recorder so every file is complete on its own.
     const cycle = () => {
@@ -60,7 +59,6 @@ export function useSpeechTranscriber(on: boolean, onFinal: (text: string) => voi
       stopped = true; clearTimeout(timer);
       try { if (rec?.state === 'recording') rec.stop(); } catch { /* ignore */ }
       stream?.getTracks().forEach((t) => t.stop());
-      cb.current.onPartial?.('');
     };
   }, [on]);
 }
@@ -99,6 +97,7 @@ export const downloadTranscript = (room: string, lines: TxLine[], translations?:
 };
 
 export function TranscriptPanel({ room, lines, on, onToggle }: { room: string; lines: TxLine[]; on: boolean; onToggle: () => void }) {
+  const { t, language } = useLanguage();
   const end = useRef<HTMLDivElement>(null);
   // Translator: pick a language and every line is translated live, for free,
   // by the platform AI. The original stays under each translated line.
@@ -125,35 +124,35 @@ export function TranscriptPanel({ room, lines, on, onToggle }: { room: string; l
       setTranslating(false);
     };
     tick();
-    const t = setInterval(tick, 4000);
-    return () => { stop = true; clearInterval(t); };
+    const timer = setInterval(tick, 4000);
+    return () => { stop = true; clearInterval(timer); };
   }, [lang, lines]);
 
   const langName = lang ? TRANSLATE_LANGS.find((x) => x.code === lang)?.name : undefined;
   return (
-    <div className="flex flex-col h-full min-h-[420px]">
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        <button onClick={onToggle} className={`px-3 py-1.5 rounded-full text-xs font-mono ${on ? 'bg-zinc-900 text-white' : 'border border-zinc-200 text-zinc-800'}`}>{on ? 'Transcribing my voice' : 'Turn on transcript'}</button>
-        <span className="flex items-center gap-1.5">
-          <Languages className="w-3.5 h-3.5 text-zinc-500" />
-          <select aria-label="Translate transcript" value={lang} onChange={(e) => setLang(e.target.value)} className="text-xs border border-zinc-200 rounded-full px-2 py-1.5 bg-white text-zinc-800 max-w-[128px]">
-            <option value="">Original</option>
-            {TRANSLATE_LANGS.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
-          </select>
-          {lang && <span className="font-mono text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-600/20">FREE</span>}
-          {translating && <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-400" />}
-        </span>
-        <button onClick={() => downloadTranscript(room, lines, lang ? translations : undefined, langName)} disabled={!lines.length} className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200 text-xs text-zinc-800 disabled:opacity-40"><Download className="w-3.5 h-3.5" />Download</button>
+    <div className="flex h-full flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" aria-pressed={on} onClick={onToggle} className="room-btn">{t(on ? 'room.txStop' : 'room.txStart')}</button>
+        <button type="button" onClick={() => downloadTranscript(room, lines, lang ? translations : undefined, langName)} disabled={!lines.length} className="room-btn">{t('room.download')}</button>
       </div>
-      {!speechSupported() && <p className="text-xs text-red-500 mb-2">Live transcript needs Chrome or Edge. You can still read and download what others say.</p>}
-      <div className="flex-1 overflow-y-auto space-y-2 pr-1">
-        {lines.length === 0 && <p className="text-sm text-zinc-500">No words yet. Turn on the transcript and speak with your mic on.</p>}
+      <label className="flex items-center gap-3 text-sm">
+        <span className="shrink-0">{t('room.txLanguage')}</span>
+        <select value={lang} onChange={(e) => setLang(e.target.value)} className="room-field">
+          <option value="">{t('room.txOriginal')}</option>
+          {TRANSLATE_LANGS.map((l) => <option key={l.code} value={l.code}>{languageName(l.code, language) ?? l.name}</option>)}
+        </select>
+        {translating && <Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />}
+      </label>
+      {!speechSupported() && <p className="text-sm text-muted-foreground">{t('room.txUnsupported')}</p>}
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-sm leading-relaxed">
+        {lines.length === 0 && <p className="text-muted-foreground">{t('room.txEmpty')}</p>}
         {lines.map((l) => {
           const tr = lang ? translations.get(l.id) : undefined;
           return (
             <div key={l.id}>
-              <p className="text-sm text-zinc-800"><span className="font-mono text-[10px] text-zinc-500 mr-1.5">{new Date(l.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span><span className="font-medium">{l.speaker}:</span> {tr ?? l.text}</p>
-              {tr && tr !== l.text && <p className="text-xs text-zinc-400 mt-0.5">{l.text}</p>}
+              <p className="text-muted-foreground"><span className="font-semibold text-foreground">{l.speaker}</span> {new Date(l.ts).toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' })}</p>
+              <p>{tr ?? l.text}</p>
+              {tr && tr !== l.text && <p className="text-muted-foreground">{l.text}</p>}
             </div>
           );
         })}
@@ -161,4 +160,8 @@ export function TranscriptPanel({ room, lines, on, onToggle }: { room: string; l
       </div>
     </div>
   );
+}
+
+function languageName(code: string, language: string): string | undefined {
+  try { return new Intl.DisplayNames([language], { type: 'language' }).of(code); } catch { return undefined; }
 }

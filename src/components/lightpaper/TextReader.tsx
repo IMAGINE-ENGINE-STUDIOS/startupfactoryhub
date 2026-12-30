@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -151,7 +152,7 @@ export function TextReader({ getDocumentText, isOpen, onClose }: TextReaderProps
       <div className="flex items-center justify-between px-4 py-2 border-b">
         <div className="flex items-center gap-2">
           <Volume2 className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold">Read Aloud</span>
+          <span className="text-sm font-semibold">{tt("Read Aloud")}</span>
         </div>
         <div className="flex gap-1">
           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setIsMinimized(true)}><Minus className="h-3 w-3" /></Button>
@@ -166,7 +167,7 @@ export function TextReader({ getDocumentText, isOpen, onClose }: TextReaderProps
         </div>
         {currentWord && (
           <p className="text-xs text-muted-foreground mt-1 truncate">
-            Reading: <span className="font-medium text-foreground">{currentWord}</span>
+            {tt("Reading:")} <span className="font-medium text-foreground">{currentWord}</span>
           </p>
         )}
       </div>
@@ -175,7 +176,7 @@ export function TextReader({ getDocumentText, isOpen, onClose }: TextReaderProps
       <div className="flex items-center justify-center gap-2 px-4 py-3">
         {!isPlaying ? (
           <Button size="sm" onClick={startReading} className="gap-1.5">
-            <Play className="h-4 w-4" /> Play
+            <Play className="h-4 w-4" /> {tt("Play")}
           </Button>
         ) : (
           <>
@@ -193,10 +194,10 @@ export function TextReader({ getDocumentText, isOpen, onClose }: TextReaderProps
       <div className="px-4 pb-4 space-y-3">
         {/* Voice */}
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">Voice</label>
+          <label className="text-xs font-medium text-muted-foreground">{tt("Voice")}</label>
           <Select value={selectedVoice} onValueChange={setSelectedVoice}>
             <SelectTrigger className="h-8 text-xs">
-              <SelectValue placeholder="Select voice" />
+              <SelectValue placeholder={tt("Select voice")} />
             </SelectTrigger>
             <SelectContent className="max-h-[200px]">
               {voices.map(v => (
@@ -211,7 +212,7 @@ export function TextReader({ getDocumentText, isOpen, onClose }: TextReaderProps
         {/* Speed */}
         <div className="space-y-1">
           <div className="flex justify-between">
-            <label className="text-xs font-medium text-muted-foreground">Speed</label>
+            <label className="text-xs font-medium text-muted-foreground">{tt("Speed")}</label>
             <span className="text-xs text-muted-foreground">{rate}x</span>
           </div>
           <Slider value={[rate]} min={0.5} max={3} step={0.25} onValueChange={([v]) => setRate(v)} className="w-full" />
@@ -220,7 +221,7 @@ export function TextReader({ getDocumentText, isOpen, onClose }: TextReaderProps
         {/* Pitch */}
         <div className="space-y-1">
           <div className="flex justify-between">
-            <label className="text-xs font-medium text-muted-foreground">Pitch</label>
+            <label className="text-xs font-medium text-muted-foreground">{tt("Pitch")}</label>
             <span className="text-xs text-muted-foreground">{pitch}</span>
           </div>
           <Slider value={[pitch]} min={0.5} max={2} step={0.1} onValueChange={([v]) => setPitch(v)} className="w-full" />
@@ -229,7 +230,7 @@ export function TextReader({ getDocumentText, isOpen, onClose }: TextReaderProps
         {/* Volume */}
         <div className="space-y-1">
           <div className="flex justify-between">
-            <label className="text-xs font-medium text-muted-foreground">Volume</label>
+            <label className="text-xs font-medium text-muted-foreground">{tt("Volume")}</label>
             <span className="text-xs text-muted-foreground">{Math.round(volume * 100)}%</span>
           </div>
           <Slider value={[volume]} min={0} max={1} step={0.1} onValueChange={([v]) => setVolume(v)} className="w-full" />

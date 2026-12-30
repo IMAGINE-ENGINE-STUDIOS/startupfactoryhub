@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { fillSignatureField, markSignatureFields, signatureFieldFromEvent } from "@/lib/signatureFields";
 import { cropSignatureCanvas } from "@/lib/signatureImage";
 import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
@@ -291,7 +292,7 @@ export function LightPaperDocument({
     setVisiblePage(1);
     setTotalPages(Math.max(pages.length, 1));
     if (recoveredHtml) setDocumentContent(recoveredHtml);
-    toast.warning("The damaged page preview was removed. The editable document page has been restored.");
+    toast.warning(tt("The damaged page preview was removed. The editable document page has been restored."));
   }, [viewMode, viewModeImages, pages, documentContent]);
 
   // Scale PDF reconstructed content to fit within the editor container
@@ -458,7 +459,7 @@ export function LightPaperDocument({
         if (editorRef.current) editorRef.current.innerHTML = '';
         setDocumentContent('');
         
-        toast.success(`DOCX loaded: ${parsed.editablePages.length} editable pages`);
+        toast.success(tt("DOCX loaded: {0} editable pages", parsed.editablePages.length));
         setProjectTitle(uploadedContent.title);
         setCurrentProjectId(null);
         onContentLoaded?.();
@@ -511,7 +512,7 @@ export function LightPaperDocument({
         const detFormat = parsed.metadata?.detectedFormat || parsed.detectedFormat || uploadedContent.metadata?.detectedFormat;
         if (detFormat && detFormat in PAGE_FORMATS) {
           setPageFormat(detFormat as PageFormat);
-          toast.info(`Format: ${PAGE_FORMATS[detFormat as PageFormat]?.name || detFormat.toUpperCase()}`);
+          toast.info(tt("Format: {0}", String(PAGE_FORMATS[detFormat as PageFormat]?.name || detFormat.toUpperCase())));
         }
         
         // Clear editor to prevent JSON from showing
@@ -521,7 +522,7 @@ export function LightPaperDocument({
         setDocumentContent('');
         
         const modeLabel = parsed.mode === 'hybrid' ? 'Edit Mode (hybrid)' : 'View Mode';
-        toast.success(`${modeLabel}: ${validImages.length} pages loaded`);
+        toast.success(tt("{0}: {1} pages loaded", modeLabel, validImages.length));
         setProjectTitle(uploadedContent.title);
         setCurrentProjectId(null);
         onContentLoaded?.();
@@ -634,7 +635,7 @@ export function LightPaperDocument({
         if (editorRef.current) editorRef.current.innerHTML = '';
         setDocumentContent('');
         
-        toast.success(`Document loaded: ${pageImages.length} pages (layout preserved)`);
+        toast.success(tt("Document loaded: {0} pages (layout preserved)", pageImages.length));
         setProjectTitle(uploadedContent.title);
         setCurrentProjectId(null);
         onContentLoaded?.();
@@ -702,7 +703,7 @@ export function LightPaperDocument({
       requestAnimationFrame(() => triggerPagination(0));
     }
     
-    toast.success(`Document loaded`);
+    toast.success(tt("Document loaded"));
     setProjectTitle(uploadedContent.title);
     setCurrentProjectId(null);
     onContentLoaded?.();
@@ -818,7 +819,7 @@ export function LightPaperDocument({
           if (content.pageFormat) setPageFormat(content.pageFormat);
           if (content.orientation) setOrientation(content.orientation);
         }
-        toast.success("Restored your last working draft");
+        toast.success(tt("Restored your last working draft"));
       } catch (err) {
         console.error("Draft restore failed:", err);
       }
@@ -940,7 +941,7 @@ export function LightPaperDocument({
           if (content.uploadedFileType) setUploadedFileType(content.uploadedFileType);
           if (editorRef.current) editorRef.current.innerHTML = '';
           setDocumentContent('');
-          toast.success("Document restored");
+          toast.success(tt("Document restored"));
         } else {
           // Reset view mode when loading a non-view saved project
           setViewMode(false);
@@ -979,7 +980,7 @@ export function LightPaperDocument({
               setPages([recoveredHtml]);
             }
 
-            toast.success("Document loaded successfully");
+            toast.success(tt("Document loaded successfully"));
           }
         }
       }
@@ -1348,8 +1349,8 @@ export function LightPaperDocument({
       lastOverflowToastRef.current = nowTs;
       toast.info(
         overflowPages.length > 1
-          ? `Content flowed into ${overflowPages.length} new pages`
-          : `Content moved to page ${currentPage + 1}`
+          ? tt("Content flowed into {0} new pages", overflowPages.length)
+          : tt("Content moved to page {0}", currentPage + 1)
       );
     }
   }, [currentPage, viewMode, pageFormat, orientation, splitHtmlIntoPages]);
@@ -1431,10 +1432,10 @@ export function LightPaperDocument({
           }
         }
         setCurrentVersionIndex(newIndex);
-        toast.success(`Restored version ${newIndex + 1}`);
+        toast.success(tt("Restored version {0}", newIndex + 1));
       }
     } else {
-      toast.info("No previous versions available");
+      toast.info(tt("No previous versions available"));
     }
   };
   const goToNextVersion = async () => {
@@ -1457,10 +1458,10 @@ export function LightPaperDocument({
           }
         }
         setCurrentVersionIndex(newIndex);
-        toast.success(`Restored version ${newIndex + 1}`);
+        toast.success(tt("Restored version {0}", newIndex + 1));
       }
     } else {
-      toast.info("No later versions available");
+      toast.info(tt("No later versions available"));
     }
   };
 
@@ -1495,7 +1496,7 @@ export function LightPaperDocument({
     }
 
     if (!content) {
-      toast.info("No searchable content found");
+      toast.info(tt("No searchable content found"));
       return;
     }
     
@@ -1528,9 +1529,9 @@ export function LightPaperDocument({
     
     if (matches.length > 0) {
       highlightSearchMatch(matches[0], query.length);
-      toast.success(`Found ${matches.length} match${matches.length > 1 ? 'es' : ''}`);
+      toast.success(tt("Found {0} match{1}", matches.length, String(matches.length > 1 ? 'es' : '')));
     } else {
-      toast.info("No matches found");
+      toast.info(tt("No matches found"));
     }
   };
 
@@ -1693,8 +1694,8 @@ export function LightPaperDocument({
       }
     }
     saveSelection();
-    if (command === "insertUnorderedList") toast.success("Bullet list created");
-    else if (command === "insertOrderedList") toast.success("Numbered list created");
+    if (command === "insertUnorderedList") toast.success(tt("Bullet list created"));
+    else if (command === "insertOrderedList") toast.success(tt("Numbered list created"));
   };
   const applyHeading = (tag: string) => {
     const target = getActiveEditable();
@@ -1703,16 +1704,16 @@ export function LightPaperDocument({
 
     const selection = window.getSelection();
     if (!selection || selection.rangeCount === 0) {
-      toast.error("Please select text first");
+      toast.error(tt("Please select text first"));
       return;
     }
 
     try {
       document.execCommand('formatBlock', false, `<${tag}>`);
-      toast.success(`Applied ${tag.toUpperCase()}`);
+      toast.success(tt("Applied {0}", tag.toUpperCase()));
     } catch (error) {
       console.error('Error applying heading:', error);
-      toast.error("Failed to apply heading");
+      toast.error(tt("Failed to apply heading"));
     }
   };
   const toggleDarkMode = () => {
@@ -1736,7 +1737,7 @@ export function LightPaperDocument({
       if (editorRef.current) {
         editorRef.current.style.color = 'white';
       }
-      toast.success("Dark mode enabled");
+      toast.success(tt("Dark mode enabled"));
     } else {
       // Light mode: white background, black text
       if (pageElement) {
@@ -1752,7 +1753,7 @@ export function LightPaperDocument({
       if (editorRef.current) {
         editorRef.current.style.color = 'black';
       }
-      toast.success("Light mode enabled");
+      toast.success(tt("Light mode enabled"));
     }
   };
 
@@ -1761,10 +1762,10 @@ export function LightPaperDocument({
       editorRef.current.focus();
       execCommand("hiliteColor", color);
       if (color === "transparent") {
-        toast.success("Highlight removed");
+        toast.success(tt("Highlight removed"));
         setIsHighlighterActive(false);
       } else {
-        toast.success("Text highlighted");
+        toast.success(tt("Text highlighted"));
       }
     }
   };
@@ -1773,10 +1774,10 @@ export function LightPaperDocument({
     setSelectedHighlight(color);
     if (color === "transparent") {
       setIsHighlighterActive(false);
-      toast.info("Highlighter deactivated");
+      toast.info(tt("Highlighter deactivated"));
     } else {
       setIsHighlighterActive(true);
-      toast.success("Highlighter active - select text to highlight");
+      toast.success(tt("Highlighter active - select text to highlight"));
     }
   };
 
@@ -1831,7 +1832,7 @@ export function LightPaperDocument({
         }
       ]);
       clearSignCanvas();
-      toast.success("Signature saved!");
+      toast.success(tt("Signature saved!"));
     }
     setIsDrawingSignature(false);
   };
@@ -1846,13 +1847,13 @@ export function LightPaperDocument({
       ctx.lineWidth = 3;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      toast.success("Canvas cleared");
+      toast.success(tt("Canvas cleared"));
     }
   };
 
   const addTextSignature = () => {
     if (!textSignature.trim()) {
-      toast.error("Please enter text for signature");
+      toast.error(tt("Please enter text for signature"));
       return;
     }
     setSignatures([
@@ -1864,7 +1865,7 @@ export function LightPaperDocument({
       }
     ]);
     setTextSignature("");
-    toast.success("Signature added!");
+    toast.success(tt("Signature added!"));
   };
 
   const insertSignature = (signature: {type: "draw" | "text", data: string, id: string}) => {
@@ -1875,12 +1876,12 @@ export function LightPaperDocument({
       pendingSignFieldRef.current = null;
       setShowSignDialog(false);
       if (editorRef.current) setDocumentContent(editorRef.current.innerHTML);
-      toast.success("Signature placed on the line");
+      toast.success(tt("Signature placed on the line"));
       return;
     }
     setDraggingSignature({ ...signature, id: Date.now().toString() });
     setShowSignDialog(false);
-    toast.info("Click/tap on the document to place the signature. Press Escape to cancel.");
+    toast.info(tt("Click/tap on the document to place the signature. Press Escape to cancel."));
   };
 
   // ── Auto signature fields: detect long underscore runs and make them clickable
@@ -1892,7 +1893,7 @@ export function LightPaperDocument({
       const created = markSignatureFields(container);
       if (created > 0) {
         toast.info(
-          `${created} signature line${created > 1 ? "s" : ""} detected — click the blue line to sign`
+          tt("{0} signature line{1} detected — click the blue line to sign", created, String(created > 1 ? "s" : ""))
         );
       }
     }, 700);
@@ -2105,11 +2106,11 @@ export function LightPaperDocument({
         document.removeEventListener('touchmove', moveResize);
         document.removeEventListener('mouseup', endResize);
         document.removeEventListener('touchend', endResize);
-        toast.success("Signature removed");
+        toast.success(tt("Signature removed"));
       });
 
       currentParent.appendChild(signatureElement);
-      toast.success("Signature placed! Double-tap to remove.");
+      toast.success(tt("Signature placed! Double-tap to remove."));
     };
 
     const placeSignature = (e: MouseEvent | TouchEvent) => {
@@ -2134,7 +2135,7 @@ export function LightPaperDocument({
       if (e.key === 'Escape') {
         setDraggingSignature(null);
         setSignaturePreviewPosition(null);
-        toast.info("Signature placement cancelled");
+        toast.info(tt("Signature placement cancelled"));
       }
     };
 
@@ -2158,7 +2159,7 @@ export function LightPaperDocument({
 
   const deleteSignature = (id: string) => {
     setSignatures(signatures.filter(sig => sig.id !== id));
-    toast.success("Signature removed!");
+    toast.success(tt("Signature removed!"));
   };
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -2169,17 +2170,17 @@ export function LightPaperDocument({
 
     // Validate file size (max 20MB)
     if (file.size > 20 * 1024 * 1024) {
-      toast.error("File size must be less than 20MB");
+      toast.error(tt("File size must be less than 20MB"));
       return;
     }
 
     try {
       const user = (await supabase.auth.getUser()).data.user;
       if (!user) {
-        toast.error("Please sign in to upload files");
+        toast.error(tt("Please sign in to upload files"));
         return;
       }
-      toast.info("Uploading...");
+      toast.info(tt("Uploading..."));
       const fileName = `${Date.now()}_${file.name.replace(/[^\w.\-]/g, "_")}`;
       const filePath = `${user.id}/${fileName}`;
       const {
@@ -2225,10 +2226,10 @@ export function LightPaperDocument({
       } else {
         editorRef.current?.appendChild(img);
       }
-      toast.success("Uploaded");
+      toast.success(tt("Uploaded"));
     } catch (error: any) {
       console.error("Upload error:", error);
-      toast.error(error.message || "Upload failed");
+      toast.error(error.message || tt("Upload failed"));
     }
   };
   const insertCalculatorResult = (value: string) => {
@@ -2298,9 +2299,9 @@ export function LightPaperDocument({
         if (editorRef.current) {
           await saveVersionToDatabase(editorRef.current.innerHTML, "manual", `Saved: ${projectTitle}`);
         }
-        toast.success("Document saved");
+        toast.success(tt("Document saved"));
       } catch (error: any) {
-        toast.error(`Failed to save document${error?.message ? `: ${error.message}` : ""}`);
+        toast.error(tt("Failed to save document{0}", String(error?.message ? `: ${error.message}` : "")));
       } finally {
         setIsSaving(false);
       }
@@ -2312,7 +2313,7 @@ export function LightPaperDocument({
   // Save (overwrite or create new)
   const handleSaveToAccount = async () => {
     if (!projectTitle.trim()) {
-      toast.error("Please enter a document title");
+      toast.error(tt("Please enter a document title"));
       return;
     }
 
@@ -2336,10 +2337,10 @@ export function LightPaperDocument({
         } catch (error) {
           console.error('Error cleaning up versions:', error);
         }
-        toast.success("Document saved");
+        toast.success(tt("Document saved"));
       }
     } catch (error: any) {
-      toast.error(`Failed to save document${error?.message ? `: ${error.message}` : ""}`);
+      toast.error(tt("Failed to save document{0}", String(error?.message ? `: ${error.message}` : "")));
     } finally {
       setIsSaving(false);
     }
@@ -2348,7 +2349,7 @@ export function LightPaperDocument({
   // Save as new file (creates a copy)
   const handleSaveAsNew = async () => {
     if (!projectTitle.trim()) {
-      toast.error("Please enter a document title");
+      toast.error(tt("Please enter a document title"));
       return;
     }
 
@@ -2363,10 +2364,10 @@ export function LightPaperDocument({
         setProjectTitle(copyTitle);
         setLastSaved(new Date());
         setShowSaveDialog(false);
-        toast.success(`Saved as "${copyTitle}"`);
+        toast.success(tt("Saved as \"{0}\"", copyTitle));
       }
     } catch (error) {
-      toast.error("Failed to save copy");
+      toast.error(tt("Failed to save copy"));
     } finally {
       setIsSaving(false);
     }
@@ -2405,16 +2406,16 @@ export function LightPaperDocument({
       link.download = `${projectTitle || 'Document'}.html`;
       link.click();
       URL.revokeObjectURL(url);
-      toast.success("HTML file downloaded");
+      toast.success(tt("HTML file downloaded"));
     } catch (error) {
       console.error('Download error:', error);
-      toast.error("Failed to download HTML file");
+      toast.error(tt("Failed to download HTML file"));
     }
   };
 
   const handleDownloadDOCX = async () => {
     try {
-      toast.loading("Preparing Word document...");
+      toast.loading(tt("Preparing Word document..."));
       
       // Create a simple text version of the document
       const textContent = pages.map((page, idx) => {
@@ -2433,16 +2434,16 @@ export function LightPaperDocument({
       URL.revokeObjectURL(url);
       
       toast.dismiss();
-      toast.success("Document downloaded as text file");
+      toast.success(tt("Document downloaded as text file"));
     } catch (error) {
       console.error('Download error:', error);
       toast.dismiss();
-      toast.error("Failed to download document");
+      toast.error(tt("Failed to download document"));
     }
   };
   const handlePrint = async () => {
     try {
-      toast.loading("Preparing document for print...");
+      toast.loading(tt("Preparing document for print..."));
       
       const pdf = new jsPDF(orientation === 'portrait' ? 'p' : 'l', 'mm', pageFormat);
       const pdfWidth = orientation === 'portrait' ? PAGE_FORMATS[pageFormat].width * 10 : PAGE_FORMATS[pageFormat].height * 10;
@@ -2451,7 +2452,7 @@ export function LightPaperDocument({
       const pageElement = containerRef.current?.querySelector('.page') as HTMLElement;
       if (!pageElement) {
         toast.dismiss();
-        toast.error("No document found");
+        toast.error(tt("No document found"));
         return;
       }
       
@@ -2505,17 +2506,17 @@ export function LightPaperDocument({
       window.open(pdfUrl, '_blank');
       
       toast.dismiss();
-      toast.success(`Document ready for printing`);
+      toast.success(tt("Document ready for printing"));
     } catch (error) {
       console.error('Print error:', error);
       toast.dismiss();
-      toast.error("Failed to prepare document for printing");
+      toast.error(tt("Failed to prepare document for printing"));
     }
   };
 
   const handleExportPDF = async () => {
     try {
-      toast.loading("Generating PDF...");
+      toast.loading(tt("Generating PDF..."));
       
       let pdf = new jsPDF(orientation === 'portrait' ? 'p' : 'l', 'mm', pageFormat);
       const pdfWidth = orientation === 'portrait' ? PAGE_FORMATS[pageFormat].width * 10 : PAGE_FORMATS[pageFormat].height * 10;
@@ -2690,7 +2691,7 @@ export function LightPaperDocument({
         const pageElement = containerRef.current?.querySelector('.page') as HTMLElement;
         if (!pageElement) {
           toast.dismiss();
-          toast.error("No document found");
+          toast.error(tt("No document found"));
           return;
         }
         
@@ -2735,11 +2736,11 @@ export function LightPaperDocument({
       
       pdf.save(`${projectTitle || 'Document'}.pdf`);
       toast.dismiss();
-      toast.success(`PDF exported successfully!`);
+      toast.success(tt("PDF exported successfully!"));
     } catch (error) {
       console.error('Export PDF error:', error);
       toast.dismiss();
-      toast.error("Failed to export PDF");
+      toast.error(tt("Failed to export PDF"));
     }
   };
 
@@ -2787,7 +2788,7 @@ export function LightPaperDocument({
           savedRangeRef.current = range.cloneRange();
         }
       }, 100);
-      toast.success("New editable PDF page added");
+      toast.success(tt("New editable PDF page added"));
       return;
     }
     
@@ -2815,7 +2816,7 @@ export function LightPaperDocument({
           sel?.addRange(range);
         }
       }, 150);
-      toast.success("New page added");
+      toast.success(tt("New page added"));
       return;
     }
     
@@ -2833,12 +2834,12 @@ export function LightPaperDocument({
       editorRef.current.innerHTML = newPage;
       setDocumentContent(newPage);
     }
-    toast.success("New page added");
+    toast.success(tt("New page added"));
   };
 
   const deletePage = (pageNum: number) => {
     if (pages.length <= 1) {
-      toast.error("Cannot delete the last page");
+      toast.error(tt("Cannot delete the last page"));
       return;
     }
     
@@ -2860,7 +2861,7 @@ export function LightPaperDocument({
       setDocumentContent(newPages[newCurrentPage - 1]);
     }
     
-    toast.success(`Page ${pageNum} deleted`);
+    toast.success(tt("Page {0} deleted", pageNum));
   };
 
   const duplicatePage = (pageNum: number) => {
@@ -2879,7 +2880,7 @@ export function LightPaperDocument({
       editorRef.current.innerHTML = pageToDuplicate;
       setDocumentContent(pageToDuplicate);
     }
-    toast.success(`Page ${pageNum} duplicated as page ${newPageNum}`);
+    toast.success(tt("Page {0} duplicated as page {1}", pageNum, newPageNum));
   };
 
   const rotatePage = (pageNum: number) => {
@@ -2916,7 +2917,7 @@ export function LightPaperDocument({
       setDocumentContent(newPages[pageNum - 1]);
     }
     
-    toast.success(`Page ${pageNum} rotated ${newRotation}°`);
+    toast.success(tt("Page {0} rotated {1}°", pageNum, newRotation));
   };
 
   const movePage = (from: number, to: number) => {
@@ -2971,7 +2972,7 @@ export function LightPaperDocument({
       setDocumentContent(newPages[newCurrentPage - 1]);
     }
     
-    toast.success(`Page moved from position ${from} to ${to}`);
+    toast.success(tt("Page moved from position {0} to {1}", from, to));
   };
 
   const getPageDimensions = () => {
@@ -3083,7 +3084,7 @@ export function LightPaperDocument({
   // Text box management functions — click-to-place mode
   const addTextBox = () => {
     setPlacingTextBox(true);
-    toast.info("Click on the document to place the text box");
+    toast.info(tt("Click on the document to place the text box"));
   };
 
   // Handle text box placement via click on document
@@ -3130,13 +3131,13 @@ export function LightPaperDocument({
       };
       setOverlayTextBoxes(prev => [...prev, newBox]);
       setPlacingTextBox(false);
-      toast.success("Text box placed");
+      toast.success(tt("Text box placed"));
     };
 
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setPlacingTextBox(false);
-        toast.info("Text box placement cancelled");
+        toast.info(tt("Text box placement cancelled"));
       }
     };
 
@@ -3195,7 +3196,7 @@ export function LightPaperDocument({
 
   const deleteTextBox = (id: string) => {
     setOverlayTextBoxes(boxes => boxes.filter(box => box.id !== id));
-    toast.success("Text box deleted");
+    toast.success(tt("Text box deleted"));
   };
 
   // Color picker function
@@ -3206,7 +3207,7 @@ export function LightPaperDocument({
       const computedStyle = window.getComputedStyle(target);
       const bgColor = computedStyle.backgroundColor;
       updateTextBox(selectedTextBoxId, { backgroundColor: bgColor });
-      toast.success(`Color picked: ${bgColor}`);
+      toast.success(tt("Color picked: {0}", bgColor));
       setIsColorPickerActive(false);
       setSelectedTextBoxId(null);
       return;
@@ -3218,7 +3219,7 @@ export function LightPaperDocument({
   
   const applyAIContent = (html: string, mode: ApplyMode) => {
     const editor = editorRef.current;
-    if (!editor || viewMode) { toast.error("Switch to edit mode to insert Genius content"); return; }
+    if (!editor || viewMode) { toast.error(tt("Switch to edit mode to insert Genius content")); return; }
     const clean = DOMPurify.sanitize(html);
     if (mode === "replace") {
       editor.innerHTML = clean;
@@ -3238,7 +3239,7 @@ export function LightPaperDocument({
     setDocumentContent(editor.innerHTML);
     setPages(prev => { const np = [...prev]; np[currentPage - 1] = editor.innerHTML; return np; });
     setTimeout(() => checkAndHandleOverflow(), 50);
-    toast.success("Genius content added to the document");
+    toast.success(tt("Genius content added to the document"));
   };
 
   const getAIDocument = () => {
@@ -3252,7 +3253,7 @@ export function LightPaperDocument({
   };
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="relative flex h-full min-h-0">
     <LightPaperAISidebar docKey={currentProjectId || "draft"} getDocument={getAIDocument} onApply={applyAIContent} />
     <div className="flex flex-col h-full min-h-0 flex-1 min-w-0">
       {/* Desktop Toolbar */}
@@ -3358,7 +3359,7 @@ export function LightPaperDocument({
               {/* Text Color Picker */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="Text Color">
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title={tt("Text Color")}>
                     <div className="relative">
                       <Palette className="h-4 w-4" />
                       <div 
@@ -3385,7 +3386,7 @@ export function LightPaperDocument({
                   </div>
                   <div className="border-t px-2 py-2 flex items-center gap-2">
                     <label htmlFor="custom-text-color" className="text-xs text-muted-foreground flex-1 cursor-pointer">
-                      Custom color
+                      {tt("Custom color")}
                     </label>
                     <div
                       className="relative w-7 h-7 rounded border-2 border-border overflow-hidden"
@@ -3403,7 +3404,7 @@ export function LightPaperDocument({
                           execCommand("foreColor", e.target.value);
                         }}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                        title="Pick any color"
+                        title={tt("Pick any color")}
                       />
                     </div>
                   </div>
@@ -3419,7 +3420,7 @@ export function LightPaperDocument({
                     <SelectItem key={color} value={color}>
                       <div className="flex items-center gap-2">
                         <div className="w-4 h-4 border" style={{ backgroundColor: color }} />
-                        {color === "transparent" ? "None" : color}
+                        {color === "transparent" ? tt("None") : color}
                       </div>
                     </SelectItem>
                   ))}
@@ -3429,16 +3430,16 @@ export function LightPaperDocument({
 
             {/* Text Formatting */}
             <div className="flex gap-0.5 border-l pl-1">
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => execCommand("bold")} title="Bold (Ctrl+B)">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => execCommand("bold")} title={tt("Bold (Ctrl+B)")}>
                 <Bold className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => execCommand("italic")} title="Italic (Ctrl+I)">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => execCommand("italic")} title={tt("Italic (Ctrl+I)")}>
                 <Italic className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => execCommand("underline")} title="Underline (Ctrl+U)">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => execCommand("underline")} title={tt("Underline (Ctrl+U)")}>
                 <Underline className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => execCommand("strikeThrough")} title="Strikethrough">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => execCommand("strikeThrough")} title={tt("Strikethrough")}>
                 <Strikethrough className="h-4 w-4" />
               </Button>
             </div>
@@ -3447,29 +3448,29 @@ export function LightPaperDocument({
             <div className="flex gap-0.5 border-l pl-1">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="Alignment & lists">
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title={tt("Alignment & lists")}>
                     <AlignLeft className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="min-w-0 w-auto p-1">
                   <DropdownMenuItem onClick={() => execCommand("justifyLeft")} className="gap-2 px-2 py-1.5">
-                    <AlignLeft className="h-4 w-4" /> Left
+                    <AlignLeft className="h-4 w-4" /> {tt("Left")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => execCommand("justifyCenter")} className="gap-2 px-2 py-1.5">
-                    <AlignCenter className="h-4 w-4" /> Center
+                    <AlignCenter className="h-4 w-4" /> {tt("Center")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => execCommand("justifyRight")} className="gap-2 px-2 py-1.5">
-                    <AlignRight className="h-4 w-4" /> Right
+                    <AlignRight className="h-4 w-4" /> {tt("Right")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => execCommand("justifyFull")} className="gap-2 px-2 py-1.5">
-                    <AlignJustify className="h-4 w-4" /> Justify
+                    <AlignJustify className="h-4 w-4" /> {tt("Justify")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => execCommand("insertUnorderedList")} className="gap-2 px-2 py-1.5">
-                    <List className="h-4 w-4" /> Bullet list
+                    <List className="h-4 w-4" /> {tt("Bullet list")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => execCommand("insertOrderedList")} className="gap-2 px-2 py-1.5">
-                    <ListOrdered className="h-4 w-4" /> Numbered list
+                    <ListOrdered className="h-4 w-4" /> {tt("Numbered list")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -3484,7 +3485,7 @@ export function LightPaperDocument({
                   className="h-8 w-8 p-0" 
                   onClick={goToPreviousVersion}
                   disabled={currentVersionIndex <= 0}
-                  title="Previous Version"
+                  title={tt("Previous Version")}
                 >
                   <Undo className="h-4 w-4" />
                 </Button>
@@ -3497,7 +3498,7 @@ export function LightPaperDocument({
                   className="h-8 w-8 p-0" 
                   onClick={goToNextVersion}
                   disabled={currentVersionIndex >= versions.length - 1}
-                  title="Next Version"
+                  title={tt("Next Version")}
                 >
                   <Redo className="h-4 w-4" />
                 </Button>
@@ -3511,19 +3512,19 @@ export function LightPaperDocument({
               <input id="lp-any-file-input" type="file" accept="*/*" onChange={handleImageUpload} className="hidden" />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="Upload">
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title={tt("Upload")}>
                     <Plus className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-44 p-1">
                   <DropdownMenuItem onClick={() => (document.getElementById("lp-any-file-input") as HTMLInputElement | null)?.click()} className="gap-2 px-2 py-1.5">
-                    <Upload className="h-4 w-4" /> Upload file
+                    <Upload className="h-4 w-4" /> {tt("Upload file")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="gap-2 px-2 py-1.5">
-                    <Image className="h-4 w-4" /> Upload media
+                    <Image className="h-4 w-4" /> {tt("Upload media")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setShowUploadDialog(true)} className="gap-2 px-2 py-1.5">
-                    <FileText className="h-4 w-4" /> Import document
+                    <FileText className="h-4 w-4" /> {tt("Import document")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -3531,7 +3532,7 @@ export function LightPaperDocument({
 
             {/* Calculator */}
             <div className="flex gap-0.5 border-l pl-1">
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowCalculator(true)} title="Calculator">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowCalculator(true)} title={tt("Calculator")}>
                 <Calculator className="h-4 w-4" />
               </Button>
             </div>
@@ -3539,7 +3540,7 @@ export function LightPaperDocument({
             {/* Read Aloud */}
             <div className="flex gap-0.5 border-l pl-1">
 
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowTextReader(true)} title="Read Aloud">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowTextReader(true)} title={tt("Read Aloud")}>
                 <Volume2 className="h-4 w-4" />
               </Button>
             </div>
@@ -3556,7 +3557,7 @@ export function LightPaperDocument({
                     // DOCX Editable Mode: toggle between edit and view
                     if (editMode && originalFile) {
                       // Switch to View Mode: re-parse as images
-                      toast.info('Switching to View Mode...');
+                      toast.info(tt("Switching to View Mode..."));
                       try {
                         const result = await parseDocumentAsImages(originalFile);
                         if (result.images && result.images.length > 0) {
@@ -3567,11 +3568,11 @@ export function LightPaperDocument({
                           setEditMode(false);
                           setEditTextLayers([]);
                           setTotalPages(result.images.length);
-                          toast.success('View Mode loaded');
+                          toast.success(tt("View Mode loaded"));
                         }
                       } catch (err) {
                         console.error('Failed to switch to view mode:', err);
-                        toast.error('Failed to switch mode');
+                        toast.error(tt("Failed to switch mode"));
                       }
                     } else {
                       setEditMode(true);
@@ -3580,7 +3581,7 @@ export function LightPaperDocument({
                     // View mode with images - check if DOCX to allow editable switch
                     if (!editMode && uploadedFileType === 'docx' && originalFile) {
                       // Switch to DOCX Editable Mode
-                      toast.info('Switching to Edit Mode...');
+                      toast.info(tt("Switching to Edit Mode..."));
                       try {
                         const result = await parseDocumentForEditing(originalFile);
                         if (result.editablePages && result.editablePages.length > 0) {
@@ -3591,15 +3592,15 @@ export function LightPaperDocument({
                           setEditMode(true);
                           setEditTextLayers([]);
                           setTotalPages(result.editablePages.length);
-                          toast.success('Edit Mode loaded');
+                          toast.success(tt("Edit Mode loaded"));
                         }
                       } catch (err) {
                         console.error('Failed to switch to edit mode:', err);
-                        toast.error('Failed to switch mode');
+                        toast.error(tt("Failed to switch mode"));
                       }
                     } else if (!editMode && uploadedFileType === 'pdf' && originalFile) {
                       // PDF: switch from View to Edit — re-parse into Word-compatible flowing text
-                      toast.info('Preparing editable document...');
+                      toast.info(tt("Preparing editable document..."));
                       try {
                         const result = await parseDocumentForEditing(originalFile);
                         if (result.html && result.html.trim()) {
@@ -3619,26 +3620,26 @@ export function LightPaperDocument({
                             );
                           }
                           setEditMode(true);
-                          toast.success('Edit mode ready');
+                          toast.success(tt("Edit mode ready"));
                         } else {
                           setEditMode(true);
-                          toast.info('Edit mode enabled — use Text Box tool to annotate');
+                          toast.info(tt("Edit mode enabled — use Text Box tool to annotate"));
                         }
                       } catch (err) {
                         console.error('Failed to prepare editable document:', err);
                         setEditMode(true);
-                        toast.info('Edit mode enabled — use Text Box tool to annotate');
+                        toast.info(tt("Edit mode enabled — use Text Box tool to annotate"));
                       }
                     } else if (!editMode && uploadedFileType === 'pdf' && editTextLayers.length > 0) {
                       // PDF: text layers already loaded (from initial upload or restore) — just toggle
                       console.log('[Edit Toggle] PDF text layers already loaded, toggling editMode on');
                       setEditMode(true);
-                      toast.success('Edit mode ready — click text to edit');
+                      toast.success(tt("Edit mode ready — click text to edit"));
                     } else {
                       // Toggle overlay edit mode for PDF (hybrid approach)
                       setEditMode(!editMode);
                       if (!editMode && editTextLayers.length === 0) {
-                        toast.info('Edit mode enabled — use Text Box tool to annotate');
+                        toast.info(tt("Edit mode enabled — use Text Box tool to annotate"));
                       }
                     }
                   } else {
@@ -3650,9 +3651,9 @@ export function LightPaperDocument({
                     }
                   }
                 }}
-                title={editMode ? "Switch to View Mode" : "Switch to Edit Mode"}
+                title={editMode ? tt("Switch to View Mode") : tt("Switch to Edit Mode")}
               >
-                {editMode ? <><Eye className="h-4 w-4" /> View</> : <><Edit3 className="h-4 w-4" /> Edit</>}
+                {editMode ? <><Eye className="h-4 w-4" /> {tt("View")}</> : <><Edit3 className="h-4 w-4" /> {tt("Edit")}</>}
               </Button>
               {viewMode && (
                 <>
@@ -3661,7 +3662,7 @@ export function LightPaperDocument({
                     size="sm" 
                     className="h-8 w-8 p-0" 
                     onClick={addTextBox}
-                    title="Add Text Box"
+                    title={tt("Add Text Box")}
                   >
                     <Plus className="h-4 w-4" />
                   </Button>
@@ -3670,7 +3671,7 @@ export function LightPaperDocument({
                     size="sm" 
                     className="h-8 w-8 p-0" 
                     onClick={() => setIsColorPickerActive(!isColorPickerActive)}
-                    title="Color Picker (click element to pick color)"
+                    title={tt("Color Picker (click element to pick color)")}
                   >
                     <Pipette className="h-4 w-4" />
                   </Button>
@@ -3680,14 +3681,14 @@ export function LightPaperDocument({
 
             {/* Search */}
             <div className="flex gap-0.5 border-l pl-1">
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowSearchDialog(true)} title="Find (Ctrl+F)">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowSearchDialog(true)} title={tt("Find (Ctrl+F)")}>
                 <Search className="h-4 w-4" />
               </Button>
             </div>
 
             {/* Keyboard Shortcuts */}
             <div className="flex gap-0.5 border-l pl-1">
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowShortcutsDialog(true)} title="Keyboard Shortcuts (Ctrl+/)">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowShortcutsDialog(true)} title={tt("Keyboard Shortcuts (Ctrl+/)")}>
                 <Keyboard className="h-4 w-4" />
               </Button>
             </div>
@@ -3699,7 +3700,7 @@ export function LightPaperDocument({
                 size="sm" 
                 className="h-8 w-8 p-0" 
                 onClick={() => setShowComments(!showComments)} 
-                title="Toggle Comments"
+                title={tt("Toggle Comments")}
               >
                 <MessageSquare className="h-4 w-4" />
               </Button>
@@ -3712,7 +3713,7 @@ export function LightPaperDocument({
                 size="sm" 
                 className="h-8 w-8 p-0" 
                 onClick={() => setShowPagePanel(!showPagePanel)} 
-                title="Toggle Pages Panel"
+                title={tt("Toggle Pages Panel")}
               >
                 <FileText className="h-4 w-4" />
               </Button>
@@ -3721,7 +3722,7 @@ export function LightPaperDocument({
                 size="sm" 
                 className="h-8 w-8 p-0" 
                 onClick={() => setShowVersionHistory(true)} 
-                title="Version History (Time Machine)"
+                title={tt("Version History (Time Machine)")}
               >
                 <HistoryIcon className="h-4 w-4" />
               </Button>
@@ -3730,7 +3731,7 @@ export function LightPaperDocument({
                 size="sm" 
                 className="h-8 w-8 p-0" 
                 onClick={() => setShowTaskRegistry(true)} 
-                title="AI Task Log"
+                title={tt("AI Task Log")}
               >
                 <BookOpen className="h-4 w-4" />
               </Button>
@@ -3807,7 +3808,7 @@ export function LightPaperDocument({
                   console.log('[Mobile Edit Toggle] viewMode:', viewMode, 'editMode:', editMode, 'uploadedFileType:', uploadedFileType, 'originalFile:', !!originalFile, 'editTextLayers:', editTextLayers.length);
                   if (viewMode && viewModeImages.length > 0) {
                     if (!editMode && uploadedFileType === 'pdf' && originalFile) {
-                      toast.info('Preparing editable document...');
+                      toast.info(tt("Preparing editable document..."));
                       try {
                         const result = await parseDocumentForEditing(originalFile);
                         if (result.html && result.html.trim()) {
@@ -3827,19 +3828,19 @@ export function LightPaperDocument({
                             );
                           }
                           setEditMode(true);
-                          toast.success('Edit mode ready');
+                          toast.success(tt("Edit mode ready"));
                         } else {
                           setEditMode(true);
-                          toast.info('Edit mode enabled — use Text Box tool to annotate');
+                          toast.info(tt("Edit mode enabled — use Text Box tool to annotate"));
                         }
                       } catch (err) {
                         console.error('Failed to prepare editable document:', err);
                         setEditMode(true);
-                        toast.info('Edit mode enabled — use Text Box tool to annotate');
+                        toast.info(tt("Edit mode enabled — use Text Box tool to annotate"));
                       }
                     } else if (!editMode && uploadedFileType === 'pdf' && editTextLayers.length > 0) {
                       setEditMode(true);
-                      toast.success('Edit mode ready — click text to edit');
+                      toast.success(tt("Edit mode ready — click text to edit"));
                     } else {
                       setEditMode(!editMode);
                     }
@@ -3923,7 +3924,7 @@ export function LightPaperDocument({
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setOrientation(orientation === "portrait" ? "landscape" : "portrait")}>
                 <FlipHorizontal className="h-4 w-4 mr-2" />
-                {orientation === "portrait" ? "Landscape" : "Portrait"}
+                {orientation === "portrait" ? tt("Landscape") : tt("Portrait")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -3931,7 +3932,7 @@ export function LightPaperDocument({
           {(viewMode || uploadSource === 'edit') && (
             <span className="flex items-center gap-0.5 text-xs text-primary font-medium px-1.5 py-0.5 bg-primary/10 rounded">
               {editMode ? <Edit3 className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-              {editMode ? 'Edit' : 'View'}
+              {editMode ? tt("Edit") : tt("View")}
             </span>
           )}
           
@@ -3952,7 +3953,7 @@ export function LightPaperDocument({
             <button 
               onClick={() => setZoomLevel(1.0)} 
               className="text-xs font-medium min-w-[38px] text-center px-1 py-0.5 rounded hover:bg-muted transition-colors cursor-pointer"
-              title="Reset zoom"
+              title={tt("Reset zoom")}
             >
               {Math.round(zoomLevel * 100)}%
             </button>
@@ -3982,7 +3983,7 @@ export function LightPaperDocument({
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </Button>
-              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={addPage} title="Add Page">
+              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={addPage} title={tt("Add Page")}>
                 <Plus className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -3995,30 +3996,30 @@ export function LightPaperDocument({
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="h-7 px-1.5 gap-1 text-xs">
                 <Save className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{isSaving ? "Saving..." : "Save"}</span>
+                <span className="hidden sm:inline">{isSaving ? tt("Saving...") : tt("Save")}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-background z-50">
               <DropdownMenuItem onClick={handleQuickSave} disabled={isSaving}>
                 <Save className="h-4 w-4 mr-2" />
-                {currentProjectId ? "Quick Save" : "Save to My Files"}
+                {currentProjectId ? tt("Quick Save") : tt("Save to My Files")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleExportPDF}>
                 <FileText className="h-4 w-4 mr-2" />
-                Export as PDF
+                {tt("Export as PDF")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleDownloadHTML}>
                 <FileText className="h-4 w-4 mr-2" />
-                Save as HTML
+                {tt("Save as HTML")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleDownloadDOCX}>
                 <FileText className="h-4 w-4 mr-2" />
-                Save as DOCX
+                {tt("Save as DOCX")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handlePrint}>
                 <FileText className="h-4 w-4 mr-2" />
-                Print Document
+                {tt("Print Document")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -4380,11 +4381,11 @@ export function LightPaperDocument({
                   
                   <img 
                     src={normalizePageImageSource(imageSrc)}
-                    alt={`Page ${index + 1}`}
+                    alt={tt("Page {0}", index + 1)}
                     onLoad={() => console.log(`✓ Page ${index + 1} loaded`)}
                     onError={(e) => {
                       console.error(`✗ Page ${index + 1} failed`, e);
-                      toast.error(`Failed to load page ${index + 1}`);
+                      toast.error(tt("Failed to load page {0}", index + 1));
                     }}
                     style={{
                       width: '100%',
@@ -4686,7 +4687,7 @@ export function LightPaperDocument({
                   }}
                 >
                   {draggingSignature.type === "draw" ? (
-                    <img src={draggingSignature.data} alt="Signature preview" style={{ height: '35px', display: 'block' }} />
+                    <img src={draggingSignature.data} alt={tt("Signature preview")} style={{ height: '35px', display: 'block' }} />
                   ) : (
                     <span style={{ fontFamily: 'cursive', fontSize: '18px', color: '#000' }}>
                       {draggingSignature.data}
@@ -4704,7 +4705,7 @@ export function LightPaperDocument({
                     onClick={(e) => { e.stopPropagation(); setDraggingSignature(null); setSignaturePreviewPosition(null); }}
                     className="shadow-lg bg-background"
                   >
-                    ✕ Cancel
+                    {tt("✕ Cancel")}
                   </Button>
                 </div>
               )}
@@ -4714,7 +4715,7 @@ export function LightPaperDocument({
                 <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[200] flex gap-2 items-center">
                   <div className="bg-primary text-primary-foreground px-3 py-2 rounded-lg shadow-lg text-sm flex items-center gap-2">
                     <Plus className="h-4 w-4" />
-                    <span>Click to place text box</span>
+                    <span>{tt("Click to place text box")}</span>
                   </div>
                   <Button 
                     size="sm" 
@@ -4722,7 +4723,7 @@ export function LightPaperDocument({
                     onClick={(e) => { e.stopPropagation(); setPlacingTextBox(false); }}
                     className="shadow-lg bg-background"
                   >
-                    ✕ Cancel
+                    {tt("✕ Cancel")}
                   </Button>
                 </div>
               )}
@@ -4735,11 +4736,11 @@ export function LightPaperDocument({
             <button
               type="button"
               onClick={() => setGeniusBubblePos({ x: 24, y: window.innerHeight - 120 })}
-              title="Genius AI — build this document"
+              title={tt("Genius AI — build this document")}
               className="no-print fixed bottom-4 left-4 z-[205] flex items-center gap-2 rounded-full border border-emerald-400/30 bg-background/80 backdrop-blur-xl px-3 py-2 shadow-lg shadow-emerald-500/10 hover:border-emerald-400/60 transition-all active:scale-95"
             >
               <img src={geniusAILogo} alt="" className="h-6 w-6 rounded-full object-cover" />
-              <span className="text-xs font-semibold hidden sm:inline">Genius</span>
+              <span className="text-xs font-semibold hidden sm:inline">{tt("Genius")}</span>
             </button>
           )}
 
@@ -4789,7 +4790,7 @@ export function LightPaperDocument({
                       };
                       setOverlayTextBoxes(prev => [...prev, newBox]);
                       setGeniusBubblePos(null);
-                      toast.success("Genius AI content added as text box");
+                      toast.success(tt("Genius AI content added as text box"));
                       return;
                     }
                     
@@ -4831,9 +4832,9 @@ export function LightPaperDocument({
                            return newPages;
                          });
                          if (splitPages.length > 0) {
-                           toast.success(`Genius content inserted (${splitPages.length + 1} pages)`);
+                           toast.success(tt("Genius content inserted ({0} pages)", splitPages.length + 1));
                          } else {
-                           toast.success("Genius AI content inserted");
+                           toast.success(tt("Genius AI content inserted"));
                          }
                        }
                        setGeniusBubblePos(null);
@@ -4898,7 +4899,7 @@ export function LightPaperDocument({
               setDocumentContent(editorRef.current.innerHTML);
             }
             setShowTaskRegistry(false);
-            toast.success("Content loaded from task log");
+            toast.success(tt("Content loaded from task log"));
           }}
         />
 
@@ -4948,8 +4949,8 @@ export function LightPaperDocument({
       <Button
         type="button"
         onClick={() => setShowSignDialog(true)}
-        title="Signature"
-        aria-label="Signature"
+        title={tt("Signature")}
+        aria-label={tt("Signature")}
         className="no-print fixed bottom-24 right-4 sm:right-6 z-50 h-12 w-12 rounded-full shadow-lg"
         size="icon"
       >
@@ -4961,8 +4962,8 @@ export function LightPaperDocument({
         <Button
           type="button"
           onClick={() => onPrepareSign()}
-          title="Send to sign"
-          aria-label="Send to sign"
+          title={tt("Send to sign")}
+          aria-label={tt("Send to sign")}
           className="no-print fixed bottom-40 right-4 sm:right-6 z-50 h-12 w-12 rounded-full shadow-lg"
           size="icon"
           variant="secondary"
@@ -4976,29 +4977,29 @@ export function LightPaperDocument({
       <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{currentProjectId ? "Save Document" : "Save New Document"}</DialogTitle>
+            <DialogTitle>{currentProjectId ? tt("Save Document") : tt("Save New Document")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="title">Document Title</Label>
-              <Input id="title" value={projectTitle} onChange={e => setProjectTitle(e.target.value)} placeholder="Enter document title" />
+              <Label htmlFor="title">{tt("Document Title")}</Label>
+              <Input id="title" value={projectTitle} onChange={e => setProjectTitle(e.target.value)} placeholder={tt("Enter document title")} />
             </div>
             {lastSaved && (
               <p className="text-xs text-muted-foreground">
-                Last saved: {lastSaved.toLocaleTimeString()}
+                {tt("Last saved:")} {lastSaved.toLocaleTimeString()}
               </p>
             )}
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setShowSaveDialog(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setShowSaveDialog(false)}>{tt("Cancel")}</Button>
               {currentProjectId && (
                 <Button variant="secondary" onClick={handleSaveAsNew}>
                   <Save className="h-4 w-4 mr-1" />
-                  Save as New File
+                  {tt("Save as New File")}
                 </Button>
               )}
               <Button onClick={handleSaveToAccount}>
                 <Save className="h-4 w-4 mr-1" />
-                {currentProjectId ? "Save" : "Save"}
+                {currentProjectId ? tt("Save") : tt("Save")}
               </Button>
             </div>
           </div>
@@ -5055,7 +5056,7 @@ export function LightPaperDocument({
       <Dialog open={showSignDialog} onOpenChange={setShowSignDialog}>
         <DialogContent className="max-w-lg bg-background backdrop-blur-none">
           <DialogHeader>
-            <DialogTitle>Add Signature</DialogTitle>
+            <DialogTitle>{tt("Add Signature")}</DialogTitle>
           </DialogHeader>
           <SignaturePad
             onChange={(dataUrl) => {
@@ -5100,7 +5101,7 @@ export function LightPaperDocument({
                         if (detFormat && detFormat in PAGE_FORMATS) {
                           setPageFormat(detFormat as PageFormat);
                         }
-                        toast.success(`DOCX loaded: ${parsed.editablePages.length} editable pages`);
+                        toast.success(tt("DOCX loaded: {0} editable pages", parsed.editablePages.length));
                         setShowUploadDialog(false);
                         return;
                       }
@@ -5140,7 +5141,7 @@ export function LightPaperDocument({
                           if (detFormat && detFormat in PAGE_FORMATS) {
                             setPageFormat(detFormat as PageFormat);
                           }
-                          toast.success(`Document loaded: ${validImages.length} pages`);
+                          toast.success(tt("Document loaded: {0} pages", validImages.length));
                           setShowUploadDialog(false);
                           return;
                         }
@@ -5198,7 +5199,7 @@ export function LightPaperDocument({
                       };
                       requestAnimationFrame(() => applyToEditor());
 
-                      toast.success("Document loaded in Edit Mode");
+                      toast.success(tt("Document loaded in Edit Mode"));
                     }
                     setShowUploadDialog(false);
                    }}

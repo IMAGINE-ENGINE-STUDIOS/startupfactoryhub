@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,7 +74,7 @@ export function OverlayTextBox({
     setIsSampling(true);
     try {
       const pageElement = document.querySelector('.page') as HTMLElement;
-      if (!pageElement) { toast.error('Could not find document page'); return; }
+      if (!pageElement) { toast.error(tt("Could not find document page")); return; }
       const pageRect = pageElement.getBoundingClientRect();
       const boxRect = boxRef.current!.getBoundingClientRect();
       const canvas = document.createElement('canvas');
@@ -99,13 +100,13 @@ export function OverlayTextBox({
       }
       if (sampledColor) {
         onUpdate(id, { backgroundColor: sampledColor });
-        toast.success(`Background color sampled`);
+        toast.success(tt("Background color sampled"));
       } else {
-        toast.info('No image found under text box to sample from');
+        toast.info(tt("No image found under text box to sample from"));
       }
     } catch (error) {
       console.error('Error sampling color:', error);
-      toast.error('Failed to sample background color');
+      toast.error(tt("Failed to sample background color"));
     } finally {
       setIsSampling(false);
     }
@@ -210,7 +211,7 @@ export function OverlayTextBox({
         <textarea
           ref={textareaRef}
           value={text}
-          placeholder="Type here..."
+          placeholder={tt("Type here...")}
           onMouseDown={(e) => {
             // prevent the outer box drag from hijacking single-click focus
             e.stopPropagation();
@@ -248,7 +249,7 @@ export function OverlayTextBox({
           {/* Drag handle */}
           <div className="absolute -top-8 left-0 bg-primary text-primary-foreground px-2 py-1 rounded-t text-xs flex items-center gap-2 cursor-grab active:cursor-grabbing">
             <GripVertical className="h-3 w-3" />
-            <span>Drag</span>
+            <span>{tt("Drag")}</span>
           </div>
 
           <div className="controls-area absolute -right-2 -top-8 flex gap-1">
@@ -258,7 +259,7 @@ export function OverlayTextBox({
               className="h-6 w-6 p-0"
               onClick={sampleBackgroundColor}
               disabled={isSampling}
-              title="Sample background color"
+              title={tt("Sample background color")}
             >
               <Pipette className="h-3 w-3" />
             </Button>
@@ -286,7 +287,7 @@ export function OverlayTextBox({
               value={color}
               onChange={(e) => onUpdate(id, { color: e.target.value })}
               className="h-6 w-8 cursor-pointer rounded border"
-              title="Text color"
+              title={tt("Text color")}
             />
 
             <input
@@ -294,7 +295,7 @@ export function OverlayTextBox({
               value={backgroundColor === 'transparent' ? '#ffffff' : backgroundColor}
               onChange={(e) => onUpdate(id, { backgroundColor: e.target.value })}
               className="h-6 w-8 cursor-pointer rounded border"
-              title="Background color"
+              title={tt("Background color")}
             />
 
             <Button

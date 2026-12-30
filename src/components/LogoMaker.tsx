@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -121,7 +122,7 @@ export default function LogoMaker() {
 
   const handleGenerate = async () => {
     if (!businessName.trim()) {
-      toast({ title: "Business name needed", description: "Enter the name the logo is for.", variant: "destructive" });
+      toast({ title: tt("Business name needed"), description: tt("Enter the name the logo is for."), variant: "destructive" });
       return;
     }
     setGenerating(true);
@@ -171,10 +172,10 @@ export default function LogoMaker() {
         }
       }));
       if (limitSeen && made < COMPOSITIONS.length) setLimitHit(true);
-      if (made) toast({ title: "Logos ready", description: `${made} concepts generated — download the ones you like or refine one.` });
+      if (made) toast({ title: tt("Logos ready"), description: tt("{0} concepts generated — download the ones you like or refine one.", made) });
       else if (!limitSeen && firstError) throw new Error(firstError);
     } catch (err: any) {
-      toast({ title: "Generation failed", description: err.message || "Something went wrong. Try again.", variant: "destructive" });
+      toast({ title: tt("Generation failed"), description: err.message || tt("Something went wrong. Try again."), variant: "destructive" });
     } finally {
       setGenerating(false);
     }
@@ -183,7 +184,7 @@ export default function LogoMaker() {
   const handleRefine = async (idx: number) => {
     const refineText = refineTexts[idx] ?? "";
     if (!refineText.trim()) {
-      toast({ title: "Describe the change", description: "e.g. “make the icon a rocket, thicker letters”.", variant: "destructive" });
+      toast({ title: tt("Describe the change"), description: tt("e.g. “make the icon a rocket, thicker letters”."), variant: "destructive" });
       return;
     }
     setRefiningIdx(idx);
@@ -211,9 +212,9 @@ export default function LogoMaker() {
       if (data?.modelLabel) setEngineLabel(data.modelLabel);
       setVariants((prev) => prev.map((v, i) => (i === idx ? { ...v, url: data.imageUrl } : v)));
       setRefineTexts((prev) => ({ ...prev, [idx]: "" }));
-      toast({ title: "Logo refined", description: "Regenerated with your note added — the updated concept replaced the previous one." });
+      toast({ title: tt("Logo refined"), description: tt("Regenerated with your note added — the updated concept replaced the previous one.") });
     } catch (err: any) {
-      toast({ title: "Refine failed", description: err.message || "Something went wrong. Try again.", variant: "destructive" });
+      toast({ title: tt("Refine failed"), description: err.message || tt("Something went wrong. Try again."), variant: "destructive" });
     } finally {
       setRefiningIdx(null);
     }
@@ -236,19 +237,19 @@ export default function LogoMaker() {
         {/* ── Brief ─────────────────────────────────────────── */}
         <div className="space-y-4">
           <div>
-            <label className="text-sm font-medium">Business name *</label>
-            <Input value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="e.g. Orbit Meals" className="mt-1" />
+            <label className="text-sm font-medium">{tt("Business name *")}</label>
+            <Input value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder={tt("e.g. Orbit Meals")} className="mt-1" />
           </div>
           <div>
-            <label className="text-sm font-medium">What does it do?</label>
-            <Input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="e.g. healthy meal delivery for offices" className="mt-1" />
+            <label className="text-sm font-medium">{tt("What does it do?")}</label>
+            <Input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder={tt("e.g. healthy meal delivery for offices")} className="mt-1" />
           </div>
           <div>
-            <label className="text-sm font-medium">Tagline (optional)</label>
-            <Input value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder="e.g. Lunch, launched." className="mt-1" />
+            <label className="text-sm font-medium">{tt("Tagline (optional)")}</label>
+            <Input value={tagline} onChange={(e) => setTagline(e.target.value)} placeholder={tt("e.g. Lunch, launched.")} className="mt-1" />
           </div>
           <div>
-            <label className="text-sm font-medium">Style</label>
+            <label className="text-sm font-medium">{tt("Style")}</label>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               {LOGO_STYLES.map((s) => (
                 <button
@@ -263,7 +264,7 @@ export default function LogoMaker() {
             </div>
           </div>
           <div>
-            <label className="text-sm font-medium">Colors</label>
+            <label className="text-sm font-medium">{tt("Colors")}</label>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               {PALETTES.map((p) => (
                 <button
@@ -272,12 +273,12 @@ export default function LogoMaker() {
                   onClick={() => setPaletteId(p.id)}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${paletteId === p.id ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}
                 >
-                  {p.label}
+                  {tt(p.label)}
                 </button>
               ))}
             </div>
             {paletteId === "custom" && (
-              <Input value={customColors} onChange={(e) => setCustomColors(e.target.value)} placeholder="e.g. teal and sand" className="mt-2" />
+              <Input value={customColors} onChange={(e) => setCustomColors(e.target.value)} placeholder={tt("e.g. teal and sand")} className="mt-2" />
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -286,33 +287,33 @@ export default function LogoMaker() {
               onClick={() => setDarkBg(false)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${!darkBg ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}
             >
-              On white
+              {tt("On white")}
             </button>
             <button
               type="button"
               onClick={() => setDarkBg(true)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${darkBg ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}
             >
-              On dark
+              {tt("On dark")}
             </button>
           </div>
           <Button onClick={handleGenerate} disabled={generating} className="w-full gap-2">
             {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {generating ? `Designing… ${progress}/4` : "Generate 4 logo concepts"}
+            {generating ? tt("Designing… {0}/4", progress) : tt("Generate 4 logo concepts")}
           </Button>
           {generating && (
             <p className="text-xs text-muted-foreground">
-              Each concept is saved to your account the moment it's made. If your phone closes this panel while it works, just reopen Logo Maker — your logos will be here.
+              {tt("Each concept is saved to your account the moment it's made. If your phone closes this panel while it works, just reopen Logo Maker — your logos will be here.")}
             </p>
           )}
           {limitHit && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm flex gap-2">
-              <Crown className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-              <span>You're out of Global Credits — each concept costs 1 Credit. <a href="/memberships" className="underline font-medium">Top up or upgrade</a>.</span>
+            <div className="rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm flex gap-2">
+              <Crown className="h-4 w-4 bld-accent shrink-0 mt-0.5" />
+              <span>{tt("You're out of Global Credits — each concept costs 1 Credit.")} <a href="/memberships" className="underline font-medium">{tt("Top up or upgrade")}</a>.</span>
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            Concepts are generated by FLUX.1 [schnell] — an open-source model (Apache-2.0) running on the platform's own Cloudflare account — at 1 Global Credit each. Download your favorite, or refine it: refining regenerates the concept with your note added.
+            {tt("Concepts are generated by FLUX.1 [schnell] — an open-source model (Apache-2.0) running on the platform's own Cloudflare account — at 1 Global Credit each. Download your favorite, or refine it: refining regenerates the concept with your note added.")}
           </p>
         </div>
 
@@ -321,7 +322,7 @@ export default function LogoMaker() {
           {variants.length === 0 && !generating && (
             <div className="h-full min-h-[300px] rounded-2xl border border-dashed border-border flex items-center justify-center text-center p-8">
               <p className="text-sm text-muted-foreground max-w-xs">
-                Fill in the brief and generate — four logo concepts will appear here, each with a different composition.
+                {tt("Fill in the brief and generate — four logo concepts will appear here, each with a different composition.")}
               </p>
             </div>
           )}
@@ -333,24 +334,24 @@ export default function LogoMaker() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {variants.map((v, i) => (
               <div key={i} className="rounded-2xl border border-border overflow-hidden bg-card">
-                <img src={displayUrl(v.url)} alt={`Logo concept ${i + 1}`} decoding="async" className="w-full aspect-square object-cover" />
+                <img src={displayUrl(v.url)} alt={tt("Logo concept {0}", i + 1)} decoding="async" className="w-full aspect-square object-cover" />
                 <div className="p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="secondary" className="text-[10px] capitalize">{v.composition.split(" ").slice(0, 3).join(" ")}…</Badge>
                     <Button size="sm" variant="outline" className="gap-1.5 h-8" onClick={() => handleDownload(v.url, i)}>
-                      <Download className="h-3.5 w-3.5" /> Download
+                      <Download className="h-3.5 w-3.5" /> {tt("Download")}
                     </Button>
                   </div>
                   <div className="flex gap-1.5">
                     <Input
                       value={refineTexts[i] ?? ""}
                       onChange={(e) => setRefineTexts((prev) => ({ ...prev, [i]: e.target.value }))}
-                      placeholder="Refine: “bolder letters…”"
+                      placeholder={tt("Refine: “bolder letters…”")}
                       className="h-8 text-xs"
                     />
                     <Button size="sm" className="h-8 gap-1" disabled={refiningIdx === i || !(refineTexts[i] ?? "").trim()} onClick={() => handleRefine(i)}>
                       {refiningIdx === i ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-                      Refine
+                      {tt("Refine")}
                     </Button>
                   </div>
                 </div>
@@ -358,7 +359,7 @@ export default function LogoMaker() {
             ))}
           </div>
           {engineLabel && variants.length > 0 && (
-            <p className="text-[11px] text-muted-foreground mt-3">Generated by {engineLabel}.</p>
+            <p className="text-[11px] text-muted-foreground mt-3">{tt("Generated by")} {engineLabel}.</p>
           )}
         </div>
       </div>

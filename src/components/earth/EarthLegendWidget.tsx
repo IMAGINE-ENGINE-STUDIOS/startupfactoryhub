@@ -1,3 +1,4 @@
+import { mt } from '@/translations/map';
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Info, Mountain, CloudRain, Thermometer, Waves, Sun, SunDim, Zap, Snowflake, Wind, Activity, Satellite, Leaf, Droplets, Flame, Building2, ShieldAlert, SunMedium, Gauge } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -10,12 +11,12 @@ interface EarthLegendWidgetProps {
 
 const CATEGORY_META: Record<EarthLayerCategory, { label: string; color: string; gradient: string }> = {
   'land-surface': { label: 'Land Surface', color: 'text-emerald-400', gradient: 'from-emerald-500/20 to-emerald-500/5' },
-  'precipitation': { label: 'Precipitation', color: 'text-sky-400', gradient: 'from-sky-500/20 to-sky-500/5' },
+  'precipitation': { label: 'Precipitation', color: 'text-emerald-400', gradient: 'from-emerald-500/20 to-emerald-500/5' },
   'temperature': { label: 'Temperature', color: 'text-red-400', gradient: 'from-red-500/20 to-red-500/5' },
-  'ocean': { label: 'Ocean', color: 'text-cyan-400', gradient: 'from-cyan-500/20 to-cyan-500/5' },
-  'weather': { label: 'Severe Weather', color: 'text-purple-400', gradient: 'from-purple-500/20 to-purple-500/5' },
+  'ocean': { label: 'Ocean', color: 'text-emerald-400', gradient: 'from-emerald-500/20 to-emerald-500/5' },
+  'weather': { label: 'Severe Weather', color: 'text-emerald-400', gradient: 'from-emerald-500/20 to-emerald-500/5' },
   'seismic': { label: 'Seismic Activity', color: 'text-orange-400', gradient: 'from-orange-500/20 to-orange-500/5' },
-  'satellite-imagery': { label: 'Satellite Imagery', color: 'text-indigo-400', gradient: 'from-indigo-500/20 to-indigo-500/5' },
+  'satellite-imagery': { label: 'Satellite Imagery', color: 'text-emerald-400', gradient: 'from-emerald-500/20 to-emerald-500/5' },
   'energy': { label: 'Energy & Resources', color: 'text-amber-400', gradient: 'from-amber-500/20 to-amber-500/5' },
   'risk': { label: 'Built Environment & Risk', color: 'text-rose-400', gradient: 'from-rose-500/20 to-rose-500/5' },
 };
@@ -131,7 +132,7 @@ export const EarthLegendWidget = ({ activeDatasets }: EarthLegendWidgetProps) =>
         >
           <div className="flex items-center gap-2">
             <Info className="w-4 h-4 text-primary" />
-            <span className="text-sm font-semibold">Layer Legend</span>
+            <span className="text-sm font-semibold">{mt("Layer Legend")}</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30">
               {activeDatasets.length}
             </span>

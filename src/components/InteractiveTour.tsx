@@ -184,7 +184,9 @@ export default function InteractiveTour() {
         setMissingTarget(false);
         return;
       }
-      const el = document.querySelector(step.selector) as HTMLElement | null;
+      // The same control can exist twice (menu and phone bar); use the one on screen.
+      const el = Array.from(document.querySelectorAll<HTMLElement>(step.selector))
+        .find((found) => found.offsetWidth > 0) ?? null;
       if (!el) {
         if (retryCountRef.current < 12) {
           retryCountRef.current += 1;

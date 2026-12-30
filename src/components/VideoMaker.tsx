@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -237,7 +238,7 @@ export default function VideoMaker() {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => { target.current = img; setName(file.name); };
-    img.onerror = () => toast({ title: "Image didn't load", description: "Try a PNG or JPG file.", variant: "destructive" });
+    img.onerror = () => toast({ title: tt("Image didn't load"), description: tt("Try a PNG or JPG file."), variant: "destructive" });
     img.src = url;
   };
 
@@ -245,7 +246,7 @@ export default function VideoMaker() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
-      toast({ title: "Export not supported here", description: "This browser can't record the canvas. Try Chrome or Edge.", variant: "destructive" });
+      toast({ title: tt("Export not supported here"), description: tt("This browser can't record the canvas. Try Chrome or Edge."), variant: "destructive" });
       return;
     }
     setRecording(true);
@@ -265,9 +266,9 @@ export default function VideoMaker() {
       rec.stop();
       const blob = await done;
       setVideoUrl(URL.createObjectURL(blob));
-      toast({ title: "Video ready", description: "Preview it below, then download." });
+      toast({ title: tt("Video ready"), description: tt("Preview it below, then download.") });
     } catch (err: any) {
-      toast({ title: "Export failed", description: err.message || "Something went wrong.", variant: "destructive" });
+      toast({ title: tt("Export failed"), description: err.message || tt("Something went wrong."), variant: "destructive" });
     } finally {
       setRecording(false);
     }
@@ -284,7 +285,7 @@ export default function VideoMaker() {
         {/* ── Script & style ─────────────────────────────── */}
         <div className="space-y-4">
           <div>
-            <label className="text-sm font-medium">Format</label>
+            <label className="text-sm font-medium">{tt("Format")}</label>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               {FORMATS.map((f) => (
                 <button
@@ -293,35 +294,35 @@ export default function VideoMaker() {
                   onClick={() => setFormatId(f.id)}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium border transition flex items-center gap-1.5 ${formatId === f.id ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}
                 >
-                  <f.icon className="h-3.5 w-3.5" /> {f.label}
+                  <f.icon className="h-3.5 w-3.5" /> {tt(f.label)}
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <label className="text-sm font-medium">Brand name</label>
-            <Input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="e.g. Orbit Meals" className="mt-1" />
+            <label className="text-sm font-medium">{tt("Brand name")}</label>
+            <Input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder={tt("e.g. Orbit Meals")} className="mt-1" />
           </div>
           <div>
-            <label className="text-sm font-medium">Headline</label>
-            <Textarea value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="e.g. Healthy lunches, delivered to your office" rows={2} className="mt-1 resize-none" />
+            <label className="text-sm font-medium">{tt("Headline")}</label>
+            <Textarea value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder={tt("e.g. Healthy lunches, delivered to your office")} rows={2} className="mt-1 resize-none" />
           </div>
           <div>
-            <label className="text-sm font-medium">Supporting line</label>
-            <Textarea value={subtext} onChange={(e) => setSubtext(e.target.value)} placeholder="e.g. Chef-made meals your team will actually look forward to." rows={2} className="mt-1 resize-none" />
+            <label className="text-sm font-medium">{tt("Supporting line")}</label>
+            <Textarea value={subtext} onChange={(e) => setSubtext(e.target.value)} placeholder={tt("e.g. Chef-made meals your team will actually look forward to.")} rows={2} className="mt-1 resize-none" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-sm font-medium">Button text</label>
-              <Input value={cta} onChange={(e) => setCta(e.target.value)} placeholder="Get started" className="mt-1" />
+              <label className="text-sm font-medium">{tt("Button text")}</label>
+              <Input value={cta} onChange={(e) => setCta(e.target.value)} placeholder={tt("Get started")} className="mt-1" />
             </div>
             <div>
-              <label className="text-sm font-medium">Website</label>
-              <Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="yourstartup.com" className="mt-1" />
+              <label className="text-sm font-medium">{tt("Website")}</label>
+              <Input value={site} onChange={(e) => setSite(e.target.value)} placeholder={tt("yourstartup.com")} className="mt-1" />
             </div>
           </div>
           <div>
-            <label className="text-sm font-medium">Palette</label>
+            <label className="text-sm font-medium">{tt("Palette")}</label>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               {PALETTES.map((p) => (
                 <button
@@ -335,36 +336,36 @@ export default function VideoMaker() {
                     <span className="h-3 w-3 rounded-full border border-white/40" style={{ background: p.b }} />
                     <span className="h-3 w-3 rounded-full border border-white/40" style={{ background: p.c }} />
                   </span>
-                  {p.label}
+                  {tt(p.label)}
                 </button>
               ))}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-sm font-medium">Logo (optional)</label>
+              <label className="text-sm font-medium">{tt("Logo (optional)")}</label>
               {logoName ? (
                 <div className="mt-1 flex items-center gap-2 text-xs border rounded-md px-2 py-2">
                   <span className="truncate flex-1">{logoName}</span>
-                  <button type="button" onClick={() => clearImage("logo")} aria-label="Remove logo"><X className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => clearImage("logo")} aria-label={tt("Remove logo")}><X className="h-3.5 w-3.5" /></button>
                 </div>
               ) : (
                 <label className="mt-1 flex items-center justify-center gap-2 text-xs border border-dashed rounded-md px-2 py-2 cursor-pointer hover:bg-muted">
-                  <Upload className="h-3.5 w-3.5" /> Upload
+                  <Upload className="h-3.5 w-3.5" /> {tt("Upload")}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) loadImage(f, logoRef, setLogoName); }} />
                 </label>
               )}
             </div>
             <div>
-              <label className="text-sm font-medium">Backdrop image (optional)</label>
+              <label className="text-sm font-medium">{tt("Backdrop image (optional)")}</label>
               {bgName ? (
                 <div className="mt-1 flex items-center gap-2 text-xs border rounded-md px-2 py-2">
                   <span className="truncate flex-1">{bgName}</span>
-                  <button type="button" onClick={() => clearImage("bg")} aria-label="Remove backdrop"><X className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => clearImage("bg")} aria-label={tt("Remove backdrop")}><X className="h-3.5 w-3.5" /></button>
                 </div>
               ) : (
                 <label className="mt-1 flex items-center justify-center gap-2 text-xs border border-dashed rounded-md px-2 py-2 cursor-pointer hover:bg-muted">
-                  <Upload className="h-3.5 w-3.5" /> Upload
+                  <Upload className="h-3.5 w-3.5" /> {tt("Upload")}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) loadImage(f, bgRef, setBgName); }} />
                 </label>
               )}
@@ -372,15 +373,15 @@ export default function VideoMaker() {
           </div>
           <Button onClick={handleExport} disabled={recording} className="w-full gap-2">
             {recording ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-            {recording ? "Rendering your video…" : "Render video (9 sec)"}
+            {recording ? tt("Rendering your video…") : tt("Render video (9 sec)")}
           </Button>
           <p className="text-xs text-muted-foreground">
-            The video renders right in your browser — nothing is uploaded. The preview loops the full 9-second piece: brand reveal, headline, call to action.
+            {tt("The video renders right in your browser — nothing is uploaded. The preview loops the full 9-second piece: brand reveal, headline, call to action.")}
           </p>
           {videoUrl && (
             <a href={videoUrl} download={`promo-video-${brand.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "video"}`} className="block">
               <Button variant="outline" className="w-full gap-2">
-                <Download className="h-4 w-4" /> Download the video
+                <Download className="h-4 w-4" /> {tt("Download the video")}
               </Button>
             </a>
           )}
@@ -400,7 +401,7 @@ export default function VideoMaker() {
           </div>
           {videoUrl && (
             <div className="rounded-2xl border border-border p-3">
-              <p className="text-xs font-medium mb-2">Your rendered video</p>
+              <p className="text-xs font-medium mb-2">{tt("Your rendered video")}</p>
               <video src={videoUrl} controls loop className="w-full rounded-lg max-h-[40vh]" />
             </div>
           )}

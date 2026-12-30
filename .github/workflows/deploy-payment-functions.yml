@@ -1,0 +1,31 @@
+# Publishes the function that creates a cohort's payment page when its code
+# reaches main, so shipping stays on GitHub (see deploy-agent-functions.yml,
+# which needs the same SUPABASE_ACCESS_TOKEN secret). It checks the caller
+# itself. Nothing else is deployed.
+name: Deploy payment functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/cohort-payment/**"
+      - ".github/workflows/deploy-payment-functions.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-payment-functions
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy the payment functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy cohort-payment --no-verify-jwt --yes --project-ref zqiihhmdsdgwdcwmryym

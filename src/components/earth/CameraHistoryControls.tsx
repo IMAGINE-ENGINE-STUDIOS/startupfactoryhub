@@ -75,7 +75,7 @@ export const CameraHistoryControls = ({
           <History className="w-3 h-3" />
           <span>Time Travel</span>
           {stats.total > 0 && (
-            <span className="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 text-[9px] font-mono">
+            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[9px] font-mono">
               {stats.total} stored
             </span>
           )}
