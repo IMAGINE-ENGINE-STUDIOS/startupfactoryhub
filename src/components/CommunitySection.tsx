@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import WebGLBackground from "./WebGLBackground";
+
 import startupBadge from "@/assets/startup-badge.png";
 import mentorBadge from "@/assets/mentor-badge.png";
 import investorBadge from "@/assets/investor-badge.png";
 import studentBadge from "@/assets/student-badge.png";
 import acceleratorBadge from "@/assets/accelerator-badge.png.asset.json";
+
+// Loaded only where the globe is shown, because it brings in three.js.
+const WebGLBackground = lazy(() => import("./WebGLBackground"));
 
 const userTypes = [
   {
@@ -47,16 +50,18 @@ const userTypes = [
 ];
 
 
-const CommunitySection = () => {
+const CommunitySection = ({ showGlobe = true }: { showGlobe?: boolean }) => {
   const navigate = useNavigate();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   
   return (
-    <section id="community" className="relative overflow-hidden min-h-[700px] sm:min-h-[850px] md:min-h-[900px] flex items-center justify-center" style={{ perspective: '2000px' }}>
+    <section id="community" className={`relative overflow-hidden flex items-center justify-center ${showGlobe ? "min-h-[700px] sm:min-h-[850px] md:min-h-[900px]" : "py-16 sm:py-24"}`} style={{ perspective: '2000px' }}>
       {/* WebGL Globe Background - Centered */}
-      <div className="absolute inset-0 opacity-70 flex items-center justify-center">
-        <WebGLBackground />
-      </div>
+      {showGlobe && (
+        <div className="absolute inset-0 opacity-70 flex items-center justify-center">
+          <Suspense fallback={null}><WebGLBackground /></Suspense>
+        </div>
+      )}
       
       {/* Lighter gradient overlay to show more of the globe */}
       <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/20 to-background/50" />

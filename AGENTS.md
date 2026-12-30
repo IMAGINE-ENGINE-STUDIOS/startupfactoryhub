@@ -24,3 +24,5 @@
 - Admin screens share the edge-to-edge frame in src/components/admin/AdminShell.tsx, and are listed once in adminNav.ts; platform totals come from the admin-only database function admin_platform_analytics (src/hooks/useAdminAnalytics.ts); why: row level security hides other members' connections, messages, roles and credits from the browser, so counting them client-side gives wrong totals.
 
 - The morning brief (supabase/functions/morning-brief) lists facts from the member's own rows and lets the model only choose and explain which go first (brief.ts readAnswer); brief_settings and morning_briefs are read-only for members; why: a brief cannot invent a meeting or a person, and nobody can trigger charges by writing rows.
+
+- The About page's 3D models (src/components/about) are point clouds in codeShapes.ts drawn by codeField.ts in plain WebGL, with a 2D canvas version of the same models when WebGL cannot start or is lost; each chapter's data-shape order must match SHAPE_NAMES; why: the page never crashes or goes blank in browsers without WebGL, and it needs no three.js.

@@ -260,13 +260,14 @@ const FeatureBlock = ({
   );
 };
 
-const FeaturesSection = () => {
+const FeaturesSection = ({ autoOpen = true }: { autoOpen?: boolean }) => {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const active = activeIndex !== null ? features[activeIndex] : null;
 
   // Auto-open the first feature preview exactly once. After the user closes
   // it, the popup only re-opens when a feature icon is explicitly clicked.
   useEffect(() => {
+    if (!autoOpen) return;
     try {
       if (window.localStorage.getItem(AUTO_OPEN_KEY)) return;
       window.localStorage.setItem(AUTO_OPEN_KEY, "1");
@@ -275,7 +276,7 @@ const FeaturesSection = () => {
     }
     const id = window.setTimeout(() => setActiveIndex(0), 1200);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [autoOpen]);
 
   /** Move sideways through the feature previews (wraps around). */
   const step = useCallback((dir: 1 | -1) => {
