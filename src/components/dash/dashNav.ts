@@ -98,7 +98,7 @@ export const DASH_ROLES: Record<DashRole, RoleConfig> = {
   },
   member: {
     labelKey: "dash.roleMember",
-    tabs: [...EVERYONE, "startups", "learn", "jobs"],
+    tabs: [...EVERYONE, "startups", "meetings", "learn", "jobs"],
     dock: ["home", "social", "startups", "calendar"],
     shape: "city",
   },

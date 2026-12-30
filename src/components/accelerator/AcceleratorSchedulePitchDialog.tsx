@@ -165,9 +165,9 @@ export default function AcceleratorSchedulePitchDialog({
 
   const getStageColor = (stage: string) => {
     switch (stage) {
-      case 'onboarding': return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
+      case 'onboarding': return 'bg-primary/15 text-foreground border-primary/30';
       case 'active': return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
-      case 'graduated': return 'bg-purple-500/20 text-purple-400 border-purple-500/30';
+      case 'graduated': return 'bg-primary/15 text-foreground border-primary/30';
       case 'review': return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
       case 'interview': return 'bg-orange-500/20 text-orange-400 border-orange-500/30';
       default: return 'bg-muted text-muted-foreground';

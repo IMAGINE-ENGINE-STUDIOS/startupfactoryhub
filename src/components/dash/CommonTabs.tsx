@@ -16,6 +16,8 @@ import { LightPaperWorkspace } from "@/components/lightpaper/LightPaperWorkspace
 import AnalyticsTab from "./analytics/AnalyticsTab";
 import ProfileTab from "./profile/ProfileTab";
 import { cn } from "@/lib/utils";
+import MeetingsTab from "./schedule/MeetingsTab";
+import CalendarTab from "./schedule/CalendarTab";
 import { DASH_ROLES, type DashRole } from "./dashNav";
 import ResourcesTab from "./resources/ResourcesTab";
 
@@ -66,6 +68,10 @@ export default function CommonTabs({ role, onSelect }: { role: DashRole; onSelec
         <FeedTab lead={guide ? <OfficialMentorChecklist /> : undefined} />
       </TabsContent>
       <TabsContent value="network" className="mt-0 space-y-4"><MatchingSystem /></TabsContent>
+      {has.includes("meetings") && (
+        <TabsContent value="meetings" className="mt-0"><MeetingsTab role={role} onSelect={onSelect} /></TabsContent>
+      )}
+      <TabsContent value="calendar" className="mt-0"><CalendarTab role={role} onSelect={onSelect} /></TabsContent>
       {has.includes("jobs") && (
         <TabsContent value="jobs" className="mt-0 space-y-4">
           <JobsSection />

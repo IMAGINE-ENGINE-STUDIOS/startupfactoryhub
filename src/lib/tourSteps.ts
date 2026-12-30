@@ -94,7 +94,7 @@ const COMMON_DASHBOARD: TourStep[] = [
     description:
       'Schedule 1:1 sessions and group meetings — links are generated automatically.',
     tab: 'calendar',
-    selector: '[data-tour="create-meeting"]',
+    selector: '[data-tour="create-event"]',
     side: 'left',
   },
   {
