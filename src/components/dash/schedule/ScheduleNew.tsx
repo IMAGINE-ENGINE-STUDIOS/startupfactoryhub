@@ -10,11 +10,11 @@ import CreateAdvisorSessionDialog from "@/components/CreateAdvisorSessionDialog"
 import CreatePitchMeetingDialog from "@/components/CreatePitchMeetingDialog";
 import InvestorSchedulePitchDialog from "@/components/InvestorSchedulePitchDialog";
 import AcceleratorSchedulePitchDialog from "@/components/accelerator/AcceleratorSchedulePitchDialog";
-import { useAcceleratorProfile } from "@/hooks/useAcceleratorProfile";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import type { DashRole } from "../dashNav";
+import { useAccelerator } from "../work/useAccelerator";
 import { useRefreshSchedule } from "./useSchedule";
 
 export type NewKind = "session" | "pitch" | "event";
@@ -37,14 +37,15 @@ const CAN: Record<DashRole, NewKind[]> = {
 };
 
 function AcceleratorPitch(props: { open: boolean; onOpenChange: (open: boolean) => void; onDone: () => void }) {
-  const { portfolioStartups, applications, cohorts } = useAcceleratorProfile();
+  const { user } = useAuth();
+  const { base, applications, startups } = useAccelerator(user?.id);
   return (
     <AcceleratorSchedulePitchDialog
       open={props.open}
       onOpenChange={props.onOpenChange}
-      portfolioStartups={portfolioStartups}
-      applications={applications}
-      cohorts={cohorts}
+      portfolioStartups={startups.data ?? []}
+      applications={(applications.data ?? []).flatMap((a) => a.row ?? [])}
+      cohorts={base.data?.cohorts ?? []}
       onPitchScheduled={props.onDone}
     />
   );
