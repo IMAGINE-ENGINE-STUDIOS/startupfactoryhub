@@ -1,92 +1,102 @@
-import { Button } from "@/components/ui/button";
-import { ArrowRight, Sparkles, Rocket, Radio } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useRef } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import VideoBackground from "./VideoBackground";
-import MatrixEffect from "./MatrixEffect";
+import { useLanguage } from "@/contexts/LanguageContext";
+import CodeStage from "@/components/about/CodeStage";
 import sfhMainLogo from "@/assets/sfh-main-logo.png.asset.json";
-// Reverse Pitch Event: temporary main-page call to action, shown for 24 hours.
-const EVENT_UNTIL = Date.parse("2026-10-10T18:45:00Z");
+
+// It opens in black and at night, so it starts at 12 s, with the rocket lit up.
+const VIDEO_URL =
+  "https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/videos/hero-background.mp4#t=12";
+
+// One chapter per 3D model, in the order of SHAPES: the video wall, then the
+// three fields the company builds in.
+const SHAPES = ["screen", "spacecraft", "chip", "quantum"] as const;
+const fields = [
+  { shape: "spacecraft", key: "space", to: "/equity-program" },
+  { shape: "chip", key: "deep", to: "/mvp-program" },
+  { shape: "quantum", key: "quantum", to: "/ignition" },
+];
+
+// !bg-transparent: a site-wide rule tints full-height blocks, which would dim the 3D.
+const chapterClass = "relative flex !bg-transparent touch-pan-y";
+const copyClass =
+  "relative isolate max-w-xl cursor-auto select-text before:absolute before:-inset-x-8 before:-inset-y-12 before:-z-10 before:bg-[radial-gradient(closest-side,hsl(var(--background)/0.92)_55%,transparent)]";
+const focusClass =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
+
 const HeroSection = () => {
-  const navigate = useNavigate();
-  const {
-    user
-  } = useAuth();
-  return <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      {/* Video Background */}
-      <VideoBackground />
+  const { user } = useAuth();
+  const { t } = useLanguage();
+  const storyRef = useRef<HTMLDivElement>(null);
 
-      {/* Matrix Effect — words of wisdom raining over the hero */}
-      <div className="absolute inset-0 z-[3] pointer-events-none">
-        <MatrixEffect position="absolute" opacity={0.25} />
-      </div>
-      
-      
-      
-      {/* Animated Grid Pattern */}
-      <div className="absolute inset-0 z-[2] opacity-20">
-        <div className="absolute inset-0" style={{
-        backgroundImage: `linear-gradient(rgba(79, 70, 229, 0.1) 1px, transparent 1px),
-                           linear-gradient(90deg, rgba(79, 70, 229, 0.1) 1px, transparent 1px)`,
-        backgroundSize: '50px 50px',
-        animation: 'gridMove 20s linear infinite'
-      }} />
-      </div>
+  return (
+    <div ref={storyRef} className="relative isolate [clip-path:inset(0)] cursor-grab bg-background active:cursor-grabbing">
+      <CodeStage root={storyRef} shapes={SHAPES} videoUrl={VIDEO_URL} />
 
-      {/* Content */}
-      <div className="container mx-auto px-4 sm:px-6 py-12 relative z-10">
-        <div className="max-w-7xl mx-auto">
-          
-
-          <h1 className="sr-only">Startup Factory Hub — AI Startup Accelerator and Venture Builder</h1>
-          {/* Main Logo */}
-          <div className="flex justify-center mb-6 sm:mb-8 animate-fade-in" style={{ animationDelay: '0.1s' }}>
-            <div className="relative">
-              <div className="absolute -inset-4 sm:-inset-8 rounded-full bg-primary/10 blur-3xl animate-pulse" />
-              <img
-                src={sfhMainLogo.url}
-                alt="Startup Factory Hub"
-                className="relative z-10 w-48 sm:w-64 md:w-80 lg:w-96 h-auto drop-shadow-[0_0_60px_hsl(var(--primary)/0.35)]"
-              />
+      <section data-shape="screen" className={`${chapterClass} min-h-[100svh] items-end pb-24 pt-28 lg:pb-20`}>
+        <div className="container mx-auto px-4 sm:px-6">
+          <div data-copy className={`${copyClass} lg:max-w-3xl`}>
+            <img
+              src={sfhMainLogo.url}
+              alt="Startup Factory Hub"
+              className="mb-6 h-auto w-40 sm:w-52 lg:w-60"
+            />
+            <h1 className="font-display text-[clamp(2.2rem,5.2vw,4.9rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-balance">
+              {t("home.heroTitle")}
+            </h1>
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-foreground/85 sm:text-lg">{t("home.heroBody")}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+              <Link
+                to={user ? "/dashboard" : "/auth"}
+                className={`inline-flex min-h-[52px] items-center rounded-lg bg-primary px-8 py-3 font-semibold text-primary-foreground transition-colors hover:bg-foreground ${focusClass}`}
+              >
+                {t("home.start")}
+              </Link>
+              <a
+                href="#plans"
+                onClick={(e) => {
+                  const plans = document.getElementById("plans");
+                  if (!plans) return;
+                  e.preventDefault();
+                  plans.scrollIntoView({ behavior: "smooth" });
+                }}
+                className={`inline-flex min-h-[44px] items-center font-semibold text-foreground underline decoration-accent/60 decoration-2 underline-offset-8 transition-colors hover:text-accent ${focusClass}`}
+              >
+                {t("home.seePlans")}
+              </a>
             </div>
           </div>
-
-          {/* Main Heading */}
-          <div className="text-center mb-8 sm:mb-12 animate-fade-in" style={{
-          animationDelay: '0.2s'
-        }}>
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed px-4">We build, accelerate, scale, and invest in startups globally.</p>
-          </div>
-
-          {/* CTA Buttons */}
-          {Date.now() < EVENT_UNTIL ? (
-            <div className="flex flex-col items-center justify-center gap-4 mb-12 sm:mb-16 animate-fade-in" style={{ animationDelay: '0.3s' }}>
-              <Button variant="hero" size="xl" className="group w-full sm:w-auto shadow-2xl shadow-primary/20 hover:shadow-primary/40 transition-all" onClick={() => navigate("/live-video?room=main")}>
-                <Radio className="w-5 h-5 mr-2 animate-pulse" />
-                Join the Reverse Pitch Event
-                <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-              </Button>
-              <Button variant="outline" size="xl" className="w-full sm:w-auto glass-morphism border-primary/30 hover:border-primary/50" onClick={() => navigate(user ? "/dashboard" : "/auth")}>
-                Go to Dashboard
-              </Button>
-            </div>
-          ) : (
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12 sm:mb-16 animate-fade-in" style={{
-          animationDelay: '0.3s'
-        }}>
-            <Button variant="hero" size="xl" className="group w-full sm:w-auto shadow-2xl shadow-primary/20 hover:shadow-primary/40 transition-all" onClick={() => navigate(user ? "/dashboard" : "/auth")}>
-              {user ? "Start Journey" : "Start Your Journey"}
-              <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-            </Button>
-
-
-          </div>
-          )}
         </div>
-      </div>
+        <p className="pointer-events-none absolute bottom-9 end-28 hidden max-w-[16rem] rounded-md bg-background/60 px-3 py-1.5 text-end text-sm text-foreground lg:block">
+          {t("home.hint")}
+        </p>
+      </section>
 
-      {/* Bottom Gradient Fade */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent z-[3]" />
-    </section>;
+      {fields.map(({ shape, key, to }) => (
+        <section
+          key={shape}
+          data-shape={shape}
+          className={`${chapterClass} min-h-[100svh] items-end pb-24 lg:min-h-[125svh] lg:items-center lg:pb-0`}
+        >
+          <div className="container mx-auto px-4 sm:px-6">
+            <div data-copy className={copyClass}>
+              <h2 className="font-display text-[clamp(2.1rem,4.6vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance">
+                {t(`home.${key}Title`)}
+              </h2>
+              <p className="mt-5 max-w-md text-base leading-relaxed text-foreground/85 sm:text-lg">{t(`home.${key}Body`)}</p>
+              <Link
+                to={to}
+                className={`mt-6 inline-flex min-h-[44px] items-center font-semibold text-accent underline decoration-accent/40 decoration-2 underline-offset-8 transition-colors hover:decoration-accent ${focusClass}`}
+              >
+                {t(`home.${key}Link`)}
+              </Link>
+            </div>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
 };
+
 export default HeroSection;

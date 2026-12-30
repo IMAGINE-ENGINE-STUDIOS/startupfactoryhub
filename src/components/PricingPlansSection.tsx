@@ -1,7 +1,7 @@
 import { INVESTOR_BENEFITS } from "@/features/investor-plan/config/benefits";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Sparkles, Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { GENIUS_PLANS } from "@/lib/genius-plans";
@@ -9,22 +9,31 @@ import { MEMBERSHIP_TIERS, type MembershipTier } from "@/lib/membership-tiers";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import CodeModel from "@/components/about/CodeModel";
 import PlanBrochureOverlay, { type PlanOverlayKind } from "@/components/PlanBrochureOverlay";
-// Editorial imagery reused from the WTC brochure for the Investor Priority ad banner.
-import investorBannerBg from "@/assets/wtc-institutional.jpg";
+// One 3D render per plan, all from the same scene kit in the brand's colors.
+// The AI plans show one cube of code that grows with the plan's credits.
+import imgFree from "@/assets/plans/free.webp";
+import imgStarter from "@/assets/plans/starter.webp";
+import imgPro from "@/assets/plans/pro.webp";
+import imgStudio from "@/assets/plans/studio.webp";
+import imgNetwork from "@/assets/plans/network.webp";
+import imgResident from "@/assets/plans/resident.webp";
+import imgGlobal from "@/assets/plans/global.webp";
+import imgCorporate from "@/assets/plans/corporate.webp";
+import imgAdvisor from "@/assets/plans/advisor.webp";
+import imgInstitutional from "@/assets/plans/institutional.webp";
+import imgMvp from "@/assets/plans/mvp.webp";
+import imgAaas from "@/assets/plans/aaas.webp";
+import imgCohorts from "@/assets/plans/cohorts.webp";
+import imgInvestor from "@/assets/plans/investor.webp";
 
-// Ultra-chromatic imagery, one per membership widget.
-import imgPlanBasic from "@/assets/membership/plan-basic.jpg";
-import imgPlanDesk from "@/assets/membership/plan-desk.jpg";
-import imgPlanGlobal from "@/assets/membership/plan-global.jpg";
-import imgPlanCorporate from "@/assets/membership/plan-corporate.jpg";
-import imgAccInstitutional from "@/assets/membership/acc-institutional.jpg";
-import imgAccCohorts from "@/assets/membership/acc-cohorts.jpg";
-// Accelerator program imagery — venture studio floor for the MVP Program,
-// institutional campus for the white-label Accelerator-as-a-Service track.
-import imgProgramMvp from "@/assets/membership/venture-studio.jpg";
-import imgProgramAaas from "@/assets/membership/campus-atrium.jpg";
-
+const AI_PLAN_IMAGES: Record<keyof typeof GENIUS_PLANS, string> = {
+  free: imgFree,
+  starter: imgStarter,
+  pro: imgPro,
+  studio: imgStudio,
+};
 
 const startupMemberships: {
   key: Exclude<MembershipTier, "free"> | "basic";
@@ -41,7 +50,7 @@ const startupMemberships: {
   {
     key: "basic",
     basic: true,
-    image: imgPlanBasic,
+    image: imgNetwork,
     tagline: "Direct digital access into our global venture builder community, co-founder network, and startup ecosystem.",
     bestFor: "Early-stage founders, startup operators, advisors & builders joining the community",
     features: [
@@ -54,7 +63,7 @@ const startupMemberships: {
 
   {
     key: "self_paced_office",
-    image: imgPlanDesk,
+    image: imgResident,
     tagline: "Hands-on venture building with dedicated workspace across Startup Factory Hub locations.",
     bestFor: "Active founders and core teams building their venture on-site with studio support",
     features: [
@@ -68,7 +77,7 @@ const startupMemberships: {
   },
   {
     key: "global_access",
-    image: imgPlanGlobal,
+    image: imgGlobal,
     tagline: "Global venture builder tier with worldwide private office presence and international investor access.",
     bestFor: "Scaling startups, cross-border founders, and venture partners",
     features: [
@@ -82,7 +91,7 @@ const startupMemberships: {
   {
     key: "corporate",
     contactSales: true,
-    image: imgPlanCorporate,
+    image: imgCorporate,
     tagline: "Complete venture building and intelligence infrastructure for enterprise innovation teams.",
     bestFor: "Scale-ups, corporate venture capital (CVC) units, and regional teams",
     features: [
@@ -94,7 +103,7 @@ const startupMemberships: {
   },
   {
     key: "advisor",
-    image: imgPlanGlobal,
+    image: imgAdvisor,
     tagline: "A dedicated membership for advisors who guide, introduce and invest alongside our venture builder community.",
     bestFor: "Senior operators, exited founders, venture partners and fractional executives",
     features: [
@@ -136,7 +145,7 @@ const acceleratorMemberships: {
     name: "Institutional",
     price: 5000,
     priceUnit: "/mo",
-    image: imgAccInstitutional,
+    image: imgInstitutional,
     bestFor: "Institutional programs and corporate venture units",
     features: [
       "Full accelerator infrastructure",
@@ -152,7 +161,7 @@ const acceleratorMemberships: {
     name: "MVP Program",
     price: 5000,
     priceUnit: "per startup · one-time payment",
-    image: imgProgramMvp,
+    image: imgMvp,
     bestFor: "From idea to market-ready product in 4 weeks",
     features: [
       "Build your MVP with our studio team",
@@ -169,7 +178,7 @@ const acceleratorMemberships: {
     price: null,
     priceUnit: "custom",
     priceLabel: "Custom",
-    image: imgProgramAaas,
+    image: imgAaas,
     bestFor: "Launch your own accelerator on our infrastructure",
     features: [
       "White-label accelerator infrastructure",
@@ -185,7 +194,7 @@ const acceleratorMemberships: {
     name: "Cohorts",
     price: null,
     priceUnit: "",
-    image: imgAccCohorts,
+    image: imgCohorts,
     bestFor: "Extending platform benefits to all your cohort startups",
     features: [
       "Seats for every startup in your batch",
@@ -197,13 +206,15 @@ const acceleratorMemberships: {
   },
 ];
 
+/** The 3D model beside the plans; each tab turns it into another one. */
+const PLAN_SHAPES = ["rocket", "brain", "city", "growth", "globe"] as const;
 type PlanTabKey = "featured" | "ai" | "startup" | "accelerator" | "investor";
-const PLAN_TABS: { key: PlanTabKey; label: string }[] = [
-  { key: "featured", label: "Get Started" },
-  { key: "ai", label: "Genius AI Plans" },
-  { key: "startup", label: "Startup, Student & Advisor" },
-  { key: "accelerator", label: "Accelerators & Programs" },
-  { key: "investor", label: "Investors & Funds" },
+const PLAN_TABS: { key: PlanTabKey; label: string; shape: (typeof PLAN_SHAPES)[number] }[] = [
+  { key: "featured", label: "Get Started", shape: "rocket" },
+  { key: "ai", label: "Genius AI Plans", shape: "brain" },
+  { key: "startup", label: "Startup, Student & Advisor", shape: "city" },
+  { key: "accelerator", label: "Accelerators & Programs", shape: "growth" },
+  { key: "investor", label: "Investors & Funds", shape: "globe" },
 ];
 
 const PricingPlansSection = () => {
@@ -240,52 +251,23 @@ const PricingPlansSection = () => {
 
 
   const shell =
-    "group relative flex flex-col overflow-hidden rounded-3xl tech-card border-0 p-5 sm:p-6 transition-all duration-500 hover:-translate-y-1.5 sm:min-h-[27rem]";
+    "group relative flex flex-col overflow-hidden border-b border-e border-border bg-card p-6 transition-colors duration-300 hover:bg-secondary/40 sm:p-8";
 
-  const Corners = () => (
-    <>
-      <span className="pointer-events-none absolute left-0 top-0 h-8 w-8 rounded-tl-3xl border-l border-t border-primary/40 opacity-60 transition-opacity duration-500 group-hover:opacity-100" />
-      <span className="pointer-events-none absolute bottom-0 right-0 h-8 w-8 rounded-br-3xl border-b border-r border-primary/40 opacity-60 transition-opacity duration-500 group-hover:opacity-100" />
-      <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-    </>
-  );
+  /** The recommended plan: a bright line along its top edge. */
+  const HIGHLIGHT =
+    "before:absolute before:inset-x-0 before:top-0 before:z-10 before:h-1 before:bg-primary";
 
-  const SectionTitle = ({
-    title,
-    subtitle,
-  }: {
-    title: string;
-    subtitle?: string;
-  }) => (
-    <div className="mb-7 sm:mb-9 flex flex-col items-center gap-3 text-center">
-      <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5">
-        <h3 className="text-xs sm:text-sm font-semibold uppercase tracking-[0.18em] text-foreground">
-          {title}
-        </h3>
-      </div>
-      {subtitle && (
-        <p className="max-w-2xl text-xs sm:text-sm text-muted-foreground">{subtitle}</p>
-      )}
-    </div>
-  );
-
-  /**
-   * Banner-style media header used by every membership widget. Mirrors the
-   * Investor Priority banner: ultra-chromatic imagery, animated zoom + sheen.
-   */
   const PlanMedia = ({ src, alt }: { src: string; alt: string }) => (
-    <div className="relative -mx-5 -mt-5 mb-4 h-28 overflow-hidden sm:-mx-6 sm:-mt-6 sm:h-32">
+    <div className="relative -mx-6 -mt-6 mb-6 aspect-[5/3] overflow-hidden sm:-mx-8 sm:-mt-8">
       <img
         src={src}
         alt={alt}
-        width={1024}
-        height={640}
+        width={960}
+        height={576}
         loading="lazy"
-        className="h-full w-full object-cover saturate-150 transition-transform duration-[1200ms] ease-out group-hover:scale-110"
+        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/45 to-transparent" />
-      <div className="absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100 bg-[linear-gradient(115deg,transparent_35%,hsl(var(--primary)/0.35)_50%,transparent_65%)]" />
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-card to-transparent" />
     </div>
   );
 
@@ -295,37 +277,37 @@ const PricingPlansSection = () => {
                   return (
                 <div
                   key={plan.key}
-                  className={`${shell} ${isPro ? "ring-1 ring-primary/60 shadow-[0_0_40px_-12px_hsl(var(--primary)/0.5)]" : ""}`}
+                  className={`${shell} ${isPro ? HIGHLIGHT : ""}`}
                 >
-                  <Corners />
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  <PlanMedia src={AI_PLAN_IMAGES[plan.key]} alt="" />
+                  <p className="font-display text-lg font-semibold">
                     {plan.name}
                   </p>
                   <div className="mb-1 mt-2 flex items-end gap-1">
                     {plan.price === null ? (
                       <span className="text-2xl font-bold text-foreground">Custom</span>
                     ) : plan.price === 0 ? (
-                      <span className="text-3xl font-bold text-foreground">Free</span>
+                      <span className="font-display text-3xl font-semibold tracking-tight">Free</span>
                     ) : (
                       <>
-                        <span className="text-3xl font-bold text-foreground">${plan.price}</span>
-                        <span className="mb-1 text-xs text-muted-foreground">/mo</span>
+                        <span className="font-display text-3xl font-semibold tracking-tight">${plan.price}</span>
+                        <span className="mb-1 text-sm text-muted-foreground">/mo</span>
                       </>
                     )}
                   </div>
-                  <p className="mb-3 text-[11px] text-primary/80">{plan.allowance}</p>
-                  <div className="mb-4 h-px w-full bg-gradient-to-r from-primary/30 to-transparent" />
-                  <ul className="mb-4 flex-1 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                  <p className="mb-4 text-sm text-accent">{plan.allowance}</p>
+                  <div className="mb-4 h-px w-full bg-border" />
+                  <ul className="mb-4 flex-1 space-y-2 text-sm">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-muted-foreground">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                         <span className="leading-snug">{f}</span>
                       </li>
                     ))}
                   </ul>
                   <Button
-                    variant={isPro ? "hero" : "glass"}
-                    className="w-full rounded-xl min-h-[44px] text-xs sm:text-sm"
+                    variant={isPro ? "default" : "outline"}
+                    className="w-full min-h-[44px] whitespace-normal"
                     onClick={() => navigate("/auth")}
                   >
                     {plan.price === null ? "Contact us" : plan.price === 0 ? "Start free" : "Get started"}
@@ -343,43 +325,42 @@ const PricingPlansSection = () => {
                   return (
                 <div
                   key={plan.key}
-                  className={`${shell} ${plan.highlight ? "ring-1 ring-primary/60 shadow-[0_0_40px_-12px_hsl(var(--primary)/0.5)]" : ""}`}
+                  className={`${shell} ${plan.highlight ? HIGHLIGHT : ""}`}
                 >
-                  <Corners />
                   {plan.highlight && (
-                    <Badge className="absolute right-4 top-4 z-10 border border-primary/30 bg-primary/20 text-[10px] text-primary">
+                    <Badge className="absolute right-4 top-4 z-10 bg-primary text-xs text-primary-foreground">
                       Popular
                     </Badge>
                   )}
                   <PlanMedia src={plan.image} alt={plan.basic ? "Venture Network" : tier!.name} />
-                  <h4 className="text-sm font-semibold">{plan.basic ? "Venture Network" : tier!.name}</h4>
+                  <h4 className="font-display text-lg font-semibold">{plan.basic ? "Venture Network" : tier!.name}</h4>
                   <div className="mb-2 mt-1 flex items-end gap-1">
                     {plan.contactSales ? (
-                      <span className="text-2xl sm:text-3xl font-bold text-foreground">Contact Sales</span>
+                      <span className="font-display text-3xl font-semibold tracking-tight">Contact Sales</span>
                     ) : (
                       <>
-                        <span className="text-2xl sm:text-3xl font-bold text-foreground">
+                        <span className="font-display text-3xl font-semibold tracking-tight">
                           ${price.toLocaleString()}
                         </span>
-                        <span className="mb-1 text-xs text-muted-foreground">
+                        <span className="mb-1 text-sm text-muted-foreground">
                           {billing === "monthly" ? "/mo" : "/yr"}
                         </span>
                       </>
                     )}
                   </div>
-                  <p className="mb-3 text-[11px] leading-snug text-primary/80">{plan.bestFor}</p>
-                  <div className="mb-3 h-px w-full bg-gradient-to-r from-primary/30 to-transparent" />
-                  <ul className="mb-4 flex-1 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                  <p className="mb-4 text-sm leading-snug text-accent">{plan.bestFor}</p>
+                  <div className="mb-4 h-px w-full bg-border" />
+                  <ul className="mb-4 flex-1 space-y-2 text-sm">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-muted-foreground">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                         <span className="leading-snug">{f}</span>
                       </li>
                     ))}
                   </ul>
                   <Button
-                    variant={plan.highlight ? "hero" : "glass"}
-                    className="w-full rounded-xl min-h-[44px] text-xs sm:text-sm"
+                    variant={plan.highlight ? "default" : "outline"}
+                    className="w-full min-h-[44px] whitespace-normal"
                     disabled={checkoutKey === plan.key}
                     onClick={() => {
                       if (plan.basic) return setPlanOverlay("basic");
@@ -409,45 +390,44 @@ const PricingPlansSection = () => {
   const renderAcc = (plan: (typeof acceleratorMemberships)[number]) => (
                 <div
                   key={plan.key}
-                  className={`${shell} ${plan.highlight ? "ring-1 ring-primary/60 shadow-[0_0_40px_-12px_hsl(var(--primary)/0.5)]" : ""}`}
+                  className={`${shell} ${plan.highlight ? HIGHLIGHT : ""}`}
                 >
-                  <Corners />
                   {plan.highlight && (
-                    <Badge className="absolute right-4 top-4 z-10 border border-primary/30 bg-primary/20 text-[10px] text-primary">
+                    <Badge className="absolute right-4 top-4 z-10 bg-primary text-xs text-primary-foreground">
                       Popular
                     </Badge>
                   )}
                   <PlanMedia src={plan.image} alt={plan.name} />
-                  <h4 className="text-sm font-semibold">{plan.name}</h4>
+                  <h4 className="font-display text-lg font-semibold">{plan.name}</h4>
                   <div className="mb-2 mt-1 flex items-end gap-1">
                     {plan.price === null ? (
-                      <span className="text-2xl sm:text-3xl font-bold text-foreground">
+                      <span className="font-display text-3xl font-semibold tracking-tight">
                         {plan.priceLabel ?? "Contact Sales"}
                       </span>
                     ) : (
                       <>
-                        <span className="text-2xl sm:text-3xl font-bold text-foreground">
+                        <span className="font-display text-3xl font-semibold tracking-tight">
                           ${plan.price.toLocaleString()}
                         </span>
                         {plan.priceUnit && (
-                          <span className="mb-1 text-xs text-muted-foreground">{plan.priceUnit}</span>
+                          <span className="mb-1 text-sm text-muted-foreground">{plan.priceUnit}</span>
                         )}
                       </>
                     )}
                   </div>
-                  <p className="mb-3 text-[11px] leading-snug text-primary/80">{plan.bestFor}</p>
-                  <div className="mb-3 h-px w-full bg-gradient-to-r from-primary/30 to-transparent" />
-                  <ul className="mb-4 flex-1 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                  <p className="mb-4 text-sm leading-snug text-accent">{plan.bestFor}</p>
+                  <div className="mb-4 h-px w-full bg-border" />
+                  <ul className="mb-4 flex-1 space-y-2 text-sm">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-muted-foreground">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                         <span className="leading-snug">{f}</span>
                       </li>
                     ))}
                   </ul>
                   <Button
-                    variant={plan.highlight ? "hero" : "glass"}
-                    className="w-full rounded-xl min-h-[44px] text-xs sm:text-sm"
+                    variant={plan.highlight ? "default" : "outline"}
+                    className="w-full min-h-[44px] whitespace-normal"
                     onClick={() => {
                       if (plan.path) return navigate(plan.path);
                       window.location.href = `mailto:info@startupfactoryhub.com?subject=${encodeURIComponent(
@@ -461,89 +441,80 @@ const PricingPlansSection = () => {
               );
 
   return (
-    <section className="relative overflow-hidden py-12 sm:py-20">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/4 top-0 h-[60%] w-[60%] bg-[radial-gradient(circle_at_center,hsl(var(--primary)/0.10)_0%,transparent_60%)]" />
-        <div className="absolute inset-0 opacity-[0.05] [background-image:linear-gradient(hsl(var(--primary))_1px,transparent_1px),linear-gradient(90deg,hsl(var(--primary))_1px,transparent_1px)] [background-size:56px_56px]" />
-      </div>
-
-      <div className="container relative z-10 mx-auto px-4">
-        {/* Network capital band */}
-        <div className="mb-12 text-center sm:mb-16">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            Investor Network Access
-          </div>
-          <h2 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-            Founders pitch into{" "}
-            <span className="bg-gradient-to-r from-primary via-cyan-400 to-purple-400 bg-clip-text text-transparent">
-              $1.5B+ in network capital
-            </span>
-          </h2>
-        </div>
-
-        {/* Header */}
-        <div className="mb-10 text-center sm:mb-16">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            Plans & Programs
-          </div>
-          <h2 className="mb-4 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-            <span className="bg-gradient-to-r from-primary via-cyan-400 to-purple-400 bg-clip-text text-transparent">
+    <section id="plans" className="relative overflow-hidden border-t border-border bg-background pt-16 sm:pt-24">
+      <div className="container mx-auto px-4 sm:px-6">
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16">
+          <div>
+            <p className="font-display text-lg font-semibold text-accent">Founders pitch into $1.5B+ in network capital</p>
+            <h2 className="mt-4 font-display text-[clamp(2.2rem,4.6vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance">
               Choose Your Path to Growth
-            </span>
-          </h2>
-          <p className="mx-auto max-w-2xl text-sm text-muted-foreground sm:text-lg">
-            Genius AI plans to power your workflow, and accelerator programs to take your venture global.
-          </p>
+            </h2>
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Genius AI plans to power your workflow, and accelerator programs to take your venture global.
+            </p>
+          </div>
+          <CodeModel
+            shapes={PLAN_SHAPES}
+            active={PLAN_TABS.find((tb) => tb.key === planTab)!.shape}
+            className="h-[18rem] sm:h-[24rem] lg:h-[30rem]"
+          />
         </div>
 
-        {/* Unified plans widget with tabs */}
-        <div className="mb-14 sm:mb-20">
-          <div className="mb-6 flex justify-center">
-            <div className="inline-flex flex-wrap justify-center gap-1 rounded-full border border-border/50 bg-muted/40 p-1">
+        <div className="mt-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-5">
+            <div className="flex flex-wrap gap-x-7 gap-y-1">
               {PLAN_TABS.map((tb) => (
                 <button
                   key={tb.key}
+                  type="button"
+                  aria-pressed={planTab === tb.key}
                   onClick={() => setPlanTab(tb.key)}
-                  className={`rounded-full px-4 py-1.5 text-[11px] sm:text-xs font-medium transition-colors ${
-                    planTab === tb.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  className={`-mb-px min-h-[48px] border-b-2 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                    planTab === tb.key
+                      ? "border-primary text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {tb.label}
                 </button>
               ))}
             </div>
-          </div>
-
-          {(planTab === "featured" || planTab === "startup") && (
-            <div className="mb-8 flex justify-center">
-              <div className="inline-flex items-center rounded-full border border-border/50 bg-muted/40 p-1">
+            {(planTab === "featured" || planTab === "startup") && (
+              <div className="mb-3 inline-flex rounded-lg border border-border p-1">
                 {(["monthly", "yearly"] as const).map((mode) => (
                   <button
                     key={mode}
+                    type="button"
+                    aria-pressed={billing === mode}
                     onClick={() => setBilling(mode)}
-                    className={`rounded-full px-4 py-1.5 text-[11px] sm:text-xs font-medium transition-colors ${
-                      billing === mode ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                    className={`min-h-[40px] rounded-md px-4 text-sm font-medium transition-colors ${
+                      billing === mode ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     {mode === "monthly" ? "Monthly" : "Yearly · save 10%"}
                   </button>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           {planTab === "startup" && (
-            <p className="mx-auto mb-6 max-w-2xl text-center text-xs sm:text-sm text-muted-foreground">
+            <p className="pb-8 max-w-2xl text-muted-foreground">
               Subscriptions for startups, students and advisors in the ecosystem — community, workspace, global office access and the dedicated Venture Advisor membership.
             </p>
           )}
           {planTab === "accelerator" && (
-            <p className="mx-auto mb-6 max-w-2xl text-center text-xs sm:text-sm text-muted-foreground">
+            <p className="pb-8 max-w-2xl text-muted-foreground">
               For accelerators, incubators and innovation programs — memberships plus the MVP Program and Accelerator-as-a-Service.
             </p>
           )}
 
-          <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 ${planTab === "startup" ? "lg:grid-cols-3 xl:grid-cols-5" : "lg:grid-cols-4"}`}>
+        </div>
+      </div>
+
+      {/* The plans run edge to edge, across the whole screen. */}
+      <div className="border-t border-border">
+          <div className={`grid grid-cols-1 sm:grid-cols-2 ${planTab === "startup" ? "lg:grid-cols-3 xl:grid-cols-5" : "lg:grid-cols-4"}`}>
             {planTab === "featured" && (
               <>
                 {renderAi(GENIUS_PLANS.free)}
@@ -556,7 +527,7 @@ const PricingPlansSection = () => {
             {planTab === "accelerator" && acceleratorMemberships.map(renderAcc)}
           </div>
           {planTab === "investor" && (
-            <div className="tech-card border-0 mx-auto max-w-3xl rounded-2xl p-6 sm:p-8">
+            <div className="bg-card py-12 sm:py-16"><div className="container mx-auto px-4 sm:px-6">
               <h3 className="text-xl sm:text-2xl font-bold mb-1">Investor Priority</h3>
               <p className="text-sm text-muted-foreground mb-4">Priority membership for angels, funds and syndicates.</p>
               <ul className="grid gap-2 sm:grid-cols-2 mb-6">
@@ -565,101 +536,37 @@ const PricingPlansSection = () => {
                 ))}
               </ul>
               <button onClick={() => navigate("/investor-plan")} className="w-full sm:w-auto rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground">View Investor Plan</button>
-            </div>
+            </div></div>
           )}
-        </div>
-
-
-
       </div>
 
-      {/* Investor Priority — full-bleed advertising banner opening the flipbook brochure */}
-      <div className="relative z-10 mt-14 sm:mt-20">
-        <button
-          type="button"
-          onClick={() => setPlanOverlay("investor")}
-          className="group relative block w-full overflow-hidden border-y border-primary/20 text-left"
-        >
-          {/* Imagery layer */}
-          <div className="absolute inset-0">
-            <img
-              src={investorBannerBg}
-              alt="Institutional investor network"
-              className="h-full w-full object-cover transition-transform duration-[1200ms] group-hover:scale-105"
-              loading="lazy"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/40" />
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/60" />
-          </div>
-
-          {/* Full-bleed animated glassmorphic overlay — spans the entire banner, not a boxed square */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            {/* Slow-spinning transparent conic sheen */}
-            <div className="absolute -inset-1/2 animate-[spin_26s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0deg,hsl(var(--primary)/0.10)_100deg,transparent_200deg,hsl(var(--primary)/0.06)_280deg,transparent_360deg)] opacity-70" />
-            {/* Soft radial glows */}
-            <div className="absolute right-0 top-0 h-full w-3/4 bg-[radial-gradient(circle_at_75%_25%,hsl(var(--primary)/0.18)_0%,transparent_55%)]" />
-            <div className="absolute left-0 bottom-0 h-3/4 w-1/2 bg-[radial-gradient(circle_at_20%_80%,hsl(var(--primary)/0.10)_0%,transparent_50%)]" />
-            {/* Fine grid */}
-            <div className="absolute inset-0 opacity-[0.06] [background-image:linear-gradient(hsl(var(--primary))_1px,transparent_1px),linear-gradient(90deg,hsl(var(--primary))_1px,transparent_1px)] [background-size:44px_44px]" />
-            {/* Floating glass orbs */}
-            <div className="absolute right-[12%] top-[18%] h-28 w-28 rounded-full bg-primary/[0.10] blur-3xl animate-pulse" />
-            <div className="absolute right-[28%] bottom-[22%] h-36 w-36 rounded-full bg-primary/[0.08] blur-3xl animate-pulse [animation-delay:1s]" />
-            <div className="absolute right-[6%] bottom-[12%] h-20 w-20 rounded-full bg-primary/[0.12] blur-2xl animate-pulse [animation-delay:2s]" />
-            {/* Orbit rings */}
-            <div className="absolute right-[20%] top-1/2 h-48 w-48 -translate-y-1/2 rounded-full border border-primary/10" />
-            <div className="absolute right-[16%] top-1/2 h-64 w-64 -translate-y-1/2 rounded-full border border-primary/5" />
-            {/* Rising bars along the right edge */}
-            <div className="absolute inset-x-4 bottom-0 flex items-end justify-end gap-1.5 sm:inset-x-10">
-              {[28, 46, 34, 62, 50, 78, 68, 92, 58, 84].map((h, i) => (
-                <span
-                  key={i}
-                  className="w-2 sm:w-3 rounded-t-sm bg-gradient-to-t from-primary/50 to-primary/20 opacity-50 transition-all duration-700 group-hover:opacity-90"
-                  style={{ height: `${h * 0.55}px`, animationDelay: `${i * 120}ms` }}
-                />
-              ))}
-            </div>
-            {/* Sweep sheen on hover */}
-            <div className="absolute inset-0 -translate-x-full bg-[linear-gradient(115deg,transparent_35%,hsl(var(--primary)/0.14)_50%,transparent_65%)] transition-transform duration-1000 group-hover:translate-x-full" />
-          </div>
-
-          <div className="relative z-10 mx-auto flex max-w-7xl flex-col px-6 py-8 sm:px-10 sm:py-12">
-            <div className="max-w-2xl">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-primary">
-                Invitation only
-              </p>
-              <h4 className="mt-2 text-2xl font-bold leading-tight tracking-tight sm:text-4xl">
-                <span className="bg-gradient-to-r from-foreground via-foreground to-primary bg-clip-text text-transparent">
-                  Investor Priority
-                </span>
-              </h4>
-              <p className="mt-3 max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Unique dealflow before it goes public, early-stage allocations, shared-risk syndicates
-                and a seat inside every cohort we run.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {["Exclusive dealflow", "Early allocations", "Shared-risk syndicates", "Cohort access"].map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-primary"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="relative z-10 border-t border-primary/15 bg-background/50 backdrop-blur-sm">
-            <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 sm:px-10">
-              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary sm:text-sm">
-                Open the Investor Priority brochure
-                <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
-              </span>
-            </div>
-          </div>
-        </button>
-      </div>
-
+      {/* Investor Priority: opens the brochure over this page */}
+      <button
+        type="button"
+        onClick={() => setPlanOverlay("investor")}
+        className="group relative block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary"
+      >
+        <img
+          src={imgInvestor}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover object-right"
+          loading="lazy"
+        />
+        <span className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/55 to-transparent" />
+        <span className="container relative mx-auto block px-4 py-20 sm:px-6 sm:py-36">
+          <span className="block font-semibold text-accent">Invitation only</span>
+          <span className="mt-3 block font-display text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
+            Investor Priority
+          </span>
+          <span className="mt-5 block max-w-xl text-base leading-relaxed text-foreground/85 sm:text-lg">
+            Unique dealflow before it goes public, early-stage allocations, shared-risk syndicates and a seat inside every
+            cohort we run.
+          </span>
+          <span className="mt-8 inline-flex min-h-[52px] items-center rounded-lg bg-primary px-8 py-3 font-semibold text-primary-foreground transition-colors group-hover:bg-foreground">
+            Open the Investor Priority brochure
+          </span>
+        </span>
+      </button>
 
       <PlanBrochureOverlay plan={planOverlay} onClose={() => setPlanOverlay(null)} />
     </section>
