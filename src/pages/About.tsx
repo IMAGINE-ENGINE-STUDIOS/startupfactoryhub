@@ -8,11 +8,13 @@ import CodeStage from "@/components/about/CodeStage";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 // One chapter per 3D model, in the order of SHAPE_NAMES (codeShapes.ts):
-// orb (hero), brain, city, globe, rocket (mission and vision).
+// orb (hero), brain (AI), city (create), globe (accelerate), growth (invest),
+// rocket (mission and vision).
 const chapters = [
   { shape: "brain", key: "agents", to: "/tools" },
-  { shape: "city", key: "studio", to: "/imagine-studio" },
-  { shape: "globe", key: "network", to: "/live-video" },
+  { shape: "city", key: "create", to: "/mvp-program" },
+  { shape: "globe", key: "accelerate", to: "/ignition" },
+  { shape: "growth", key: "invest", to: "/equity-program" },
 ];
 
 const offers = [

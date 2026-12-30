@@ -4,7 +4,7 @@
  * of the logo's filament, and 3-4 marks rocket exhaust, which the renderers move.
  * Points are in random order, so any prefix of a cloud is a thinner whole model.
  */
-export const SHAPE_NAMES = ["orb", "brain", "city", "globe", "rocket"] as const;
+export const SHAPE_NAMES = ["orb", "brain", "city", "globe", "growth", "rocket"] as const;
 
 export const EXHAUST_LENGTH = 1.1;
 export const EXHAUST_TOP = -0.62;
@@ -191,6 +191,47 @@ const globe = (r: Rng): Point => {
   }
 };
 
+const BARS = [0.26, 0.42, 0.56, 0.86, 1.2];
+/** Rising blocks with a gold curve that ends in an arrow. */
+const growth = (r: Rng): Point => {
+  const ground = -0.72;
+  const pick = r();
+  if (pick < 0.12) {
+    const line = (Math.round(r() * 6) - 3) * 0.17;
+    const along = (r() * 2 - 1) * 1.1;
+    return r() < 0.6 ? [along, ground, line, 0.15] : [line * 2.1, ground, (r() * 2 - 1) * 0.52, 0.15];
+  }
+  if (pick < 0.27) {
+    const at = (t: number): [number, number] => [-1.05 + t * 2.05, -0.38 + 1.3 * Math.pow(t, 2.1)];
+    const thick = (r() - 0.5) * 0.035;
+    if (r() < 0.76) {
+      const [x, y] = at(r());
+      return [x, y + thick, (r() - 0.5) * 0.05, 2];
+    }
+    // Arrow head: two strokes back from the tip.
+    const [x, y] = at(1);
+    const back = r() * 0.24;
+    const a = 0.94 + Math.PI + (r() < 0.5 ? 0.55 : -0.55);
+    return [x + Math.cos(a) * back, y + Math.sin(a) * back + thick, (r() - 0.5) * 0.05, 2];
+  }
+  let i = Math.floor(r() * BARS.length);
+  while (r() > 0.25 + BARS[i]) i = Math.floor(r() * BARS.length);
+  const x = -0.84 + i * 0.42;
+  const w = 0.14;
+  const sx = r() < 0.5 ? -1 : 1;
+  const sz = r() < 0.5 ? -1 : 1;
+  const kind = r();
+  if (kind < 0.24) return [x + sx * w, ground + r() * BARS[i], sz * w, 0.85];
+  if (kind < 0.42) {
+    const u = (r() * 2 - 1) * w;
+    const y = ground + BARS[i];
+    return r() < 0.5 ? [x + u, y, sz * w, 1] : [x + sx * w, y, u, 1];
+  }
+  const y = ground + r() * BARS[i];
+  const u = (r() * 2 - 1) * w;
+  return r() < 0.5 ? [x + u, y, sz * w, 0.4] : [x + sx * w, y, u, 0.25];
+};
+
 const rocketRadius = (y: number) =>
   y > 0.3 ? 0.27 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 0.3) / 0.75, 1.7))) : 0.27 - 0.05 * Math.pow((0.3 - y) / 0.8, 2);
 const rocket = (r: Rng): Point => {
@@ -224,7 +265,7 @@ const rocket = (r: Rng): Point => {
 };
 
 export const buildShapes = (count: number): Float32Array[] =>
-  [orb, brain, city, globe, rocket].map((make, i) => {
+  [orb, brain, city, globe, growth, rocket].map((make, i) => {
     const r = mulberry(100 + i);
     const out = new Float32Array(count * 4);
     for (let n = 0; n < count; n++) out.set(make(r), n * 4);

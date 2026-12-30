@@ -21,6 +21,7 @@ const POSES = [
   { yaw: 1.05, pitch: 0.12, scale: 1.02, spin: 0 },
   { yaw: 0.65, pitch: 0.5, scale: 1.08, spin: 0.1 },
   { yaw: 0.95, pitch: 0.35, scale: 0.88, spin: 0 },
+  { yaw: -0.4, pitch: 0.2, scale: 0.95, spin: 0 },
   { yaw: 0.3, pitch: 0.08, scale: 0.92, spin: 0.35 },
 ];
 
@@ -445,7 +446,7 @@ export const startCodeField = (stage: HTMLElement, root: HTMLElement, playing: b
     const aspect = stage.clientWidth / stage.clientHeight;
     const wide = stage.clientWidth >= 1024;
     // The model sits beside the text, and in the middle for the last chapter.
-    const centred = smooth(3.2, 4, progress);
+    const centred = smooth(SHAPE_NAMES.length - 1.8, SHAPE_NAMES.length - 1, progress);
     const rtl = document.documentElement.dir === "rtl" ? -1 : 1;
     renderer.draw({
       time,
