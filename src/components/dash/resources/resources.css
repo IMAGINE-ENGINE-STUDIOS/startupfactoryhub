@@ -62,3 +62,18 @@ select.res-field { text-overflow: ellipsis; }
 @media (max-width: 1023px) { .res-live.dash-fill { height: calc(100dvh - var(--dash-top) - 7rem); } }
 .res-live > div > div, .res-live > div > div > div:first-child { border-radius: 0; }
 .res-live.res-live .tech-card { background: hsl(220 25% 6% / 0.92); box-shadow: none; border: 1px solid hsl(160 84% 39% / 0.3); }
+
+/* The map leads the tab. Dark in both themes: it is drawn with light. */
+.res-hero { display: flex; flex-direction: column-reverse; position: relative; overflow: hidden; background: hsl(var(--background)); color: hsl(var(--foreground)); border-bottom: 1px solid hsl(var(--border)); }
+.res-hero-text { padding: 2rem 1rem 0.5rem; }
+.res-hero-map { height: clamp(15rem, 62vw, 22rem); }
+@media (min-width: 768px) { .res-hero-text { padding-inline: 1.5rem; } }
+@media (min-width: 1024px) {
+  .res-hero { flex-direction: row; align-items: center; height: clamp(24rem, 54vh, 32rem); }
+  .res-hero-map { position: absolute; inset: 0; height: auto; }
+  .res-hero-text {
+    position: relative; z-index: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: center;
+    width: 27rem; padding: 2rem 3rem 2rem 1.5rem; pointer-events: none;
+    background: linear-gradient(90deg, hsl(var(--background)) 62%, hsl(var(--background) / 0));
+  }
+}

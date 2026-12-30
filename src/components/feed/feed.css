@@ -21,7 +21,6 @@
 .feed-fresh { display: inline-flex; flex: none; align-items: center; gap: 0.375rem; height: 2.25rem; font-size: 0.875rem; font-weight: 600; color: hsl(var(--accent)); }
 
 .feed-scroll { position: relative; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
-.feed-stream { max-width: 44rem; margin-inline: auto; }
 .feed-scroll:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: -2px; }
 
 /* The feed reaches the edges of the tab. */
@@ -88,6 +87,8 @@ textarea.feed-input { height: auto; }
 .feed-dialog.feed-dialog { background: hsl(var(--background)); border: 1px solid hsl(var(--border)); box-shadow: none; }
 .feed :is(button, a):focus-visible, .feed-dialog :is(button, a):focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
 
+/* Pictures and videos reach both edges of a phone. */
+@media (max-width: 767px) { .feed-visual { margin-inline: -1rem; border-radius: 0; } }
 @media (min-width: 768px) {
   .feed-bar, .feed-prompt { padding-inline: 1.5rem; }
   .feed-frame { padding: 1.5rem 1.5rem 0.875rem; }
@@ -95,6 +96,13 @@ textarea.feed-input { height: auto; }
   .feed-frame-focus { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 1.75rem; }
   .feed-frame-focus > :is(.feed-head, .feed-foot) { grid-column: 1 / -1; }
   .feed-frame-focus > .feed-main { margin-top: 1rem; }
+}
+/* Posts run from edge to edge: what a post says sits beside its picture. */
+@media (min-width: 1024px) {
+  .feed-frame-focus { column-gap: 3rem; }
+  .feed-frame-pictured { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 3rem; }
+  .feed-frame-pictured > :is(.feed-head, .feed-foot) { grid-column: 1 / -1; }
+  .feed-frame-pictured > :is(.feed-main, .feed-visual) { margin-top: 1rem; align-self: start; }
 }
 @keyframes feed-in { from { opacity: 0; transform: translateY(10px); } }
 @keyframes feed-pop { 0% { transform: scale(0.6); } }

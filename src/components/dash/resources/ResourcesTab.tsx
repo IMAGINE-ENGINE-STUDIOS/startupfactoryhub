@@ -29,6 +29,18 @@ const STEP_STAGE: Record<string, Stage> = {
   "1": "idea", "2": "research", "3": "mvp", "4": "validation", "5": "launch", "6": "growth", "7": "growth",
 };
 const PAGE = 24;
+const WIDE = "(min-width: 1024px)";
+/** Whether the headline sits over the map instead of above it. */
+function useWide() {
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const q = window.matchMedia(WIDE);
+    const on = () => setWide(q.matches);
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
 
 /** Hands the map what was asked of it before it was on screen. */
 function Replay({ calls }: { calls: React.MutableRefObject<MapCall[]> }) {
@@ -185,9 +197,9 @@ function Overview({
     for (const x of byPlace) {
       // "Regional" has no point of its own on the map.
       if (!x.place || x.place === "regional" || x.latitude === null || x.longitude === null) continue;
-      const p = places.get(x.place) ?? { place: x.place, label: place(x.place), n: 0, at: [] };
+      const p = places.get(x.place) ?? { place: x.place, label: place(x.place), n: 0, points: [] };
       p.n++;
-      p.at.push([x.latitude, x.longitude]);
+      p.points.push({ id: x.id, title: x.title, lat: x.latitude, lon: x.longitude });
       places.set(x.place, p);
     }
     const grid = get("types", "stage");
@@ -252,6 +264,7 @@ function Overview({
   const goalOf = (g: Goal) => f.types.length === GOALS[g].length && GOALS[g].every((x) => f.types.includes(x));
   const showResults = () => results.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   const total = v.found.length;
+  const wideHero = useWide();
   const headline = v.countries > 1 ? r("headline", { n: num(total), c: num(v.countries) })
     : v.found.length && v.found.every((x) => x.place && x.place === v.found[0].place) ? r(total === 1 ? "headlineSingle" : "headlineOne", { n: num(total), place: place(v.found[0].place!) }) : total ? r("headlineNone", { n: num(total) }) : r("noResults");
   const filtered = isFiltered(f);
@@ -267,23 +280,27 @@ function Overview({
   return (
     <>
       {/* Dark in both themes: the map is drawn with light. */}
-      <div className="dark relative overflow-hidden border-b border-border bg-background text-foreground lg:grid lg:grid-cols-[21rem_1fr] xl:grid-cols-[25rem_1fr]">
-        <div className="flex flex-col justify-center px-4 pb-2 pt-8 md:px-6 lg:py-10">
+      <div className="res-hero dark">
+        <WorldMatrix
+          places={v.map} selected={f.place} onSelect={(p) => set({ place: p })} onOpen={onOpen} clearLeft={wideHero ? 380 : 0}
+          words={{
+            label: r("mapLabel"), zoomIn: r("mapZoomIn"), zoomOut: r("mapZoomOut"), reset: r("mapReset"), close: r("mapClose"),
+            inPlace: (label, n) => r("mapIn", { place: label, n: num(n) }),
+            mixed: (n, c) => r("mapMixed", { n: num(n), c: num(c) }),
+          }}
+          className="res-hero-map"
+        />
+        <div className="res-hero-text">
           <h2 className="font-display text-[clamp(1.75rem,2.9vw,2.6rem)] font-semibold leading-[1.1] tracking-[-0.03em] text-balance">
             <Decode text={headline} />
           </h2>
-          <p className="mt-4 max-w-[46ch] leading-relaxed text-foreground/80">
+          <p className="mt-4 max-w-[40ch] leading-relaxed text-foreground/80">
             {f.place ? r("ledePlace", { place: place(f.place) }) : r("lede")}
           </p>
           {f.place && (
-            <div className="mt-4"><PanelLink onClick={() => set({ place: null })}>{r("mapReset")}</PanelLink></div>
+            <div className="pointer-events-auto mt-4"><PanelLink onClick={() => set({ place: null })}>{r("mapReset")}</PanelLink></div>
           )}
         </div>
-        <WorldMatrix
-          places={v.map} selected={f.place} onSelect={(p) => set({ place: p })} label={r("mapLabel")}
-          describe={(p) => `${p.label}: ${r("onMap", { n: num(p.n) })}`}
-          className="aspect-[340/150] w-full self-center"
-        />
       </div>
 
       <div className="res-filters">

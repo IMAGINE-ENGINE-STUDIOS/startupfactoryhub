@@ -27,7 +27,7 @@ const UserProfileDialog = lazy(() => import("@/components/UserProfileDialog"));
 const VideoMeetingDialog = lazy(() => import("@/components/VideoMeetingDialog"));
 
 /**
- * The feed of every user type: one stream that scrolls, with nothing beside it.
+ * The feed of every user type: one stream that scrolls from edge to edge, with nothing beside it.
  * `lead` goes above the first post.
  */
 export default function FeedTab({ lead }: { lead?: ReactNode }) {
