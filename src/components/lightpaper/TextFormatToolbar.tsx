@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -33,7 +34,7 @@ export function TextFormatToolbar({ position, format, onFormatChange, onClose }:
         variant={format.bold ? "default" : "ghost"}
         size="sm"
         onClick={() => onFormatChange({ bold: !format.bold })}
-        title="Bold"
+        title={tt("Bold")}
       >
         <Bold className="h-4 w-4" />
       </Button>
@@ -42,7 +43,7 @@ export function TextFormatToolbar({ position, format, onFormatChange, onClose }:
         variant={format.italic ? "default" : "ghost"}
         size="sm"
         onClick={() => onFormatChange({ italic: !format.italic })}
-        title="Italic"
+        title={tt("Italic")}
       >
         <Italic className="h-4 w-4" />
       </Button>
@@ -51,7 +52,7 @@ export function TextFormatToolbar({ position, format, onFormatChange, onClose }:
         variant={format.underline ? "default" : "ghost"}
         size="sm"
         onClick={() => onFormatChange({ underline: !format.underline })}
-        title="Underline"
+        title={tt("Underline")}
       >
         <Underline className="h-4 w-4" />
       </Button>
@@ -62,7 +63,7 @@ export function TextFormatToolbar({ position, format, onFormatChange, onClose }:
         variant={format.align === 'left' ? "default" : "ghost"}
         size="sm"
         onClick={() => onFormatChange({ align: 'left' })}
-        title="Align Left"
+        title={tt("Align Left")}
       >
         <AlignLeft className="h-4 w-4" />
       </Button>
@@ -71,7 +72,7 @@ export function TextFormatToolbar({ position, format, onFormatChange, onClose }:
         variant={format.align === 'center' ? "default" : "ghost"}
         size="sm"
         onClick={() => onFormatChange({ align: 'center' })}
-        title="Align Center"
+        title={tt("Align Center")}
       >
         <AlignCenter className="h-4 w-4" />
       </Button>
@@ -80,7 +81,7 @@ export function TextFormatToolbar({ position, format, onFormatChange, onClose }:
         variant={format.align === 'right' ? "default" : "ghost"}
         size="sm"
         onClick={() => onFormatChange({ align: 'right' })}
-        title="Align Right"
+        title={tt("Align Right")}
       >
         <AlignRight className="h-4 w-4" />
       </Button>
@@ -89,14 +90,14 @@ export function TextFormatToolbar({ position, format, onFormatChange, onClose }:
 
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="sm" title="Text Size">
+          <Button variant="ghost" size="sm" title={tt("Text Size")}>
             <Type className="h-4 w-4" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-64">
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Font Size: {format.fontSize}px</Label>
+              <Label>{tt("Font Size:")} {format.fontSize}{tt("px")}</Label>
               <Slider
                 value={[format.fontSize]}
                 onValueChange={([value]) => onFormatChange({ fontSize: value })}
@@ -106,7 +107,7 @@ export function TextFormatToolbar({ position, format, onFormatChange, onClose }:
               />
             </div>
             <div className="space-y-2">
-              <Label>Line Height: {format.lineHeight.toFixed(1)}</Label>
+              <Label>{tt("Line Height:")} {format.lineHeight.toFixed(1)}</Label>
               <Slider
                 value={[format.lineHeight]}
                 onValueChange={([value]) => onFormatChange({ lineHeight: value })}
@@ -125,7 +126,7 @@ export function TextFormatToolbar({ position, format, onFormatChange, onClose }:
         onClick={onClose}
         className="ml-2"
       >
-        Done
+        {tt("Done")}
       </Button>
     </div>
   );

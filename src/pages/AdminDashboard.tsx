@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { AlertTriangle } from 'lucide-react';
 import ProfileSalesManagement from '@/components/admin/ProfileSalesManagement';
 import SuperAdminCommand from '@/components/admin/SuperAdminCommand';
-import MatchingSystem from '@/components/MatchingSystem';
+import NetTab from '@/components/dash/net/NetTab';
 
 import AutoPostingHub from '@/components/marketing/AutoPostingHub';
 import SFHCallAgents from '@/components/call-agents/SFHCallAgents';
@@ -64,7 +64,7 @@ const SCREENS: Record<string, () => ReactNode> = {
   apps: () => <div className="p-4 lg:p-6"><IntegrationsSection heading={false} /></div>,
   users: () => <UsersManagement />,
   // The member network lives in the member dashboards; admins need it here to follow people.
-  network: () => <MatchingSystem />,
+  network: () => <NetTab />,
   crm: () => <CrmManagement />,
   investors: () => <InvestorsManagement />,
   'vc-networks': () => <VCNetworksManagement />,

@@ -3,6 +3,7 @@ import { Copy, Check, Download, FileText, Cpu, GitBranch, Sparkles } from "lucid
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 
 interface Props {
   data: {
@@ -17,15 +18,16 @@ interface Props {
 }
 
 const CAT_HEX: Record<string, string> = {
-  market: "#a855f7",
-  financial: "#10d9a3",
-  environmental: "#fbbf24",
-  technical: "#38bdf8",
-  regulatory: "#fb7185",
-  operational: "#c084fc",
+  market: "#10b77f",
+  financial: "#d98a1f",
+  environmental: "#8fbf3f",
+  technical: "#c9efe0",
+  regulatory: "#ef6470",
+  operational: "#94a3b8",
 };
 
 export default function BayesForgeReport({ data, idea, domain, region }: Props) {
+  const { f: tx, language } = useFlowText();
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
@@ -105,7 +107,7 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(generateReport());
     setCopied(true);
-    toast({ title: "Copied", description: "Report copied to clipboard" });
+    toast({ title: tx("Report copied to clipboard") });
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -126,23 +128,23 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
   return (
     <div className="space-y-4 animate-fade-in">
       {/* ===== Hero header ===== */}
-      <div className="relative rounded-2xl border border-white/10 bg-gradient-to-br from-indigo-500/10 via-violet-500/5 to-cyan-500/10 backdrop-blur-xl overflow-hidden shadow-[0_0_40px_-15px_hsl(263_70%_60%)] p-5">
+      <div className="relative rounded-2xl border border-white/10 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-teal-500/10  overflow-hidden p-5">
         <div className="pointer-events-none absolute inset-0 opacity-[0.12] [background-image:linear-gradient(to_right,hsl(var(--primary)/0.4)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--primary)/0.4)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
         <div className="relative flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="relative">
-              <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 blur-md opacity-70 animate-pulse" />
-              <div className="relative h-12 w-12 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-violet-500/30">
+              <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-400 blur-md opacity-70 animate-pulse" />
+              <div className="relative h-12 w-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/30">
                 <FileText className="h-5 w-5 text-white" />
               </div>
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <h2 className="text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-300 via-violet-300 to-cyan-300 bg-clip-text text-transparent">
-                  Flow Design Document
+                <h2 className="text-xl font-bold tracking-tight text-foreground">
+                  {tx("Flow Design Document")}
                 </h2>
-                <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-violet-400/40 bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-violet-300">
-                  <Sparkles className="h-3 w-3" /> Generated
+                <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-emerald-300">
+                  <Sparkles className="h-3 w-3" /> {tx("Generated")}
                 </span>
               </div>
               <p className="text-sm text-foreground/85 leading-snug">{idea}</p>
@@ -157,22 +159,22 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
                     {region}
                   </span>
                 )}
-                <span>{new Date().toLocaleDateString()}</span>
+                <span>{new Date().toLocaleDateString(language)}</span>
               </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Button onClick={handleCopy} variant="outline" size="sm" className="gap-2 border-white/15 bg-background/40 backdrop-blur">
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Copied" : "Copy"}
+              {tx(copied ? "Copied" : "Copy")}
             </Button>
             <Button
               onClick={handleDownload}
               size="sm"
-              className="gap-2 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 text-white shadow-lg shadow-violet-500/30 border-0"
+              className="gap-2 bg-gradient-to-r from-emerald-500 via-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30 border-0"
             >
               <Download className="h-3.5 w-3.5" />
-              Download
+              {tx("Download")}
             </Button>
           </div>
         </div>
@@ -180,22 +182,22 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
         {/* Stat ribbon */}
         <div className="relative mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
-            { label: "Variables", value: totalVars, hex: "#a855f7" },
-            { label: "Dependencies", value: totalDeps, hex: "#38bdf8" },
-            { label: "Rules", value: totalRules, hex: "#10d9a3" },
+            { label: "Variables", value: totalVars, hex: "#10b77f" },
+            { label: "Dependencies", value: totalDeps, hex: "#c9efe0" },
+            { label: "Rules", value: totalRules, hex: "#10b77f" },
             {
               label: "Feasibility",
               value: `${data.simulation.feasibilityScore}/100`,
-              hex: "#fbbf24",
+              hex: "#d98a1f",
             },
           ].map((s) => (
             <div
-              key={s.label}
+              key={tx(s.label)}
               className="rounded-xl border border-white/10 bg-background/40 backdrop-blur p-3"
               style={{ boxShadow: `inset 0 0 30px -10px ${s.hex}33` }}
             >
               <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-                {s.label}
+                {tx(s.label)}
               </div>
               <div
                 className="text-lg font-bold tabular-nums"
@@ -211,11 +213,11 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
       {/* ===== Two-column body ===== */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Summary */}
-        <div className="lg:col-span-2 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="lg:col-span-2 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-violet-300" />
+            <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              Executive Summary
+              {tx("Executive Summary")}
             </span>
           </div>
           <div className="p-5">
@@ -226,12 +228,12 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
         </div>
 
         {/* Variables */}
-        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <GitBranch className="h-3.5 w-3.5 text-cyan-300" />
+              <GitBranch className="h-3.5 w-3.5 text-teal-300" />
               <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-                Variables
+                {tx("Variables")}
               </span>
             </div>
             <span className="text-[10px] font-mono text-muted-foreground">{totalVars}</span>
@@ -269,12 +271,12 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
         </div>
 
         {/* Rules */}
-        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Cpu className="h-3.5 w-3.5 text-emerald-300" />
               <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-                Logical Rules
+                {tx("Logical Rules")}
               </span>
             </div>
             <span className="text-[10px] font-mono text-muted-foreground">{totalRules}</span>
@@ -283,7 +285,7 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
             {data.logic.rules.map((r: any, i: number) => {
               const conf = r.confidence;
               const confHex =
-                conf >= 0.7 ? "#10d9a3" : conf >= 0.4 ? "#fbbf24" : "#fb7185";
+                conf >= 0.7 ? "#10b77f" : conf >= 0.4 ? "#d98a1f" : "#ef6470";
               return (
                 <div
                   key={i}
@@ -291,14 +293,14 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
                 >
                   <div className="space-y-1">
                     <div>
-                      <span className="text-[10px] font-mono font-bold text-violet-300 mr-1.5">
-                        IF
+                      <span className="text-[10px] font-mono font-bold text-emerald-300 mr-1.5">
+                        {tx("IF")}
                       </span>
                       <span className="text-foreground/85">{r.condition}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] font-mono font-bold text-cyan-300 mr-1.5">
-                        THEN
+                      <span className="text-[10px] font-mono font-bold text-teal-300 mr-1.5">
+                        {tx("THEN")}
                       </span>
                       <span className="text-foreground/85">{r.implication}</span>
                     </div>
@@ -328,11 +330,11 @@ export default function BayesForgeReport({ data, idea, domain, region }: Props) 
         </div>
 
         {/* Algorithm */}
-        <div className="lg:col-span-2 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="lg:col-span-2 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
-            <Cpu className="h-3.5 w-3.5 text-cyan-300" />
+            <Cpu className="h-3.5 w-3.5 text-teal-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              Algorithm Schema
+              {tx("Algorithm Schema")}
             </span>
           </div>
           <div className="p-4">

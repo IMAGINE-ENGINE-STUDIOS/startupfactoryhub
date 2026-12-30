@@ -1900,7 +1900,7 @@ export type Database = {
       cohort_startups: {
         Row: {
           cohort_id: string
-          company_id: string
+          company_id: string | null
           created_at: string | null
           current_stage: string | null
           demo_day_slot: string | null
@@ -1927,7 +1927,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           cohort_id: string
-          company_id: string
+          company_id?: string | null
           created_at?: string | null
           current_stage?: string | null
           demo_day_slot?: string | null
@@ -1953,7 +1953,7 @@ export type Database = {
         }
         Update: {
           cohort_id?: string
-          company_id?: string
+          company_id?: string | null
           created_at?: string | null
           current_stage?: string | null
           demo_day_slot?: string | null

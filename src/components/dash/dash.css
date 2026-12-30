@@ -1,0 +1,100 @@
+/* The member dashboards' frame and shared pieces (src/components/dash). */
+.dash-shell {
+  --dash-rail: 15rem;
+  --dash-top: 102px; /* two rows of header icons on phones */
+  min-height: 100vh;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+.dash-shell[data-collapsed] { --dash-rail: 3.75rem; }
+@media (min-width: 768px) { .dash-shell { --dash-top: 68px; } }
+
+/* Fixed, not sticky: overflow-x on html, body and #root stops sticky. */
+.dash-rail {
+  position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 30; width: var(--dash-rail);
+  display: none; flex-direction: column;
+  background: hsl(var(--background)); border-inline-end: 1px solid hsl(var(--border));
+}
+.dash-top {
+  position: fixed; top: 0; inset-inline: 0; z-index: 30; height: var(--dash-top);
+  display: flex; align-items: center; gap: 0.75rem; padding-inline: 1rem 196px;
+  background: hsl(var(--background)); border-bottom: 1px solid hsl(var(--border));
+}
+.dash-body { padding-top: var(--dash-top); padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); min-width: 0; }
+@media (min-width: 768px) { .dash-top { padding-inline: 1.5rem 440px; } }
+@media (min-width: 1024px) {
+  .dash-rail { display: flex; }
+  .dash-top { inset-inline-start: var(--dash-rail); }
+  .dash-body { padding-inline-start: var(--dash-rail); padding-bottom: 0; }
+}
+
+/* The shared header icons lie flat on the bar. */
+[dir="rtl"] .dash-icons > .fixed { right: auto; left: 0.75rem; }
+.dash-icons > .fixed button {
+  background: transparent; border-color: transparent; box-shadow: none; backdrop-filter: none; transform: none;
+}
+.dash-icons > .fixed button:hover { background: hsl(var(--primary) / 0.12); }
+
+.dash-item {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.25rem; padding-inline: 1.125rem;
+  font-size: 0.875rem; text-align: start; color: hsl(var(--muted-foreground));
+}
+/* Every section of the menu in sight on a laptop. */
+@media (min-width: 1024px) and (max-height: 1000px) { .dash-rail .dash-item { min-height: 1.9375rem; } }
+.dash-item:hover { background: hsl(var(--primary) / 0.08); color: hsl(var(--foreground)); }
+.dash-item[aria-current="page"] { background: hsl(var(--primary) / 0.14); color: hsl(var(--foreground)); font-weight: 600; }
+.dash-item[aria-current="page"] svg { color: hsl(var(--accent)); }
+.dash-shell :is(.dash-item, .dash-dock button, .dash-vital):focus-visible, .dash-sheet .dash-item:focus-visible {
+  outline: 2px solid hsl(var(--primary)); outline-offset: -2px;
+}
+
+.dash-dock {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: hsl(var(--background)); border-top: 1px solid hsl(var(--border));
+}
+.dash-dock button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem;
+  min-width: 0; height: 3.75rem; font-size: 0.6875rem; color: hsl(var(--muted-foreground));
+}
+.dash-dock button[aria-current="page"] { color: hsl(var(--foreground)); font-weight: 600; }
+.dash-dock button[aria-current="page"] svg { color: hsl(var(--accent)); }
+@media (min-width: 1024px) { .dash-dock { display: none; } }
+
+/* Edge-to-edge panels: neighbours draw their ring into a shared 1px gap. */
+.dash-grid { display: grid; gap: 1px; margin-bottom: 1px; }
+.dash-panel { min-width: 0; padding: 1.25rem 1rem 1.5rem; background: hsl(var(--card)); box-shadow: 0 0 0 1px hsl(var(--border)); }
+@media (min-width: 768px) { .dash-panel { padding: 1.5rem; } }
+.dash-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 1.125rem; }
+.dash-panel-head h2 { font-family: Sora, Manrope, sans-serif; font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em; }
+.dash-link {
+  min-height: 1.75rem; font-size: 0.875rem; font-weight: 600; color: hsl(var(--accent));
+  text-decoration: underline; text-decoration-color: hsl(var(--accent) / 0.4); text-underline-offset: 5px;
+}
+.dash-link:hover { text-decoration-color: currentColor; }
+.dash-link:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
+/* The emerald is too pale for small text on white. */
+html:not(.dark) .dash-panel .dash-link { color: hsl(160 84% 27%); }
+
+.dash-vital { display: block; width: 100%; text-align: start; }
+.dash-vital:hover { background: hsl(var(--secondary)); }
+.dash-bar { width: 100%; border-radius: 3px 3px 0 0; background: hsl(var(--primary)); }
+.dash-bar-none { background: hsl(var(--border)); }
+.dash-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding-block: 0.75rem; text-align: start; }
+.dash-row + .dash-row, li + li > .dash-row { border-top: 1px solid hsl(var(--border)); }
+button.dash-row:hover { color: hsl(var(--accent)); }
+button.dash-row:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+
+/* Tabs that are not redesigned yet already lose the glow and the gradients. */
+.dash-pane { padding: 1rem; }
+@media (min-width: 768px) { .dash-pane { padding: 1.5rem; } }
+.dash-pane .tech-card, .dash-pane .tech-card:hover {
+  background: hsl(var(--card)); border: 1px solid hsl(var(--border)); box-shadow: none;
+}
+/* A redesigned tab inside .dash-pane runs edge to edge. */
+.dash-pane:has(> [data-state="active"] > .dash-edge) { padding: 0; }
+/* The world map fills everything under the bar. */
+.dash-fill { position: relative; overflow: hidden; height: calc(100dvh - var(--dash-top)); min-height: 500px; }
+@media (max-width: 1023px) { .dash-fill { height: calc(100dvh - var(--dash-top) - 3.75rem); } }
+/* Site-wide rules paint every dialog blue; the menu stays plain. */
+.dash-sheet.dash-sheet { background: hsl(var(--background)) !important; }

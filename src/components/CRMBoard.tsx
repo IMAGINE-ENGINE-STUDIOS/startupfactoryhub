@@ -1,21 +1,20 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { tt, ttLocale } from "@/lib/tt";
+import { useState, useEffect, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { Plus, MoreVertical, Trash2, Calendar, DollarSign, Mail, Phone, CheckSquare, Edit, Briefcase, TrendingUp, Sparkles, Target, GripVertical, Building2, Users, Flame, Download, Loader2, ScanLine } from "lucide-react";
+import { Plus, MoreVertical, Trash2, Mail, Phone, CheckSquare, Edit, Download, Loader2, ScanLine } from "lucide-react";
 import BusinessCardScannerDialog from "./BusinessCardScannerDialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import "@/components/build/build.css";
 
 interface Task {
   id: string;
@@ -75,7 +74,7 @@ export default function CRMBoard() {
         .order("name", { ascending: true });
       if (invErr) throw invErr;
       if (!investors || investors.length === 0) {
-        toast({ title: "No investors found", description: "Directory is empty." });
+        toast({ title: tt("No investors found"), description: tt("Directory is empty.") });
         return;
       }
 
@@ -105,7 +104,7 @@ export default function CRMBoard() {
         }));
 
       if (rows.length === 0) {
-        toast({ title: "Already synced", description: "All investors are already in your CRM." });
+        toast({ title: tt("Already synced"), description: tt("All investors are already in your CRM.") });
         return;
       }
 
@@ -114,12 +113,12 @@ export default function CRMBoard() {
 
       await loadStages(pipelineId);
       toast({
-        title: "Investors synced",
-        description: `${rows.length} investor${rows.length === 1 ? "" : "s"} added to "${leadsStage.name}".`,
+        title: tt("Investors synced"),
+        description: tt("{0} investor{1} added to \"{2}\".", rows.length, String(rows.length === 1 ? "" : "s"), String(leadsStage.name)),
       });
     } catch (err: any) {
       console.error("Sync investors error:", err);
-      toast({ title: "Sync failed", description: err.message, variant: "destructive" });
+      toast({ title: tt("Sync failed"), description: err.message, variant: "destructive" });
     } finally {
       setSyncingInvestors(false);
     }
@@ -198,7 +197,7 @@ export default function CRMBoard() {
     } catch (error: any) {
       console.error("Error initializing pipeline:", error);
       toast({
-        title: "Error",
+        title: tt("Error"),
         description: error.message,
         variant: "destructive",
       });
@@ -242,7 +241,7 @@ export default function CRMBoard() {
     } catch (error: any) {
       console.error("Error loading stages:", error);
       toast({
-        title: "Error",
+        title: tt("Error"),
         description: error.message,
         variant: "destructive",
       });
@@ -252,8 +251,8 @@ export default function CRMBoard() {
   const createCard = async () => {
     if (!newCard.title.trim() || !selectedStageId) {
       toast({
-        title: "Error",
-        description: "Please fill in the card title and select a stage",
+        title: tt("Error"),
+        description: tt("Please fill in the card title and select a stage"),
         variant: "destructive",
       });
       return;
@@ -280,8 +279,8 @@ export default function CRMBoard() {
       if (error) throw error;
 
       toast({
-        title: "Success",
-        description: "Card created successfully",
+        title: tt("Success"),
+        description: tt("Card created successfully"),
       });
 
       setNewCard({
@@ -303,7 +302,7 @@ export default function CRMBoard() {
     } catch (error: any) {
       console.error("Error creating card:", error);
       toast({
-        title: "Error",
+        title: tt("Error"),
         description: error.message,
         variant: "destructive",
       });
@@ -335,8 +334,8 @@ export default function CRMBoard() {
       if (error) throw error;
 
       toast({
-        title: "Success",
-        description: "Card updated successfully",
+        title: tt("Success"),
+        description: tt("Card updated successfully"),
       });
 
       setIsEditDialogOpen(false);
@@ -345,7 +344,7 @@ export default function CRMBoard() {
     } catch (error: any) {
       console.error("Error updating card:", error);
       toast({
-        title: "Error",
+        title: tt("Error"),
         description: error.message,
         variant: "destructive",
       });
@@ -359,15 +358,15 @@ export default function CRMBoard() {
       if (error) throw error;
 
       toast({
-        title: "Success",
-        description: "Card deleted successfully",
+        title: tt("Success"),
+        description: tt("Card deleted successfully"),
       });
 
       await loadStages(pipelineId!);
     } catch (error: any) {
       console.error("Error deleting card:", error);
       toast({
-        title: "Error",
+        title: tt("Error"),
         description: error.message,
         variant: "destructive",
       });
@@ -401,7 +400,7 @@ export default function CRMBoard() {
     } catch (error: any) {
       console.error("Error moving card:", error);
       toast({
-        title: "Error",
+        title: tt("Error"),
         description: error.message,
         variant: "destructive",
       });
@@ -482,12 +481,6 @@ export default function CRMBoard() {
   const fmtMoney = (n: number) =>
     n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `$${(n / 1_000).toFixed(1)}k` : `$${n}`;
 
-  const priorityDot: Record<string, string> = {
-    high: 'bg-rose-500 shadow-[0_0_10px_hsl(346_82%_60%/0.8)]',
-    medium: 'bg-amber-400 shadow-[0_0_8px_hsl(45_93%_60%/0.6)]',
-    low: 'bg-emerald-400 shadow-[0_0_8px_hsl(160_84%_55%/0.5)]',
-  };
-
   const initials = (s: string | null) =>
     (s || '?')
       .split(' ')
@@ -501,52 +494,27 @@ export default function CRMBoard() {
     if (!dateStr) return null;
     const d = new Date(dateStr);
     const diff = Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-    if (diff < 0) return { label: `${Math.abs(diff)}d overdue`, tone: 'text-rose-400 bg-rose-500/10' };
-    if (diff === 0) return { label: 'Today', tone: 'text-amber-400 bg-amber-500/10' };
-    if (diff <= 7) return { label: `${diff}d left`, tone: 'text-amber-400 bg-amber-500/10' };
-    return { label: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), tone: 'text-muted-foreground bg-muted/40' };
+    if (diff < 0) return { label: tt("{0} days late", Math.abs(diff)), tone: 'text-destructive' };
+    if (diff === 0) return { label: 'Today', tone: 'bld-accent' };
+    if (diff <= 7) return { label: tt("{0} days left", diff), tone: 'bld-accent' };
+    return { label: d.toLocaleDateString(ttLocale(), { month: 'short', day: 'numeric' }), tone: 'text-muted-foreground' };
   };
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-6">
       <BusinessCardScannerDialog
         open={isScannerOpen}
         onOpenChange={setIsScannerOpen}
         onSaved={() => pipelineId && loadStages(pipelineId)}
       />
-      {/* ── Hero pipeline header ──────────────────────────────────────── */}
-      <div className="relative tech-card border-0 rounded-2xl p-5 sm:p-6 overflow-hidden">
-        <div className="absolute -top-20 -right-16 w-72 h-72 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-20 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-          <div className="space-y-2">
-            <Badge className="bg-primary/15 text-primary border-primary/30 gap-1.5 px-2.5 py-1 w-fit">
-              <Sparkles className="w-3 h-3" /> Pipeline intelligence
-            </Badge>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Client{' '}
-              <span className="bg-gradient-to-r from-primary to-emerald-400 bg-clip-text text-transparent">
-                pipeline
-              </span>
-            </h2>
-            <p className="text-sm text-muted-foreground">Drag, drop and close — your deal flow in motion.</p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:gap-3 lg:min-w-[520px]">
-            <CRMKpi icon={DollarSign} label="Pipeline" value={fmtMoney(totalValue)} tone="text-primary" />
-            <CRMKpi icon={Briefcase} label="Active" value={activeDeals} tone="text-violet-400" />
-            <CRMKpi icon={TrendingUp} label="Win rate" value={`${winRate}%`} tone="text-emerald-400" />
-            <CRMKpi icon={Target} label="Avg deal" value={fmtMoney(avgDeal)} tone="text-amber-400" />
-          </div>
-        </div>
-      </div>
-
-      {/* ── Toolbar ──────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Users className="w-3.5 h-3.5" /> {allCards.length} cards · {stages.length} stages
-        </div>
+      {/* What the pipeline is worth, and the actions */}
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-10">
+          <CRMKpi label={tt("Pipeline value")} value={fmtMoney(totalValue)} />
+          <CRMKpi label={tt("Active deals")} value={activeDeals} />
+          <CRMKpi label={tt("Win rate")} value={`${winRate}%`} />
+          <CRMKpi label={tt("Average deal")} value={fmtMoney(avgDeal)} />
+        </dl>
         <Dialog open={isCardDialogOpen} onOpenChange={setIsCardDialogOpen}>
           <div className="flex items-center gap-2 flex-wrap">
             <Button
@@ -554,7 +522,7 @@ export default function CRMBoard() {
               onClick={() => setIsScannerOpen(true)}
             >
               <ScanLine className="h-4 w-4 mr-2" />
-              Scan card
+              {tt("Scan card")}
             </Button>
             <Button
               variant="outline"
@@ -566,33 +534,33 @@ export default function CRMBoard() {
               ) : (
                 <Download className="h-4 w-4 mr-2" />
               )}
-              Sync Investors
+              {tt("Sync Investors")}
             </Button>
             <DialogTrigger asChild>
               <Button onClick={() => setSelectedStageId(stages[0]?.id || "")}>
                 <Plus className="h-4 w-4 mr-2" />
-                Add Client
+                {tt("Add Client")}
               </Button>
             </DialogTrigger>
           </div>
 
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Add New Client</DialogTitle>
+              <DialogTitle>{tt("Add New Client")}</DialogTitle>
             </DialogHeader>
             <Tabs defaultValue="basic" className="w-full">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="basic">Basic Info</TabsTrigger>
-                <TabsTrigger value="tasks">Tasks</TabsTrigger>
-                <TabsTrigger value="notes">Notes</TabsTrigger>
+                <TabsTrigger value="basic">{tt("Basic Info")}</TabsTrigger>
+                <TabsTrigger value="tasks">{tt("Tasks")}</TabsTrigger>
+                <TabsTrigger value="notes">{tt("Notes")}</TabsTrigger>
               </TabsList>
               
               <TabsContent value="basic" className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Stage</label>
+                  <label className="text-sm font-medium">{tt("Stage")}</label>
                   <Select value={selectedStageId} onValueChange={setSelectedStageId}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select stage" />
+                      <SelectValue placeholder={tt("Select stage")} />
                     </SelectTrigger>
                     <SelectContent>
                       {stages.map((stage) => (
@@ -604,65 +572,65 @@ export default function CRMBoard() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Title *</label>
+                  <label className="text-sm font-medium">{tt("Title *")}</label>
                   <Input
-                    placeholder="e.g., Acme Corp Deal"
+                    placeholder={tt("e.g., Acme Corp Deal")}
                     value={newCard.title}
                     onChange={(e) => setNewCard({ ...newCard, title: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Description</label>
+                  <label className="text-sm font-medium">{tt("Description")}</label>
                   <Textarea
-                    placeholder="Add details about this client..."
+                    placeholder={tt("Add details about this client...")}
                     value={newCard.description}
                     onChange={(e) => setNewCard({ ...newCard, description: e.target.value })}
                     rows={3}
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Company Name</label>
+                  <label className="text-sm font-medium">{tt("Company Name")}</label>
                   <Input
-                    placeholder="e.g., Acme Corporation"
+                    placeholder={tt("e.g., Acme Corporation")}
                     value={newCard.company_name}
                     onChange={(e) => setNewCard({ ...newCard, company_name: e.target.value })}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Contact Name</label>
+                    <label className="text-sm font-medium">{tt("Contact Name")}</label>
                     <Input
-                      placeholder="John Doe"
+                      placeholder={tt("John Doe")}
                       value={newCard.contact_name}
                       onChange={(e) => setNewCard({ ...newCard, contact_name: e.target.value })}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Priority</label>
+                    <label className="text-sm font-medium">{tt("Priority")}</label>
                     <Select value={newCard.priority} onValueChange={(value) => setNewCard({ ...newCard, priority: value })}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="low">{tt("Low")}</SelectItem>
+                        <SelectItem value="medium">{tt("Medium")}</SelectItem>
+                        <SelectItem value="high">{tt("High")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Email</label>
+                    <label className="text-sm font-medium">{tt("Email")}</label>
                     <Input
                       type="email"
-                      placeholder="john@example.com"
+                      placeholder={tt("john@example.com")}
                       value={newCard.contact_email}
                       onChange={(e) => setNewCard({ ...newCard, contact_email: e.target.value })}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Phone</label>
+                    <label className="text-sm font-medium">{tt("Phone")}</label>
                     <Input
                       placeholder="+1 (555) 000-0000"
                       value={newCard.contact_phone}
@@ -672,7 +640,7 @@ export default function CRMBoard() {
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Deal Value ($)</label>
+                    <label className="text-sm font-medium">{tt("Deal Value ($)")}</label>
                     <Input
                       type="number"
                       placeholder="50000"
@@ -681,7 +649,7 @@ export default function CRMBoard() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Due Date</label>
+                    <label className="text-sm font-medium">{tt("Due Date")}</label>
                     <Input
                       type="date"
                       value={newCard.due_date}
@@ -689,15 +657,15 @@ export default function CRMBoard() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Status</label>
+                    <label className="text-sm font-medium">{tt("Status")}</label>
                     <Select value={newCard.status} onValueChange={(value) => setNewCard({ ...newCard, status: value })}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="won">Won</SelectItem>
-                        <SelectItem value="lost">Lost</SelectItem>
+                        <SelectItem value="active">{tt("Active")}</SelectItem>
+                        <SelectItem value="won">{tt("Won")}</SelectItem>
+                        <SelectItem value="lost">{tt("Lost")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -706,15 +674,15 @@ export default function CRMBoard() {
               
               <TabsContent value="tasks" className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Task List</label>
+                  <label className="text-sm font-medium">{tt("Task List")}</label>
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Add a task..."
+                      placeholder={tt("Add a task...")}
                       value={newTask}
                       onChange={(e) => setNewTask(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && addTaskToNewCard()}
                     />
-                    <Button onClick={addTaskToNewCard} type="button">Add</Button>
+                    <Button onClick={addTaskToNewCard} type="button">{tt("Add")}</Button>
                   </div>
                 </div>
                 <div className="space-y-2 max-h-64 overflow-y-auto">
@@ -741,9 +709,9 @@ export default function CRMBoard() {
               
               <TabsContent value="notes" className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Notes</label>
+                  <label className="text-sm font-medium">{tt("Notes")}</label>
                   <Textarea
-                    placeholder="Add internal notes about this client..."
+                    placeholder={tt("Add internal notes about this client...")}
                     value={newCard.notes}
                     onChange={(e) => setNewCard({ ...newCard, notes: e.target.value })}
                     rows={10}
@@ -752,203 +720,105 @@ export default function CRMBoard() {
               </TabsContent>
             </Tabs>
             <Button onClick={createCard} className="w-full mt-4">
-              Create Client Card
+              {tt("Create Client Card")}
             </Button>
           </DialogContent>
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
-        {stages.map((stage, sIdx) => {
-          const stageValue = stage.cards.reduce((s, c) => s + (c.deal_value || 0), 0);
+      <div className="crm-stages">
+        {stages.map((stage, index) => {
+          const stageValue = stage.cards.reduce((sum, c) => sum + (c.deal_value || 0), 0);
           const isOver = dragOverStageId === stage.id && draggedCard && draggedCard.stage_id !== stage.id;
-          const stageAccent = stage.color || ['hsl(var(--primary))', 'hsl(260 84% 70%)', 'hsl(160 84% 55%)', 'hsl(45 93% 60%)', 'hsl(340 82% 65%)'][sIdx % 5];
 
           return (
-            <div
+            <section
               key={stage.id}
+              aria-label={stage.name}
               onDragOver={(e) => { handleDragOver(e); setDragOverStageId(stage.id); }}
               onDragLeave={() => setDragOverStageId(prev => prev === stage.id ? null : prev)}
               onDrop={() => { handleDrop(stage.id); setDragOverStageId(null); }}
-              className={cn(
-                'relative tech-card border-0 rounded-2xl p-3 transition-all overflow-hidden',
-                isOver && 'ring-2 ring-primary/60 scale-[1.01]',
-              )}
+              className={cn('crm-stage', isOver && 'crm-over')}
+              // The further a deal gets, the brighter its stage.
+              style={{ '--lit': 0.25 + (0.75 * (index + 1)) / stages.length } as CSSProperties}
             >
-              <div
-                className="absolute inset-x-0 top-0 h-1 rounded-t-2xl"
-                style={{ background: `linear-gradient(90deg, ${stageAccent}, transparent)` }}
-              />
-
-              {/* Column header */}
-              <div className="flex items-center justify-between pb-3 mb-2 border-b border-border/40">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ background: stageAccent, boxShadow: `0 0 10px ${stageAccent}` }}
-                  />
-                  <h3 className="font-semibold text-sm uppercase tracking-wider truncate">{stage.name}</h3>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {stageValue > 0 && (
-                    <span className="text-[10px] font-medium text-muted-foreground tabular-nums">
-                      {fmtMoney(stageValue)}
-                    </span>
-                  )}
-                  <span className="text-[10px] font-bold tabular-nums bg-muted/50 text-foreground rounded-full px-2 py-0.5 min-w-[22px] text-center">
-                    {stage.cards.length}
-                  </span>
-                </div>
+              <div className="flex items-baseline justify-between gap-2 pb-3">
+                <h3 className="truncate text-sm font-semibold">{tt(stage.name)}</h3>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {stageValue > 0 && <span className="me-2">{fmtMoney(stageValue)}</span>}{stage.cards.length}
+                </span>
               </div>
 
-              <div className="space-y-2.5 max-h-[58vh] overflow-y-auto pr-1 -mr-1">
-                {stage.cards.length === 0 ? (
-                  <button
-                    onClick={() => { setSelectedStageId(stage.id); setIsCardDialogOpen(true); }}
-                    className="w-full text-xs text-muted-foreground/70 hover:text-primary border border-dashed border-border/50 hover:border-primary/50 rounded-xl py-6 transition-colors"
-                  >
-                    <Plus className="w-4 h-4 mx-auto mb-1 opacity-60" />
-                    Drop or add card
-                  </button>
-                ) : (
-                  stage.cards.map(card => {
-                    const taskTotal = card.tasks?.length || 0;
-                    const taskDone = card.tasks?.filter(t => t.completed).length || 0;
-                    const taskPct = taskTotal > 0 ? Math.round((taskDone / taskTotal) * 100) : 0;
-                    const due = dueMeta(card.due_date);
-                    const dragging = draggedCard?.id === card.id;
-                    const companyName = (card as any).company_name as string | undefined;
+              <div className="max-h-[58vh] space-y-2 overflow-y-auto">
+                {stage.cards.map(card => {
+                  const taskTotal = card.tasks?.length || 0;
+                  const taskDone = card.tasks?.filter(t => t.completed).length || 0;
+                  const due = dueMeta(card.due_date);
+                  const companyName = (card as any).company_name as string | undefined;
+                  const who = companyName || card.contact_name;
 
-                    return (
-                      <div
-                        key={card.id}
-                        draggable
-                        onDragStart={() => handleDragStart(card)}
-                        onDragEnd={() => { setDraggedCard(null); setDragOverStageId(null); }}
-                        onClick={() => { setEditingCard(card); setIsEditDialogOpen(true); }}
-                        className={cn(
-                          'group relative cursor-grab active:cursor-grabbing tech-card border-0 rounded-xl p-3 transition-all',
-                          'hover:-translate-y-0.5 hover:shadow-[0_8px_24px_hsl(var(--primary)/0.2)]',
-                          dragging && 'opacity-50 rotate-1',
-                          card.status === 'won' && 'ring-1 ring-emerald-500/40',
-                          card.status === 'lost' && 'opacity-60',
-                        )}
-                      >
-                        {/* Priority strip */}
-                        <span
-                          className={cn(
-                            'absolute left-0 top-3 bottom-3 w-0.5 rounded-r-full',
-                            card.priority === 'high'
-                              ? 'bg-rose-500'
-                              : card.priority === 'medium'
-                                ? 'bg-amber-400'
-                                : 'bg-emerald-400',
-                          )}
-                        />
-
-                        {/* Header row */}
-                        <div className="flex items-start gap-2 pl-1.5">
-                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary/30 to-primary/5 ring-1 ring-primary/30 flex items-center justify-center text-[10px] font-bold text-primary shrink-0">
-                            {initials(card.contact_name || companyName || card.title)}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-semibold text-sm leading-tight line-clamp-2 group-hover:text-primary transition-colors">
-                              {card.title}
-                            </h4>
-                            {(companyName || card.contact_name) && (
-                              <div className="text-[11px] text-muted-foreground truncate mt-0.5 flex items-center gap-1">
-                                <Building2 className="w-2.5 h-2.5 shrink-0" />
-                                {companyName || card.contact_name}
-                              </div>
-                            )}
-                          </div>
-                          <div onClick={(e) => e.stopPropagation()}>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <MoreVertical className="h-3.5 w-3.5" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => { setEditingCard(card); setIsEditDialogOpen(true); }}>
-                                  <Edit className="h-4 w-4 mr-2" /> Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  className="text-destructive"
-                                  onClick={() => deleteCard(card.id)}
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" /> Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
+                  return (
+                    <div
+                      key={card.id}
+                      draggable
+                      onDragStart={() => handleDragStart(card)}
+                      onDragEnd={() => { setDraggedCard(null); setDragOverStageId(null); }}
+                      onClick={() => { setEditingCard(card); setIsEditDialogOpen(true); }}
+                      className={cn(
+                        'crm-card group',
+                        draggedCard?.id === card.id && 'opacity-40',
+                        card.status === 'lost' && 'opacity-60',
+                      )}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <span aria-hidden="true" className="bld-glyph !h-8 !w-8 !text-[0.6875rem]">{initials(card.contact_name || companyName || card.title)}</span>
+                        <div className="min-w-0 flex-1">
+                          <h4 className="line-clamp-2 text-sm font-semibold leading-snug">{card.title}</h4>
+                          {who && <p className="bld-note truncate">{who}</p>}
                         </div>
-
-                        {/* Deal value + due */}
-                        {(card.deal_value || due) && (
-                          <div className="flex items-center justify-between mt-2.5 pl-1.5 gap-2">
-                            {card.deal_value ? (
-                              <div className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 tabular-nums">
-                                <DollarSign className="w-3 h-3" />
-                                {fmtMoney(card.deal_value)}
-                              </div>
-                            ) : <span />}
-                            {due && (
-                              <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded-full inline-flex items-center gap-1', due.tone)}>
-                                <Calendar className="w-2.5 h-2.5" />
-                                {due.label}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Task progress */}
-                        {taskTotal > 0 && (
-                          <div className="mt-2.5 pl-1.5 space-y-1">
-                            <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                              <span className="inline-flex items-center gap-1">
-                                <CheckSquare className="w-2.5 h-2.5" /> {taskDone}/{taskTotal}
-                              </span>
-                              <span className="tabular-nums">{taskPct}%</span>
-                            </div>
-                            <Progress value={taskPct} className="h-1" />
-                          </div>
-                        )}
-
-                        {/* Footer chips */}
-                        <div className="flex items-center gap-1.5 mt-2.5 pl-1.5 flex-wrap">
-                          {card.contact_email && (
-                            <span className="w-5 h-5 rounded-md bg-muted/50 flex items-center justify-center text-muted-foreground" title={card.contact_email}>
-                              <Mail className="w-2.5 h-2.5" />
-                            </span>
-                          )}
-                          {card.contact_phone && (
-                            <span className="w-5 h-5 rounded-md bg-muted/50 flex items-center justify-center text-muted-foreground" title={card.contact_phone}>
-                              <Phone className="w-2.5 h-2.5" />
-                            </span>
-                          )}
-                          {card.status === 'won' && (
-                            <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-emerald-400 inline-flex items-center gap-1">
-                              <Flame className="w-2.5 h-2.5" /> Won
-                            </span>
-                          )}
-                          {card.status === 'lost' && (
-                            <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              Lost
-                            </span>
-                          )}
-                          {card.priority === 'high' && card.status === 'active' && (
-                            <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-rose-400 inline-flex items-center gap-1">
-                              <Flame className="w-2.5 h-2.5" /> Hot
-                            </span>
-                          )}
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button type="button" className="bld-icon bld-sm border-0" aria-label={tt("Actions for {0}", String(card.title))}>
+                                <MoreVertical className="h-3.5 w-3.5" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => { setEditingCard(card); setIsEditDialogOpen(true); }}>
+                                <Edit className="h-4 w-4 mr-2" /> {tt("Edit")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="text-destructive" onClick={() => deleteCard(card.id)}>
+                                <Trash2 className="h-4 w-4 mr-2" /> {tt("Delete")}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </div>
-                    );
-                  })
-                )}
+
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground">
+                        {!!card.deal_value && <span className="text-sm font-semibold text-foreground">{fmtMoney(card.deal_value)}</span>}
+                        {due && <span className={due.tone}>{tt(due.label)}</span>}
+                        {taskTotal > 0 && (
+                          <span className="inline-flex items-center gap-1"><CheckSquare className="h-3 w-3" /> {taskDone}/{taskTotal}</span>
+                        )}
+                        {card.contact_email && <span title={card.contact_email}><Mail className="h-3 w-3" /></span>}
+                        {card.contact_phone && <span title={card.contact_phone}><Phone className="h-3 w-3" /></span>}
+                        {card.status === 'won' && <span className="bld-accent font-semibold">{tt("Won")}</span>}
+                        {card.status === 'lost' && <span className="font-semibold">{tt("Lost")}</span>}
+                        {card.priority === 'high' && card.status === 'active' && <span className="bld-accent font-semibold">{tt("High priority")}</span>}
+                      </div>
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => { setSelectedStageId(stage.id); setIsCardDialogOpen(true); }}
+                  className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-xs text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+                >
+                  <Plus className="h-3.5 w-3.5" /> {tt("Add client")}
+                </button>
               </div>
-            </div>
+            </section>
           );
         })}
       </div>
@@ -958,25 +828,25 @@ export default function CRMBoard() {
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Edit Client</DialogTitle>
+              <DialogTitle>{tt("Edit Client")}</DialogTitle>
             </DialogHeader>
             <Tabs defaultValue="basic" className="w-full">
               <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="basic">Basic Info</TabsTrigger>
-                <TabsTrigger value="tasks">Tasks</TabsTrigger>
-                <TabsTrigger value="notes">Notes</TabsTrigger>
+                <TabsTrigger value="basic">{tt("Basic Info")}</TabsTrigger>
+                <TabsTrigger value="tasks">{tt("Tasks")}</TabsTrigger>
+                <TabsTrigger value="notes">{tt("Notes")}</TabsTrigger>
               </TabsList>
               
               <TabsContent value="basic" className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Title *</label>
+                  <label className="text-sm font-medium">{tt("Title *")}</label>
                   <Input
                     value={editingCard.title}
                     onChange={(e) => setEditingCard({ ...editingCard, title: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Description</label>
+                  <label className="text-sm font-medium">{tt("Description")}</label>
                   <Textarea
                     value={editingCard.description || ""}
                     onChange={(e) => setEditingCard({ ...editingCard, description: e.target.value })}
@@ -984,38 +854,38 @@ export default function CRMBoard() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Company Name</label>
+                  <label className="text-sm font-medium">{tt("Company Name")}</label>
                   <Input
-                    placeholder="e.g., Acme Corporation"
+                    placeholder={tt("e.g., Acme Corporation")}
                     value={(editingCard as any).company_name || ""}
                     onChange={(e) => setEditingCard({ ...editingCard, company_name: e.target.value } as any)}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Contact Name</label>
+                    <label className="text-sm font-medium">{tt("Contact Name")}</label>
                     <Input
                       value={editingCard.contact_name || ""}
                       onChange={(e) => setEditingCard({ ...editingCard, contact_name: e.target.value })}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Priority</label>
+                    <label className="text-sm font-medium">{tt("Priority")}</label>
                     <Select value={editingCard.priority} onValueChange={(value) => setEditingCard({ ...editingCard, priority: value })}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="low">{tt("Low")}</SelectItem>
+                        <SelectItem value="medium">{tt("Medium")}</SelectItem>
+                        <SelectItem value="high">{tt("High")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Email</label>
+                    <label className="text-sm font-medium">{tt("Email")}</label>
                     <Input
                       type="email"
                       value={editingCard.contact_email || ""}
@@ -1023,7 +893,7 @@ export default function CRMBoard() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Phone</label>
+                    <label className="text-sm font-medium">{tt("Phone")}</label>
                     <Input
                       value={editingCard.contact_phone || ""}
                       onChange={(e) => setEditingCard({ ...editingCard, contact_phone: e.target.value })}
@@ -1032,7 +902,7 @@ export default function CRMBoard() {
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Deal Value ($)</label>
+                    <label className="text-sm font-medium">{tt("Deal Value ($)")}</label>
                     <Input
                       type="number"
                       value={editingCard.deal_value || ""}
@@ -1040,7 +910,7 @@ export default function CRMBoard() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Due Date</label>
+                    <label className="text-sm font-medium">{tt("Due Date")}</label>
                     <Input
                       type="date"
                       value={editingCard.due_date || ""}
@@ -1048,15 +918,15 @@ export default function CRMBoard() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Status</label>
+                    <label className="text-sm font-medium">{tt("Status")}</label>
                     <Select value={editingCard.status} onValueChange={(value) => setEditingCard({ ...editingCard, status: value })}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="won">Won</SelectItem>
-                        <SelectItem value="lost">Lost</SelectItem>
+                        <SelectItem value="active">{tt("Active")}</SelectItem>
+                        <SelectItem value="won">{tt("Won")}</SelectItem>
+                        <SelectItem value="lost">{tt("Lost")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -1065,10 +935,10 @@ export default function CRMBoard() {
               
               <TabsContent value="tasks" className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Task List</label>
+                  <label className="text-sm font-medium">{tt("Task List")}</label>
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Add a task..."
+                      placeholder={tt("Add a task...")}
                       value={newTask}
                       onChange={(e) => setNewTask(e.target.value)}
                       onKeyPress={(e) => {
@@ -1093,7 +963,7 @@ export default function CRMBoard() {
                       }}
                       type="button"
                     >
-                      Add
+                      {tt("Add")}
                     </Button>
                   </div>
                 </div>
@@ -1133,9 +1003,9 @@ export default function CRMBoard() {
               
               <TabsContent value="notes" className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Notes</label>
+                  <label className="text-sm font-medium">{tt("Notes")}</label>
                   <Textarea
-                    placeholder="Add internal notes about this client..."
+                    placeholder={tt("Add internal notes about this client...")}
                     value={editingCard.notes || ""}
                     onChange={(e) => setEditingCard({ ...editingCard, notes: e.target.value })}
                     rows={10}
@@ -1144,7 +1014,7 @@ export default function CRMBoard() {
               </TabsContent>
             </Tabs>
             <Button onClick={updateCard} className="w-full mt-4">
-              Update Client Card
+              {tt("Update Client Card")}
             </Button>
           </DialogContent>
         </Dialog>
@@ -1153,24 +1023,11 @@ export default function CRMBoard() {
   );
 }
 
-function CRMKpi({
-  icon: Icon,
-  label,
-  value,
-  tone,
-}: {
-  icon: any;
-  label: string;
-  value: string | number;
-  tone: string;
-}) {
+function CRMKpi({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="relative rounded-xl bg-background/40 border border-border/40 px-3 py-2.5 backdrop-blur-sm">
-      <div className={`flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground`}>
-        <Icon className={`w-3 h-3 ${tone}`} />
-        {label}
-      </div>
-      <div className={`text-lg sm:text-xl font-bold tabular-nums mt-0.5 ${tone}`}>{value}</div>
+    <div>
+      <dt className="bld-note">{label}</dt>
+      <dd className="bld-h mt-0.5 text-2xl tabular-nums">{value}</dd>
     </div>
   );
 }

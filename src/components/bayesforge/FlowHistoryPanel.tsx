@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { History, Search, Trash2, FolderOpen, Pencil, Check, X } from "lucide-react";
 import type { FlowSessionApi } from "@/hooks/useFlowSession";
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 
 interface Props {
   api: FlowSessionApi;
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function FlowHistoryPanel({ api, onOpen }: Props) {
+  const { f: tx, language } = useFlowText();
   const { sessions, sessionId, deleteSession, renameSession } = api;
   const [search, setSearch] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -32,17 +34,17 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
     <div className="space-y-3 animate-fade-in">
       <div className="flex items-center gap-2">
         <div className="relative">
-          <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-cyan-400 to-emerald-400 blur-md opacity-60" />
-          <div className="relative h-8 w-8 rounded-lg bg-gradient-to-br from-cyan-400 to-emerald-400 flex items-center justify-center">
+          <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-400 blur-md opacity-60" />
+          <div className="relative h-8 w-8 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-400 flex items-center justify-center">
             <History className="h-4 w-4 text-background" />
           </div>
         </div>
         <div className="flex-1">
-          <h3 className="text-sm font-semibold bg-gradient-to-r from-cyan-300 to-emerald-300 bg-clip-text text-transparent">
-            Investigation History
+          <h3 className="text-sm font-semibold text-foreground">
+            {tx("Saved analyses")}
           </h3>
           <p className="text-[11px] text-muted-foreground">
-            Every Flow analysis is permanently saved. Continue investigations months later.
+            {tx("Every analysis is saved. You can pick it up months later.")}
           </p>
         </div>
       </div>
@@ -52,7 +54,7 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by title, idea, domain or region…"
+          placeholder={tx("Search by title, idea, domain or region…")}
           className="pl-9 bg-background/60 border-white/10"
         />
       </div>
@@ -61,8 +63,8 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
         {filtered.length === 0 ? (
           <div className="text-center py-10 text-xs text-muted-foreground border border-dashed border-white/10 rounded-2xl">
             {sessions.length === 0
-              ? "No investigations yet. Run your first Flow analysis to start the record."
-              : "No matches for that search."}
+              ? tx("No investigations yet. Run your first Flow analysis to start the record.")
+              : tx("No matches for that search.")}
           </div>
         ) : (
           filtered.map((s) => (
@@ -71,7 +73,7 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
               className={cn(
                 "rounded-xl border bg-background/50 backdrop-blur p-3 transition group",
                 sessionId === s.id
-                  ? "border-cyan-400/50 shadow-[0_0_20px_-10px_hsl(190_90%_55%)]"
+                  ? "border-teal-400/50"
                   : "border-white/10 hover:border-white/20"
               )}
             >
@@ -124,7 +126,7 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
                         {s.region}
                       </span>
                     )}
-                    <span>{new Date(s.updated_at).toLocaleDateString()}</span>
+                    <span>{new Date(s.updated_at).toLocaleDateString(language)}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition shrink-0">
@@ -136,16 +138,16 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
                       setRenamingId(s.id);
                       setDraftTitle(s.title);
                     }}
-                    title="Rename"
+                    title={tx("Rename")}
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-7 w-7 hover:text-cyan-400"
+                    className="h-7 w-7 hover:text-teal-400"
                     onClick={() => onOpen?.(s.id)}
-                    title="Open"
+                    title={tx("Open")}
                   >
                     <FolderOpen className="h-3.5 w-3.5" />
                   </Button>
@@ -160,9 +162,9 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
                       setConfirmDeleteId(null);
                       deleteSession(s.id);
                     }}
-                    title={confirmDeleteId === s.id ? `Click again to delete "${s.title}" — this cannot be undone` : "Delete"}
+                    title={confirmDeleteId === s.id ? tx("Click again to delete \"{title}\". This cannot be undone.", { title: s.title }) : tx("Delete")}
                   >
-                    {confirmDeleteId === s.id ? <span className="text-[10px] font-bold text-rose-400 px-0.5">Sure?</span> : <Trash2 className="h-3.5 w-3.5" />}
+                    {confirmDeleteId === s.id ? <span className="text-[10px] font-bold text-rose-400 px-0.5">{tx("Sure?")}</span> : <Trash2 className="h-3.5 w-3.5" />}
                   </Button>
                 </div>
               </div>

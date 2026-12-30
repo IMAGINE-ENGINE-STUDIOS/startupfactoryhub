@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -30,8 +31,8 @@ export const PageManagementPanel = ({
   const handleDeletePage = (page: number) => {
     if (numPages <= 1) {
       toast({
-        title: "Cannot Delete",
-        description: "Cannot delete the last page",
+        title: tt("Cannot Delete"),
+        description: tt("Cannot delete the last page"),
         variant: "destructive",
       });
       return;
@@ -52,11 +53,11 @@ export const PageManagementPanel = ({
   return (
     <div className="flex flex-col h-full">
       <div className="p-4 border-b">
-        <h3 className="text-lg font-semibold mb-1">Pages</h3>
-        <p className="text-xs text-muted-foreground mb-3">{numPages} page{numPages !== 1 ? 's' : ''}</p>
+        <h3 className="text-lg font-semibold mb-1">{tt("Pages")}</h3>
+        <p className="text-xs text-muted-foreground mb-3">{numPages} {tt("page")}{numPages !== 1 ? 's' : ''}</p>
         <Button onClick={onAddPage} size="sm" className="w-full">
           <Plus className="h-4 w-4 mr-2" />
-          Add Blank Page
+          {tt("Add Blank Page")}
         </Button>
       </div>
 
@@ -75,7 +76,7 @@ export const PageManagementPanel = ({
                   {pageThumbnails[pageNum - 1] ? (
                     <img
                       src={pageThumbnails[pageNum - 1]}
-                      alt={`Page ${pageNum}`}
+                      alt={tt("Page {0}", pageNum)}
                       className="w-full h-full object-contain"
                     />
                   ) : (
@@ -84,9 +85,9 @@ export const PageManagementPanel = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium mb-1.5">
-                    Page {pageNum}
+                    {tt("Page")} {pageNum}
                     {currentPage === pageNum && (
-                      <span className="ml-1.5 text-[10px] text-primary font-normal">(current)</span>
+                      <span className="ml-1.5 text-[10px] text-primary font-normal">{tt("(current)")}</span>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -99,7 +100,7 @@ export const PageManagementPanel = ({
                       }}
                       disabled={pageNum === 1}
                       className="h-7 w-7 p-0"
-                      title="Move Up"
+                      title={tt("Move Up")}
                     >
                       <MoveUp className="h-3.5 w-3.5" />
                     </Button>
@@ -112,7 +113,7 @@ export const PageManagementPanel = ({
                       }}
                       disabled={pageNum === numPages}
                       className="h-7 w-7 p-0"
-                      title="Move Down"
+                      title={tt("Move Down")}
                     >
                       <MoveDown className="h-3.5 w-3.5" />
                     </Button>
@@ -124,7 +125,7 @@ export const PageManagementPanel = ({
                         onDuplicatePage(pageNum);
                       }}
                       className="h-7 w-7 p-0"
-                      title="Duplicate Page"
+                      title={tt("Duplicate Page")}
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </Button>
@@ -137,7 +138,7 @@ export const PageManagementPanel = ({
                       }}
                       disabled={numPages <= 1}
                       className="h-7 w-7 p-0 hover:text-destructive hover:border-destructive"
-                      title="Delete Page"
+                      title={tt("Delete Page")}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>

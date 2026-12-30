@@ -9,6 +9,7 @@ import {
   GitBranch,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 
 interface Node {
   id: string;
@@ -35,34 +36,19 @@ const CATEGORY_META: Record<
   string,
   { hex: string; glow: string; tw: string; label: string }
 > = {
-  market: {
-    hex: "#a855f7",
-    glow: "263 90% 65%",
-    tw: "from-violet-500 to-fuchsia-500",
+  market: { hex: "#10b77f", tw: "from-emerald-500 to-emerald-400", glow: "160 84% 45%",
     label: "Market",
   },
-  financial: {
-    hex: "#10d9a3",
-    glow: "160 85% 50%",
-    tw: "from-emerald-400 to-teal-500",
+  financial: { hex: "#d98a1f", tw: "from-amber-600 to-amber-500", glow: "35 75% 49%",
     label: "Financial",
   },
-  environmental: {
-    hex: "#fbbf24",
-    glow: "42 95% 55%",
-    tw: "from-amber-400 to-orange-500",
+  environmental: { hex: "#8fbf3f", tw: "from-lime-600 to-lime-500", glow: "83 50% 50%",
     label: "Environmental",
   },
-  technical: {
-    hex: "#38bdf8",
-    glow: "200 95% 60%",
-    tw: "from-cyan-400 to-sky-500",
+  technical: { hex: "#c9efe0", tw: "from-emerald-200 to-emerald-100", glow: "156 54% 86%",
     label: "Technical",
   },
-  regulatory: {
-    hex: "#fb7185",
-    glow: "350 90% 65%",
-    tw: "from-rose-400 to-pink-500",
+  regulatory: { hex: "#ef6470", tw: "from-rose-500 to-rose-400", glow: "355 81% 66%",
     label: "Regulatory",
   },
 };
@@ -76,6 +62,7 @@ const metaFor = (cat: string) =>
   };
 
 export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
+  const { f: tx } = useFlowText();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [filterCat, setFilterCat] = useState<string | null>(null);
@@ -138,22 +125,22 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-4 animate-fade-in">
       {/* ============ GRAPH PANEL ============ */}
-      <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_40px_-15px_hsl(var(--primary)/0.4)]">
+      <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
         {/* HUD top */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-background/40">
           <div className="flex items-center gap-2">
             <div className="relative">
-              <div className="absolute inset-0 rounded-md bg-gradient-to-br from-indigo-500 to-cyan-400 blur-md opacity-60 animate-pulse" />
-              <div className="relative h-7 w-7 rounded-md bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center">
+              <div className="absolute inset-0 rounded-md bg-gradient-to-br from-emerald-500 to-teal-400 blur-md opacity-60 animate-pulse" />
+              <div className="relative h-7 w-7 rounded-md bg-gradient-to-br from-emerald-500 to-teal-400 flex items-center justify-center">
                 <NetworkIcon className="h-3.5 w-3.5 text-white" />
               </div>
             </div>
             <div>
-              <div className="text-sm font-semibold bg-gradient-to-r from-indigo-300 to-cyan-300 bg-clip-text text-transparent">
-                Bayesian Network
+              <div className="text-sm font-semibold text-foreground">
+                {tx("Bayesian Network")}
               </div>
               <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-                {nodes.length} variables · {edges.length} dependencies
+                {tx("{n} variables, {m} dependencies", { n: nodes.length, m: edges.length })}
               </div>
             </div>
           </div>
@@ -168,7 +155,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
               )}
             >
               <Filter className="inline h-3 w-3 mr-1" />
-              All
+              {tx("All")}
             </button>
             {categoriesPresent.map((cat) => {
               const m = metaFor(cat);
@@ -193,7 +180,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                     className="h-2 w-2 rounded-full"
                     style={{ background: m.hex }}
                   />
-                  {m.label}
+                  {tx(m.label)}
                 </button>
               );
             })}
@@ -228,7 +215,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                 refY="5"
                 orient="auto"
               >
-                <polygon points="0 0, 12 5, 0 10" fill="hsl(263 90% 65%)" />
+                <polygon points="0 0, 12 5, 0 10" fill="hsl(160 84% 55%)" />
               </marker>
               <radialGradient id="nodeBg" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stopColor="white" stopOpacity="0.25" />
@@ -274,13 +261,13 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                   <path
                     d={`M ${sx} ${sy} Q ${cpx} ${cpy} ${ex} ${ey}`}
                     fill="none"
-                    stroke={active ? "hsl(263 90% 65%)" : "hsl(var(--foreground))"}
+                    stroke={active ? "hsl(160 84% 55%)" : "hsl(var(--foreground))"}
                     strokeOpacity={active ? 0.9 : 0.25 + edge.weight * 0.35}
                     strokeWidth={active ? 2.2 : 0.8 + edge.weight * 1.6}
                     markerEnd={active ? "url(#arrow-active)" : "url(#arrow)"}
                     style={
                       active
-                        ? { filter: "drop-shadow(0 0 6px hsl(263 90% 65%))" }
+                        ? { filter: "drop-shadow(0 0 6px hsl(160 84% 55%))" }
                         : undefined
                     }
                   />
@@ -288,10 +275,10 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                     <text
                       x={cpx}
                       y={cpy - 4}
-                      fill="hsl(263 90% 80%)"
+                      fill="hsl(160 84% 55%)"
                       fontSize="9"
                       textAnchor="middle"
-                      style={{ filter: "drop-shadow(0 0 4px hsl(263 90% 60%))" }}
+                      style={{ filter: "drop-shadow(0 0 4px hsl(160 84% 55%))" }}
                     >
                       {(edge.weight * 100).toFixed(0)}%
                     </text>
@@ -396,7 +383,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
           {/* Hint */}
           <div className="mt-2 flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
             <Info className="h-3 w-3" />
-            Hover or click a node to explore its dependencies
+            {tx("Hover or click a node to explore its dependencies")}
           </div>
         </div>
       </div>
@@ -404,11 +391,11 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
       {/* ============ DETAIL RAIL ============ */}
       <div className="space-y-3">
         {/* Selected node detail */}
-        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-violet-300" />
+            <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              Node Inspector
+              {tx("Node Inspector")}
             </span>
           </div>
           <div className="p-4">
@@ -425,7 +412,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                             m.tw,
                           )}
                         >
-                          {m.label}
+                          {tx(m.label)}
                         </span>
                         <span className="text-[10px] font-mono text-muted-foreground">
                           ID: {selectedNode.id}
@@ -439,7 +426,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                     {/* Probability gauge */}
                     <div>
                       <div className="flex justify-between text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-1">
-                        <span>Prior probability</span>
+                        <span>{tx("Estimated probability")}</span>
                         <span
                           className="font-bold text-sm"
                           style={{ color: m.hex }}
@@ -470,7 +457,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                     <div className="space-y-2">
                       <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                         <GitBranch className="h-3 w-3" />
-                        Dependencies ({selectedIncoming.length + selectedOutgoing.length})
+                        {tx("Dependencies ({n})", { n: selectedIncoming.length + selectedOutgoing.length })}
                       </div>
                       <div className="space-y-1.5">
                         {selectedIncoming.map((e, idx) => {
@@ -490,8 +477,8 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                               <span className="text-xs truncate flex-1">
                                 {src.label}
                               </span>
-                              <ArrowRight className="h-3 w-3 text-violet-300" />
-                              <span className="text-[10px] font-mono text-violet-300">
+                              <ArrowRight className="h-3 w-3 text-emerald-300" />
+                              <span className="text-[10px] font-mono text-emerald-300">
                                 {(e.weight * 100).toFixed(0)}%
                               </span>
                             </button>
@@ -507,7 +494,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                               onClick={() => setSelectedId(tgt.id)}
                               className="w-full flex items-center gap-2 p-2 rounded-lg border border-white/5 bg-background/40 hover:bg-background/60 hover:border-white/15 transition text-left"
                             >
-                              <ArrowRight className="h-3 w-3 text-cyan-300 shrink-0" />
+                              <ArrowRight className="h-3 w-3 text-teal-300 shrink-0" />
                               <span className="text-xs truncate flex-1">
                                 {tgt.label}
                               </span>
@@ -515,7 +502,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                                 className="h-2 w-2 rounded-full shrink-0"
                                 style={{ background: tm.hex }}
                               />
-                              <span className="text-[10px] font-mono text-cyan-300">
+                              <span className="text-[10px] font-mono text-teal-300">
                                 {(e.weight * 100).toFixed(0)}%
                               </span>
                             </button>
@@ -523,7 +510,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                         })}
                         {selectedIncoming.length + selectedOutgoing.length === 0 && (
                           <p className="text-[11px] italic text-muted-foreground/70">
-                            No connections.
+                            {tx("No connections.")}
                           </p>
                         )}
                       </div>
@@ -533,9 +520,9 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
               })()
             ) : (
               <div className="text-center py-6 space-y-2">
-                <Activity className="h-7 w-7 mx-auto text-violet-400/60" />
+                <Activity className="h-7 w-7 mx-auto text-emerald-400/60" />
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Select a node to inspect its probability, category, dependencies and reasoning.
+                  {tx("Select a node to inspect its probability, category, dependencies and reasoning.")}
                 </p>
               </div>
             )}
@@ -543,10 +530,10 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
         </div>
 
         {/* Variable list */}
-        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden">
+        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              All Variables
+              {tx("All Variables")}
             </span>
             <span className="text-[10px] font-mono text-muted-foreground">
               {nodes.length}
