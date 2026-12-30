@@ -502,11 +502,8 @@ export default function InvestorDashboard() {
     const {
       data: existingInvestments
     } = await supabase.from('investments').select('company_id').eq('investor_id', user.id);
-    const investedCompanyIds = existingInvestments?.map((i) => i.company_id) || [];
-    const {
-      data,
-      error
-    } = await supabase.from('companies').select(`
+    const investedCompanyIds = (existingInvestments || []).flatMap((i) => i.company_id ? [i.company_id] : []);
+    let query = supabase.from('companies').select(`
         id,
         name,
         description,
@@ -516,9 +513,11 @@ export default function InvestorDashboard() {
         user_id,
         looking_for,
         logo_url
-      `).not('id', 'in', `(${investedCompanyIds.join(',') || 'null'})`).order('created_at', {
+      `).order('created_at', {
       ascending: false
     });
+    if (investedCompanyIds.length) query = query.not('id', 'in', `(${investedCompanyIds.join(',')})`);
+    const { data, error } = await query;
     if (!error && data) {
       setOpportunities(data);
     }

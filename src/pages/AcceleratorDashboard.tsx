@@ -1,5 +1,7 @@
 import DashShell from '@/components/dash/DashShell';
 import { useDashTab } from '@/components/dash/useDashTab';
+import { useDashWaiting } from '@/components/dash/useDashHome';
+import { fetchPeople } from '@/lib/people';
 import NvidiaInceptionCard from '@/components/NvidiaInceptionCard';
 import { useState, useEffect } from 'react';
 import { TabsContent } from '@/components/ui/tabs';
@@ -10,7 +12,7 @@ import { Users, Calendar as CalendarIcon, Plus, Clock, MapPin, Presentation, Roc
 import { useAcceleratorProfile } from '@/hooks/useAcceleratorProfile';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEvents } from '@/hooks/useEvents';
-import { format, parseISO, isBefore } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useRealtime } from '@/hooks/useRealtime';
@@ -103,34 +105,25 @@ const AcceleratorDashboard = () => {
     if (!user) return;
     
     // Fetch startup meetings (where accelerator is investor_id)
-    const { data: startupData, error: startupError } = await supabase
-      .from('pitch_meetings')
-      .select(`
-        *,
-        company:companies(id, name, logo_url, industry),
-        startup_profile:profiles!pitch_meetings_startup_id_fkey(id, full_name, avatar_url)
-      `)
-      .eq('investor_id', user.id)
-      .order('scheduled_date', { ascending: true });
-
-    if (!startupError && startupData) {
-      setStartupMeetings(startupData);
+    // The accelerator is the investor of the meetings with startups, and the
+    // startup of the meetings with investors.
+    const columns = '*, company:companies(id, name, logo_url, industry)';
+    const [withStartups, withInvestors] = await Promise.all([
+      supabase.from('pitch_meetings').select(columns).eq('investor_id', user.id).order('scheduled_date', { ascending: true }),
+      supabase.from('pitch_meetings').select(columns).eq('startup_id', user.id).order('scheduled_date', { ascending: true }),
+    ]);
+    const failed = withStartups.error || withInvestors.error;
+    if (failed) {
+      console.error('Error fetching meetings:', failed);
+      toast({ title: 'Error', description: 'Your meetings could not be loaded.', variant: 'destructive' });
+      return;
     }
-
-    // Fetch investor meetings (where accelerator is startup_id)
-    const { data: investorData, error: investorError } = await supabase
-      .from('pitch_meetings')
-      .select(`
-        *,
-        company:companies(id, name, logo_url, industry),
-        investor_profile:profiles!pitch_meetings_investor_id_fkey(id, full_name, avatar_url)
-      `)
-      .eq('startup_id', user.id)
-      .order('scheduled_date', { ascending: true });
-
-    if (!investorError && investorData) {
-      setInvestorMeetings(investorData);
-    }
+    const people = await fetchPeople([
+      ...withStartups.data.map(m => m.startup_id),
+      ...withInvestors.data.map(m => m.investor_id),
+    ]);
+    setStartupMeetings(withStartups.data.map(m => ({ ...m, startup: people.get(m.startup_id) })));
+    setInvestorMeetings(withInvestors.data.map(m => ({ ...m, investor: people.get(m.investor_id) })));
   };
 
   // Fetch pitch meetings for accelerator
@@ -199,18 +192,6 @@ const AcceleratorDashboard = () => {
     }
   };
 
-  // Categorize startup meetings
-  const now = new Date();
-  const startupIncoming = startupMeetings.filter(m => m.status === 'pending' && m.host_id !== user?.id);
-  const startupSent = startupMeetings.filter(m => m.status === 'pending' && m.host_id === user?.id);
-  const startupUpcoming = startupMeetings.filter(m => m.status === 'scheduled' && !isBefore(new Date(m.scheduled_date), now));
-  const startupPast = startupMeetings.filter(m => m.status === 'completed' || (m.status === 'scheduled' && isBefore(new Date(m.scheduled_date), now)));
-
-  // Categorize investor meetings
-  const investorIncoming = investorMeetings.filter(m => m.status === 'pending' && m.host_id !== user?.id);
-  const investorSent = investorMeetings.filter(m => m.status === 'pending' && m.host_id === user?.id);
-  const investorUpcoming = investorMeetings.filter(m => m.status === 'scheduled' && !isBefore(new Date(m.scheduled_date), now));
-  const investorPast = investorMeetings.filter(m => m.status === 'completed' || (m.status === 'scheduled' && isBefore(new Date(m.scheduled_date), now)));
 
   // Delete portfolio startup handler
   const deletePortfolioStartup = async (startupId: string) => {
@@ -267,7 +248,10 @@ const AcceleratorDashboard = () => {
   };
 
   // Stats
-  const pendingApplications = applications.filter(a => a.status === 'pending').length;
+  // From the platform and from the public page, as on the home page.
+  const { data: waiting, refetch: refetchWaiting } = useDashWaiting(user?.id, 'accelerator');
+  useEffect(() => { refetchWaiting(); }, [applications, refetchWaiting]);
+  const pendingApplications = waiting?.find(w => w.key === 'dash.wApplications')?.n ?? 0;
 
   return (
     <>
