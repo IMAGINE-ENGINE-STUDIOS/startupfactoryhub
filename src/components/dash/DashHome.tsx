@@ -407,7 +407,7 @@ export default function DashHome({ role, onSelect }: { role: DashRole; onSelect:
                     <button type="button" onClick={() => onSelect("intelligence")} className="dash-row items-start">
                       <span className="w-14 shrink-0 font-display text-xl font-semibold tabular-nums">{Math.round(p.probability * 100)}%</span>
                       <span className="min-w-0 flex-1">
-                        <span className="mb-2.5 line-clamp-2 text-sm leading-snug">{p.question}</span>
+                        <span className="mb-2.5 line-clamp-2 text-sm leading-snug">{t(`market.q.${p.id}`, p.question)}</span>
                         <Meter share={p.probability} cells={40} />
                       </span>
                     </button>

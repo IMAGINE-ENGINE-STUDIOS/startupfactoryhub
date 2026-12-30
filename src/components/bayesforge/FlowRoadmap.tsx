@@ -140,25 +140,25 @@ export default function FlowRoadmap({ api, onJump }: Props) {
   const { d: pathD, points } = buildPath();
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-violet-400/20 bg-gradient-to-b from-background/70 via-background/50 to-background/70 backdrop-blur-xl">
+    <div className="relative overflow-hidden rounded-2xl border border-emerald-400/20 bg-gradient-to-b from-background/70 via-background/50 to-background/70 ">
       {/* Ambient glow */}
       <div className="pointer-events-none absolute inset-0 opacity-80">
-        <div className="absolute -left-10 top-0 h-40 w-40 rounded-full bg-violet-500/15 blur-3xl" />
-        <div className="absolute right-0 bottom-0 h-48 w-48 rounded-full bg-cyan-400/15 blur-3xl" />
-        <div className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fuchsia-500/10 blur-3xl" />
+        <div className="absolute -left-10 top-0 h-40 w-40 rounded-full bg-emerald-500/15 blur-3xl" />
+        <div className="absolute right-0 bottom-0 h-48 w-48 rounded-full bg-teal-400/15 blur-3xl" />
+        <div className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-500/10 blur-3xl" />
       </div>
 
       {/* Header HUD */}
       <div className="relative flex items-center justify-between gap-3 border-b border-white/10 bg-background/30 px-4 py-2.5">
         <div className="flex items-center gap-2">
           <div className="relative">
-            <span className="absolute inset-0 rounded-md bg-gradient-to-br from-violet-500 to-cyan-400 blur-md opacity-60" />
-            <div className="relative flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-violet-500 to-cyan-400">
+            <span className="absolute inset-0 rounded-md bg-gradient-to-br from-emerald-500 to-teal-400 blur-md opacity-60" />
+            <div className="relative flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-emerald-500 to-teal-400">
               <Compass className="h-3.5 w-3.5 text-white" />
             </div>
           </div>
           <div>
-            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-violet-200">
+            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-emerald-200">
               Investigation Roadmap
             </div>
             <div className="text-[10px] font-mono text-muted-foreground/70">
@@ -173,9 +173,9 @@ export default function FlowRoadmap({ api, onJump }: Props) {
               {cleared} / {turns.length || 0} cleared
             </span>
           </div>
-          <div className="flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1">
-            <Zap className="h-3 w-3 text-cyan-300" />
-            <span className="text-[10px] font-mono text-cyan-200">XP {cleared * 100}</span>
+          <div className="flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-500/10 px-2.5 py-1">
+            <Zap className="h-3 w-3 text-teal-300" />
+            <span className="text-[10px] font-mono text-teal-200">XP {cleared * 100}</span>
           </div>
         </div>
       </div>
@@ -198,13 +198,13 @@ export default function FlowRoadmap({ api, onJump }: Props) {
           >
             <defs>
               <linearGradient id="rmPathBase" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="hsl(263 70% 60% / 0.25)" />
-                <stop offset="100%" stopColor="hsl(190 90% 55% / 0.25)" />
+                <stop offset="0%" stopColor="hsl(160 84% 55% / 0.25)" />
+                <stop offset="100%" stopColor="hsl(166 80% 55% / 0.25)" />
               </linearGradient>
               <linearGradient id="rmPathFill" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="hsl(263 90% 65%)" />
-                <stop offset="50%" stopColor="hsl(295 90% 65%)" />
-                <stop offset="100%" stopColor="hsl(190 95% 60%)" />
+                <stop offset="0%" stopColor="hsl(160 84% 55%)" />
+                <stop offset="50%" stopColor="hsl(160 84% 55%)" />
+                <stop offset="100%" stopColor="hsl(166 80% 60%)" />
               </linearGradient>
               <filter id="rmGlow">
                 <feGaussianBlur stdDeviation="3" />
@@ -254,7 +254,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
                   }, points[0].y)
                 }
                 r={6}
-                fill="hsl(190 95% 70%)"
+                fill="hsl(166 80% 70%)"
                 style={{ transition: "all 700ms ease-out" }}
               >
                 <animate attributeName="r" values="5;9;5" dur="1.6s" repeatCount="indefinite" />
@@ -280,21 +280,21 @@ export default function FlowRoadmap({ api, onJump }: Props) {
                   className={cn(
                     "group relative flex h-20 w-20 items-center justify-center rounded-2xl border-2 transition-all duration-300 animate-scale-in",
                     turn.answered
-                      ? "border-cyan-400/60 bg-gradient-to-br from-violet-500/30 via-fuchsia-500/20 to-cyan-400/30 shadow-[0_0_40px_-8px_hsl(190_90%_55%)] hover:scale-110"
-                      : "border-amber-400/50 bg-gradient-to-br from-amber-500/20 to-amber-400/10 shadow-[0_0_30px_-10px_hsl(40_90%_55%)] hover:scale-110"
+                      ? "border-teal-400/60 bg-gradient-to-br from-emerald-500/30 via-teal-500/20 to-teal-400/30 hover:scale-110"
+                      : "border-amber-400/50 bg-gradient-to-br from-amber-500/20 to-amber-400/10 hover:scale-110"
                   )}
                   style={{ animationDelay: `${Math.min(i * 60, 400)}ms` }}
                 >
                   {/* Stage number badge */}
-                  <span className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-background/90 text-[10px] font-mono font-bold text-violet-200">
+                  <span className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-background/90 text-[10px] font-mono font-bold text-emerald-200">
                     {i + 1}
                   </span>
 
                   {/* Status icon */}
                   {turn.answered ? (
                     <div className="relative">
-                      <Trophy className="h-7 w-7 text-cyan-200 drop-shadow-[0_0_6px_hsl(190_95%_70%)]" />
-                      <span className="absolute -inset-2 rounded-full bg-cyan-400/20 animate-ping" />
+                      <Trophy className="h-7 w-7 text-teal-200 drop-shadow-[0_0_6px_hsl(166_80%_70%)]" />
+                      <span className="absolute -inset-2 rounded-full bg-teal-400/20 animate-ping" />
                     </div>
                   ) : (
                     <Loader2 className="h-7 w-7 text-amber-300 animate-spin" />
@@ -310,14 +310,14 @@ export default function FlowRoadmap({ api, onJump }: Props) {
                 {isOpen && (
                   <div
                     className={cn(
-                      "absolute left-1/2 z-20 mt-3 w-[280px] -translate-x-1/2 rounded-2xl border bg-background/95 p-3 backdrop-blur-xl animate-fade-in",
+                      "absolute left-1/2 z-20 mt-3 w-[280px] -translate-x-1/2 rounded-2xl border bg-background/95 p-3  animate-fade-in",
                       turn.answered
-                        ? "border-cyan-400/40 shadow-[0_10px_40px_-10px_hsl(190_90%_55%)]"
-                        : "border-amber-400/40 shadow-[0_10px_40px_-10px_hsl(40_90%_55%)]"
+                        ? "border-teal-400/40"
+                        : "border-amber-400/40"
                     )}
                   >
                     <div className="flex items-start gap-2">
-                      <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-300" />
+                      <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
                       <div className="flex-1 text-xs font-semibold leading-snug text-foreground">
                         {turn.question}
                       </div>
@@ -355,9 +355,9 @@ export default function FlowRoadmap({ api, onJump }: Props) {
                 style={{ left: `${p.x - 40}px`, top: `${60 + p.y - 40}px`, width: "80px" }}
               >
                 {asking ? (
-                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-violet-400/60 bg-violet-500/15 shadow-[0_0_40px_-8px_hsl(263_70%_60%)]">
-                    <span className="absolute inset-0 rounded-2xl bg-violet-400/15 animate-pulse" />
-                    <Rocket className="h-7 w-7 text-violet-200 animate-pulse" />
+                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-emerald-400/60 bg-emerald-500/15">
+                    <span className="absolute inset-0 rounded-2xl bg-emerald-400/15 animate-pulse" />
+                    <Rocket className="h-7 w-7 text-emerald-200 animate-pulse" />
                   </div>
                 ) : (
                   <button
@@ -367,19 +367,19 @@ export default function FlowRoadmap({ api, onJump }: Props) {
                     className={cn(
                       "group relative flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-dashed transition-all duration-300",
                       sessionId
-                        ? "border-violet-400/50 bg-violet-500/5 hover:scale-110 hover:bg-violet-500/15 hover:shadow-[0_0_40px_-8px_hsl(263_70%_60%)]"
+                        ? "border-emerald-400/50 bg-emerald-500/5 hover:scale-110 hover:bg-emerald-500/15 hover:shadow-[0_0_40px_-8px_hsl(160_84%_55%)]"
                         : "border-white/15 bg-background/30 opacity-50 cursor-not-allowed"
                     )}
                   >
                     {sessionId ? (
                       <>
-                        <Plus className="h-8 w-8 text-violet-300 transition group-hover:rotate-90" />
-                        <MapPin className="absolute -top-1 -right-1 h-4 w-4 text-fuchsia-300 animate-pulse" />
+                        <Plus className="h-8 w-8 text-emerald-300 transition group-hover:rotate-90" />
+                        <MapPin className="absolute -top-1 -right-1 h-4 w-4 text-teal-300 animate-pulse" />
                       </>
                     ) : (
                       <Lock className="h-6 w-6 text-muted-foreground" />
                     )}
-                    <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-mono uppercase tracking-wider text-violet-300/80">
+                    <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-mono uppercase tracking-wider text-emerald-300/80">
                       {sessionId ? "Place marker" : "Run analysis"}
                     </span>
                   </button>
@@ -407,10 +407,10 @@ export default function FlowRoadmap({ api, onJump }: Props) {
 
       {/* QUEST COMPOSER (only visible while adding, not a chat bar) */}
       {adding && sessionId && (
-        <div className="relative border-t border-violet-400/30 bg-gradient-to-b from-violet-500/10 to-background/60 p-4 animate-fade-in">
+        <div className="relative border-t border-emerald-400/30 bg-gradient-to-b from-emerald-500/10 to-background/60 p-4 animate-fade-in">
           <div className="flex items-center gap-2 mb-2.5">
-            <MapPin className="h-3.5 w-3.5 text-fuchsia-300" />
-            <span className="text-[10px] font-mono uppercase tracking-[0.22em] text-fuchsia-200">
+            <MapPin className="h-3.5 w-3.5 text-teal-300" />
+            <span className="text-[10px] font-mono uppercase tracking-[0.22em] text-teal-200">
               Place a new milestone on the map
             </span>
             <button
@@ -431,7 +431,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKey}
               placeholder="What do you want to investigate next?"
-              className="h-11 bg-background/70 border-violet-400/30 focus-visible:ring-violet-400/50"
+              className="h-11 bg-background/70 border-emerald-400/30 focus-visible:ring-emerald-400/50"
             />
             <button
               type="button"
@@ -439,7 +439,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
               disabled={!draft.trim() || asking}
               className={cn(
                 "flex h-11 items-center gap-1.5 rounded-lg px-4 text-xs font-bold uppercase tracking-wider transition-all",
-                "bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-500 text-white shadow-lg shadow-violet-500/40 hover:shadow-violet-500/60",
+                "bg-gradient-to-r from-emerald-500 via-teal-500 to-teal-500 text-white shadow-lg shadow-emerald-500/40 hover:shadow-emerald-500/60",
                 "disabled:opacity-40 disabled:cursor-not-allowed"
               )}
             >
@@ -455,7 +455,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
                 key={s}
                 type="button"
                 onClick={() => setDraft(s)}
-                className="rounded-full border border-white/10 bg-background/40 px-2.5 py-1 text-[10px] text-muted-foreground hover:text-foreground hover:border-violet-400/40 hover:bg-violet-500/10 transition"
+                className="rounded-full border border-white/10 bg-background/40 px-2.5 py-1 text-[10px] text-muted-foreground hover:text-foreground hover:border-emerald-400/40 hover:bg-emerald-500/10 transition"
               >
                 {s}
               </button>
@@ -473,7 +473,7 @@ export default function FlowRoadmap({ api, onJump }: Props) {
           <button
             type="button"
             onClick={() => startAdd()}
-            className="flex items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/10 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-violet-200 hover:bg-violet-500/20 transition"
+            className="flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-emerald-200 hover:bg-emerald-500/20 transition"
           >
             <Plus className="h-3 w-3" />
             Place first milestone
