@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { fetchPeople } from '@/lib/people';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -48,6 +49,8 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
   const [userStatus, setUserStatus] = useState<string | null>(null);
   const { requireMembership, dialog: membershipDialog } = useMembershipPrompt('Events, conferences & pitch nights');
   const [attendees, setAttendees] = useState<any[]>([]);
+  const [organizer, setOrganizer] = useState<string | null>(null);
+  const organizerName = organizer || event.profiles?.full_name;
   const [registrationCount, setRegistrationCount] = useState(0);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [selectedUser, setSelectedUser] = useState<string>('');
@@ -161,11 +164,13 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
   const fetchAttendees = async () => {
     const { data } = await supabase
       .from('event_attendees')
-      .select('*, profiles:user_id(full_name)')
+      .select('*')
       .eq('event_id', event.id)
       .eq('status', 'going');
 
-    setAttendees(data || []);
+    const people = await fetchPeople([...(data || []).map((a) => a.user_id), event.organizer_id]);
+    setAttendees((data || []).map((a) => ({ ...a, profiles: people.get(a.user_id) })));
+    setOrganizer(people.get(event.organizer_id)?.full_name || null);
 
     // True registration total (external registrations + platform attendees)
     // via the count-only RPC: registration rows are organizer-only under
@@ -384,10 +389,10 @@ export function EventDetailsDialog({ open, onOpenChange, event, onEventUpdated }
             <div className="flex items-center gap-2">
               <Avatar className="h-8 w-8">
                 <AvatarFallback className="bg-primary/10">
-                  {event.profiles?.full_name?.charAt(0) || 'U'}
+                  {organizerName?.charAt(0) || 'U'}
                 </AvatarFallback>
               </Avatar>
-              <span>{event.profiles?.full_name || t('Anonymous')}</span>
+              <span>{organizerName || t('Anonymous')}</span>
             </div>
           </div>
 
