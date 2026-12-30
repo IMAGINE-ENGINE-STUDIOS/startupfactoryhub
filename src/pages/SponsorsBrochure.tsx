@@ -1248,12 +1248,12 @@ const IgnitionProgramPage = () => (
         </h2>
         <div className="mt-7 grid grid-cols-[1.25fr_1fr] gap-6 flex-1 min-h-0">
           <div className="flex flex-col gap-5 min-h-0">
-            <p className="text-[19.5px] leading-snug text-white/85">Ignition is Startup Factory Hub&rsquo;s accelerator &mdash; only two cohorts a year, and the next one kicks off March 1, 2027. Founders apply, a cohort is selected, and the companies build for three months inside the platform, with one full week in person in the USA, until the cohort closes with Demo Day, live in front of investors and partners.</p>
+            <p className="text-[19.5px] leading-snug text-white/85">Ignition is Startup Factory Hub&rsquo;s accelerator &mdash; only two cohorts a year. The first kicks off March 1, 2027 and runs through June; the second runs October through December. Founders apply, a cohort is selected, and the companies build inside the platform, with the last week of the program in person in the USA, until the cohort closes with Demo Day, live in front of investors and partners.</p>
             <div className="flex flex-col gap-3 flex-1">
               {[
                 { n: '01', t: 'Apply', d: 'Founders apply from everywhere; 143 applications across the first three cohorts.' },
                 { n: '02', t: 'Select', d: 'A cohort is chosen for team, technology and traction &mdash; and announced with its partners.' },
-                { n: '03', t: 'Build', d: 'Three months inside the platform, plus one week in person in the USA: product, customers, revenue and the raise, worked weekly.' },
+                { n: '03', t: 'Build', d: 'The companies build inside the platform, and the last week of the program is in person in the USA: product, customers, revenue and the raise, worked weekly.' },
                 { n: '04', t: 'Demo Day', d: 'The cohort pitches live to investors and partners in the Ignition investor room.' },
               ].map((step) => (
                 <div key={step.n} className="flex items-center gap-5 flex-1 rounded-2xl px-7 py-4" style={{ background: 'rgba(255,255,255,0.045)', border: '1px solid rgba(103,232,249,0.30)', backdropFilter: 'blur(6px)' }}>
