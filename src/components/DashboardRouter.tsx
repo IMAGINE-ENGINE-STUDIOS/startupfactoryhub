@@ -72,7 +72,9 @@ const DashboardRouter = () => {
 
   // Guest mode - redirect to auth
   if (!user) {
-    return <Navigate to="/auth" replace />;
+    // Keep what a shared link points to, so it opens after signing in.
+    const { pathname, search } = window.location;
+    return <Navigate to={search ? `/auth?redirect=${encodeURIComponent(pathname + search)}` : "/auth"} replace />;
   }
 
   // Role lookup failed but automatic retries are still running — keep loading

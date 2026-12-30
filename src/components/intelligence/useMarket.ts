@@ -51,7 +51,16 @@ export const useMarkets = () =>
     staleTime: 30_000,
     refetchInterval: 60_000,
     retry: 1,
-    queryFn: async () => (await ask<{ questions: Market[] }>({ view: "board" })).questions,
+    queryFn: async () =>
+      // The site and the function are published separately: an older function
+      // answers without the lines, the members' call and the results.
+      (await ask<{ questions: Market[] }>({ view: "board" })).questions.map((q) => ({
+        ...q,
+        crowd: q.crowd ?? null,
+        history: q.history ?? { genius: [], crowd: [] },
+        outcome: q.outcome ?? null,
+        closed: q.closed ?? false,
+      })),
   });
 
 export const useMyCalls = (userId: string | undefined) =>
