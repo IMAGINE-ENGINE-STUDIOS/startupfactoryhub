@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { useResources, useResourceTypeCounts, Resource, ResourceType, JOURNEY_STEPS, JourneyStep, useUserBookmarks, useBookmarkResource, useRemoveBookmark } from '@/hooks/useResources';
@@ -129,6 +129,8 @@ import { useNavigationMemory } from '@/hooks/useNavigationMemory';
 import { RouteSelectionSheet } from '@/components/earth/RouteSelectionSheet';
 import { NavigationMode } from '@/components/earth/NavigationMode';
 import { useOfflineMaps } from '@/hooks/useOfflineMaps';
+import { mt } from '@/translations/map';
+import { resourceText, type ResourceText } from '@/translations/resources';
 mapboxgl.accessToken = 'pk.eyJ1IjoiaW1hZ2luZWVuZ2luZSIsImEiOiJjbWhlYWo5bTgwYzkyMmpxMno3ODdoZGt6In0.B66urpifKwsS7bltMqzaBQ';
 
 type MapStyleType = 'default' | 'satellite' | 'satelliteStreets' | 'standard';
@@ -156,25 +158,27 @@ const MAP_STYLES: Record<MapStyleType, { url: string; label: string; icon: any }
   },
 };
 
+// The icon tells the types apart; the color is the brand's.
+const PIN = '#10b981';
 const DEFAULT_RESOURCE_CONFIG: Record<ResourceType, { icon: any; color: string; label: string }> = {
-  office: { icon: Building2, color: '#ef4444', label: 'Office' },
-  lab: { icon: Beaker, color: '#f97316', label: 'Laboratory' },
-  venue: { icon: MapPin, color: '#eab308', label: 'Venue' },
-  perk: { icon: Gift, color: '#22c55e', label: 'Perk' },
-  chamber_of_commerce: { icon: Landmark, color: '#06b6d4', label: 'Chamber' },
-  technology_transfer: { icon: RefreshCw, color: '#8b5cf6', label: 'Tech Transfer' },
-  community: { icon: Users, color: '#ec4899', label: 'Community' },
-  government_grant: { icon: DollarSign, color: '#3b82f6', label: 'Gov Grant' },
-  accelerator_incubator: { icon: Rocket, color: '#6366f1', label: 'Accelerator' },
-  university: { icon: School, color: '#dc2626', label: 'University' },
-  coworking: { icon: Briefcase, color: '#14b8a6', label: 'Coworking' },
-  investor_network: { icon: TrendingUp, color: '#facc15', label: 'Investor Net' },
-  human_capital: { icon: Users, color: '#0ea5e9', label: 'Human Capital' },
-  event: { icon: CalendarDays, color: '#f43f5e', label: 'Events' },
-  banking: { icon: Banknote, color: '#dc2626', label: 'Banking' },
-  national_archives: { icon: Landmark, color: '#7c3aed', label: 'National Archives' },
-  workplace: { icon: Building2, color: '#0d9488', label: 'Workplace' },
-  other: { icon: MapPin, color: '#64748b', label: 'Other' },
+  office: { icon: Building2, color: PIN, label: 'Office' },
+  lab: { icon: Beaker, color: PIN, label: 'Laboratory' },
+  venue: { icon: MapPin, color: PIN, label: 'Venue' },
+  perk: { icon: Gift, color: PIN, label: 'Perk' },
+  chamber_of_commerce: { icon: Landmark, color: PIN, label: 'Chamber' },
+  technology_transfer: { icon: RefreshCw, color: PIN, label: 'Tech Transfer' },
+  community: { icon: Users, color: PIN, label: 'Community' },
+  government_grant: { icon: DollarSign, color: PIN, label: 'Gov Grant' },
+  accelerator_incubator: { icon: Rocket, color: PIN, label: 'Accelerator' },
+  university: { icon: School, color: PIN, label: 'University' },
+  coworking: { icon: Briefcase, color: PIN, label: 'Coworking' },
+  investor_network: { icon: TrendingUp, color: PIN, label: 'Investor Net' },
+  human_capital: { icon: Users, color: PIN, label: 'Human Capital' },
+  event: { icon: CalendarDays, color: PIN, label: 'Events' },
+  banking: { icon: Banknote, color: PIN, label: 'Banking' },
+  national_archives: { icon: Landmark, color: PIN, label: 'National Archives' },
+  workplace: { icon: Building2, color: PIN, label: 'Workplace' },
+  other: { icon: MapPin, color: PIN, label: 'Other' },
 };
 
 // Emergency category labels/colors mapped onto existing resource types
@@ -227,9 +231,12 @@ interface GlobalResourcesMapProps {
 
 export const GlobalResourcesMap = ({ emergencyMode = false, hideEarthIntelligence = false }: GlobalResourcesMapProps = {}) => {
   const { language } = useLanguage();
-  const RESOURCE_CONFIG = emergencyMode
-    ? (language === 'es' ? EMERGENCY_RESOURCE_CONFIG_ES : EMERGENCY_RESOURCE_CONFIG)
-    : DEFAULT_RESOURCE_CONFIG;
+  const RESOURCE_CONFIG = useMemo(() => {
+    if (emergencyMode) return language === 'es' ? EMERGENCY_RESOURCE_CONFIG_ES : EMERGENCY_RESOURCE_CONFIG;
+    return Object.fromEntries(
+      Object.entries(DEFAULT_RESOURCE_CONFIG).map(([type, config]) => [type, { ...config, label: resourceText(language, `type.${type}` as ResourceText) }]),
+    ) as typeof DEFAULT_RESOURCE_CONFIG;
+  }, [emergencyMode, language]);
   const { user } = useAuth();
   const { role } = useUserRole();
   const isMobile = useIsMobile();
@@ -592,6 +599,15 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     }
   }, [resources, searchParams]);
 
+  // A resource asked for before the list arrived opens once it does.
+  const askedResourceRef = useRef<string | null>(null);
+  useEffect(() => {
+    const match = askedResourceRef.current && resources?.find(r => r.id === askedResourceRef.current);
+    if (!match) return;
+    askedResourceRef.current = null;
+    setSelectedResource(match);
+  }, [resources]);
+
   // Listen for Genius AI resource navigation events
   useEffect(() => {
     const handler = (e: Event) => {
@@ -612,8 +628,9 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       setIsLeftPanelOpen(true);
       
       // If a specific resource ID was provided, find and select it
-      if (detail.resourceId && resources) {
-        const match = resources.find(r => r.id === detail.resourceId);
+      if (detail.resourceId) {
+        const match = resources?.find(r => r.id === detail.resourceId);
+        if (!match) askedResourceRef.current = detail.resourceId;
         if (match) {
           setSelectedResource(match);
           // Fly to the resource on the map
@@ -651,6 +668,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
 
       // Fly to the coordinates
       if (lat && lng) {
+        hasAutoCentered.current = true;
         map.current.flyTo({
           center: [lng, lat],
           zoom: zoom || 14,
@@ -671,11 +689,12 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       if (!detail) return;
       const { fromName, fromLat, fromLng, toName, toLat, toLng } = detail;
       setShowDirections(true);
+      hasAutoCentered.current = true;
       if (fromLat === 0 && fromLng === 0) {
         navigator.geolocation?.getCurrentPosition(
           (pos) => {
             routing.getDirections(
-              { lat: pos.coords.latitude, lng: pos.coords.longitude, name: 'My Location' },
+              { lat: pos.coords.latitude, lng: pos.coords.longitude, name: mt('My Location') },
               { lat: toLat, lng: toLng, name: toName }
             );
           },
@@ -733,11 +752,11 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
         <div style="
           width: 40px;
           height: 40px;
-          background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+          background: #10b981;
           border: 3px solid white;
           border-radius: 50% 50% 50% 0;
           transform: rotate(-45deg);
-          box-shadow: 0 4px 12px rgba(59, 130, 246, 0.5);
+          box-shadow: 0 4px 12px rgba(16, 185, 129, 0.5);
         ">
           <div style="
             position: absolute;
@@ -779,7 +798,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     setAddressSuggestions([]);
 
     toast({
-      title: "Address found",
+      title: mt("Address found"),
       description: feature.place_name,
     });
   }, []);
@@ -808,8 +827,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     setTrackingSessionId(newSessionId);
     setSearchParams({ tracking: newSessionId });
     toast({
-      title: "Tracking session created",
-      description: "Share the link with others to track locations together",
+      title: mt("Tracking session created"),
+      description: mt("Share the link with others to track locations together"),
     });
   }, [generateSessionId, setSearchParams]);
 
@@ -817,8 +836,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     setTrackingSessionId(sessionId);
     setSearchParams({ tracking: sessionId });
     toast({
-      title: "Joined tracking session",
-      description: "You've joined the location tracking session",
+      title: mt("Joined tracking session"),
+      description: mt("You've joined the location tracking session"),
     });
   }, [setSearchParams]);
 
@@ -827,8 +846,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     setTrackingSessionId(null);
     setSearchParams({});
     toast({
-      title: "Left tracking session",
-      description: "You've left the location tracking session",
+      title: mt("Left tracking session"),
+      description: mt("You've left the location tracking session"),
     });
   }, [stopTracking, setSearchParams]);
 
@@ -840,10 +859,10 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
         setUserLocation(coords);
         map.current?.flyTo({ center: [coords.lng, coords.lat], zoom: 10, duration: 2000 });
         setIsLocating(false);
-        toast({ title: "Location found", description: "Showing your current location" });
+        toast({ title: mt("Location found"), description: mt("Showing your current location") });
       },
       (error) => {
-        toast({ title: "Location unavailable", description: "Unable to get your location", variant: "destructive" });
+        toast({ title: mt("Location unavailable"), description: mt("Unable to get your location"), variant: "destructive" });
         setIsLocating(false);
       },
       {
@@ -894,14 +913,14 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       setUserEventStatus(status);
       refetchEvents();
       toast({
-        title: status === 'going' ? "You're going!" : status === 'maybe' ? "Marked as maybe" : "RSVP declined",
+        title: status === 'going' ? mt("You're going!") : status === 'maybe' ? mt("Marked as maybe") : mt("RSVP declined"),
         description: status === 'going' ? `You'll attend ${selectedEvent.title}` : undefined,
       });
     } catch (error) {
       console.error('RSVP error:', error);
       toast({
-        title: "Failed to update RSVP",
-        description: "Please try again",
+        title: mt("Failed to update RSVP"),
+        description: mt("Please try again"),
         variant: "destructive",
       });
     } finally {
@@ -1343,8 +1362,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     });
     
     toast({
-      title: "Map Style Changed",
-      description: `Switched to ${MAP_STYLES[style].label}`,
+      title: mt("Map Style Changed"),
+      description: mt(MAP_STYLES[style].label),
     });
   }, []);
 
@@ -1367,8 +1386,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
         }
       </style>
       <div style="position: relative;">
-        <div style="width: 16px; height: 16px; background: #3b82f6; border: 3px solid white; border-radius: 50%; box-shadow: 0 0 10px rgba(59,130,246,0.5);"></div>
-        <div style="position: absolute; top: -4px; left: -4px; width: 24px; height: 24px; background: rgba(59,130,246,0.3); border-radius: 50%; animation: pulse-location 2s infinite;"></div>
+        <div style="width: 16px; height: 16px; background: white; border: 4px solid #10b981; border-radius: 50%; box-shadow: 0 0 10px rgba(16,185,129,0.5);"></div>
+        <div style="position: absolute; top: -4px; left: -4px; width: 24px; height: 24px; background: rgba(16,185,129,0.3); border-radius: 50%; animation: pulse-location 2s infinite;"></div>
       </div>
     `;
     
@@ -1463,6 +1482,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
 
       // Load marker icon helpers once
       const { createCircleMarkerIcon, createTypeIcon } = await import('@/lib/mapMarkerIcons');
+      // The map may have been closed, or the list replaced, while that loaded.
+      if (cancelled || !map.current) return;
 
       // Ensure type icons exist for ALL types present (needed as placeholders)
       const seenTypeKeys = new Set<string>();
@@ -1527,7 +1548,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       let index = 0;
 
       const loadNext = async () => {
-        while (map.current && index < logoIconsToLoad.length) {
+        while (!cancelled && map.current && index < logoIconsToLoad.length) {
           const item = logoIconsToLoad[index++];
           const { key, resource, config, isOfficialPartner, isFlagshipHub } = item;
 
@@ -1613,10 +1634,10 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
         min-height: ${markerSize}px;
         max-width: ${markerSize}px;
         max-height: ${markerSize}px;
-        background: ${ws.image_url ? `url(${ws.image_url}) center/cover,` : ''} linear-gradient(135deg, #0d9488, #14b8a6);
+        background: ${ws.image_url ? `url(${ws.image_url}) center/cover,` : ''} linear-gradient(135deg, #059669, #10b981);
         border: 3px solid white;
         border-radius: 50%;
-        box-shadow: 0 4px 12px rgba(13, 148, 136, 0.5);
+        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.5);
       `;
       el.appendChild(markerEl);
       
@@ -1822,7 +1843,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       const el = document.createElement('div');
       const isTrain = v.vehicleType === 'train';
       const isTram = v.vehicleType === 'tram';
-      const color = isTrain ? '#f97316' : isTram ? '#8b5cf6' : '#3b82f6';
+      const color = isTrain ? '#f97316' : isTram ? '#a7f3d0' : '#10b981';
       
       el.style.cssText = `
         width: 20px;
@@ -2026,23 +2047,23 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     map.current?.flyTo({ center: [lng, lat], zoom: 13, duration: 1500 });
 
     if (userLocation) {
-      routing.getDirections({ ...userLocation, name: 'My Location' }, destination);
+      routing.getDirections({ ...userLocation, name: mt('My Location') }, destination);
       return;
     }
 
     routing.setDestination(destination);
     if (!navigator.geolocation) {
-      toast({ title: 'Pick a starting point', description: 'Location is unavailable — choose an origin in the directions panel.' });
+      toast({ title: mt("Pick a starting point"), description: mt("Location is unavailable — choose an origin in the directions panel.") });
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setUserLocation(coords);
-        routing.getDirections({ ...coords, name: 'My Location' }, destination);
+        routing.getDirections({ ...coords, name: mt('My Location') }, destination);
       },
       () => {
-        toast({ title: 'Pick a starting point', description: 'We could not get your location — choose an origin in the directions panel.' });
+        toast({ title: mt("Pick a starting point"), description: mt("We could not get your location — choose an origin in the directions panel.") });
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
@@ -2060,7 +2081,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
 
   const toggleBookmark = async (resource: Resource) => {
     if (!user) {
-      toast({ title: 'Sign in required', description: 'Sign in to save resources to your profile.', variant: 'destructive' });
+      toast({ title: mt("Sign in required"), description: mt("Sign in to save resources to your profile."), variant: 'destructive' });
       return;
     }
     if (bookmarkedIds.includes(resource.id)) {
@@ -2075,7 +2096,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
     const url = buildShareUrl(`${basePath}?id=${resource.id}`);
     const result = await shareOrCopy(url, resource.title);
     if (result === 'copied') {
-      toast({ title: 'Link copied!', description: 'Opens the Startup Factory Hub map zoomed to this resource' });
+      toast({ title: mt("Link copied!"), description: mt("Opens the Startup Factory Hub map zoomed to this resource") });
     }
   };
 
@@ -2086,9 +2107,9 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
       {mapUnsupported && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/90 p-6">
           <div className="max-w-sm text-center space-y-2">
-            <p className="font-semibold">The 3D map can't start in this browser</p>
+            <p className="font-semibold">{mt("The 3D map can't start in this browser")}</p>
             <p className="text-sm text-muted-foreground">
-              It needs graphics acceleration (WebGL). Turn on "Use graphics acceleration when available" in your browser settings and reload, or open the site in Chrome. The resource list and panels still work.
+              {mt('It needs graphics acceleration (WebGL). Turn on "Use graphics acceleration when available" in your browser settings and reload, or open the site in Chrome.')}
             </p>
           </div>
         </div>
@@ -2100,7 +2121,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
         <div className={cn(
           "absolute z-20 flex gap-2",
           isMobile 
-            ? "top-4 left-4 flex-col" 
+            ? "top-16 left-4 flex-col" 
             : "top-4 left-24"
         )}>
         {/* Rotation Toggle Button */}
@@ -2108,7 +2129,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
           size="icon"
           onClick={() => setIsRotating(!isRotating)}
           className="backdrop-blur-2xl bg-black/60 border border-white/30 rounded-2xl hover:bg-black/70 transition-all text-white"
-          title={isRotating ? "Pause rotation" : "Resume rotation"}
+          title={isRotating ? mt("Pause rotation") : mt("Resume rotation")}
         >
           {isRotating ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
         </Button>
@@ -2119,7 +2140,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
             <Button
               size="icon"
               className="backdrop-blur-2xl bg-black/60 border border-white/30 rounded-2xl hover:bg-black/70 transition-all text-white"
-              title="Change map style"
+              title={mt("Change map style")}
             >
               <Layers className="w-4 h-4" />
             </Button>
@@ -2138,9 +2159,9 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   )}
                 >
                   <IconComponent className="w-4 h-4" />
-                  <span>{style.label}</span>
+                  <span>{mt(style.label)}</span>
                   {mapStyle === styleKey && (
-                    <Badge variant="secondary" className="ml-auto text-xs">Active</Badge>
+                    <Badge variant="secondary" className="ml-auto text-xs">{mt("Active")}</Badge>
                   )}
                 </DropdownMenuItem>
               );
@@ -2154,7 +2175,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
           onClick={requestUserLocation}
           disabled={isLocating}
           className="backdrop-blur-2xl bg-black/60 border border-white/30 rounded-2xl hover:bg-black/70 transition-all disabled:opacity-50 text-white"
-          title="Show my location"
+          title={mt("Show my location")}
         >
           {isLocating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Locate className="w-4 h-4" />}
         </Button>
@@ -2167,9 +2188,9 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
             "backdrop-blur-2xl border border-white/30 rounded-2xl hover:bg-white/20 dark:hover:bg-black/30 transition-all",
             trackingSessionId 
               ? "bg-green-500/20 border-green-500/50 text-green-400" 
-              : "bg-white/10 dark:bg-black/20"
+              : "bg-black/60 text-white"
           )}
-          title={trackingSessionId ? "Tracking session active" : "Start tracking session"}
+          title={trackingSessionId ? mt("Tracking session active") : mt("Start tracking session")}
         >
           <Radio className={cn("w-4 h-4", trackingSessionId && "animate-pulse")} />
         </Button>
@@ -2216,7 +2237,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   .setPopup(new mapboxgl.Popup().setHTML(`
                     <div style="padding: 8px;">
                       <strong>${acceleratorLocation.name}</strong>
-                      <p style="color: #666; font-size: 12px; margin-top: 4px;">Your Accelerator HQ</p>
+                      <p style="color: #666; font-size: 12px; margin-top: 4px;">${mt('Your Accelerator HQ')}</p>
                     </div>
                   `))
                   .addTo(map.current);
@@ -2230,7 +2251,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                 });
                 
                 toast({
-                  title: "Accelerator Location",
+                  title: mt("Accelerator Location"),
                   description: `Flying to ${acceleratorLocation.name}`,
                 });
               }
@@ -2286,7 +2307,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
           <div className="p-4 border-b border-white/30 dark:border-white/20 backdrop-blur flex items-center justify-between">
             <h2 className="text-lg font-semibold flex items-center gap-2">
               <MapPin className="w-5 h-5" />
-              Resources Map
+              {mt("Resources Map")}
             </h2>
             {/* Close button - inside menu on mobile */}
             {isMobile && (
@@ -2306,7 +2327,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder={emergencyMode && language === 'es' ? 'Buscar recursos o direcciones...' : 'Search resources or addresses...'}
+                placeholder={emergencyMode && language === 'es' ? 'Buscar recursos o direcciones...' : mt("Search resources or addresses...")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onFocus={() => addressSuggestions.length > 0 && setShowSuggestions(true)}
@@ -2319,7 +2340,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                 <div className="absolute top-full left-0 right-0 mt-2 backdrop-blur-2xl bg-white/20 dark:bg-black/40 border border-white/30 dark:border-white/20 rounded-xl shadow-lg overflow-hidden z-50">
                   <div className="p-2 text-xs text-muted-foreground uppercase tracking-wide border-b border-white/20">
                     <MapPinned className="w-3 h-3 inline mr-1" />
-                    Address Results
+                    {mt("Address Results")}
                   </div>
                   {addressSuggestions.map((feature: any) => (
                     <button
@@ -2335,14 +2356,14 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
               )}
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              Tip: Search addresses like "505 Howard St, San Francisco"
+              {mt('Tip: Search addresses like "505 Howard St, San Francisco"')}
             </p>
           </div>
 
           {/* Categories */}
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-4 backdrop-blur">
             <div className="flex items-center justify-between mb-3 flex-shrink-0">
-              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">{emergencyMode && language === 'es' ? 'Categorías' : 'Categories'}</h3>
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">{emergencyMode && language === 'es' ? 'Categorías' : mt("Categories")}</h3>
               <button
                 onClick={() => {
                   const newVal = !showResourceMarkers;
@@ -2351,7 +2372,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                     map.current.setLayoutProperty('resource-markers', 'visibility', newVal ? 'visible' : 'none');
                   }
                 }}
-                title={showResourceMarkers ? 'Hide resource markers' : 'Show resource markers'}
+                title={showResourceMarkers ? mt("Hide resource markers") : mt("Show resource markers")}
                 className={cn(
                   "p-1.5 rounded-lg transition-colors",
                   showResourceMarkers
@@ -2380,10 +2401,10 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   )}
                 >
                   <Earth className="w-4 h-4 text-emerald-400" />
-                  Earth Intelligence
+                  {mt("Earth Intelligence")}
                   {hasEarthAccess ? (
                     <Badge variant="outline" className="ml-auto text-[10px] border-emerald-500/50 text-emerald-400 px-1.5 py-0">
-                      Active
+                      {mt("Active")}
                     </Badge>
                   ) : (
                     <Lock className="w-3 h-3 ml-auto text-muted-foreground" />
@@ -2399,17 +2420,17 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   <div className={cn(
                     "p-3 rounded-xl transition-all",
                     terraStreamEnabled
-                      ? "bg-gradient-to-r from-cyan-500/20 to-teal-500/20 border border-cyan-500/30"
+                      ? "bg-gradient-to-r from-emerald-500/20 to-emerald-500/20 border border-emerald-500/30"
                       : "bg-white/5 border border-white/10"
                   )}>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center">
-                          <Layers className="w-4 h-4 text-cyan-400" />
+                        <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                          <Layers className="w-4 h-4 text-emerald-400" />
                         </div>
                         <div>
-                          <span className="text-sm font-semibold text-cyan-300">TerraStream Layer</span>
-                          <p className="text-[10px] text-muted-foreground">Environmental intelligence engine</p>
+                          <span className="text-sm font-semibold text-emerald-300">{mt("TerraStream Layer")}</span>
+                          <p className="text-[10px] text-muted-foreground">{mt("Environmental intelligence engine")}</p>
                         </div>
                       </div>
                       <Switch
@@ -2420,7 +2441,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                     {terraStreamEnabled && (
                       <div className="mt-2 flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        <span className="text-[10px] text-emerald-400 font-medium">Enhanced Intelligence Active</span>
+                        <span className="text-[10px] text-emerald-400 font-medium">{mt("Enhanced Intelligence Active")}</span>
                       </div>
                     )}
                   </div>
@@ -2428,7 +2449,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   {/* Land Surface / Land & Agriculture */}
                   <EarthCategorySection
                     icon={<Mountain className="w-3.5 h-3.5 text-emerald-400" />}
-                    title="Land Surface"
+                    title={mt("Land Surface")}
                     datasets={earthDatasets.filter(d => d.category === 'land-surface')}
                     onToggle={toggleDataset}
                     onOpacity={setDatasetOpacity}
@@ -2437,8 +2458,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
 
                   {/* Precipitation / Climate */}
                   <EarthCategorySection
-                    icon={<CloudRain className="w-3.5 h-3.5 text-sky-400" />}
-                    title="Precipitation"
+                    icon={<CloudRain className="w-3.5 h-3.5 text-emerald-400" />}
+                    title={mt("Precipitation")}
                     datasets={earthDatasets.filter(d => d.category === 'precipitation')}
                     onToggle={toggleDataset}
                     onOpacity={setDatasetOpacity}
@@ -2448,7 +2469,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   {/* Temperature / Climate Trends */}
                   <EarthCategorySection
                     icon={<Thermometer className="w-3.5 h-3.5 text-red-400" />}
-                    title="Temperature"
+                    title={mt("Temperature")}
                     datasets={earthDatasets.filter(d => d.category === 'temperature')}
                     onToggle={toggleDataset}
                     onOpacity={setDatasetOpacity}
@@ -2457,8 +2478,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
 
                   {/* Ocean / Water Systems */}
                   <EarthCategorySection
-                    icon={<Waves className="w-3.5 h-3.5 text-cyan-400" />}
-                    title="Water Systems"
+                    icon={<Waves className="w-3.5 h-3.5 text-emerald-400" />}
+                    title={mt("Water Systems")}
                     datasets={earthDatasets.filter(d => d.category === 'ocean')}
                     onToggle={toggleDataset}
                     onOpacity={setDatasetOpacity}
@@ -2467,8 +2488,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
 
                   {/* Severe Weather */}
                   <EarthCategorySection
-                    icon={<CloudRain className="w-3.5 h-3.5 text-purple-400" />}
-                    title="Severe Weather"
+                    icon={<CloudRain className="w-3.5 h-3.5 text-emerald-400" />}
+                    title={mt("Severe Weather")}
                     datasets={earthDatasets.filter(d => d.category === 'weather')}
                     onToggle={toggleDataset}
                     onOpacity={setDatasetOpacity}
@@ -2478,7 +2499,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   {/* Seismic Activity */}
                   <EarthCategorySection
                     icon={<Mountain className="w-3.5 h-3.5 text-orange-400" />}
-                    title="Seismic Activity"
+                    title={mt("Seismic Activity")}
                     datasets={earthDatasets.filter(d => d.category === 'seismic')}
                     onToggle={toggleDataset}
                     onOpacity={setDatasetOpacity}
@@ -2486,7 +2507,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                     renderExtra={(d) => d.id === 'ds-firms' ? (
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground w-14">Days</span>
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground w-14">{mt("Days")}</span>
                           <div className="flex flex-1 gap-1">
                             {[1, 2, 3, 7].map(n => (
                               <button
@@ -2503,18 +2524,18 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground w-14">Region</span>
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground w-14">{mt("Region")}</span>
                           <select
                             value={firmsRegion}
                             onChange={(e) => setFirmsRegion(e.target.value as any)}
                             className="flex-1 text-[11px] py-1 px-2 rounded-md bg-white/5 border border-white/10 text-white/90 focus:outline-none focus:border-orange-400/60"
                           >
-                            <option value="world">World</option>
-                            <option value="americas">Americas</option>
-                            <option value="europe">Europe</option>
-                            <option value="africa">Africa</option>
-                            <option value="seasia">S/SE Asia</option>
-                            <option value="oceania">Oceania</option>
+                            <option value="world">{mt("World")}</option>
+                            <option value="americas">{mt("Americas")}</option>
+                            <option value="europe">{mt("Europe")}</option>
+                            <option value="africa">{mt("Africa")}</option>
+                            <option value="seasia">{mt("S/SE Asia")}</option>
+                            <option value="oceania">{mt("Oceania")}</option>
                           </select>
                         </div>
                         <div className="text-[10px] text-muted-foreground flex items-center justify-between pt-0.5">
@@ -2532,7 +2553,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   {terraStreamEnabled && (
                     <EarthCategorySection
                       icon={<Sun className="w-3.5 h-3.5 text-amber-400" />}
-                      title="Energy & Resources"
+                      title={mt("Energy & Resources")}
                       datasets={earthDatasets.filter(d => d.category === 'energy')}
                       onToggle={toggleDataset}
                       onOpacity={setDatasetOpacity}
@@ -2544,7 +2565,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   {terraStreamEnabled && (
                     <EarthCategorySection
                       icon={<Building className="w-3.5 h-3.5 text-rose-400" />}
-                      title="Built Environment & Risk"
+                      title={mt("Built Environment & Risk")}
                       datasets={earthDatasets.filter(d => d.category === 'risk')}
                       onToggle={toggleDataset}
                       onOpacity={setDatasetOpacity}
@@ -2554,8 +2575,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
 
                   {/* Satellite Imagery */}
                   <EarthCategorySection
-                    icon={<Earth className="w-3.5 h-3.5 text-indigo-400" />}
-                    title="Satellite Imagery"
+                    icon={<Earth className="w-3.5 h-3.5 text-emerald-400" />}
+                    title={mt("Satellite Imagery")}
                     datasets={earthDatasets.filter(d => d.category === 'satellite-imagery')}
                     onToggle={toggleDataset}
                     onOpacity={setDatasetOpacity}
@@ -2565,8 +2586,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   {/* Logistics category */}
                   <div>
                     <h3 className="text-sm font-medium mb-3 text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-                      <Ship className="w-3.5 h-3.5 text-blue-400" />
-                      Logistics
+                      <Ship className="w-3.5 h-3.5 text-emerald-400" />
+                      {mt("Logistics")}
                     </h3>
                     <AISControlPanel
                       isEnabled={ais.isEnabled}
@@ -2590,7 +2611,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   <div>
                     <h3 className="text-sm font-medium mb-3 text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
                       <Building className="w-3.5 h-3.5 text-slate-400" />
-                      Urban Infrastructure
+                      {mt("Urban Infrastructure")}
                     </h3>
                     <div className="space-y-3">
                       {/* 3D Buildings toggle */}
@@ -2601,8 +2622,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                               <Building className="w-4 h-4 text-slate-400" />
                             </div>
                             <div className="min-w-0">
-                              <span className="text-sm font-medium truncate block">3D Buildings</span>
-                              <p className="text-xs text-muted-foreground">OpenStreetMap extruded buildings (zoom 14+)</p>
+                              <span className="text-sm font-medium truncate block">{mt("3D Buildings")}</span>
+                              <p className="text-xs text-muted-foreground">{mt("OpenStreetMap extruded buildings (zoom 14+)")}</p>
                             </div>
                           </div>
                           <Switch
@@ -2621,8 +2642,8 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                               <Car className="w-4 h-4 text-amber-400" />
                             </div>
                             <div className="min-w-0">
-                              <span className="text-sm font-medium truncate block">Live Traffic</span>
-                              <p className="text-xs text-muted-foreground">Mapbox real-time congestion data</p>
+                              <span className="text-sm font-medium truncate block">{mt("Live Traffic")}</span>
+                              <p className="text-xs text-muted-foreground">{mt("Mapbox real-time congestion data")}</p>
                             </div>
                           </div>
                           <Switch
@@ -2641,11 +2662,11 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                               <ShieldCheck className="w-4 h-4 text-red-400" />
                             </div>
                             <div className="min-w-0">
-                              <span className="text-sm font-medium truncate block">Security</span>
+                              <span className="text-sm font-medium truncate block">{mt("Security")}</span>
                               <p className="text-xs text-muted-foreground">
                                 {hasSecurityAccess
-                                  ? 'Live CCTV surveillance feeds (zoom 10+)'
-                                  : 'Corporate subscribers only'}
+                                  ? mt("Live CCTV surveillance feeds (zoom 10+)")
+                                  : mt("Corporate subscribers only")}
                               </p>
                             </div>
                           </div>
@@ -2664,13 +2685,13 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                         </div>
                         {!hasSecurityAccess && (
                           <Badge variant="outline" className="text-xs bg-amber-500/10 border-amber-500/40 text-amber-300">
-                            Upgrade to Corporate to unlock
+                            {mt("Upgrade to Corporate to unlock")}
                           </Badge>
                         )}
                         {hasSecurityAccess && showCCTV && camerasLoading && (
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <Loader2 className="w-3 h-3 animate-spin" />
-                            Loading feeds...
+                            {mt("Loading feeds...")}
                           </div>
                         )}
                         {hasSecurityAccess && showCCTV && trafficCameras.length > 0 && (
@@ -2685,11 +2706,11 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2 min-w-0">
                             <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center flex-shrink-0">
-                              <Bus className="w-4 h-4 text-blue-400" />
+                              <Bus className="w-4 h-4 text-emerald-400" />
                             </div>
                             <div className="min-w-0">
-                              <span className="text-sm font-medium truncate block">Transit Vehicles</span>
-                              <p className="text-xs text-muted-foreground">Real-time GTFS buses & trains (zoom 10+)</p>
+                              <span className="text-sm font-medium truncate block">{mt("Transit Vehicles")}</span>
+                              <p className="text-xs text-muted-foreground">{mt("Real-time GTFS buses & trains (zoom 10+)")}</p>
                             </div>
                           </div>
                           <Switch
@@ -2701,19 +2722,19 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                         {showTransitVehicles && vehiclesLoading && (
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <Loader2 className="w-3 h-3 animate-spin" />
-                            Loading vehicles...
+                            {mt("Loading vehicles...")}
                           </div>
                         )}
                         {showTransitVehicles && transitVehicles.length > 0 && (
                           <div className="flex items-center gap-2 flex-wrap">
-                            <Badge variant="outline" className="text-xs bg-blue-500/20 border-blue-500/50 text-blue-400">
+                            <Badge variant="outline" className="text-xs bg-emerald-500/20 border-emerald-500/50 text-emerald-400">
                               {transitVehicles.filter(v => v.vehicleType === 'bus').length} buses
                             </Badge>
                             <Badge variant="outline" className="text-xs bg-orange-500/20 border-orange-500/50 text-orange-400">
                               {transitVehicles.filter(v => v.vehicleType === 'train').length} trains
                             </Badge>
                             {transitVehicles.filter(v => v.vehicleType === 'tram').length > 0 && (
-                              <Badge variant="outline" className="text-xs bg-purple-500/20 border-purple-500/50 text-purple-400">
+                              <Badge variant="outline" className="text-xs bg-emerald-500/20 border-emerald-500/50 text-emerald-400">
                                 {transitVehicles.filter(v => v.vehicleType === 'tram').length} trams
                               </Badge>
                             )}
@@ -2728,14 +2749,14 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2 min-w-0">
                             <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center flex-shrink-0">
-                              <WifiOff className="w-4 h-4 text-cyan-400" />
+                              <WifiOff className="w-4 h-4 text-emerald-400" />
                             </div>
                             <div className="min-w-0">
-                              <span className="text-sm font-medium truncate block">Offline Maps</span>
+                              <span className="text-sm font-medium truncate block">{mt("Offline Maps")}</span>
                               <p className="text-xs text-muted-foreground">
                                 {offlineMaps.detectedCountry
                                   ? `Auto-cache ${offlineMaps.detectedCountry} region tiles`
-                                  : 'Download maps for offline navigation'}
+                                  : mt("Download maps for offline navigation")}
                               </p>
                             </div>
                           </div>
@@ -2756,7 +2777,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                         )}
                         {offlineMaps.isEnabled && !offlineMaps.isDownloading && offlineMaps.downloadedRegion && (
                           <div className="space-y-1.5">
-                            <Badge variant="outline" className="text-xs bg-cyan-500/20 border-cyan-500/50 text-cyan-400">
+                            <Badge variant="outline" className="text-xs bg-emerald-500/20 border-emerald-500/50 text-emerald-400">
                               {offlineMaps.downloadedRegion.countryName} · {offlineMaps.downloadedRegion.tileCount.toLocaleString()} tiles · {Math.round(offlineMaps.downloadedRegion.sizeBytes / (1024 * 1024))}MB
                             </Badge>
                             <Button
@@ -2766,7 +2787,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                               onClick={offlineMaps.clearOfflineData}
                             >
                               <Trash2 className="w-3 h-3" />
-                              Clear cache
+                              {mt("Clear cache")}
                             </Button>
                           </div>
                         )}
@@ -2806,7 +2827,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   ) : (
                     /* Subscribed: show workspace filters and cards */
                     <div className="space-y-3">
-                      <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Office Type</h3>
+                      <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">{mt("Office Type")}</h3>
                       <div className="flex flex-wrap gap-1">
                         {[
                           { value: null, label: 'All' },
@@ -2827,7 +2848,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                                 : "bg-white/5 hover:bg-white/10"
                             )}
                           >
-                            {opt.label}
+                            {mt(opt.label)}
                           </Button>
                         ))}
                       </div>
@@ -2845,7 +2866,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
 
                       {/* Results count */}
                       <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-xs bg-teal-500/20 border-teal-500/50 text-teal-400">
+                        <Badge variant="outline" className="text-xs bg-emerald-500/20 border-emerald-500/50 text-emerald-400">
                           {regusLoading ? '...' : `${regusLocations?.length || 0} locations`}
                         </Badge>
                       </div>
@@ -2905,7 +2926,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   )}
                 >
                   {!emergencyMode && <div className="w-2 h-2 rounded-full bg-current" />}
-                  {emergencyMode && language === 'es' ? 'Todos los Recursos' : 'All Resources'}
+                  {emergencyMode && language === 'es' ? 'Todos los Recursos' : mt("All Resources")}
                   {!emergencyMode && typeCounts && (
                     <span className="ml-auto text-[11px] tabular-nums opacity-70">
                       {Object.values(typeCounts).reduce((a, b) => a + b, 0)}
@@ -2971,7 +2992,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                             return next;
                           });
                         }}
-                        title={isHidden ? 'Show on map' : 'Hide from map'}
+                        title={isHidden ? mt("Show on map") : mt("Hide from map")}
                         className={cn(
                           "rounded-md hover:bg-white/10 shrink-0 text-muted-foreground",
                           emergencyMode ? "p-0.5" : "p-1"
@@ -2994,10 +3015,10 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                 return (
                   <div className="mt-3 pt-3 border-t border-white/20 pr-2">
                     <div className="flex items-center gap-2 mb-2 px-1">
-                      <Globe2 className="w-4 h-4 text-blue-400" />
-                      <h3 className="text-sm font-semibold">Online Resources</h3>
-                      <Badge variant="outline" className="ml-auto text-[11px] bg-blue-500/20 border-blue-500/50 text-blue-400">
-                        {onlineResources.length} available
+                      <Globe2 className="w-4 h-4 text-emerald-400" />
+                      <h3 className="text-sm font-semibold">{mt("Online Resources")}</h3>
+                      <Badge variant="outline" className="ml-auto text-[11px] bg-emerald-500/20 border-emerald-500/50 text-emerald-400">
+                        {onlineResources.length}
                       </Badge>
                     </div>
                     <div className="space-y-2">
@@ -3027,7 +3048,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                                   <h4 className="font-medium text-sm [overflow-wrap:anywhere]">{resource.title}</h4>
                                   <span className="text-[11px] font-medium" style={{ color: config.color }}>{config.label}</span>
                                   {resource.is_official_partner && (
-                                    <span className="text-[10px] text-amber-400 ml-1">⭐ Partner</span>
+                                    <span className="text-[10px] text-amber-400 ml-1">⭐ {mt('Partner')}</span>
                                   )}
                                   {resource.description && (
                                     <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 [overflow-wrap:anywhere]">{resource.description}</p>
@@ -3038,9 +3059,9 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       onClick={(e) => e.stopPropagation()}
-                                      className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:underline mt-1"
+                                      className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:underline mt-1"
                                     >
-                                      Visit website <ExternalLink className="w-3 h-3" />
+                                      {mt("Visit website")} <ExternalLink className="w-3 h-3" />
                                     </a>
                                   )}
                                 </div>
@@ -3067,7 +3088,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
               className="relative z-10 w-full gap-2 backdrop-blur-xl bg-primary/90 hover:bg-primary border border-white/20 rounded-2xl mt-4 flex-shrink-0"
             >
               <Plus className="w-4 h-4" />
-              {emergencyMode && language === 'es' ? 'Agregar Recurso' : 'Add Resource'}
+              {emergencyMode && language === 'es' ? 'Agregar Recurso' : mt("Add Resource")}
             </Button>
             )}
           </div>
@@ -3254,7 +3275,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                   )}
                   
                   {selectedResource.location_type !== 'physical' && (
-                    <Badge variant="outline" className="backdrop-blur-xl rounded-xl">Online Resource</Badge>
+                    <Badge variant="outline" className="backdrop-blur-xl rounded-xl">{mt("Online Resource")}</Badge>
                   )}
 
                   <div className="flex flex-col gap-2 pt-2">
@@ -3266,7 +3287,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                         onClick={() => getDirections(selectedResource)}
                       >
                         <Navigation className="w-4 h-4" />
-                        Get Directions
+                        {mt("Get Directions")}
                       </Button>
                     )}
                     {selectedResource.website_url && (
@@ -3278,7 +3299,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                       >
                         <a href={selectedResource.website_url} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-4 h-4" />
-                          Visit Website
+                          {mt("Visit Website")}
                         </a>
                       </Button>
                     )}
@@ -3311,7 +3332,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                       onClick={() => toggleBookmark(selectedResource)}
                     >
                       <Bookmark className={cn("w-4 h-4", bookmarkedIds.includes(selectedResource.id) && "fill-current")} />
-                      {bookmarkedIds.includes(selectedResource.id) ? 'Saved to profile' : 'Bookmark'}
+                      {bookmarkedIds.includes(selectedResource.id) ? mt("Saved to profile") : mt("Bookmark")}
                     </Button>
                     <Button 
                       size="sm" 
@@ -3320,7 +3341,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                       onClick={() => shareResource(selectedResource)}
                     >
                       <Share2 className="w-4 h-4" />
-                      Share Resource
+                      {mt("Share Resource")}
                     </Button>
 
                     {/* Contact Information */}
@@ -3328,13 +3349,13 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                       <div className="mt-4 p-4 rounded-2xl backdrop-blur-2xl bg-white/10 dark:bg-black/20 border border-white/30 dark:border-white/20">
                         <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
                           <Mail className="w-4 h-4" />
-                          Contact Information
+                          {mt("Contact Information")}
                         </h4>
                         <div className="space-y-2 text-sm">
                           {selectedResource.title === 'Nasdaq Interns Match' && (
                             <>
                               <div>
-                                <p className="text-muted-foreground text-xs mb-1">Media Inquiries:</p>
+                                <p className="text-muted-foreground text-xs mb-1">{mt("Media Inquiries:")}</p>
                                 <a 
                                   href="mailto:media@theCenter.nasdaq.org" 
                                   className="text-primary hover:underline"
@@ -3343,7 +3364,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                                 </a>
                               </div>
                               <div>
-                                <p className="text-muted-foreground text-xs mb-1">Partnership Opportunities:</p>
+                                <p className="text-muted-foreground text-xs mb-1">{mt("Partnership Opportunities:")}</p>
                                 <a 
                                   href="mailto:partners@theCenter.nasdaq.org" 
                                   className="text-primary hover:underline"
@@ -3352,7 +3373,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                                 </a>
                               </div>
                               <div>
-                                <p className="text-muted-foreground text-xs mb-1">Event Inquiries:</p>
+                                <p className="text-muted-foreground text-xs mb-1">{mt("Event Inquiries:")}</p>
                                 <a 
                                   href="mailto:events@theCenter.nasdaq.org" 
                                   className="text-primary hover:underline"
@@ -3405,7 +3426,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                           </Badge>
                         ) : (
                           <Badge className="bg-rose-500/20 text-rose-400 border-rose-500/30 rounded-xl">
-                            📅 Upcoming Event
+                            📅 {mt('Upcoming Event')}
                           </Badge>
                         );
                       })()}
@@ -3467,14 +3488,14 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                     <Users2 className="w-4 h-4 text-rose-400 shrink-0" />
                     <span>
                       {selectedEvent.attendee_count || 0}
-                      {selectedEvent.max_attendees && ` / ${selectedEvent.max_attendees}`} Attendees
+                      {selectedEvent.max_attendees && ` / ${selectedEvent.max_attendees}`} {mt('Attendees')}
                     </span>
                   </div>
 
                   {/* Organizer */}
                   {selectedEvent.organizer && (
                     <div className="p-3 rounded-xl backdrop-blur-xl bg-white/5 border border-white/10">
-                      <p className="text-xs text-muted-foreground mb-1">Organized by</p>
+                      <p className="text-xs text-muted-foreground mb-1">{mt("Organized by")}</p>
                       <p className="font-medium">{selectedEvent.organizer.full_name}</p>
                     </div>
                   )}
@@ -3487,13 +3508,13 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                       onClick={() => getEventDirections(selectedEvent)}
                     >
                       <Navigation className="w-4 h-4" />
-                      Get Directions
+                      {mt("Get Directions")}
                     </Button>
 
                     {/* RSVP Buttons */}
                     {user ? (
                       <div className="space-y-2">
-                        <p className="text-xs text-muted-foreground">RSVP to this event</p>
+                        <p className="text-xs text-muted-foreground">{mt("RSVP to this event")}</p>
                         <div className="grid grid-cols-3 gap-2">
                           <Button
                             size="sm"
@@ -3506,7 +3527,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                             disabled={isUpdatingRsvp || (selectedEvent.max_attendees && (selectedEvent.attendee_count || 0) >= selectedEvent.max_attendees && userEventStatus !== 'going')}
                           >
                             <Users2 className="w-3 h-3" />
-                            Going
+                            {mt("Going")}
                           </Button>
                           <Button
                             size="sm"
@@ -3518,7 +3539,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                             onClick={() => handleEventAttendance('maybe')}
                             disabled={isUpdatingRsvp}
                           >
-                            Maybe
+                            {mt("Maybe")}
                           </Button>
                           <Button
                             size="sm"
@@ -3531,13 +3552,13 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
                             disabled={isUpdatingRsvp}
                           >
                             <X className="w-3 h-3" />
-                            Can't
+                            {mt("Can't")}
                           </Button>
                         </div>
                       </div>
                     ) : (
                       <p className="text-xs text-muted-foreground text-center p-3 rounded-xl backdrop-blur-xl bg-white/5 border border-white/10">
-                        Sign in to RSVP for this event
+                        {mt("Sign in to RSVP for this event")}
                       </p>
                     )}
                   </div>
@@ -3552,7 +3573,7 @@ const { data: resources, isLoading, refetch: refetchResources } = useResources({
           It is NOT gated on the resources/events data queries: a stalled
           query used to hold the rendered map behind this blur indefinitely.
           The 8s hard cap above guarantees it can never sit forever. */}
-      {!mapReady && !loadingOverlayExpired && (
+      {!mapReady && !mapUnsupported && !loadingOverlayExpired && (
         <div className="absolute inset-0 bg-background/30 backdrop-blur-sm flex items-center justify-center z-30 pointer-events-none">
           <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full" />
         </div>
