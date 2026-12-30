@@ -47,6 +47,7 @@ import VideoConferencing from '@/components/VideoConferencing';
 import ProfilePostsMosaic from '@/components/ProfilePostsMosaic';
 import { useProfileWithRole } from '@/hooks/useProfileWithRole';
 import { DashboardHeader } from '@/components/DashboardHeader';
+import IgnitionAgreementSection from '@/components/IgnitionAgreementSection';
 import { DashboardTabsNav } from '@/components/DashboardTabsNav';
 import MeetingsHubHeader from '@/components/MeetingsHubHeader';
 import MeetingsConsole from '@/components/MeetingsConsole';
@@ -609,12 +610,15 @@ export default function InvestorDashboard() {
       <DashboardHeader />
       <div className="w-full max-w-none px-4 sm:px-6 xl:px-8 pt-2 sm:pt-4 space-y-4 sm:space-y-6">
 
-        <div className="tech-card border-0 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+        <div className="tech-card border-0 rounded-xl p-4 mt-24 sm:mt-14 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="font-semibold">Investor Priority</p>
             <p className="text-sm text-muted-foreground">Proprietary dealflow, priority allocation windows, syndication and direct founder access.</p>
           </div>
-          <Link to="/investor-plan" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground text-center">View Investor Plan</Link>
+          <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+            <Link to="/investor-plan" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground text-center whitespace-nowrap">View Investor Plan</Link>
+            <Link to="/invest-ignition" className="rounded-lg border border-primary/50 px-4 py-2 text-sm font-semibold text-center whitespace-nowrap inline-flex items-center justify-center gap-2 hover:bg-primary/10 transition-colors"><Sparkles className="h-4 w-4" />See Ignition Startups</Link>
+          </div>
         </div>
 
         {/* User avatar */}
@@ -634,6 +638,7 @@ export default function InvestorDashboard() {
               { value: 'meetings', icon: Video, label: 'Meetings' },
               { value: 'network', icon: Network, label: 'Net' },
               { value: 'portfolio', icon: Building, label: 'Portfolio' },
+              { value: 'ignition-agreement', icon: FileText, label: 'Ignition Agreement' },
               { value: 'intelligence', icon: Brain, label: 'Intelligence' },
               { value: 'tools', icon: Wrench, label: 'Tools' },
               { value: 'calendar', icon: CalendarIcon, label: 'Calendar' },
@@ -785,6 +790,10 @@ export default function InvestorDashboard() {
               hero header, Schedule dropdown, Create Event, booking link bar,
               UnifiedCalendar with UpcomingFeed side panel. Availability is
               configured under Profile, not here. */}
+          <TabsContent value="ignition-agreement" className="space-y-5">
+            <IgnitionAgreementSection />
+          </TabsContent>
+
           <TabsContent value="calendar" className="space-y-5">
             {/* Futuristic hero header */}
             <div className="relative overflow-hidden rounded-2xl tech-card border-0 p-5 md:p-6">

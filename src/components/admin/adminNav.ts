@@ -56,6 +56,7 @@ export const ADMIN_NAV: { group: string; items: AdminNavItem[] }[] = [
     { id: 'invoices', label: 'Invoices', icon: CreditCard },
     { id: 'proposals', label: 'Proposals', icon: FileText },
     { id: 'equity-contracts', label: 'Contracts', icon: FileSignature },
+    { id: 'ignition-agreements', label: 'Ignition agreements', icon: FileSignature },
     { id: 'membership-grants', label: 'Grants', icon: ShieldCheck },
     { id: 'workspace-bookings', label: 'Bookings', icon: Building },
     { id: 'flights', label: 'Flights', icon: Plane },

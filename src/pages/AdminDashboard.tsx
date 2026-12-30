@@ -48,6 +48,7 @@ import LegacyStartupsImport from '@/components/admin/LegacyStartupsImport';
 import InternsManagement from '@/components/admin/InternsManagement';
 import InvoiceBilling from '@/components/admin/InvoiceBilling';
 import EquityContractsManager from '@/components/admin/EquityContractsManager';
+import IgnitionAgreementsManagement from '@/components/admin/IgnitionAgreementsManagement';
 import MembershipGrants from '@/components/admin/MembershipGrants';
 import CrmManagement from '@/components/admin/CrmManagement';
 import LiveGuestsManagement from '@/components/admin/LiveGuestsManagement';
@@ -98,6 +99,7 @@ const SCREENS: Record<string, () => ReactNode> = {
   interns: () => <InternsManagement />,
   invoices: () => <InvoiceBilling />,
   'equity-contracts': () => <EquityContractsManager />,
+  'ignition-agreements': () => <IgnitionAgreementsManagement />,
   'membership-grants': () => <MembershipGrants />,
 };
 
