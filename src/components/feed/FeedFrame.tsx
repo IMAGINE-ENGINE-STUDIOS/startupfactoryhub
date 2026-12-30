@@ -466,7 +466,7 @@ function FeedFrame({
   return (
     <article
       ref={box} data-frame={frame.key} aria-label={title}
-      className={cn("feed-frame", count > 0 && "feed-frame-focus")}
+      className={cn("feed-frame", count > 0 && "feed-frame-focus", pictured && "feed-frame-pictured")}
       onKeyDown={(e) => {
         if (count < 2 || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
         e.preventDefault();
