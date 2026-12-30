@@ -1,39 +1,20 @@
+import SitePage from '@/components/site/SitePage';
 import { Link } from "react-router-dom";
-import Navigation from "@/components/Navigation";
-import Footer from "@/components/Footer";
-import MatrixBackground from "@/components/MatrixBackground";
-import { Cookie, Settings, BarChart, Shield, Eye } from "lucide-react";
+import { Settings, BarChart, Shield, Eye } from 'lucide-react';
 
 const CookiePolicy = () => {
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden">
-      <MatrixBackground />
-      <Navigation />
-      
-      <main className="pt-24 pb-20">
-        <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
-          {/* Header */}
-          <div className="text-center mb-12 animate-fade-in">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-primary/20 mb-6">
-              <Cookie className="h-8 w-8 text-primary" />
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold mb-4 tracking-wide">
-              <span className="bg-gradient-primary bg-clip-text text-transparent">
-                COOKIE POLICY
-              </span>
-            </h1>
-            <p className="text-muted-foreground text-lg">
-              Last updated: November 18, 2025
-            </p>
-          </div>
-
-          {/* Content */}
-          <div className="glass-card p-8 sm:p-12 rounded-xl border border-ocean-border space-y-8">
-            
+    <SitePage>
+      <div className="site-legal container mx-auto px-4 py-12 sm:px-6 lg:py-20">
+        <header>
+          <h1 className="site-title !text-[clamp(2rem,3.4vw,3rem)]">Cookie policy</h1>
+          <p className="mt-4 text-sm">Last updated: November 18, 2025</p>
+        </header>
+        <div>            
             {/* Introduction */}
             <section>
-              <h2 className="text-2xl font-bold mb-4 text-foreground">What Are Cookies?</h2>
-              <p className="text-muted-foreground leading-relaxed">
+              <h2>What Are Cookies?</h2>
+              <p>
                 Cookies are small text files that are placed on your device (computer, smartphone, or tablet) 
                 when you visit websites. They are widely used to make websites work more efficiently and provide 
                 information to website owners. This Cookie Policy explains what cookies are, how we use them on 
@@ -43,14 +24,11 @@ const CookiePolicy = () => {
 
             {/* Why We Use Cookies */}
             <section>
-              <div className="flex items-center gap-3 mb-4">
-                <Eye className="h-6 w-6 text-primary" />
-                <h2 className="text-2xl font-bold text-foreground">Why We Use Cookies</h2>
-              </div>
-              <p className="text-muted-foreground leading-relaxed mb-4">
+              <h2>Why We Use Cookies</h2>
+              <p>
                 We use cookies and similar technologies to:
               </p>
-              <ul className="list-disc list-inside space-y-2 text-muted-foreground ml-4">
+              <ul>
                 <li>Keep you signed in to your account</li>
                 <li>Remember your preferences and settings</li>
                 <li>Understand how you use our platform</li>
@@ -64,22 +42,19 @@ const CookiePolicy = () => {
 
             {/* Types of Cookies */}
             <section>
-              <div className="flex items-center gap-3 mb-4">
-                <Cookie className="h-6 w-6 text-primary" />
-                <h2 className="text-2xl font-bold text-foreground">Types of Cookies We Use</h2>
-              </div>
+              <h2>Types of Cookies We Use</h2>
 
               {/* Essential Cookies */}
               <div className="space-y-4">
                 <div className="bg-ocean-dark/30 p-6 rounded-lg border border-ocean-border">
                   <div className="flex items-center gap-3 mb-3">
                     <Shield className="h-5 w-5 text-primary" />
-                    <h3 className="text-xl font-semibold text-foreground">Essential Cookies (Required)</h3>
+                    <h3>Essential Cookies (Required)</h3>
                   </div>
-                  <p className="text-muted-foreground leading-relaxed mb-3">
+                  <p>
                     These cookies are necessary for the platform to function properly and cannot be disabled.
                   </p>
-                  <ul className="list-disc list-inside space-y-1 text-muted-foreground ml-4 text-sm">
+                  <ul>
                     <li><strong>Authentication:</strong> Keep you logged in to your account</li>
                     <li><strong>Security:</strong> Protect against fraudulent activity and secure your data</li>
                     <li><strong>Session management:</strong> Remember your actions during a browsing session</li>
@@ -90,18 +65,18 @@ const CookiePolicy = () => {
                 <div className="bg-ocean-dark/30 p-6 rounded-lg border border-ocean-border">
                   <div className="flex items-center gap-3 mb-3">
                     <BarChart className="h-5 w-5 text-primary" />
-                    <h3 className="text-xl font-semibold text-foreground">Analytics Cookies (Optional)</h3>
+                    <h3>Analytics Cookies (Optional)</h3>
                   </div>
-                  <p className="text-muted-foreground leading-relaxed mb-3">
+                  <p>
                     These cookies help us understand how visitors interact with our platform.
                   </p>
-                  <ul className="list-disc list-inside space-y-1 text-muted-foreground ml-4 text-sm">
+                  <ul>
                     <li><strong>Usage tracking:</strong> Which features are most popular</li>
                     <li><strong>Performance monitoring:</strong> How fast pages load</li>
                     <li><strong>Error tracking:</strong> Identify and fix technical issues</li>
                     <li><strong>User behavior:</strong> Navigation patterns and click behavior</li>
                   </ul>
-                  <p className="text-sm text-muted-foreground mt-3">
+                  <p>
                     <strong>Third-party services:</strong> Google Analytics, Supabase Analytics
                   </p>
                 </div>
@@ -109,12 +84,12 @@ const CookiePolicy = () => {
                 <div className="bg-ocean-dark/30 p-6 rounded-lg border border-ocean-border">
                   <div className="flex items-center gap-3 mb-3">
                     <Settings className="h-5 w-5 text-primary" />
-                    <h3 className="text-xl font-semibold text-foreground">Functional Cookies (Optional)</h3>
+                    <h3>Functional Cookies (Optional)</h3>
                   </div>
-                  <p className="text-muted-foreground leading-relaxed mb-3">
+                  <p>
                     These cookies enable enhanced functionality and personalization.
                   </p>
-                  <ul className="list-disc list-inside space-y-1 text-muted-foreground ml-4 text-sm">
+                  <ul>
                     <li><strong>Preferences:</strong> Remember your settings (theme, language, layout)</li>
                     <li><strong>Personalization:</strong> Customize content based on your role and interests</li>
                     <li><strong>AI recommendations:</strong> Improve matching accuracy over time</li>
@@ -125,18 +100,18 @@ const CookiePolicy = () => {
                 <div className="bg-ocean-dark/30 p-6 rounded-lg border border-ocean-border">
                   <div className="flex items-center gap-3 mb-3">
                     <Eye className="h-5 w-5 text-primary" />
-                    <h3 className="text-xl font-semibold text-foreground">Marketing Cookies (Optional)</h3>
+                    <h3>Marketing Cookies (Optional)</h3>
                   </div>
-                  <p className="text-muted-foreground leading-relaxed mb-3">
+                  <p>
                     These cookies track your activity to deliver relevant advertising.
                   </p>
-                  <ul className="list-disc list-inside space-y-1 text-muted-foreground ml-4 text-sm">
+                  <ul>
                     <li><strong>Targeted advertising:</strong> Show relevant ads based on your interests</li>
                     <li><strong>Social media:</strong> Enable sharing and social features</li>
                     <li><strong>Campaign tracking:</strong> Measure marketing effectiveness</li>
                     <li><strong>Retargeting:</strong> Show ads after you leave our platform</li>
                   </ul>
-                  <p className="text-sm text-muted-foreground mt-3">
+                  <p>
                     <strong>Third-party services:</strong> Google Ads, LinkedIn Ads, Facebook Pixel
                   </p>
                 </div>
@@ -145,33 +120,30 @@ const CookiePolicy = () => {
 
             {/* Third-Party Cookies */}
             <section>
-              <h2 className="text-2xl font-bold mb-4 text-foreground">Third-Party Cookies</h2>
-              <p className="text-muted-foreground leading-relaxed mb-4">
+              <h2>Third-Party Cookies</h2>
+              <p>
                 We use services from trusted third-party providers that may set their own cookies:
               </p>
-              <ul className="list-disc list-inside space-y-2 text-muted-foreground ml-4">
+              <ul>
                 <li><strong>Supabase:</strong> Authentication, database, and analytics</li>
                 <li><strong>Google Services:</strong> Analytics, authentication, and advertising</li>
                 <li><strong>Whereby:</strong> Video conferencing functionality</li>
                 <li><strong>Social Media Platforms:</strong> LinkedIn, Twitter, Facebook integration</li>
               </ul>
-              <p className="text-muted-foreground leading-relaxed mt-4">
+              <p>
                 These third parties have their own privacy policies, and we encourage you to review them.
               </p>
             </section>
 
             {/* Managing Cookies */}
             <section>
-              <div className="flex items-center gap-3 mb-4">
-                <Settings className="h-6 w-6 text-primary" />
-                <h2 className="text-2xl font-bold text-foreground">How to Manage Cookies</h2>
-              </div>
+              <h2>How to Manage Cookies</h2>
               
-              <h3 className="text-xl font-semibold mb-3 text-foreground">Browser Settings</h3>
-              <p className="text-muted-foreground leading-relaxed mb-4">
+              <h3>Browser Settings</h3>
+              <p>
                 Most web browsers allow you to control cookies through their settings. You can:
               </p>
-              <ul className="list-disc list-inside space-y-2 text-muted-foreground ml-4">
+              <ul>
                 <li>View what cookies have been set</li>
                 <li>Block third-party cookies</li>
                 <li>Block cookies from specific websites</li>
@@ -181,26 +153,26 @@ const CookiePolicy = () => {
               </ul>
 
               <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-6 mt-6">
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                   <strong className="text-foreground">Important:</strong> Blocking or deleting cookies may 
                   impact your experience on our platform. Essential features like authentication may not work 
                   properly if you disable all cookies.
                 </p>
               </div>
 
-              <h3 className="text-xl font-semibold mb-3 mt-6 text-foreground">Browser-Specific Instructions</h3>
-              <ul className="space-y-2 text-muted-foreground ml-4">
+              <h3>Browser-Specific Instructions</h3>
+              <ul>
                 <li><strong>Chrome:</strong> Settings → Privacy and security → Cookies and other site data</li>
                 <li><strong>Firefox:</strong> Settings → Privacy & Security → Cookies and Site Data</li>
                 <li><strong>Safari:</strong> Preferences → Privacy → Manage Website Data</li>
                 <li><strong>Edge:</strong> Settings → Cookies and site permissions → Manage and delete cookies</li>
               </ul>
 
-              <h3 className="text-xl font-semibold mb-3 mt-6 text-foreground">Opt-Out Options</h3>
-              <p className="text-muted-foreground leading-relaxed mb-4">
+              <h3>Opt-Out Options</h3>
+              <p>
                 You can opt out of certain cookies:
               </p>
-              <ul className="list-disc list-inside space-y-2 text-muted-foreground ml-4">
+              <ul>
                 <li><a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Google Analytics Opt-out</a></li>
                 <li><a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Network Advertising Initiative Opt-out</a></li>
                 <li><a href="https://optout.aboutads.info/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Digital Advertising Alliance Opt-out</a></li>
@@ -209,8 +181,8 @@ const CookiePolicy = () => {
 
             {/* Do Not Track */}
             <section>
-              <h2 className="text-2xl font-bold mb-4 text-foreground">Do Not Track Signals</h2>
-              <p className="text-muted-foreground leading-relaxed">
+              <h2>Do Not Track Signals</h2>
+              <p>
                 Some browsers include a "Do Not Track" (DNT) feature that signals to websites that you do not 
                 want to be tracked. Currently, there is no industry standard for how to respond to DNT signals. 
                 We do not currently respond to DNT signals, but we respect your privacy choices and provide 
@@ -220,17 +192,17 @@ const CookiePolicy = () => {
 
             {/* Cookie Duration */}
             <section>
-              <h2 className="text-2xl font-bold mb-4 text-foreground">How Long Do Cookies Last?</h2>
+              <h2>How Long Do Cookies Last?</h2>
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-lg font-semibold mb-2 text-foreground">Session Cookies</h3>
-                  <p className="text-muted-foreground">
+                  <h3>Session Cookies</h3>
+                  <p>
                     These are temporary cookies that expire when you close your browser.
                   </p>
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold mb-2 text-foreground">Persistent Cookies</h3>
-                  <p className="text-muted-foreground">
+                  <h3>Persistent Cookies</h3>
+                  <p>
                     These remain on your device until they expire or you delete them. Duration varies from 
                     a few days to several years, depending on their purpose.
                   </p>
@@ -240,8 +212,8 @@ const CookiePolicy = () => {
 
             {/* Updates */}
             <section>
-              <h2 className="text-2xl font-bold mb-4 text-foreground">Changes to This Cookie Policy</h2>
-              <p className="text-muted-foreground leading-relaxed">
+              <h2>Changes to This Cookie Policy</h2>
+              <p>
                 We may update this Cookie Policy from time to time to reflect changes in our practices or for 
                 other operational, legal, or regulatory reasons. We encourage you to review this policy 
                 periodically. The "Last updated" date at the top indicates when this policy was last revised.
@@ -250,8 +222,8 @@ const CookiePolicy = () => {
 
             {/* More Information */}
             <section>
-              <h2 className="text-2xl font-bold mb-4 text-foreground">More Information</h2>
-              <p className="text-muted-foreground leading-relaxed">
+              <h2>More Information</h2>
+              <p>
                 For more information about how we process your personal data, please see our{" "}
                 <Link to="/privacy-policy" className="text-primary hover:underline">Privacy Policy</Link>.
                 For questions about our use of cookies and other tracking technologies, please refer to the 
@@ -260,22 +232,19 @@ const CookiePolicy = () => {
             </section>
 
             {/* Contact */}
-            <section className="bg-ocean-dark/30 p-6 rounded-lg border border-ocean-border">
-              <h2 className="text-2xl font-bold mb-4 text-foreground">Contact Us</h2>
-              <p className="text-muted-foreground leading-relaxed mb-4">
+            <section>
+              <h2>Contact Us</h2>
+              <p>
                 If you have any questions about our use of cookies, please contact us:
               </p>
-              <ul className="space-y-2 text-muted-foreground">
+              <ul>
                 <li><strong>Email:</strong> privacy@startupfactoryhub.com</li>
                 <li><strong>Support:</strong> support@startupfactoryhub.com</li>
               </ul>
             </section>
-          </div>
         </div>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </SitePage>
   );
 };
 

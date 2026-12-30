@@ -1,3 +1,4 @@
+import SitePage, { SiteHero } from '@/components/site/SitePage';
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { BookOpen, FileText, Table, Presentation, Lightbulb, Search, Keyboard, Sparkles, BarChart3, Languages, FileSearch, Workflow, Users, Calendar, Briefcase, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import MatrixBackground from "@/components/MatrixBackground";
 
 export default function Guidelines() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -24,26 +24,10 @@ export default function Guidelines() {
   );
 
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden">
-      <MatrixBackground />
-      {/* Header */}
-      <div className="border-b bg-card sticky top-0 z-10">
-        <div className="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <BookOpen className="h-6 w-6 sm:h-8 sm:w-8 text-primary flex-shrink-0" />
-              <div>
-                <h1 className="text-lg sm:text-xl font-bold tracking-wide">USER GUIDELINES</h1>
-                <p className="text-xs sm:text-sm text-muted-foreground">Complete platform documentation</p>
-              </div>
-            </div>
-            <Button variant="outline" onClick={() => navigate(-1)} className="self-end sm:self-auto text-sm">
-              Back to Dashboard
-            </Button>
-          </div>
-          
+    <SitePage>
+      <SiteHero shape="pages" title="User guidelines" lead="How to use every part of the platform, step by step.">
           {/* Search */}
-          <div className="mt-3 sm:mt-4 relative max-w-md">
+          <div className="relative w-full max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search guidelines..."
@@ -52,8 +36,7 @@ export default function Guidelines() {
               className="pl-10 text-sm"
             />
           </div>
-        </div>
-      </div>
+      </SiteHero>
 
       {/* Content */}
       <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8">
@@ -1040,6 +1023,6 @@ export default function Guidelines() {
           </TabsContent>
         </Tabs>
       </div>
-    </div>
+    </SitePage>
   );
 }

@@ -133,4 +133,23 @@
 .site-flat .inline-flex.rounded-full:not(button, a) > svg { display: none; }
 .site-flat [class*="drop-shadow"] { filter: none; }
 .site-flat [class*="shadow-["] { box-shadow: none; }
-.site-flat .text-red-400, .site-flat .text-red-500 { color: hsl(36 100% 68%); }
+/* The Japan and official pages used red and orange as brand colors. */
+.site-flat main .text-red-400, .site-flat main .text-red-500 { color: hsl(36 100% 68%); }
+.site-page :is(button, a)[class*="bg-gradient-to-r"]:is([class*="from-amber-"], [class*="from-orange-"], [class*="from-cyan-"], [class*="from-purple-"], [class*="from-violet-"], [class*="from-teal-"], [class*="from-blue-"]) {
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: none;
+}
+.site-page :is(button, a)[class*="bg-gradient-to-r"]:is([class*="from-amber-"], [class*="from-orange-"], [class*="from-cyan-"], [class*="from-purple-"], [class*="from-violet-"], [class*="from-teal-"], [class*="from-blue-"]):hover { background: hsl(var(--foreground)); }
+
+/* Legal pages: a reading column beside the title, no boxes. */
+.site-legal { display: grid; gap: 2.5rem; }
+@media (min-width: 1024px) { .site-legal { grid-template-columns: 20rem minmax(0, 46rem); gap: 5rem; } }
+.site-legal section + section { border-top: 1px solid var(--site-line); padding-top: 2rem; margin-top: 2rem; }
+.site-legal h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+.site-legal h3 { font-size: 1.1rem; margin: 1.5rem 0 0.6rem; }
+.site-legal :is(p, li) { line-height: 1.75; color: hsl(var(--foreground) / 0.82); }
+.site-legal :is(ul, ol) { margin-block: 0.75rem; padding-inline-start: 1.25rem; }
+.site-legal ul { list-style: square; }
+.site-legal ol { list-style: decimal; }
+.site-legal li { margin-block: 0.45rem; padding-inline-start: 0.25rem; }
+.site-legal li::marker { color: hsl(var(--accent)); }
+.site-legal p + p { margin-top: 0.75rem; }
