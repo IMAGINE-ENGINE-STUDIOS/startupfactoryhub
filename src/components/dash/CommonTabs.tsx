@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { BookOpen, Users } from "lucide-react";
 import { TabsContent } from "@/components/ui/tabs";
-import UnifiedCommunityFeed from "@/components/UnifiedCommunityFeed";
-import InvestorCommunity from "@/components/InvestorCommunity";
+import FeedTab from "@/components/feed/FeedTab";
 import OfficialMentorChecklist from "@/components/OfficialMentorChecklist";
 import MatchingSystem from "@/components/MatchingSystem";
 import JobsSection from "@/components/JobsSection";
@@ -59,9 +58,8 @@ export default function CommonTabs({ role }: { role: DashRole }) {
   const guide = role === "mentor" || role === "advisor";
   return (
     <>
-      <TabsContent value="social" className="mt-0 space-y-4">
-        {guide && <OfficialMentorChecklist />}
-        <UnifiedCommunityFeed interstitialContent={<InvestorCommunity />} interstitialAfterIndex={3} />
+      <TabsContent value="social" className="mt-0">
+        <FeedTab lead={guide ? <OfficialMentorChecklist /> : undefined} />
       </TabsContent>
       <TabsContent value="network" className="mt-0 space-y-4"><MatchingSystem /></TabsContent>
       {has.includes("jobs") && (
