@@ -1,3 +1,4 @@
+import { mt } from '@/translations/map';
 import { memo, useState, useCallback, useRef, useEffect } from 'react';
 import { RouteOption, RoutePoint } from '@/hooks/useMapRouting';
 import { Button } from '@/components/ui/button';
@@ -133,10 +134,10 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
         const point: RoutePoint = {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
-          name: 'My Location',
+          name: mt('My Location'),
         };
         onSetOrigin(point);
-        setOriginInput('My Location');
+        setOriginInput(mt('My Location'));
       },
       () => {}
     );
@@ -164,8 +165,8 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
         {/* Header with close */}
         <div className="px-4 pb-2 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2">
-            <Navigation2 className="w-5 h-5 text-blue-400" />
-            <span className="text-sm font-semibold text-white">Directions</span>
+            <Navigation2 className="w-5 h-5 text-emerald-400" />
+            <span className="text-sm font-semibold text-white">{mt("Directions")}</span>
           </div>
           <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 text-white/40 hover:text-white hover:bg-white/10">
             <X className="w-4 h-4" />
@@ -180,14 +181,14 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
               value={originInput}
               onChange={(e) => { setOriginInput(e.target.value); setActiveField('origin'); geocodeSearch(e.target.value); }}
               onFocus={() => setActiveField('origin')}
-              placeholder="Starting point"
-              className="w-full pl-8 pr-16 py-2.5 rounded-xl bg-white/8 border border-white/12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-blue-500/50"
+              placeholder={mt("Starting point")}
+              className="w-full pl-8 pr-16 py-2.5 rounded-xl bg-white/8 border border-white/12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
             />
             <button
               onClick={handleUseMyLocation}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-blue-400 hover:text-blue-300 px-1.5 py-0.5 rounded bg-blue-500/10"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-emerald-400 hover:text-emerald-300 px-1.5 py-0.5 rounded bg-emerald-500/10"
             >
-              My loc
+              {mt("My loc")}
             </button>
           </div>
 
@@ -197,7 +198,7 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
               value={destInput}
               onChange={(e) => { setDestInput(e.target.value); setActiveField('destination'); geocodeSearch(e.target.value); }}
               onFocus={() => setActiveField('destination')}
-              placeholder="Where to?"
+              placeholder={mt("Where to?")}
               className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white/8 border border-white/12 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-red-500/50"
             />
           </div>
@@ -233,17 +234,17 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
               )}
             >
               <AlertTriangle className="w-3 h-3" />
-              Avoid tolls
+              {mt("Avoid tolls")}
             </button>
 
             <Button
               size="sm"
               onClick={handleGetDirections}
               disabled={!origin || !destination || isLoadingRoute}
-              className="ml-auto bg-blue-600 hover:bg-blue-500 text-white text-xs h-8 px-4"
+              className="ml-auto bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8 px-4"
             >
               {isLoadingRoute ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Route className="w-3.5 h-3.5 mr-1" />}
-              Get Route
+              {mt("Get Route")}
             </Button>
           </div>
         </div>
@@ -261,7 +262,7 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
             {hasRoutes && (
               <div className="px-4 pb-4 space-y-2">
                 <p className="text-xs text-white/50 font-medium">
-                  {routes.length} route{routes.length > 1 ? 's' : ''} found
+                  {mt('Routes')}: {routes.length}
                 </p>
 
                 {routes.map((route, i) => {
@@ -273,7 +274,7 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
                       className={cn(
                         "w-full text-left p-4 rounded-2xl border transition-all",
                         isSelected
-                          ? "bg-blue-500/15 border-blue-500/40 ring-1 ring-blue-500/20"
+                          ? "bg-emerald-500/15 border-emerald-500/40 ring-1 ring-emerald-500/20"
                           : "bg-white/5 border-white/10 hover:bg-white/8"
                       )}
                     >
@@ -288,17 +289,17 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
                       <div className="flex gap-1.5 mt-2">
                         {route.hasTolls && (
                           <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-400 px-1.5 py-0">
-                            Toll road
+                            {mt("Toll road")}
                           </Badge>
                         )}
                         {i === 0 && (
-                          <Badge variant="outline" className="text-[10px] border-blue-500/30 text-blue-400 px-1.5 py-0">
-                            Fastest
+                          <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-400 px-1.5 py-0">
+                            {mt("Fastest")}
                           </Badge>
                         )}
                         {isSelected && (
                           <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-400 px-1.5 py-0">
-                            Selected
+                            {mt("Selected")}
                           </Badge>
                         )}
                       </div>
@@ -314,7 +315,7 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
                     className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-sm h-12 rounded-xl font-semibold"
                   >
                     <Navigation className="w-5 h-5 mr-2" />
-                    Start
+                    {mt("Start")}
                   </Button>
                   <Button
                     size="lg"
@@ -351,7 +352,7 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
 
                 {/* Turn-by-turn preview */}
                 <div className="pt-2 border-t border-white/10">
-                  <p className="text-xs text-white/50 font-medium mb-2">Turn-by-turn directions</p>
+                  <p className="text-xs text-white/50 font-medium mb-2">{mt("Turn-by-turn directions")}</p>
                   {routes[selectedRouteIndex]?.steps.slice(0, 8).map((step, i) => (
                     <div key={i} className="flex items-start gap-2 py-1.5 border-b border-white/5 last:border-0">
                       <span className="text-xs text-white/30 w-5 text-right flex-shrink-0">{i + 1}</span>
@@ -363,7 +364,7 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
                   ))}
                   {(routes[selectedRouteIndex]?.steps.length || 0) > 8 && (
                     <p className="text-[10px] text-white/30 pt-1 text-center">
-                      +{(routes[selectedRouteIndex]?.steps.length || 0) - 8} more steps
+                      +{(routes[selectedRouteIndex]?.steps.length || 0) - 8}
                     </p>
                   )}
                 </div>
@@ -378,7 +379,7 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
                   <div>
                     <div className="flex items-center gap-2 mb-2">
                       <Star className="w-4 h-4 text-amber-400" />
-                      <span className="text-xs font-semibold text-white/70">Favorites</span>
+                      <span className="text-xs font-semibold text-white/70">{mt("Favorites")}</span>
                     </div>
                     {favorites.slice(0, 5).map(fav => (
                       <button
@@ -397,8 +398,8 @@ export const RouteSelectionSheet = memo(function RouteSelectionSheet({
                 {routeHistory.length > 0 && (
                   <div>
                     <div className="flex items-center gap-2 mb-2">
-                      <Route className="w-4 h-4 text-purple-400" />
-                      <span className="text-xs font-semibold text-white/70">Recent routes</span>
+                      <Route className="w-4 h-4 text-emerald-400" />
+                      <span className="text-xs font-semibold text-white/70">{mt("Recent routes")}</span>
                     </div>
                     {routeHistory.slice(0, 5).map(item => (
                       <button

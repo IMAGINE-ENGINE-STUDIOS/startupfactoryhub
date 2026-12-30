@@ -1,3 +1,4 @@
+import { mt } from '@/translations/map';
 import { useState, useRef } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -71,13 +72,13 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+      toast.error(mt("Please select an image file"));
       return;
     }
 
     // Validate file size (max 2MB)
     if (file.size > 2 * 1024 * 1024) {
-      toast.error('Image must be less than 2MB');
+      toast.error(mt("Image must be less than 2MB"));
       return;
     }
 
@@ -150,7 +151,7 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
       }
     } catch (error) {
       console.error('Geocoding error:', error);
-      toast.error('Could not find location coordinates');
+      toast.error(mt("Could not find location coordinates"));
     } finally {
       setIsGeocoding(false);
     }
@@ -163,7 +164,7 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
     if (!emergencyMode && !requireMembership()) return;
     
     if (!title || !resourceType) {
-      toast.error('Please fill in all required fields');
+      toast.error(mt("Please fill in all required fields"));
       return;
     }
 
@@ -189,9 +190,9 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
         description,
         resource_type: resourceType,
         location_type: locationType,
-        address: locationType === 'physical' ? address : null,
-        city: locationType === 'physical' ? city : null,
-        country: locationType === 'physical' ? country : null,
+        address: locationType !== 'online' ? address : null,
+        city: locationType !== 'online' ? city : null,
+        country: locationType !== 'online' ? country : null,
         latitude: coordinates.lat,
         longitude: coordinates.lng,
         website_url: websiteUrl || null,
@@ -227,39 +228,39 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto z-[80]">
         <DialogHeader>
-          <DialogTitle>{emergencyMode ? 'Submit an Emergency Resource' : 'Submit a New Resource'}</DialogTitle>
+          <DialogTitle>{emergencyMode ? 'Submit an Emergency Resource' : mt("Submit a New Resource")}</DialogTitle>
           <DialogDescription>
             {emergencyMode
               ? 'Add a crisis-response resource (shelter, supplies, field hospital, etc.). It will appear on the Emergency map immediately.'
-              : 'Add a global resource to help the startup community. Your submission will be reviewed before appearing on the map.'}
+              : mt("Add a global resource to help the startup community. Your submission will be reviewed before appearing on the map.")}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="title">Resource Name *</Label>
+            <Label htmlFor="title">{mt("Resource Name *")}</Label>
             <Input
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., NASA Tech Transfer Office"
+              placeholder={mt("e.g., NASA Tech Transfer Office")}
               required
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">{mt("Description")}</Label>
             <Textarea
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Brief description of the resource..."
+              placeholder={mt("Brief description of the resource...")}
               rows={3}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="resourceType">Resource Type *</Label>
+            <Label htmlFor="resourceType">{mt("Resource Type *")}</Label>
             <Select value={resourceType} onValueChange={(value) => setResourceType(value as ResourceType)}>
               <SelectTrigger>
                 <SelectValue />
@@ -267,7 +268,7 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
               <SelectContent className="z-[100] bg-popover backdrop-blur-none border border-border shadow-xl max-h-[50vh]">
                 {RESOURCE_TYPE_OPTIONS.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
-                    {emergencyMode ? opt.emergencyLabel : opt.label}
+                    {emergencyMode ? opt.emergencyLabel : mt(opt.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -276,14 +277,14 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
 
           {/* Logo Upload Section */}
           <div className="space-y-2">
-            <Label>Logo / Icon (for map marker)</Label>
+            <Label>{mt("Logo / Icon (for map marker)")}</Label>
             <div className="flex items-start gap-4">
               {/* Preview */}
               {logoPreview ? (
                 <div className="relative">
                   <img 
                     src={logoPreview} 
-                    alt="Logo preview" 
+                    alt={mt("Logo preview")} 
                     className="w-20 h-20 rounded-xl object-cover border-2 border-border"
                   />
                   <Button
@@ -324,29 +325,29 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploadingLogo}
                 >
-                  {logoPreview ? 'Change Logo' : 'Upload Logo'}
+                  {logoPreview ? mt("Change Logo") : mt("Upload Logo")}
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  Recommended: Square image, max 2MB. This will appear as your marker on the map.
+                  {mt("Recommended: Square image, max 2MB. This will appear as your marker on the map.")}
                 </p>
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>Location Type *</Label>
+            <Label>{mt("Location Type *")}</Label>
             <RadioGroup value={locationType} onValueChange={(value) => setLocationType(value as LocationType)}>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="physical" id="physical" />
-                <Label htmlFor="physical" className="font-normal">Physical Location</Label>
+                <Label htmlFor="physical" className="font-normal">{mt("Physical Location")}</Label>
               </div>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="online" id="online" />
-                <Label htmlFor="online" className="font-normal">Online Only</Label>
+                <Label htmlFor="online" className="font-normal">{mt("Online Only")}</Label>
               </div>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="hybrid" id="hybrid" />
-                <Label htmlFor="hybrid" className="font-normal">Hybrid (Physical + Online)</Label>
+                <Label htmlFor="hybrid" className="font-normal">{mt("Hybrid (Physical + Online)")}</Label>
               </div>
             </RadioGroup>
           </div>
@@ -354,7 +355,7 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
           {(locationType === 'physical' || locationType === 'hybrid') && (
             <>
               <div className="space-y-2">
-                <Label htmlFor="address">Street Address</Label>
+                <Label htmlFor="address">{mt("Street Address")}</Label>
                 <Input
                   id="address"
                   value={address}
@@ -365,7 +366,7 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="city">City</Label>
+                  <Label htmlFor="city">{mt("City")}</Label>
                   <Input
                     id="city"
                     value={city}
@@ -374,7 +375,7 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="country">Country</Label>
+                  <Label htmlFor="country">{mt("Country")}</Label>
                   <Input
                     id="country"
                     value={country}
@@ -387,7 +388,7 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="website">Website URL</Label>
+            <Label htmlFor="website">{mt("Website URL")}</Label>
             <Input
               id="website"
               type="url"
@@ -398,7 +399,7 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">Contact Email</Label>
+            <Label htmlFor="email">{mt("Contact Email")}</Label>
             <Input
               id="email"
               type="email"
@@ -410,7 +411,7 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
 
           {!emergencyMode && (
             <div className="space-y-2">
-              <Label>Journey Steps (when is this resource most useful?)</Label>
+              <Label>{mt("Journey Steps (when is this resource most useful?)")}</Label>
               <div className="flex flex-wrap gap-3">
                 {JOURNEY_STEPS.map((step) => (
                   <div key={step.value} className="flex items-center space-x-2">
@@ -426,7 +427,7 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
                       }}
                     />
                     <Label htmlFor={`add-${step.value}`} className="text-sm font-normal cursor-pointer">
-                      {step.label}
+                      {mt(step.label)}
                     </Label>
                   </div>
                 ))}
@@ -437,10 +438,10 @@ export const AddResourceDialog = ({ open, onOpenChange, emergencyMode = false, o
 
           <div className="flex gap-2 justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {mt("Cancel")}
             </Button>
             <Button type="submit" disabled={createResource.isPending || isGeocoding || isUploadingLogo}>
-              {isUploadingLogo ? 'Uploading Logo...' : (createResource.isPending || isGeocoding) ? 'Submitting...' : 'Submit Resource'}
+              {isUploadingLogo ? mt("Uploading Logo...") : (createResource.isPending || isGeocoding) ? mt("Submitting...") : mt("Submit Resource")}
             </Button>
           </div>
         </form>
