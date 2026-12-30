@@ -1,4 +1,5 @@
 import FlowRoadmap from "./FlowRoadmap";
+import { useFlowText } from "./flowText";
 import type { FlowSessionApi } from "@/hooks/useFlowSession";
 import { Compass } from "lucide-react";
 
@@ -11,6 +12,7 @@ interface Props {
  * No chat bubbles, no chat bar — it's a quest map you build.
  */
 export default function FlowInvestigatePanel({ api }: Props) {
+  const { f: tx } = useFlowText();
   return (
     <div className="flex flex-col gap-3 animate-fade-in min-h-[520px]">
       <div className="flex items-center gap-2">
@@ -22,10 +24,10 @@ export default function FlowInvestigatePanel({ api }: Props) {
         </div>
         <div className="flex-1">
           <h3 className="text-sm font-semibold text-foreground">
-            Build your investigation roadmap
+            {tx("Build your question map")}
           </h3>
           <p className="text-[11px] text-muted-foreground">
-            Place a marker, conquer the checkpoint, expand the path. Every milestone unlocks new intel.
+            {tx("Ask about the analysis and keep each answer as a step on the map.")}
           </p>
         </div>
       </div>

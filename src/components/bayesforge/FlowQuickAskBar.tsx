@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { ArrowUp, Loader2, Sparkles } from "lucide-react";
 import type { FlowSessionApi } from "@/hooks/useFlowSession";
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 
 interface Props {
   api: FlowSessionApi;
@@ -15,6 +16,7 @@ interface Props {
  * Submits questions to the active investigation session.
  */
 export default function FlowQuickAskBar({ api, onAsked }: Props) {
+  const { f: tx } = useFlowText();
   const [draft, setDraft] = useState("");
   const { askQuestion, asking, sessionId } = api;
 
@@ -65,7 +67,7 @@ export default function FlowQuickAskBar({ api, onAsked }: Props) {
         onClick={send}
         disabled={!sessionId || asking || !draft.trim()}
         className="h-8 w-8 rounded-full bg-primary text-primary-foreground hover:bg-foreground hover:text-background disabled:opacity-30"
-        title="Send"
+        title={tx("Send")}
       >
         {asking ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />

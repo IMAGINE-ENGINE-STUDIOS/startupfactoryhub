@@ -9,6 +9,7 @@ import {
   GitBranch,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 
 interface Node {
   id: string;
@@ -61,6 +62,7 @@ const metaFor = (cat: string) =>
   };
 
 export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
+  const { f: tx } = useFlowText();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [filterCat, setFilterCat] = useState<string | null>(null);
@@ -135,10 +137,10 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
             </div>
             <div>
               <div className="text-sm font-semibold text-foreground">
-                Bayesian Network
+                {tx("Bayesian Network")}
               </div>
               <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-                {nodes.length} variables · {edges.length} dependencies
+                {tx("{n} variables, {m} dependencies", { n: nodes.length, m: edges.length })}
               </div>
             </div>
           </div>
@@ -153,7 +155,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
               )}
             >
               <Filter className="inline h-3 w-3 mr-1" />
-              All
+              {tx("All")}
             </button>
             {categoriesPresent.map((cat) => {
               const m = metaFor(cat);
@@ -178,7 +180,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                     className="h-2 w-2 rounded-full"
                     style={{ background: m.hex }}
                   />
-                  {m.label}
+                  {tx(m.label)}
                 </button>
               );
             })}
@@ -381,7 +383,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
           {/* Hint */}
           <div className="mt-2 flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
             <Info className="h-3 w-3" />
-            Hover or click a node to explore its dependencies
+            {tx("Hover or click a node to explore its dependencies")}
           </div>
         </div>
       </div>
@@ -393,7 +395,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              Node Inspector
+              {tx("Node Inspector")}
             </span>
           </div>
           <div className="p-4">
@@ -410,7 +412,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                             m.tw,
                           )}
                         >
-                          {m.label}
+                          {tx(m.label)}
                         </span>
                         <span className="text-[10px] font-mono text-muted-foreground">
                           ID: {selectedNode.id}
@@ -424,7 +426,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                     {/* Probability gauge */}
                     <div>
                       <div className="flex justify-between text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-1">
-                        <span>Prior probability</span>
+                        <span>{tx("Estimated probability")}</span>
                         <span
                           className="font-bold text-sm"
                           style={{ color: m.hex }}
@@ -455,7 +457,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                     <div className="space-y-2">
                       <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                         <GitBranch className="h-3 w-3" />
-                        Dependencies ({selectedIncoming.length + selectedOutgoing.length})
+                        {tx("Dependencies ({n})", { n: selectedIncoming.length + selectedOutgoing.length })}
                       </div>
                       <div className="space-y-1.5">
                         {selectedIncoming.map((e, idx) => {
@@ -508,7 +510,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
                         })}
                         {selectedIncoming.length + selectedOutgoing.length === 0 && (
                           <p className="text-[11px] italic text-muted-foreground/70">
-                            No connections.
+                            {tx("No connections.")}
                           </p>
                         )}
                       </div>
@@ -520,7 +522,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
               <div className="text-center py-6 space-y-2">
                 <Activity className="h-7 w-7 mx-auto text-emerald-400/60" />
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Select a node to inspect its probability, category, dependencies and reasoning.
+                  {tx("Select a node to inspect its probability, category, dependencies and reasoning.")}
                 </p>
               </div>
             )}
@@ -531,7 +533,7 @@ export default function BayesForgeNetworkGraph({ nodes, edges }: Props) {
         <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              All Variables
+              {tx("All Variables")}
             </span>
             <span className="text-[10px] font-mono text-muted-foreground">
               {nodes.length}

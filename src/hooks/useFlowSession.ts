@@ -2,6 +2,8 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { useFlowText } from "@/components/bayesforge/flowText";
+import { getLanguageName } from "@/lib/aiLanguage";
 
 export interface FlowSession {
   id: string;
@@ -47,6 +49,7 @@ export function useFlowSession(args: {
 }) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { f } = useFlowText();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<FlowSession[]>([]);
   const [messages, setMessages] = useState<FlowMessage[]>([]);
@@ -95,8 +98,7 @@ export function useFlowSession(args: {
       if (error) {
         console.warn("[flow_sessions] insert failed:", error.message);
         toast({
-          title: "Roadmap unavailable",
-          description: error.message,
+          title: f("This analysis could not be saved."),
           variant: "destructive",
         });
         return;
@@ -174,6 +176,7 @@ export function useFlowSession(args: {
         const { data, error } = await supabase.functions.invoke("flow-investigate", {
           body: {
             question: question.trim(),
+            language: getLanguageName(),
             context: {
               idea: args.idea,
               domain: args.domain,
@@ -200,8 +203,7 @@ export function useFlowSession(args: {
         if (aMsg) setMessages((prev) => [...prev, aMsg as FlowMessage]);
       } catch (e: any) {
         toast({
-          title: "Investigation failed",
-          description: e.message || "Could not get answer",
+          title: f("Your question was not answered. Try again."),
           variant: "destructive",
         });
       } finally {

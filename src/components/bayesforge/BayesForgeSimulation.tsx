@@ -9,6 +9,7 @@ import {
   Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 
 interface SimulationData {
   feasibilityScore: number;
@@ -35,11 +36,11 @@ const fmtCurrency = (n: number) =>
     : `$${n}`;
 
 export default function BayesForgeSimulation({ data }: { data: SimulationData }) {
+  const { f: tx } = useFlowText();
   const [hoverBar, setHoverBar] = useState<number | null>(null);
   const [activeScenario, setActiveScenario] = useState<number | null>(null);
 
   const maxFreq = Math.max(...data.monteCarloDistribution.map((d) => d.frequency), 1);
-  const totalFreq = data.monteCarloDistribution.reduce((a, b) => a + b.frequency, 0) || 1;
 
   const score = data.feasibilityScore;
   const scoreTone = useMemo(() => {
@@ -82,7 +83,7 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
             <Target className="h-3.5 w-3.5 text-emerald-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              Feasibility Index
+              {tx("Feasibility Index")}
             </span>
           </div>
           <div className="p-5 flex flex-col items-center">
@@ -136,11 +137,11 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
               )}
               style={{ boxShadow: `0 0 18px -4px hsl(${scoreTone.glow})` }}
             >
-              {scoreTone.label} viability
+              {tx("{level} viability", { level: tx(scoreTone.label) })}
             </span>
             <div className="mt-3 w-full">
               <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground flex justify-between mb-1">
-                <span>Confidence Interval (95%)</span>
+                <span>{tx("Likely range")}</span>
                 <span className="text-foreground/80">
                   {data.confidenceInterval[0]}% – {data.confidenceInterval[1]}%
                 </span>
@@ -168,7 +169,7 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
             <TrendingUp className="h-3.5 w-3.5 text-emerald-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              Revenue Trajectory · 3-Year
+              {tx("Estimated revenue, 3 years")}
             </span>
           </div>
           <div className="p-4 space-y-3">
@@ -193,7 +194,7 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
                       <span className="h-6 w-6 rounded-md bg-gradient-to-br from-emerald-500 to-teal-500 text-white text-[10px] font-bold flex items-center justify-center">
                         Y{i + 1}
                       </span>
-                      <span className="text-xs font-semibold">Year {i + 1}</span>
+                      <span className="text-xs font-semibold">{tx("Year {n}", { n: i + 1 })}</span>
                     </div>
                     <div className="flex items-center gap-3 text-[10px] font-mono">
                       <span className="text-rose-300">L {fmtCurrency(p.low)}</span>
@@ -237,12 +238,9 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
             <div className="flex items-center gap-2">
               <BarChart3 className="h-3.5 w-3.5 text-teal-300" />
               <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-                Monte Carlo Distribution
+                {tx("Spread of outcomes, estimated by AI")}
               </span>
             </div>
-            <span className="text-[10px] font-mono text-muted-foreground">
-              {data.monteCarloDistribution.length} buckets · 10k runs
-            </span>
           </div>
           <div className="p-4">
             <div className="flex items-end gap-1" style={{ height: 180 }}>
@@ -293,12 +291,12 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
             </div>
             <div className="mt-3 flex items-center gap-2 text-[10px] font-mono text-muted-foreground">
               <Activity className="h-3 w-3" />
-              Total mass: {totalFreq}% · Peak bucket: {
-                data.monteCarloDistribution.reduce(
+              {tx("Peak: {bucket}", {
+                bucket: data.monteCarloDistribution.reduce(
                   (best, d) => (d.frequency > best.frequency ? d : best),
                   data.monteCarloDistribution[0],
-                ).bucket
-              }
+                )?.bucket ?? "–",
+              })}
             </div>
           </div>
         </div>
@@ -308,7 +306,7 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
             <Layers className="h-3.5 w-3.5 text-teal-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              Scenario Tree · {data.scenarios.length} branches
+              {tx("{n} scenarios", { n: data.scenarios.length })}
             </span>
           </div>
           <div className="p-3 space-y-2 max-h-[260px] overflow-auto">
@@ -316,9 +314,9 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
               const isActive = activeScenario === i;
               const probColor =
                 s.probability >= 0.5
-                  ? "263 90% 65%"
+                  ? "160 84% 39%"
                   : s.probability >= 0.25
-                  ? "190 90% 55%"
+                  ? "166 60% 45%"
                   : "215 20% 65%";
               return (
                 <button
