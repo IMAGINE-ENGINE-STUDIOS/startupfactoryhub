@@ -475,6 +475,45 @@ const Sponsorship = () => {
           </div>
         </section>
 
+
+        {/* ── IGNITION · THE ACCELERATOR ─────────────────── */}
+        <section className="px-5 sm:px-8 py-24 border-t border-white/[0.06]">
+          <div className="max-w-6xl mx-auto">
+            <div className="max-w-3xl">
+              <p className="font-mono text-[11px] tracking-[0.32em] uppercase text-[#e8c987]">Ignition · The Accelerator</p>
+              <h2 className="mt-4 text-3xl sm:text-5xl font-semibold tracking-tight">The program behind the Circle</h2>
+              <p className="mt-4 text-emerald-100/55 leading-relaxed">Ignition is Startup Factory Hub&rsquo;s accelerator. Founders apply, a cohort is selected, and the companies build for three months inside the platform &mdash; with mentors, tools and the SFH network around them &mdash; until the cohort closes with Demo Day, live in front of investors and partners.</p>
+            </div>
+            <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { v: "3", l: "Cohorts run" },
+                { v: "143", l: "Applications received" },
+                { v: "25", l: "Companies in the investor room" },
+                { v: "13", l: "Already generating revenue" },
+              ].map((st) => (
+                <div key={st.l} className="rounded-3xl border border-white/[0.09] bg-[#061a11]/80 p-7 text-center">
+                  <div className="font-futuristic text-4xl font-black text-white">{st.v}</div>
+                  <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-emerald-100/45">{st.l}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 rounded-[28px] border border-[#e8c987]/25 bg-[#e8c987]/[0.04] p-8 sm:p-10 grid lg:grid-cols-[1.4fr_1fr] gap-8 items-center">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#e8c987]">For sponsors</p>
+                <h3 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight">Your name on the cohort</h3>
+                <p className="mt-3 text-sm leading-relaxed text-emerald-50/80">One sponsor stands behind each Ignition cohort: official partner of the cohort and its Demo Day, early access to every startup&rsquo;s profile, technology and traction, personal introductions to every founder, and first look at pilot and commercial collaborations. Cohort partnership lives in GALAXY &middot; Cohort Strategic Partner &mdash; the only plan that carries a cohort.</p>
+              </div>
+              <div className="text-left lg:text-right">
+                <div className="font-futuristic text-4xl font-black text-white">$50,000 <span className="text-base font-semibold text-emerald-100/50">/ year</span></div>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-emerald-100/45">GALAXY · Cohort Strategic Partner</p>
+                <a href="/forsponsors" className="group mt-5 inline-flex items-center gap-2 text-sm font-semibold text-emerald-200 hover:text-emerald-100">
+                  See Ignition in the sponsor brochure <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* ── ANNUAL OVERVIEW + STRATEGIC VALUE ─────────── */}
         <section className="px-5 sm:px-8 py-24 border-t border-white/[0.06] bg-white/[0.012]">
           <div className="max-w-6xl mx-auto">

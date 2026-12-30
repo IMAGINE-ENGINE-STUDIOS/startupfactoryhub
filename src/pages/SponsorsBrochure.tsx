@@ -1234,6 +1234,108 @@ const SponsorValuePage = () => (
   </A4Wrapper>
 );
 
+
+const IgnitionProgramPage = () => (
+  <A4Wrapper>
+    <section className="absolute inset-0 overflow-hidden">
+      <SpaceNebula accent="#67e8f9" />
+      <SpaceHud code="05" label="Ignition · Deep Field" page="18" accent="#67e8f9" />
+      <div className="relative z-20 h-full flex flex-col px-11 pt-20 pb-16">
+        <div className="font-mono text-[13px] tracking-[0.4em] uppercase text-[#67e8f9]">The accelerator program</div>
+        <h2 className="mt-3 font-futuristic font-black leading-[0.88] tracking-tight text-white" style={{ fontSize: '68px', textShadow: '0 0 54px rgba(103,232,249,0.35)' }}>
+          IGNITION<br />
+          <span style={{ backgroundImage: 'linear-gradient(92deg, #67e8f9, #e8c987)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 24px rgba(103,232,249,0.5))' }}>THE PROGRAM</span>
+        </h2>
+        <div className="mt-7 grid grid-cols-[1.25fr_1fr] gap-6 flex-1 min-h-0">
+          <div className="flex flex-col gap-5 min-h-0">
+            <p className="text-[17.5px] leading-snug text-white/85">Ignition is Startup Factory Hub&rsquo;s accelerator. Founders apply, a cohort is selected, and the companies build for three months inside the platform &mdash; with mentors, tools and the SFH network around them &mdash; until the cohort closes with Demo Day, live in front of investors and partners.</p>
+            <div className="flex flex-col gap-3 flex-1">
+              {[
+                { n: '01', t: 'Apply', d: 'Founders apply from everywhere; 143 applications across the first three cohorts.' },
+                { n: '02', t: 'Select', d: 'A cohort is chosen for team, technology and traction &mdash; and announced with its partners.' },
+                { n: '03', t: 'Build', d: 'Three months inside the platform: product, customers, revenue and the raise, worked weekly.' },
+                { n: '04', t: 'Demo Day', d: 'The cohort pitches live to investors and partners in the Ignition investor room.' },
+              ].map((step) => (
+                <div key={step.n} className="flex items-center gap-5 flex-1 rounded-2xl px-6 py-3" style={{ background: 'rgba(255,255,255,0.045)', border: '1px solid rgba(103,232,249,0.30)', backdropFilter: 'blur(6px)' }}>
+                  <span className="font-futuristic font-black text-[22px] text-[#67e8f9]">{step.n}</span>
+                  <div>
+                    <div className="font-futuristic font-bold text-[17px] text-white tracking-wide">{step.t}</div>
+                    <p className="text-[14.5px] leading-snug text-white/65">{step.d}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col gap-5 min-h-0">
+            <div className="relative rounded-3xl p-6 overflow-hidden" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(103,232,249,0.35)', backdropFilter: 'blur(6px)' }}>
+              <div className="grid grid-cols-2 gap-x-8 gap-y-6">
+                {[
+                  { v: '3', l: 'Cohorts run' },
+                  { v: '143', l: 'Applications received' },
+                  { v: '25', l: 'Companies in the investor room' },
+                  { v: '13', l: 'Already generating revenue' },
+                ].map((st) => (
+                  <div key={st.l} className="text-center">
+                    <div className="font-futuristic text-[34px] font-black leading-none" style={{ backgroundImage: 'linear-gradient(120deg, #ffffff, #67e8f9)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{st.v}</div>
+                    <div className="mt-1.5 font-mono text-[10px] tracking-[0.2em] uppercase text-white/45">{st.l}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="relative rounded-3xl px-7 py-6 overflow-hidden flex-1" style={{ background: 'linear-gradient(120deg, rgba(103,232,249,0.12), rgba(232,201,135,0.08))', border: '1px solid rgba(103,232,249,0.45)', boxShadow: '0 0 44px -10px rgba(103,232,249,0.45)' }}>
+              <div className="relative font-mono text-[12px] tracking-[0.32em] uppercase text-[#67e8f9]">Inside the current room</div>
+              <p className="relative mt-3 text-[17.5px] leading-snug text-white/90">13 companies with revenue, 1 with traction, 11 at idea stage &mdash; screened, profiled and presented in the Ignition investor room. Sponsors meet them where capital meets companies: at Demo Day.</p>
+              <div className="relative mt-5 font-mono text-[11px] tracking-[0.26em] uppercase text-white/40">Ignition · Startup Factory Hub</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </A4Wrapper>
+);
+
+const IgnitionSponsorPage = () => (
+  <A4Wrapper>
+    <section className="absolute inset-0 overflow-hidden">
+      <SpaceNebula accent="#e8c987" />
+      <SpaceHud code="06" label="Ignition for Sponsors · Deep Field" page="19" accent="#e8c987" />
+      <div className="relative z-20 h-full flex flex-col px-11 pt-20 pb-16">
+        <div className="font-mono text-[13px] tracking-[0.4em] uppercase text-[#e8c987]">For sponsors</div>
+        <h2 className="mt-3 font-futuristic font-black leading-[0.88] tracking-tight text-white" style={{ fontSize: '68px', textShadow: '0 0 54px rgba(232,201,135,0.35)' }}>
+          YOUR NAME ON<br />
+          <span style={{ backgroundImage: 'linear-gradient(92deg, #e8c987, #67e8f9)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 24px rgba(232,201,135,0.5))' }}>THE COHORT</span>
+        </h2>
+        <p className="mt-5 text-[17.5px] leading-snug text-white/85 max-w-[640px]">One sponsor stands behind each Ignition cohort. It is the deepest seat in the Circle: not a logo on a wall, but a name attached to a generation of companies from selection day to Demo Day.</p>
+        <div className="mt-6 grid grid-cols-2 gap-4 flex-1 min-h-0">
+          {[
+            { n: '01', t: 'Official partner of one full cohort', d: 'Your name on the cohort, its announcements and its Demo Day.' },
+            { n: '02', t: 'Early access to every startup', d: 'Profiles, technologies and traction &mdash; before the wider room sees them.' },
+            { n: '03', t: 'Personal introductions', d: 'To every founder in your cohort, arranged by the SFH team.' },
+            { n: '04', t: 'First look at pilots', d: 'Pilot programs and commercial collaborations with cohort companies, first.' },
+            { n: '05', t: 'Brand across the program', d: 'Cohort communications, program sessions and Demo Day carry your brand.' },
+            { n: '06', t: 'A seat at Demo Day', d: 'In the room, live inside the platform, when your cohort pitches.' },
+          ].map((row) => (
+            <div key={row.n} className="flex gap-4 rounded-2xl px-6 py-4 items-start" style={{ background: 'rgba(255,255,255,0.045)', border: '1px solid rgba(232,201,135,0.30)', backdropFilter: 'blur(6px)' }}>
+              <span className="font-futuristic font-black text-[20px] text-[#e8c987]">{row.n}</span>
+              <div>
+                <div className="font-futuristic font-bold text-[16.5px] text-white tracking-wide leading-tight">{row.t}</div>
+                <p className="mt-1 text-[14.5px] leading-snug text-white/65" dangerouslySetInnerHTML={{ __html: row.d }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 rounded-2xl px-7 py-5 flex items-center justify-between gap-6" style={{ background: 'linear-gradient(120deg, rgba(232,201,135,0.16), rgba(103,232,249,0.08))', border: '1px solid rgba(232,201,135,0.5)', boxShadow: '0 0 40px -10px rgba(232,201,135,0.5)' }}>
+          <p className="text-[16.5px] leading-snug text-white/90">Cohort partnership lives in <strong className="text-white">GALAXY &middot; Cohort Strategic Partner</strong> &mdash; the only plan that carries a cohort.</p>
+          <div className="text-right shrink-0">
+            <div className="font-futuristic text-[30px] font-black leading-none text-white">$50,000</div>
+            <div className="mt-1 font-mono text-[10px] tracking-[0.22em] uppercase text-white/50">Per year</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </A4Wrapper>
+);
+
 /** Shared with the APEX brochure. */
 export const PartnersNasdaqPage = () => (
                 <A4Wrapper>
@@ -2915,6 +3017,14 @@ export default function SponsorsBrochure() {
 
               <BookPage>
                 <SponsorPackagesPage plans={SPONSOR_PLANS.slice(2, 4)} code="03" page="16" kicker="Sponsor Plans · Packages 3–4" titleA="LEAD THE" titleB="ECOSYSTEM" accent={NEON.magenta} />
+              </BookPage>
+
+              <BookPage>
+                <IgnitionProgramPage />
+              </BookPage>
+
+              <BookPage>
+                <IgnitionSponsorPage />
               </BookPage>
 
               <BookPage>
