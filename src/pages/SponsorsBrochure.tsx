@@ -1248,12 +1248,12 @@ const IgnitionProgramPage = () => (
         </h2>
         <div className="mt-7 grid grid-cols-[1.25fr_1fr] gap-6 flex-1 min-h-0">
           <div className="flex flex-col gap-5 min-h-0">
-            <p className="text-[17.5px] leading-snug text-white/85">Ignition is Startup Factory Hub&rsquo;s accelerator. Founders apply, a cohort is selected, and the companies build for three months inside the platform &mdash; with mentors, tools and the SFH network around them &mdash; until the cohort closes with Demo Day, live in front of investors and partners.</p>
+            <p className="text-[17.5px] leading-snug text-white/85">Ignition is Startup Factory Hub&rsquo;s accelerator &mdash; only two cohorts a year. Founders apply, a cohort is selected, and the companies build for three months inside the platform, with one full week in person in the USA, until the cohort closes with Demo Day, live in front of investors and partners.</p>
             <div className="flex flex-col gap-3 flex-1">
               {[
                 { n: '01', t: 'Apply', d: 'Founders apply from everywhere; 143 applications across the first three cohorts.' },
                 { n: '02', t: 'Select', d: 'A cohort is chosen for team, technology and traction &mdash; and announced with its partners.' },
-                { n: '03', t: 'Build', d: 'Three months inside the platform: product, customers, revenue and the raise, worked weekly.' },
+                { n: '03', t: 'Build', d: 'Three months inside the platform, plus one week in person in the USA: product, customers, revenue and the raise, worked weekly.' },
                 { n: '04', t: 'Demo Day', d: 'The cohort pitches live to investors and partners in the Ignition investor room.' },
               ].map((step) => (
                 <div key={step.n} className="flex items-center gap-5 flex-1 rounded-2xl px-6 py-3" style={{ background: 'rgba(255,255,255,0.045)', border: '1px solid rgba(103,232,249,0.30)', backdropFilter: 'blur(6px)' }}>
@@ -1270,7 +1270,7 @@ const IgnitionProgramPage = () => (
             <div className="relative rounded-3xl p-6 overflow-hidden" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(103,232,249,0.35)', backdropFilter: 'blur(6px)' }}>
               <div className="grid grid-cols-2 gap-x-8 gap-y-6">
                 {[
-                  { v: '3', l: 'Cohorts run' },
+                  { v: '2', l: 'Cohorts per year' },
                   { v: '143', l: 'Applications received' },
                   { v: '25', l: 'Companies in the investor room' },
                   { v: '13', l: 'Already generating revenue' },
@@ -1305,7 +1305,7 @@ const IgnitionSponsorPage = () => (
           YOUR NAME ON<br />
           <span style={{ backgroundImage: 'linear-gradient(92deg, #e8c987, #67e8f9)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 24px rgba(232,201,135,0.5))' }}>THE COHORT</span>
         </h2>
-        <p className="mt-5 text-[17.5px] leading-snug text-white/85 max-w-[640px]">One sponsor stands behind each Ignition cohort. It is the deepest seat in the Circle: not a logo on a wall, but a name attached to a generation of companies from selection day to Demo Day.</p>
+        <p className="mt-5 text-[17.5px] leading-snug text-white/85 max-w-[640px]">One sponsor stands behind each Ignition cohort &mdash; and there are only two a year. It is the deepest seat in the Circle: not a logo on a wall, but a name attached to a generation of companies from selection day to Demo Day.</p>
         <div className="mt-6 grid grid-cols-2 gap-4 flex-1 min-h-0">
           {[
             { n: '01', t: 'Official partner of one full cohort', d: 'Your name on the cohort, its announcements and its Demo Day.' },

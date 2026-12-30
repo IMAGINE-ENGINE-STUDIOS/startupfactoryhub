@@ -482,11 +482,11 @@ const Sponsorship = () => {
             <div className="max-w-3xl">
               <p className="font-mono text-[11px] tracking-[0.32em] uppercase text-[#e8c987]">Ignition · The Accelerator</p>
               <h2 className="mt-4 text-3xl sm:text-5xl font-semibold tracking-tight">The program behind the Circle</h2>
-              <p className="mt-4 text-emerald-100/55 leading-relaxed">Ignition is Startup Factory Hub&rsquo;s accelerator. Founders apply, a cohort is selected, and the companies build for three months inside the platform &mdash; with mentors, tools and the SFH network around them &mdash; until the cohort closes with Demo Day, live in front of investors and partners.</p>
+              <p className="mt-4 text-emerald-100/55 leading-relaxed">Ignition is Startup Factory Hub&rsquo;s accelerator &mdash; only two cohorts a year. Founders apply, a cohort is selected, and the companies build for three months inside the platform, with one full week in person in the USA, until the cohort closes with Demo Day, live in front of investors and partners.</p>
             </div>
             <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                { v: "3", l: "Cohorts run" },
+                { v: "2", l: "Cohorts per year" },
                 { v: "143", l: "Applications received" },
                 { v: "25", l: "Companies in the investor room" },
                 { v: "13", l: "Already generating revenue" },
@@ -501,7 +501,7 @@ const Sponsorship = () => {
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#e8c987]">For sponsors</p>
                 <h3 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight">Your name on the cohort</h3>
-                <p className="mt-3 text-sm leading-relaxed text-emerald-50/80">One sponsor stands behind each Ignition cohort: official partner of the cohort and its Demo Day, early access to every startup&rsquo;s profile, technology and traction, personal introductions to every founder, and first look at pilot and commercial collaborations. Cohort partnership lives in GALAXY &middot; Cohort Strategic Partner &mdash; the only plan that carries a cohort.</p>
+                <p className="mt-3 text-sm leading-relaxed text-emerald-50/80">One sponsor stands behind each Ignition cohort &mdash; and there are only two a year: official partner of the cohort and its Demo Day, early access to every startup&rsquo;s profile, technology and traction, personal introductions to every founder, and first look at pilot and commercial collaborations. Cohort partnership lives in GALAXY &middot; Cohort Strategic Partner &mdash; the only plan that carries a cohort.</p>
               </div>
               <div className="text-left lg:text-right">
                 <div className="font-futuristic text-4xl font-black text-white">$50,000 <span className="text-base font-semibold text-emerald-100/50">/ year</span></div>
