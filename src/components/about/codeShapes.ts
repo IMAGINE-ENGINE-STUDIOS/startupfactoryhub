@@ -1,0 +1,238 @@
+/**
+ * Point clouds for the About page's 3D models. Each model is a flat list of
+ * x, y, z, tone. tone 0-1 runs from deep emerald to bright mint, 2 is the gold
+ * of the logo's filament, and 3-4 marks rocket exhaust, which the renderers move.
+ * Points are in random order, so any prefix of a cloud is a thinner whole model.
+ */
+export const SHAPE_NAMES = ["orb", "brain", "city", "globe", "rocket"] as const;
+
+export const EXHAUST_LENGTH = 1.1;
+export const EXHAUST_TOP = -0.62;
+
+type Point = [number, number, number, number];
+type Rng = () => number;
+
+const mulberry = (seed: number): Rng => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const onSphere = (r: Rng): [number, number, number] => {
+  const y = r() * 2 - 1;
+  const a = r() * Math.PI * 2;
+  const s = Math.sqrt(1 - y * y);
+  return [s * Math.cos(a), y, s * Math.sin(a)];
+};
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** The logo: an emerald sphere with a gold filament, held by woven ribbons. */
+const orb = (r: Rng): Point => {
+  const pick = r();
+  if (pick < 0.3) {
+    const [x, y, z] = onSphere(r);
+    const light = clamp01(x * -0.45 + y * 0.6 + z * 0.55);
+    return [x * 0.6, y * 0.6, z * 0.6, 0.1 + light * light * 0.9];
+  }
+  if (pick < 0.37) {
+    const t = r() * 2 - 1;
+    const x = t * 0.6;
+    const y = Math.sin(t * 2.6) * 0.26 + (r() - 0.5) * 0.025;
+    const z = Math.sqrt(Math.max(0, 0.42 - x * x - y * y));
+    return [x, y, (r() < 0.7 ? 1 : -1) * z, 2];
+  }
+  // Ribbon: a closed curve woven around the sphere, with a width across it.
+  const t = r() * Math.PI * 2;
+  const at = (u: number): [number, number, number] => {
+    const lat = 0.95 * Math.sin(3 * u);
+    const lon = 2 * u;
+    return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+  };
+  const p = at(t);
+  const q = at(t + 0.01);
+  const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+  const side = [p[1] * d[2] - p[2] * d[1], p[2] * d[0] - p[0] * d[2], p[0] * d[1] - p[1] * d[0]];
+  const len = Math.hypot(side[0], side[1], side[2]);
+  const edge = r() < 0.35;
+  const across = edge ? (r() < 0.5 ? -1 : 1) : r() * 2 - 1;
+  const w = (across * (0.17 + 0.05 * Math.sin(3 * t))) / len;
+  const v = [p[0] + side[0] * w, p[1] + side[1] * w, p[2] + side[2] * w];
+  const k = (0.98 + 0.07 * Math.cos(3 * t)) / Math.hypot(v[0], v[1], v[2]);
+  return [v[0] * k, v[1] * k, v[2] * k, edge ? 0.95 : 0.25 + 0.35 * Math.abs(across)];
+};
+
+/** Two folded hemispheres, cerebellum and stem. Points sit on the ridges only. */
+const brain = (r: Rng): Point => {
+  const pick = r();
+  if (pick < 0.1) {
+    const [x, y, z] = onSphere(r);
+    const band = Math.round(y * 6) / 6;
+    return [x * 0.42, -0.42 + band * 0.2, -0.56 + z * 0.3, 0.45];
+  }
+  if (pick < 0.14) {
+    const a = r() * Math.PI * 2;
+    const h = r();
+    const rad = 0.13 - h * 0.04;
+    return [Math.cos(a) * rad, -0.42 - h * 0.5, -0.24 + Math.sin(a) * rad - h * 0.12, 0.3];
+  }
+  for (;;) {
+    const [x, y, z] = onSphere(r);
+    const s = x < 0 ? -1 : 1;
+    const ax = Math.abs(x);
+    const fold = Math.sin(
+      10 * z + 3.4 * Math.sin(6.5 * y + 2 * ax + s) + 2.8 * Math.sin(6 * ax - 5 * y + 5 * z) + 6 * y,
+    );
+    if (fold < -0.15 && r() > 0.06) continue;
+    const bulge = 1 + 0.05 * fold;
+    const under = y < 0 ? 0.62 : 0.82;
+    const front = z > 0 ? 0.92 : 1;
+    const gold = Math.sin(3.1 * z + s) * Math.sin(4.3 * y + 1) > 0.86;
+    return [
+      s * (0.045 + ax * 0.6 * bulge),
+      0.08 + y * under * bulge,
+      z * front * bulge,
+      gold ? 2 : clamp01(0.2 + fold * 0.7),
+    ];
+  }
+};
+
+/** A small world under construction: ground grid, towers, one selected in gold. */
+const buildCity = () => {
+  const r = mulberry(11);
+  const towers: { x: number; z: number; w: number; h: number; gold: boolean }[] = [];
+  for (let i = -3; i <= 3; i++)
+    for (let j = -3; j <= 3; j++) {
+      const far = Math.hypot(i, j);
+      if (far > 3.7 || (r() < 0.16 && far > 1)) continue;
+      const h = 0.14 + Math.pow(r(), 1.6) * 0.75 * (1.25 - far / 4.4) + (far < 1.5 ? 0.3 : 0);
+      towers.push({ x: i * 0.27, z: j * 0.27, w: 0.085 + r() * 0.025, h, gold: i === 1 && j === 1 });
+    }
+  return towers;
+};
+const towers = buildCity();
+const city = (r: Rng): Point => {
+  const ground = -0.42;
+  if (r() < 0.16) {
+    const line = (Math.round(r() * 8) - 4) * 0.27 + 0.135;
+    const along = (r() * 2 - 1) * 1.15;
+    return r() < 0.5 ? [line, ground, along, 0.15] : [along, ground, line, 0.15];
+  }
+  let b = towers[Math.floor(r() * towers.length)];
+  // Taller towers have more surface, so they get more points.
+  while (r() > 0.25 + b.h) b = towers[Math.floor(r() * towers.length)];
+  if (r() < 0.05) b = towers.find((t) => t.gold) ?? b;
+  const sx = r() < 0.5 ? -1 : 1;
+  const sz = r() < 0.5 ? -1 : 1;
+  const kind = r();
+  if (kind < 0.36) return [b.x + sx * b.w, ground + r() * b.h, b.z + sz * b.w, b.gold ? 2 : 0.85];
+  if (kind < 0.58) {
+    const y = ground + b.h;
+    const u = (r() * 2 - 1) * b.w;
+    return r() < 0.5 ? [b.x + u, y, b.z + sz * b.w, b.gold ? 2 : 1] : [b.x + sx * b.w, y, b.z + u, b.gold ? 2 : 1];
+  }
+  const y = ground + (Math.floor((r() * b.h) / 0.055) + 0.5) * 0.055;
+  const u = (r() * 2 - 1) * b.w;
+  return r() < 0.5 ? [b.x + u, y, b.z + sz * b.w, 0.35] : [b.x + sx * b.w, y, b.z + u, 0.25];
+};
+
+// 180 x 90 land mask, one bit per 2 degree cell, from Natural Earth (public domain).
+const LAND = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgdoCgAAAAAAAAAAAAAAAAAAAAAAAA4B4wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP3wAAAAAAAAADwCAAAAAAAAAAAAAAB//+IAAAAAAAAAPwg+AAAAAAAAAAADe///+/4AAAP/5/AAQBgAAAAAAH+AA7f///////ewH//+//9AwDgAAAAf/y//f////////Af//+//9BwBAAeAA++P//////////+AH/////wAAAAAAAD5////////////+AP9//3/gHAAAAAAH5j//////////DwABgH///gHkAAAAAGwv////////+AIAAAAA///wD+AAAAGAx/////////4A4AAAAAf//+H/AAAACCD/////////wA4AAAAAP/9/n/wAAAbH//////////8AgAAAAAP/////AAAADf//////////9AAAAAAAB//5/wYAAAB///////////8AAAAAAAD//w/4AAAAB///////////4AAAAAAAD//9P0AAAAB/f4fP//////wAAAAAAAD//9/gAAAAPxnwHP//////BAAAAAAAD///+AAAAAPgT3vn/////+AAAAAAAAD///8AAAAAfADf/n////+ECAAAAAAAB///8AAAAAOCAP/n/////GEAAAAAAAA///4AAAAAH+AA///////AYAAAAAAAAf//wAAAAAP/AA///////BAAAAAAAAAP//gAAAAAf/71///////gAAAAAAAAAD/AAAAAAAf////f/////gAAAAAAAAAF+AQAAAAB///+/n/////AAAAAAAAAAC+AAAAAAB///+fgH///+AAAAAAAAAAAeAAAAAAD////f/D///8AAAAAAAAAAAeEEAAAAD////v+B/j+AAAAAAAAAAAAPMAgAAAD////n8A/B+AAAAAAAAAAAAD8AAAAAD////n4AeB+AgAAAAAAAAAAAPAAAAAD////3gAcAfAgAAAAAAAAAAADAAAAAD////+AAMAXgAAAAAAAAAAAABBwAAAB////8wAMADAAAAAAAAAAAAAAD+AAAB/////gAIAAAAAAAAAAAAAAAAH/gAAA/////gACAAAIAAAAAAAAAAAAH/8AAAIH///AAAAICAAAAAAAAAAAAAH/8AAAAB//+AAAAUOAAAAAAAAAAAAAP/+AAAAB//8AAAAIeAAAAAAAAAAAAAP//AAAAB/94AAAAMcAgAAAAAAAAAAAP//8AAAB//wAAAAGEgOAAAAAAAAAAAf///AAAA//wAAAACAAHgAAAAAAAAAAP///gAAA//wAAAAAAAHwAAAAAAAAAAH///AAAAf/wAAAAAAAAQAAAAAAAAAAH///AAAAf/wAAAAAAAAAAAAAAAAAAAD//+AAAA//wAAAAAABxAAAAAAAAAAAD//8AAAA//wgAAAAAHxAAAAAAAAAAAA//8AAAA//jgAAAAAP7gAAAAAAAAAAAf/8AAAA//DgAAAAAf/gAAAAAAAAAAAf/8AAAAf+DAAAAAD//wAAAAAAAAAAAf/wAAAAf/DAAAAAH//4AAAAAAAAAAAf/AAAAAf+CAAAAAH//8AAAAAAAAAAAf/AAAAAP8AAAAAAH//8AAAAAAAAAAA/+AAAAAP8AAAAAAH//+AAAAAAAAAAA/8AAAAAH4AAAAAAD//8AAAAAAAAAAA/8AAAAAHwAAAAAADwf8AAAAAAAAAAA/wAAAAAAAAAAAAACAH4AAAAAAAAAAB/wAAAAAAAAAAAAAAAD4AAAAAAAAAAB/AAAAAAAAAAAAAAAAAAAGAAAAAAAAB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAAAAIAAAAAAAAB4AAAAAAAAAAAAAAAAAAAwAAAAAAAAB4AAAAAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAgABgAAAAAAAAAAAAAAAAAAAAAH/8D//P/nwAAAAAAAAAAAGAAAAACAG//w///f/P/wAAAAAAAAAAMAAAA//+e/4A/+P/+P/8AAAAAEAB/A4AAAH/////gAP8B/4P/gAAAB/wDgAAAAAAAf///A14AAA/AAYAA////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////";
+let landBits: string | null = null;
+const isLand = (lat: number, lon: number) => {
+  landBits ??= atob(LAND);
+  const row = Math.min(89, Math.floor((90 - lat) / 2));
+  const col = ((Math.floor((lon + 180) / 2) % 180) + 180) % 180;
+  const bit = row * 180 + col;
+  return ((landBits.charCodeAt(bit >> 3) >> (7 - (bit & 7))) & 1) === 1;
+};
+const latLon = (lat: number, lon: number, k = 1): [number, number, number] => {
+  const a = (lat * Math.PI) / 180;
+  const o = (lon * Math.PI) / 180;
+  return [k * Math.cos(a) * Math.sin(o), k * Math.sin(a), k * Math.cos(a) * Math.cos(o)];
+};
+const ORLANDO = [28.5, -81.4];
+const CITIES = [
+  [40.7, -74], [37.8, -122.4], [19.4, -99.1], [10.5, -66.9], [-34.6, -58.4], [51.5, -0.1],
+  [40.4, -3.7], [6.5, 3.4], [25.2, 55.3], [19.1, 72.9], [35.7, 139.7], [1.35, 103.8],
+];
+/** Earth, with arcs that leave from Orlando. */
+const globe = (r: Rng): Point => {
+  const pick = r();
+  if (pick < 0.17) {
+    const c = CITIES[Math.floor(r() * CITIES.length)];
+    const a = latLon(ORLANDO[0], ORLANDO[1]);
+    const b = latLon(c[0], c[1]);
+    const angle = Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+    const t = r();
+    const ka = Math.sin((1 - t) * angle) / Math.sin(angle);
+    const kb = Math.sin(t * angle) / Math.sin(angle);
+    const lift = 1.01 + Math.sin(Math.PI * t) * 0.16 * angle;
+    return [
+      (a[0] * ka + b[0] * kb) * lift,
+      (a[1] * ka + b[1] * kb) * lift,
+      (a[2] * ka + b[2] * kb) * lift,
+      2,
+    ];
+  }
+  if (pick < 0.27) {
+    // Graticule every 30 degrees.
+    const free = r() * 360 - 180;
+    const step = Math.floor(r() * 12) * 30;
+    const p = r() < 0.5 ? latLon(free / 2, step) : latLon(step / 2 - 75, free);
+    return [p[0], p[1], p[2], 0.05];
+  }
+  for (;;) {
+    const [x, y, z] = onSphere(r);
+    const lat = (Math.asin(y) * 180) / Math.PI;
+    const lon = (Math.atan2(x, z) * 180) / Math.PI;
+    if (isLand(lat, lon)) return [x, y, z, 0.55 + 0.4 * r()];
+  }
+};
+
+const rocketRadius = (y: number) =>
+  y > 0.3 ? 0.27 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 0.3) / 0.75, 1.7))) : 0.27 - 0.05 * Math.pow((0.3 - y) / 0.8, 2);
+const rocket = (r: Rng): Point => {
+  const pick = r();
+  if (pick < 0.27) {
+    const a = r() * Math.PI * 2;
+    return [Math.cos(a) * 0.15 * Math.sqrt(r()), EXHAUST_TOP, Math.sin(a) * 0.15 * Math.sqrt(r()), 3 + r() * 0.999];
+  }
+  if (pick < 0.46) {
+    const fin = (Math.floor(r() * 4) * Math.PI) / 2 + Math.PI / 4;
+    const edge = r() < 0.45;
+    const u = edge ? 1 : r();
+    const v = r();
+    const out = 0.22 + u * 0.32 * (1 - v * 0.95);
+    const y = -0.62 + v * 0.5 - u * 0.16 * (1 - v);
+    return [Math.cos(fin) * out, y, Math.sin(fin) * out, edge ? 1 : 0.4];
+  }
+  if (pick < 0.51) {
+    // Porthole, front and back.
+    const a = r() * Math.PI * 2;
+    const x = Math.cos(a) * 0.1;
+    const y = 0.28 + Math.sin(a) * 0.1;
+    const body = rocketRadius(y) + 0.01;
+    return [x, y, (r() < 0.5 ? 1 : -1) * Math.sqrt(Math.max(0, body * body - x * x)), 2];
+  }
+  const ring = r() < 0.3;
+  const y = ring ? [-0.5, -0.12, 0.05, 0.52][Math.floor(r() * 4)] : -0.5 + r() * 1.55;
+  const a = r() * Math.PI * 2;
+  const rad = rocketRadius(y);
+  return [Math.cos(a) * rad, y, Math.sin(a) * rad, ring || y > 0.82 ? 1 : 0.3 + 0.3 * r()];
+};
+
+export const buildShapes = (count: number): Float32Array[] =>
+  [orb, brain, city, globe, rocket].map((make, i) => {
+    const r = mulberry(100 + i);
+    const out = new Float32Array(count * 4);
+    for (let n = 0; n < count; n++) out.set(make(r), n * 4);
+    return out;
+  });
+
+/** Four random numbers per point: morph delay, rain column, rain height, depth. */
+export const buildSeeds = (count: number): Float32Array => {
+  const r = mulberry(7);
+  return Float32Array.from({ length: count * 4 }, r);
+};

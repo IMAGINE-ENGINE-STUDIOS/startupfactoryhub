@@ -1,24 +1,40 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-import CommunitySection from "@/components/CommunitySection";
 import FeaturesSection from "@/components/FeaturesSection";
-import { Target, Rocket, Brain, Globe, BookOpen, Briefcase, Banknote } from "lucide-react";
+import CodeStage from "@/components/about/CodeStage";
 import { useLanguage } from "@/contexts/LanguageContext";
-import bannerBg from "@/assets/wtc-institutional.jpg";
 
-const offerItems = [
-  { icon: Brain, labelKey: "about.aiMatching", descKey: "about.aiMatchingDesc" },
-  { icon: Globe, labelKey: "about.globalCommunity", descKey: "about.globalCommunityDesc" },
-  { icon: BookOpen, labelKey: "about.eduResources", descKey: "about.eduResourcesDesc" },
-  { icon: Briefcase, labelKey: "about.jobBoard", descKey: "about.jobBoardDesc" },
-  { icon: Banknote, labelKey: "about.funding", descKey: "about.fundingDesc" },
-  { icon: Target, labelKey: "about.mentorship", descKey: "about.mentorshipDesc" },
+// One chapter per 3D model, in the order of SHAPE_NAMES (codeShapes.ts):
+// orb (hero), brain, city, globe, rocket (mission and vision).
+const chapters = [
+  { shape: "brain", key: "agents", to: "/tools" },
+  { shape: "city", key: "studio", to: "/imagine-studio" },
+  { shape: "globe", key: "network", to: "/live-video" },
 ];
+
+const offers = [
+  ["about.aiMatching", "about.aiMatchingDesc"],
+  ["about.globalCommunity", "about.globalCommunityDesc"],
+  ["about.eduResources", "about.eduResourcesDesc"],
+  ["about.jobBoard", "about.jobBoardDesc"],
+  ["about.funding", "about.fundingDesc"],
+  ["about.mentorship", "about.mentorshipDesc"],
+];
+
+// !bg-transparent: a site-wide rule tints full-height blocks, which would dim the 3D.
+const chapterClass =
+  "relative flex !bg-transparent touch-pan-y items-end pb-24 lg:items-center lg:pb-0";
+// On phones the text sits under the model, on a scrim that keeps it readable.
+const copyClass =
+  "relative isolate max-w-xl cursor-auto select-text before:absolute before:-inset-x-8 before:-inset-y-12 before:-z-10 before:bg-[radial-gradient(closest-side,hsl(var(--background)/0.92)_55%,transparent)]";
+const buttonClass =
+  "inline-flex min-h-[48px] items-center rounded-lg bg-primary px-7 py-3 font-semibold text-primary-foreground transition-colors hover:bg-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
 
 const About = () => {
   const { t } = useLanguage();
+  const storyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const id = window.location.hash.slice(1);
@@ -28,137 +44,93 @@ const About = () => {
   }, []);
 
   return (
-    <div className="min-h-screen">
+    // Dark in both themes: the models are drawn with light. "!" keeps it opaque.
+    <div className="dark min-h-screen !bg-background text-foreground">
       <Navigation />
 
-      {/* Hero — full-bleed banner with the same glassmorphic overlay used in Investor Priority */}
-      <section className="relative overflow-hidden border-b border-primary/20">
-        {/* Imagery layer */}
-        <div className="absolute inset-0">
-          <img
-            src={bannerBg}
-            alt="Startup Factory Hub ecosystem"
-            className="h-full w-full object-cover"
-            loading="eager"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/40" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/60" />
-        </div>
+      <main>
+        <div ref={storyRef} className="relative isolate [clip-path:inset(0)] cursor-grab active:cursor-grabbing">
+          <CodeStage root={storyRef} />
 
-        {/* Full-bleed animated glassmorphic overlay */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          {/* Slow-spinning transparent conic sheen */}
-          <div className="absolute -inset-1/2 animate-[spin_26s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0deg,hsl(var(--primary)/0.10)_100deg,transparent_200deg,hsl(var(--primary)/0.06)_280deg,transparent_360deg)] opacity-70" />
-          {/* Soft radial glows */}
-          <div className="absolute right-0 top-0 h-full w-3/4 bg-[radial-gradient(circle_at_75%_25%,hsl(var(--primary)/0.18)_0%,transparent_55%)]" />
-          <div className="absolute left-0 bottom-0 h-3/4 w-1/2 bg-[radial-gradient(circle_at_20%_80%,hsl(var(--primary)/0.10)_0%,transparent_50%)]" />
-          {/* Fine grid */}
-          <div className="absolute inset-0 opacity-[0.06] [background-image:linear-gradient(hsl(var(--primary))_1px,transparent_1px),linear-gradient(90deg,hsl(var(--primary))_1px,transparent_1px)] [background-size:44px_44px]" />
-          {/* Floating glass orbs */}
-          <div className="absolute right-[12%] top-[18%] h-28 w-28 rounded-full bg-primary/[0.10] blur-3xl animate-pulse" />
-          <div className="absolute right-[28%] bottom-[22%] h-36 w-36 rounded-full bg-primary/[0.08] blur-3xl animate-pulse [animation-delay:1s]" />
-          <div className="absolute right-[6%] bottom-[12%] h-20 w-20 rounded-full bg-primary/[0.12] blur-2xl animate-pulse [animation-delay:2s]" />
-          {/* Orbit rings */}
-          <div className="absolute right-[20%] top-1/2 h-48 w-48 -translate-y-1/2 rounded-full border border-primary/10" />
-          <div className="absolute right-[16%] top-1/2 h-64 w-64 -translate-y-1/2 rounded-full border border-primary/5" />
-          {/* Rising bars along the right edge */}
-          <div className="absolute inset-x-4 bottom-0 flex items-end justify-end gap-1.5 sm:inset-x-10">
-            {[28, 46, 34, 62, 50, 78, 68, 92, 58, 84].map((h, i) => (
-              <span
-                key={i}
-                className="w-2 sm:w-3 rounded-t-sm bg-gradient-to-t from-primary/50 to-primary/20 opacity-50"
-                style={{ height: `${h * 0.55}px`, animationDelay: `${i * 120}ms` }}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="container relative z-10 mx-auto px-4 sm:px-6 py-20 sm:py-32">
-          <div className="max-w-3xl">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.34em] text-primary">
-              Startup Factory Hub
-            </p>
-            <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-              <span className="bg-gradient-to-r from-foreground via-foreground to-primary bg-clip-text text-transparent">
-                {t('about.title')}
-              </span>
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
-              {t('about.subtitle')}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              {["AI matching", "Global community", "Mentorship", "Funding"].map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-primary"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Content */}
-      <section className="relative z-10 py-16 sm:py-24">
-        <div className="container mx-auto px-4 sm:px-6">
-          {/* Mission & Vision */}
-          <div className="grid md:grid-cols-2 gap-8 mb-16">
-            <div className="glass-card p-8 rounded-xl border border-ocean-border hover-scale">
-              <div className="w-12 h-12 rounded-lg bg-gradient-primary/20 flex items-center justify-center mb-4">
-                <Target className="h-6 w-6 text-primary" />
+          <section data-shape="orb" className={`${chapterClass} min-h-[100svh]`}>
+            <div className="container mx-auto px-4 sm:px-6">
+              <div data-copy className={copyClass}>
+                <h1 className="font-display text-[clamp(2.1rem,4.6vw,4.25rem)] font-semibold leading-[1.06] tracking-[-0.035em] text-balance">
+                  {t("about.heroTitle")}
+                </h1>
+                <p className="mt-6 max-w-lg text-base leading-relaxed text-foreground/80 sm:text-lg">
+                  {t("about.heroBody")}
+                </p>
+                <Link to="/auth" className={`${buttonClass} mt-8`}>
+                  {t("about.joinCommunityToday")}
+                </Link>
               </div>
-              <h2 className="text-2xl font-bold mb-4 text-foreground">{t('about.ourMission')}</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                {t('about.missionDesc')}
-              </p>
             </div>
+            <p className="pointer-events-none absolute bottom-9 end-28 hidden text-sm text-foreground/70 lg:block">
+              {t("about.dragHint")}
+            </p>
+          </section>
 
-            <div className="glass-card p-8 rounded-xl border border-ocean-border hover-scale">
-              <div className="w-12 h-12 rounded-lg bg-gradient-primary/20 flex items-center justify-center mb-4">
-                <Rocket className="h-6 w-6 text-primary" />
+          {chapters.map(({ shape, key, to }) => (
+            <section key={shape} data-shape={shape} className={`${chapterClass} min-h-[100svh] lg:min-h-[125svh]`}>
+              <div className="container mx-auto px-4 sm:px-6">
+                <div data-copy className={copyClass}>
+                  <h2 className="font-display text-[clamp(1.9rem,3.7vw,3.4rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-balance">
+                    {t(`about.${key}Title`)}
+                  </h2>
+                  <p className="mt-5 max-w-md text-base leading-relaxed text-foreground/80 sm:text-lg">
+                    {t(`about.${key}Body`)}
+                  </p>
+                  <Link
+                    to={to}
+                    className="mt-6 inline-flex min-h-[44px] items-center font-semibold text-accent underline decoration-accent/40 decoration-2 underline-offset-8 transition-colors hover:decoration-accent"
+                  >
+                    {t(`about.${key}Link`)}
+                  </Link>
+                </div>
               </div>
-              <h2 className="text-2xl font-bold mb-4 text-foreground">{t('about.ourVision')}</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                {t('about.visionDesc')}
-              </p>
-            </div>
-          </div>
+            </section>
+          ))}
 
-          {/* What We Offer */}
-          <div className="glass-card p-8 sm:p-12 rounded-xl border border-ocean-border">
-            <h2 className="text-2xl sm:text-3xl font-bold mb-8 text-center text-foreground">
-              {t('about.whatMakesDifferent')}
-            </h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {offerItems.map(({ icon: Icon, labelKey, descKey }) => (
-                <div key={labelKey} className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-4 w-4 text-primary" />
-                    <h3 className="font-semibold text-foreground">{t(labelKey)}</h3>
-                  </div>
-                  <p className="text-sm text-muted-foreground">{t(descKey)}</p>
+          <section data-shape="rocket" className={`${chapterClass} min-h-[128svh]`}>
+            <div className="container mx-auto px-4 sm:px-6">
+              <div className="grid gap-10 lg:grid-cols-[1fr_minmax(20rem,26rem)_1fr]">
+                <div data-copy className={copyClass}>
+                  <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-4xl">{t("about.ourMission")}</h2>
+                  <p className="mt-4 leading-relaxed text-foreground/80">{t("about.missionDesc")}</p>
+                </div>
+                <div data-copy className={`${copyClass} lg:col-start-3`}>
+                  <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-4xl">{t("about.ourVision")}</h2>
+                  <p className="mt-4 leading-relaxed text-foreground/80">{t("about.visionDesc")}</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section className="relative border-t border-border bg-background py-20 sm:py-28">
+          <div className="container mx-auto grid gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-20">
+            <div>
+              <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight text-balance sm:text-4xl">
+                {t("about.whatMakesDifferent")}
+              </h2>
+              <Link to="/auth" className={`${buttonClass} mt-8`}>
+                {t("about.joinCommunityToday")}
+              </Link>
+            </div>
+            <dl className="grid gap-x-12 gap-y-10 sm:grid-cols-2">
+              {offers.map(([label, desc]) => (
+                <div key={label}>
+                  <dt className="font-display text-lg font-semibold">{t(label)}</dt>
+                  <dd className="mt-2 leading-relaxed text-muted-foreground">{t(desc)}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           </div>
+        </section>
 
-          {/* CTA */}
-          <div className="text-center mt-16">
-            <Link
-              to="/auth"
-              className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-primary text-primary-foreground rounded-lg font-semibold hover:opacity-90 transition-opacity"
-            >
-              <Rocket className="h-5 w-5" />
-              {t('about.joinCommunityToday')}
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <CommunitySection />
-      <FeaturesSection />
+        <FeaturesSection autoOpen={false} />
+      </main>
 
       <Footer />
     </div>
