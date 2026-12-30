@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useFlowText } from "./flowText";
 import {
   ArrowRight,
   CheckCircle2,
@@ -26,14 +27,14 @@ function verdict(score: number) {
       label: "Strong",
       plain: "The model thinks this idea works if you keep executing.",
       tone: "text-emerald-300",
-      ring: "from-emerald-400 to-cyan-400",
+      ring: "from-emerald-400 to-teal-400",
     };
   if (score >= 55)
     return {
       label: "Promising",
       plain: "It can work, but a couple of things must go right first.",
-      tone: "text-cyan-300",
-      ring: "from-cyan-400 to-violet-400",
+      tone: "text-teal-300",
+      ring: "from-teal-400 to-emerald-400",
     };
   if (score >= 35)
     return {
@@ -46,7 +47,7 @@ function verdict(score: number) {
     label: "High risk",
     plain: "As modelled today, this is more likely to fail than succeed.",
     tone: "text-rose-300",
-    ring: "from-rose-400 to-fuchsia-400",
+    ring: "from-rose-400 to-teal-400",
   };
 }
 
@@ -63,6 +64,7 @@ function likelihoodWord(p: number) {
  * Same numbers as the technical tabs, explained in normal words.
  */
 export default function BayesForgeSummary({ data, idea, domain, region }: Props) {
+  const { f: tx } = useFlowText();
   const score = Number(data?.simulation?.feasibilityScore ?? 0);
   const v = verdict(score);
   const nodes = data?.network?.nodes ?? [];
@@ -98,7 +100,7 @@ export default function BayesForgeSummary({ data, idea, domain, region }: Props)
             <div className="relative h-24 w-24 rounded-full border border-white/10 bg-background/60 flex flex-col items-center justify-center">
               <span className={cn("text-2xl font-bold", v.tone)}>{score}</span>
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                out of 100
+                {tx("out of 100")}
               </span>
             </div>
           </div>
@@ -106,14 +108,13 @@ export default function BayesForgeSummary({ data, idea, domain, region }: Props)
             <div className="flex items-center justify-center sm:justify-start gap-2">
               <Gauge className="h-4 w-4 text-muted-foreground" />
               <span className="text-xs uppercase tracking-wider text-muted-foreground">
-                Verdict
+                {tx("Verdict")}
               </span>
             </div>
-            <h3 className={cn("text-xl font-semibold", v.tone)}>{v.label}</h3>
-            <p className="text-sm text-muted-foreground">{v.plain}</p>
+            <h3 className={cn("text-xl font-semibold", v.tone)}>{tx(v.label)}</h3>
+            <p className="text-sm text-muted-foreground">{tx(v.plain)}</p>
             <p className="text-xs text-muted-foreground/80">
-              Based on “{idea}”{domain ? ` · ${domain}` : ""}
-              {region ? ` · ${region}` : ""} — risk level {riskScore}/100.
+              {[tx("Based on “{idea}”", { idea }), domain, region, tx("risk level {n}/100", { n: riskScore })].filter(Boolean).join(", ")}.
             </p>
           </div>
         </div>
@@ -122,12 +123,11 @@ export default function BayesForgeSummary({ data, idea, domain, region }: Props)
       {/* What has to go right */}
       <div className="tech-card border-0 rounded-2xl p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-cyan-300" />
-          <h4 className="text-sm font-semibold">What has to go right</h4>
+          <TrendingUp className="h-4 w-4 text-teal-300" />
+          <h4 className="text-sm font-semibold">{tx("What has to go right")}</h4>
         </div>
         <p className="text-xs text-muted-foreground">
-          These are the strongest cause-and-effect links the model found. Read them
-          as: fix the first thing, and the second improves.
+          {tx("These are the strongest cause-and-effect links the model found. Read them as: fix the first thing, and the second improves.")}
         </p>
         <ul className="space-y-2">
           {drivers.map((e: any, i: number) => (
@@ -139,13 +139,13 @@ export default function BayesForgeSummary({ data, idea, domain, region }: Props)
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
               <span className="font-medium">{label(e.to)}</span>
               <span className="text-xs text-muted-foreground">
-                — {Math.round((e.weight ?? 0) * 100)}% influence
+                {tx("{n}% influence", { n: Math.round((e.weight ?? 0) * 100) })}
                 {e.relationship ? `: ${e.relationship}` : ""}
               </span>
             </li>
           ))}
           {drivers.length === 0 && (
-            <li className="text-sm text-muted-foreground">No dependencies modelled.</li>
+            <li className="text-sm text-muted-foreground">{tx("No dependencies modelled.")}</li>
           )}
         </ul>
       </div>
@@ -154,7 +154,7 @@ export default function BayesForgeSummary({ data, idea, domain, region }: Props)
       <div className="tech-card border-0 rounded-2xl p-5 space-y-3">
         <div className="flex items-center gap-2">
           <Lightbulb className="h-4 w-4 text-amber-300" />
-          <h4 className="text-sm font-semibold">Your weakest assumptions</h4>
+          <h4 className="text-sm font-semibold">{tx("Your weakest assumptions")}</h4>
         </div>
         <ul className="space-y-2">
           {weakest.map((n: any) => (
@@ -162,7 +162,7 @@ export default function BayesForgeSummary({ data, idea, domain, region }: Props)
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-medium">{n.label}</span>
                 <span className="text-xs text-muted-foreground whitespace-nowrap">
-                  {Math.round((n.probability ?? 0) * 100)}% — {likelihoodWord(n.probability ?? 0)}
+                  {Math.round((n.probability ?? 0) * 100)}%, {tx(likelihoodWord(n.probability ?? 0))}
                 </span>
               </div>
               {n.description && (
@@ -177,7 +177,7 @@ export default function BayesForgeSummary({ data, idea, domain, region }: Props)
       <div className="tech-card border-0 rounded-2xl p-5 space-y-3">
         <div className="flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-rose-300" />
-          <h4 className="text-sm font-semibold">Biggest risks and what to do</h4>
+          <h4 className="text-sm font-semibold">{tx("Biggest risks and what to do")}</h4>
         </div>
         <ul className="space-y-2">
           {topRisks.map((f: any, i: number) => (
@@ -197,14 +197,14 @@ export default function BayesForgeSummary({ data, idea, domain, region }: Props)
             </li>
           ))}
           {topRisks.length === 0 && (
-            <li className="text-sm text-muted-foreground">No risks modelled.</li>
+            <li className="text-sm text-muted-foreground">{tx("No risks modelled.")}</li>
           )}
         </ul>
       </div>
 
       {data?.logic?.summary && (
         <div className="tech-card border-0 rounded-2xl p-5">
-          <h4 className="text-sm font-semibold mb-1.5">In one paragraph</h4>
+          <h4 className="text-sm font-semibold mb-1.5">{tx("In one paragraph")}</h4>
           <p className="text-sm text-muted-foreground leading-relaxed">
             {data.logic.summary}
           </p>

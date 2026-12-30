@@ -1,3 +1,4 @@
+import { mt } from '@/translations/map';
 import { format, getDaysInMonth } from 'date-fns';
 import { Play, Pause, SkipBack, SkipForward, Calendar, ChevronLeft, ChevronRight, Sun, Moon, CalendarDays, Radio, Clock, Zap, CheckCircle2, XCircle, Loader2, Satellite, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -155,13 +156,13 @@ export const EarthViewportToolbar = ({
   const noaaStatusMeta = (() => {
     switch (noaaDataStatus) {
       case 'checking':
-        return { icon: <Loader2 className="w-3.5 h-3.5 animate-spin" />, label: 'Checking NOAA', color: 'bg-white/10 border-white/20 text-white/80' };
+        return { icon: <Loader2 className="w-3.5 h-3.5 animate-spin" />, label: mt("Checking NOAA"), color: 'bg-white/10 border-white/20 text-white/80' };
       case 'available':
-        return { icon: <CheckCircle2 className="w-3.5 h-3.5" />, label: 'NOAA data available', color: 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' };
+        return { icon: <CheckCircle2 className="w-3.5 h-3.5" />, label: mt("NOAA data available"), color: 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' };
       case 'unavailable':
-        return { icon: <XCircle className="w-3.5 h-3.5" />, label: 'No NOAA data for this time', color: 'bg-red-500/20 border-red-400/40 text-red-200' };
+        return { icon: <XCircle className="w-3.5 h-3.5" />, label: mt("No NOAA data for this time"), color: 'bg-red-500/20 border-red-400/40 text-red-200' };
       case 'latest':
-        return { icon: <Satellite className="w-3.5 h-3.5" />, label: 'Showing latest NOAA frame', color: 'bg-cyan-500/20 border-cyan-400/40 text-cyan-200' };
+        return { icon: <Satellite className="w-3.5 h-3.5" />, label: mt("Showing latest NOAA frame"), color: 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' };
       default:
         return null;
     }
@@ -173,7 +174,7 @@ export const EarthViewportToolbar = ({
   })();
 
   return (
-    <div className="absolute bottom-24 sm:bottom-20 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center max-w-[calc(100vw-0.5rem)] sm:max-w-[95vw] px-1">
+    <div className="absolute bottom-[11.75rem] lg:bottom-20 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center max-w-[calc(100vw-0.5rem)] sm:max-w-[95vw] px-1">
       {/* NOAA data availability indicator */}
       {noaaStatusMeta && activeNoaaDatasetName && (
         <div
@@ -195,13 +196,13 @@ export const EarthViewportToolbar = ({
             active={dayNightMode === 'day'}
             onClick={() => onDayNightModeChange('day')}
             icon={<Sun className="w-3.5 h-3.5" />}
-            label="Day"
+            label={mt('Day')}
           />
           <TogglePill
             active={dayNightMode === 'night'}
             onClick={() => onDayNightModeChange('night')}
             icon={<Moon className="w-3.5 h-3.5" />}
-            label="Night"
+            label={mt('Night')}
           />
         </div>
       )}
@@ -212,13 +213,13 @@ export const EarthViewportToolbar = ({
             active={temporalMode === 'daily'}
             onClick={() => onTemporalModeChange('daily')}
             icon={<CalendarDays className="w-3.5 h-3.5" />}
-            label="Daily"
+            label={mt('Daily')}
           />
           <TogglePill
             active={temporalMode === 'monthly'}
             onClick={() => onTemporalModeChange('monthly')}
             icon={<Calendar className="w-3.5 h-3.5" />}
-            label="Monthly"
+            label={mt('Monthly')}
           />
         </div>
       )}
@@ -229,13 +230,13 @@ export const EarthViewportToolbar = ({
             active={precipMode === 'realtime'}
             onClick={() => onPrecipModeChange('realtime')}
             icon={<Radio className="w-3.5 h-3.5" />}
-            label="Live"
+            label={mt('Live')}
           />
           <TogglePill
             active={precipMode === 'monthly'}
             onClick={() => onPrecipModeChange('monthly')}
             icon={<Calendar className="w-3.5 h-3.5" />}
-            label="Monthly"
+            label={mt('Monthly')}
           />
         </div>
       )}
@@ -245,11 +246,11 @@ export const EarthViewportToolbar = ({
       {isDatePickerVisible && onJumpToLatest && (
         <button
           onClick={onJumpToLatest}
-          title="Jump to latest available imagery"
+          title={mt("Jump to latest available imagery")}
           className="flex items-center gap-1.5 px-3 h-9 rounded-2xl backdrop-blur-3xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30 hover:text-white text-xs font-medium transition-all shadow-lg"
         >
           <Zap className="w-3.5 h-3.5" />
-          Jump to Latest
+          {mt('Jump to Latest')}
         </button>
       )}
 
@@ -258,14 +259,14 @@ export const EarthViewportToolbar = ({
         <button
           onClick={onRefreshNow}
           disabled={isRefreshing}
-          title="Force re-fetch of latest NOAA/NASA frames"
+          title={mt("Force re-fetch of latest NOAA/NASA frames")}
           className={cn(
-            "flex items-center gap-1.5 px-3 h-9 rounded-2xl backdrop-blur-3xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-100 hover:bg-cyan-500/30 hover:text-white text-xs font-medium transition-all shadow-lg",
+            "flex items-center gap-1.5 px-3 h-9 rounded-2xl backdrop-blur-3xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-100 hover:bg-emerald-500/30 hover:text-white text-xs font-medium transition-all shadow-lg",
             isRefreshing && "opacity-70 cursor-wait"
           )}
         >
           <RefreshCw className={cn("w-3.5 h-3.5", isRefreshing && "animate-spin")} />
-          {isRefreshing ? 'Refreshing…' : 'Refresh now'}
+          {isRefreshing ? mt('Refreshing…') : mt("Refresh now")}
         </button>
       )}
 

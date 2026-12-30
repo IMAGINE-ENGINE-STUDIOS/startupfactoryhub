@@ -42,8 +42,9 @@ Deno.serve(withCredit({ reason: "tool:flow-question" }, async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    const { question, context, history } = body as {
+    const { question, context, history, language } = body as {
       question?: string;
+      language?: string;
       context?: { idea?: string; domain?: string; region?: string; result?: any };
       history?: Msg[];
     };
@@ -94,6 +95,7 @@ Deno.serve(withCredit({ reason: "tool:flow-question" }, async (req) => {
     const systemPrompt = `You are FLOW Investigator, an expert analyst that helps founders dig deeper into a Bayesian startup model.
 You have access to the model below. Always ground answers in this data; cite specific variables, edges, rules or risk factors when relevant.
 Be concise, structured, and use markdown (bullets, bold). When uncertain, state assumptions.
+${typeof language === "string" && /^[\p{L} ()-]{2,40}$/u.test(language) ? `Answer in ${language}.` : ""}
 
 MODEL CONTEXT:
 ${ctxSummary ? JSON.stringify(ctxSummary, null, 2) : "(no model — answer generally about Flow methodology)"}`;

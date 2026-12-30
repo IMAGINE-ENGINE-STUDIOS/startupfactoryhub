@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { CheckCircle, Circle, Loader2, Shield, Star, PartyPopper, Download, Linkedin } from 'lucide-react';
+import { CheckCircle, Circle } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useFeedText } from '@/components/feed/feedText';
+import { cn } from '@/lib/utils';
 import OfficialBadge from './OfficialBadge';
 import OfficialBadgeCelebrationDialog from './OfficialBadgeCelebrationDialog';
 import { useToast } from '@/hooks/use-toast';
@@ -11,6 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 export default function OfficialMentorChecklist() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useLanguage();
+  const ft = useFeedText();
   const [status, setStatus] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
@@ -76,13 +79,13 @@ export default function OfficialMentorChecklist() {
         if (result.is_official && !wasOfficial) {
           setShowCelebration(true);
         } else if (result.is_official) {
-          toast({ title: '🎉 You\'re Official!', description: 'You already have the Official badge.' });
+          toast({ title: ft('badgeDone') });
         } else {
-          toast({ title: 'Status Updated', description: 'Complete all steps to earn your badge.' });
+          toast({ title: ft('badgeNotYet') });
         }
       }
     } catch (err: any) {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      toast({ title: ft('actionFailed'), description: err.message, variant: 'destructive' });
     }
     setChecking(false);
   };
@@ -90,97 +93,44 @@ export default function OfficialMentorChecklist() {
   if (loading) return null;
   if (!status) return null;
 
+  const celebration = showCelebration && (
+    <OfficialBadgeCelebrationDialog open onOpenChange={setShowCelebration} userName={userName} role={userRole} />
+  );
+
   if (status.is_official) {
     return (
-      <>
-        <Card className="tech-card border-amber-400/30 bg-gradient-to-r from-amber-400/5 to-transparent">
-          <CardContent className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
-              <OfficialBadge size="lg" />
-              <div>
-                <p className="font-semibold text-amber-400 flex items-center gap-1">
-                  <PartyPopper className="h-4 w-4" /> Official Member
-                </p>
-                <p className="text-xs text-muted-foreground">You have full access to all premium perks including 25% referral commission.</p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="border-amber-400/30 text-amber-400 hover:bg-amber-400/10"
-                onClick={() => setShowCelebration(true)}
-              >
-                <Download className="h-3.5 w-3.5 mr-1.5" />
-                Badge
-              </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="border-[#0A66C2]/30 text-[#0A66C2] hover:bg-[#0A66C2]/10"
-                onClick={() => setShowCelebration(true)}
-              >
-                <Linkedin className="h-3.5 w-3.5 mr-1.5" />
-                Share
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-        <OfficialBadgeCelebrationDialog 
-          open={showCelebration} 
-          onOpenChange={setShowCelebration}
-          userName={userName}
-          role={userRole}
-        />
-      </>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span className="flex items-center gap-2 font-medium"><OfficialBadge size="lg" />{ft("badgeDone")}</span>
+        <button type="button" className="dash-link" onClick={() => setShowCelebration(true)}>{ft("badgeShare")}</button>
+        {celebration}
+      </div>
     );
   }
 
   const steps = [
-    { key: 'email_verified', label: 'Verify your email', description: 'Confirm your email address' },
-    { key: 'connection_invited', label: 'Make a connection', description: 'Connect with at least 1 member' },
-    { key: 'profile_completed', label: 'Upload your avatar', description: 'Add a profile picture' },
+    { done: status.email_verified, label: ft("badgeEmail") },
+    { done: status.connection_invited, label: ft("badgeConnection") },
+    { done: status.profile_completed, label: ft("badgePhoto") },
   ];
 
   return (
-    <>
-      <Card className="tech-card border-amber-400/20">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Shield className="h-5 w-5 text-amber-400" />
-            Official Member Checklist
-          </CardTitle>
-          <p className="text-xs text-muted-foreground">Complete these steps to earn your Official badge and unlock premium perks.</p>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {steps.map((step) => {
-            const completed = status[step.key];
-            return (
-              <div key={step.key} className="flex items-start gap-3">
-                {completed ? (
-                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
-                ) : (
-                  <Circle className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
-                )}
-                <div>
-                  <p className={`text-sm font-medium ${completed ? 'text-green-500 line-through' : 'text-foreground'}`}>{step.label}</p>
-                  <p className="text-xs text-muted-foreground">{step.description}</p>
-                </div>
-              </div>
-            );
-          })}
-          <Button onClick={checkStatus} disabled={checking} className="w-full mt-4" variant="outline">
-            {checking ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Star className="h-4 w-4 mr-2" />}
-            Check Status
-          </Button>
-        </CardContent>
-      </Card>
-      <OfficialBadgeCelebrationDialog 
-        open={showCelebration} 
-        onOpenChange={setShowCelebration}
-        userName={userName}
-        role={userRole}
-      />
-    </>
+    <section className="text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h3 className="font-semibold">
+          {ft("badgeTitle")}{" "}
+          <span className="font-normal text-muted-foreground">{ft("badgeText", { n: steps.filter((s) => s.done).length })}</span>
+        </h3>
+        <button type="button" onClick={checkStatus} disabled={checking} className="dash-link">{ft("badgeCheck")}</button>
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
+        {steps.map((step) => (
+          <li key={step.label} className={cn("flex items-center gap-1.5", step.done && "text-muted-foreground")}>
+            {step.done ? <CheckCircle aria-hidden="true" className="h-4 w-4 text-accent" /> : <Circle aria-hidden="true" className="h-4 w-4 text-muted-foreground" />}
+            {step.label}{step.done && <span className="sr-only"> ({t("dash.done")})</span>}
+          </li>
+        ))}
+      </ul>
+      {celebration}
+    </section>
   );
 }

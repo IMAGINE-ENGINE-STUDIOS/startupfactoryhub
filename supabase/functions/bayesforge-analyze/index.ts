@@ -30,7 +30,7 @@ serve(withCredit({ reason: "tool:flow-analysis" }, async (req) => {
       });
     }
 
-    const { idea, domain, region, constraints, analysisType, companyContext } = await req.json();
+    const { idea, domain, region, constraints, analysisType, companyContext, language } = await req.json();
 
     if (!idea || idea.trim().length < 5) {
       return new Response(JSON.stringify({ error: "Please provide a startup idea (at least 5 characters)" }), {
@@ -161,7 +161,11 @@ Given a startup idea, domain, region, and constraints, produce a comprehensive a
   }
 }
 
-Create 8-12 nodes for the Bayesian network covering key startup variables. Create realistic edges showing dependencies. Generate 5-8 risk factors. Provide 3-4 scenarios. Include 8-10 Monte Carlo distribution buckets. All numbers should be realistic for the given domain and region.`;
+Create 8-12 nodes for the Bayesian network covering key startup variables. Create realistic edges showing dependencies. Generate 5-8 risk factors. Provide 3-4 scenarios. Include 8-10 Monte Carlo distribution buckets. All numbers should be realistic for the given domain and region.${
+      typeof language === "string" && /^[\p{L} ()-]{2,40}$/u.test(language)
+        ? `\n\nWrite every label, name, description, relationship, outcome, bucket, mitigation, rule and summary in ${language}. Keep the JSON keys, ids and category values in English exactly as shown.`
+        : ""
+    }`;
 
     const userPrompt = `Analyze this startup:
 - Idea: ${idea}

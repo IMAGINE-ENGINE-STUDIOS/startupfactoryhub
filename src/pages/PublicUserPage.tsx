@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFollow } from '@/hooks/useFollow';
 import { useConnection } from '@/hooks/useConnection';
+import { useProfileViews } from '@/hooks/useProfileViews';
 import { toast } from 'sonner';
 import SitePage, { Model, SiteLoading, SiteMessage } from '@/components/site/SitePage';
 import { Button } from '@/components/ui/button';
@@ -47,6 +48,7 @@ export default function PublicUserPage() {
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
   const isOwner = user?.id === userId;
+  useProfileViews(user && userId ? userId : null);
   const { isFollowing, followersCount, followingCount, followUser, unfollowUser } = useFollow(userId);
   const { status: connStatus, sendConnectionRequest } = useConnection(userId);
 
@@ -204,7 +206,7 @@ export default function PublicUserPage() {
               <span><b className="text-foreground">{followingCount}</b> following</span>
             </div>
             <div className="mt-2">
-              <FundabilityBadge userId={userId} followers={followersCount} posts={posts.length} variant="badge" />
+              <FundabilityBadge userId={userId} variant="badge" />
             </div>
           </div>
           {!isOwner && user && (
@@ -241,7 +243,7 @@ export default function PublicUserPage() {
 
           <TabsContent value="about" className="mt-4">
             <div className="mb-4">
-              <FundabilityBadge userId={userId} followers={followersCount} posts={posts.length} variant="card" />
+              <FundabilityBadge userId={userId} variant="card" />
             </div>
             <div className="tech-card border-0 p-5">
               <p className="whitespace-pre-wrap leading-7 text-foreground/80">{profile.bio || 'No bio yet.'}</p>

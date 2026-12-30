@@ -49,22 +49,22 @@ export const AISControlPanel = ({
       {/* Main Toggle */}
       <div className={cn(
         "p-3 rounded-xl transition-colors",
-        isEnabled ? "bg-blue-500/10 border border-blue-500/30" : "bg-white/5"
+        isEnabled ? "bg-emerald-500/10 border border-emerald-500/30" : "bg-white/5"
       )}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className={cn("p-2 rounded-lg", isEnabled ? "bg-blue-500/20" : "bg-white/10")}>
+            <div className={cn("p-2 rounded-lg", isEnabled ? "bg-emerald-500/20" : "bg-white/10")}>
               <Ship className="w-4 h-4" />
             </div>
             <div>
               <span className="text-sm font-medium">Live Ships (AIS)</span>
               {isEnabled && (
                 <div className="flex items-center gap-2 mt-0.5">
-                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-blue-500/20 border-blue-500/50 text-blue-400">
+                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-emerald-500/20 border-emerald-500/50 text-emerald-400">
                     {vesselCount}{totalCount !== vesselCount ? `/${totalCount}` : ''} vessels
                   </Badge>
                   {isRefreshing && (
-                    <RefreshCw className="w-3 h-3 text-blue-400 animate-spin" />
+                    <RefreshCw className="w-3 h-3 text-emerald-400 animate-spin" />
                   )}
                 </div>
               )}

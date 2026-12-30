@@ -17,7 +17,7 @@ const STEP_CONFIG: Record<string, { label: string; icon: string; color: string }
   pending: { label: 'Pending', icon: '⏳', color: 'text-amber-500' },
   confirmed: { label: 'Active', icon: '✅', color: 'text-emerald-500' },
   needs_action: { label: 'Updating', icon: '⚠️', color: 'text-orange-500' },
-  completed: { label: 'Completed', icon: '✔️', color: 'text-blue-500' },
+  completed: { label: 'Completed', icon: '✔️', color: 'text-primary' },
   cancelled: { label: 'Cancelled', icon: '❌', color: 'text-red-500' },
 };
 
@@ -26,13 +26,13 @@ const TIER_CONFIG: Record<string, { label: string; icon: React.ReactNode; spaceT
     label: 'Community',
     icon: <Users className="h-3.5 w-3.5" />,
     spaceType: 'Community Space',
-    badgeClass: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
   },
   self_paced: {
     label: 'Venture Resident',
     icon: <Monitor className="h-3.5 w-3.5" />,
     spaceType: 'Desk Access',
-    badgeClass: 'bg-violet-500/10 text-violet-600 border-violet-500/20',
+    badgeClass: 'bg-secondary text-foreground border-border',
   },
   global_access: {
     label: 'Global Access + Office',
@@ -73,8 +73,8 @@ function BookingStepLine({ status }: { status: string }) {
         let textColor = 'text-muted-foreground/50';
 
         if (isActive) {
-          dotColor = isCancelledStep ? 'bg-red-500' : step.key === 'needs_action' ? 'bg-orange-500' : step.key === 'completed' ? 'bg-blue-500' : step.key === 'pending' ? 'bg-amber-500' : 'bg-emerald-500';
-          textColor = isCancelledStep ? 'text-red-500' : step.key === 'needs_action' ? 'text-orange-500' : step.key === 'completed' ? 'text-blue-500' : step.key === 'pending' ? 'text-amber-500' : 'text-emerald-500';
+          dotColor = isCancelledStep ? 'bg-red-500' : step.key === 'needs_action' ? 'bg-orange-500' : step.key === 'completed' ? 'bg-primary' : step.key === 'pending' ? 'bg-amber-500' : 'bg-emerald-500';
+          textColor = isCancelledStep ? 'text-red-500' : step.key === 'needs_action' ? 'text-orange-500' : step.key === 'completed' ? 'text-primary' : step.key === 'pending' ? 'text-amber-500' : 'text-emerald-500';
         } else if (isPast) {
           dotColor = 'bg-emerald-500/60';
           lineColor = 'bg-emerald-500/40';
