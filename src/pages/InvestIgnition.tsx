@@ -68,6 +68,19 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
 }
 
+/** Card website line: display is the bare host (protocol and trailing
+ *  slashes stripped); the href gains https:// when the stored value has
+ *  no scheme, so the link always leaves the platform. */
+function websiteLink(website: string | null): { href: string; label: string } | null {
+  if (!website) return null;
+  const raw = website.trim();
+  if (!raw) return null;
+  const label = raw.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  if (!label) return null;
+  const href = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  return { href, label };
+}
+
 function profileComplete(row: InvestorAgreementRow | null): row is InvestorAgreementRow {
   if (!row) return false;
   return !!(
@@ -405,6 +418,20 @@ export default function InvestIgnition() {
                                     <MapPin className="h-3.5 w-3.5 shrink-0" />
                                     <span className="truncate">{row.location}</span>
                                   </>
+                                ) : null}
+                              </div>
+                              <div className="mt-1 flex h-4 items-center gap-1 text-xs text-muted-foreground">
+                                {websiteLink(row.website) ? (
+                                  <a
+                                    href={websiteLink(row.website)!.href}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="flex min-w-0 items-center gap-1 hover:text-primary hover:underline"
+                                  >
+                                    <Globe className="h-3.5 w-3.5 shrink-0" />
+                                    <span className="truncate">{websiteLink(row.website)!.label}</span>
+                                  </a>
                                 ) : null}
                               </div>
                             </div>
