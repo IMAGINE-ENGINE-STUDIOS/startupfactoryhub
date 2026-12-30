@@ -133,9 +133,8 @@ const About = () => {
           </div>
         </section>
 
-        {/* The story above already has a globe. */}
-        <CommunitySection showGlobe={false} />
-        <FeaturesSection autoOpen={false} />
+        <CommunitySection />
+        <FeaturesSection />
       </main>
 
       <Footer />
