@@ -170,7 +170,7 @@ export default function GetCustomersCard() {
               ? `${roadmap.completedSteps} of ${roadmap.totalSteps} roadmap steps completed`
               : 'Follow your founder roadmap, step by step',
           actionLabel: role === 'member' ? 'Go to My Startups' : 'Open my roadmap',
-          // The full roadmap (StartupRoadmap) lives on the founder
+          // The full roadmap (the Journey tab) lives on the founder
           // dashboard's Journey tab; the member dashboard has no Journey
           // tab, so members land on My Startups instead.
           href: role === 'member' ? '/dashboard?tab=startups' : '/dashboard?tab=journey',
