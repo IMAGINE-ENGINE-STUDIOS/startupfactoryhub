@@ -45,12 +45,14 @@ All colors MUST be HSL.
     --destructive-foreground: 160 60% 98%;
     --border: 160 30% 88%;
     --input: 160 30% 88%;
-    --ring: 160 84% 39%;
+    --ring: var(--neon-purple);
     --radius: 0.75rem;
 
     /* Futuristic theme tokens */
     --neon-cyan: 180 100% 50%;
-    --neon-purple: 280 100% 70%;
+    /* The second brand color: what is selected, focused or live. */
+    --neon-purple: 277 78% 46%;
+    --icon-signal: currentColor;
     --neon-blue: 240 100% 60%;
     --neon-green: 120 100% 50%;
     --tech-dark: 220 25% 6%;
@@ -95,6 +97,7 @@ All colors MUST be HSL.
 
   .dark {
     /* Dark theme */
+    --neon-purple: 277 100% 72%;
     --background: 220 25% 6%;
     --foreground: 156 100% 95%;
     --card: 220 25% 8%;
@@ -111,9 +114,9 @@ All colors MUST be HSL.
     --accent-foreground: 220 25% 6%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 156 100% 95%;
-    --border: 220 25% 20%;
-    --input: 220 25% 20%;
-    --ring: 160 84% 39%;
+    --border: 252 20% 21%;
+    --input: 252 20% 21%;
+    --ring: var(--neon-purple);
     
     /* Dark theme gradients */
     --gradient-primary: linear-gradient(135deg, hsl(160 84% 39%), hsl(166 95% 55%));
@@ -692,13 +695,13 @@ html:not(.dark) .matrix-admin input:not(.admin-embed *), html:not(.dark) .matrix
    hairline; there are no gutters or floating cards. */
 .admin-shell, .admin-embed {
   /* The site's own theme colors, so the admin follows the platform in both modes. */
-  --a-bg: hsl(var(--background)); --a-nav: hsl(var(--background)); --a-panel: hsl(var(--card)); --a-line: hsl(var(--border));
-  --a-ink: hsl(var(--foreground)); --a-mute: hsl(var(--muted-foreground)); --a-track: hsl(var(--muted)); --a-hover: hsl(var(--primary) / 0.1);
-  --a-s1: hsl(var(--primary)); --a-s2: hsl(156 25% 82%); --a-good: hsl(160 70% 50%); --a-bad: #FF7A93; --a-warn: #FFB86A; --a-accent: hsl(var(--primary));
+  --a-bg: hsl(var(--background)); --a-nav: hsl(var(--background)); --a-panel: hsl(var(--background)); --a-line: hsl(var(--border));
+  --a-ink: hsl(var(--foreground)); --a-mute: hsl(var(--muted-foreground)); --a-track: hsl(var(--muted)); --a-hover: hsl(var(--neon-purple) / 0.12);
+  --a-s1: hsl(var(--primary)); --a-s2: hsl(var(--neon-purple)); --a-good: hsl(160 70% 50%); --a-bad: #FF7A93; --a-warn: #FFB86A; --a-accent: hsl(var(--primary));
   background-color: var(--a-bg); color: var(--a-ink);
 }
 html:not(.dark) .admin-shell {
-  --a-s1: hsl(160 84% 32%); --a-s2: hsl(160 25% 35%); --a-good: hsl(160 84% 25%); --a-bad: #C2184B; --a-warn: #B26A12; --a-accent: hsl(160 84% 27%);
+  --a-s1: hsl(160 84% 32%); --a-s2: hsl(var(--neon-purple)); --a-good: hsl(160 84% 25%); --a-bad: #C2184B; --a-warn: #B26A12; --a-accent: hsl(160 84% 27%);
 }
 /* The emerald is too pale for small text on white; text uses a deeper step of it. */
 html:not(.dark) :is(.admin-shell, .matrix-page) :is(.text-primary, .text-accent):not(.admin-embed *) { color: hsl(160 84% 27%); }
@@ -709,7 +712,7 @@ html:not(.dark) :is(.admin-shell, .matrix-page) :is(.text-primary, .text-accent)
   font-size: 0.875rem; text-align: left; color: var(--a-mute); box-shadow: inset 0 0 0 0 var(--a-accent);
 }
 .admin-nav-item:hover { background: var(--a-hover); color: var(--a-ink); }
-.admin-nav-item[aria-current="page"] { background: var(--a-hover); color: var(--a-ink); font-weight: 600; box-shadow: inset 3px 0 0 0 var(--a-accent); }
+.admin-nav-item[aria-current="page"] { background: var(--a-hover); color: var(--a-ink); font-weight: 600; box-shadow: inset 3px 0 0 0 hsl(var(--neon-purple)); }
 .admin-nav-item[aria-current="page"] svg { color: var(--a-accent); }
 .admin-shell input.admin-nav-search { background: transparent; border: 0; }
 .admin-icon-button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; color: var(--a-mute); }
@@ -832,4 +835,53 @@ html:not(.dark) .matrix-admin .matrix-page table th:not(.admin-embed *) { color:
 .feed-window > * {
   content-visibility: auto;
   contain-intrinsic-size: auto 560px;
+}
+
+/* ── Icons and fields of the brand ───────────────────────────────────────
+   Icons (src/components/icons/brandIcon.ts): ink plus one purple signal
+   stroke, which redraws when the control it belongs to is used. Artwork
+   (brochures, decks, partner pages) keeps one color. */
+.sfh-signal { fill: none; stroke: var(--icon-signal); }
+.sfh-dot { fill: var(--icon-signal); stroke: none; transform-box: fill-box; transform-origin: center; }
+.sfh-icon[data-tinted] { --icon-signal: currentColor; }
+.sfh-icon { transition: scale 0.18s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.site-page, .dash-shell, .admin-shell, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"],
+[data-radix-popper-content-wrapper], .sfh-brand { --icon-signal: hsl(var(--neon-purple)); }
+:is([data-bp-root], .stf__item, .partner-white-label), :is(button, a, span, div):is(.bg-primary, .bg-accent, .bg-gradient-primary, .bg-destructive, .bg-neon),
+.site-btn:not(.site-btn-line), .bld-btn { --icon-signal: currentColor; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button, summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="option"]):is(:hover, :focus-visible) .sfh-signal {
+    stroke-dasharray: 1; animation: sfh-signal 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  :is(a, button, summary, label, [role="button"], [role="tab"], [role="menuitem"]):is(:hover, :focus-visible) .sfh-dot { animation: sfh-dot 0.45s ease-out backwards; }
+  :is(a, button, summary, [role="button"], [role="tab"], [role="menuitem"]):hover .sfh-icon { scale: 1.1; }
+  :is(a, button, summary, [role="button"], [role="tab"], [role="menuitem"]):active .sfh-icon { scale: 0.86; }
+}
+@keyframes sfh-signal { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sfh-dot { 0% { transform: scale(0); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
+
+/* Fields lie on the page: no box, one line that lights up in purple. */
+.sfh-field:not(.border-0, .border-none, .bg-white) {
+  border: 0; border-bottom: 1px solid hsl(var(--foreground) / 0.32); border-radius: 0; background: transparent;
+  outline: none; box-shadow: none; transition: border-color 0.2s, box-shadow 0.2s, background-size 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  background-image: linear-gradient(90deg, hsl(var(--neon-purple)), hsl(var(--primary)));
+  background-repeat: no-repeat; background-position: 0 100%; background-size: 0 2px;
+}
+.sfh-field:hover { border-bottom-color: hsl(var(--foreground) / 0.6); }
+.sfh-field:is(:focus, :focus-visible, [data-state="open"]) { border-bottom-color: transparent; background-size: 100% 2px; }
+.sfh-field:is([aria-invalid="true"]) { border-bottom-color: hsl(var(--destructive)); }
+/* The text starts where the line starts. */
+.sfh-field.px-3:not([class*="pl-"], [class*="ps-"]) { padding-inline-start: 0.125rem; }
+.sfh-field:is(.pl-9, .pl-10, .ps-9, .ps-10) { padding-inline-start: 2rem; }
+svg.absolute:is(.start-3, .start-2\.5):has(~ .sfh-field) { inset-inline-start: 0.125rem; }
+svg.absolute:is(.left-3, .left-2\.5):has(~ :is(.sfh-field, button.sfh-field)) { left: 0.125rem; }
+/* The bar of the public pages is part of the page. */
+nav.glass-morphism {
+  background: linear-gradient(hsl(var(--background)) 35%, hsl(var(--background) / 0.72)); border-width: 0 0 1px;
+  border-image: linear-gradient(90deg, hsl(var(--neon-purple) / 0.75), hsl(var(--primary) / 0.5) 40%, hsl(var(--border)) 75%) 1;
+}
+/* Chrome paints saved emails and passwords on a blue block. */
+input:is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) {
+  -webkit-text-fill-color: hsl(var(--foreground)); caret-color: hsl(var(--foreground)); transition: background-color 99999s 99999s;
 }

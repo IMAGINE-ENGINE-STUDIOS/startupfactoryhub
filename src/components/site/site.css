@@ -3,6 +3,9 @@
    so a section only has to sit inside .site-page to match the main page. */
 .site-page {
   --site-line: hsl(var(--border));
+  /* Nothing sits in a box: panels are the page itself, opened by one line of light. */
+  --card: var(--background);
+  --site-horizon: linear-gradient(90deg, hsl(var(--neon-purple) / 0.9), hsl(var(--primary) / 0.55) 45%, transparent);
   background: hsl(var(--background));
   color: hsl(var(--foreground));
   min-height: 100vh;
@@ -15,17 +18,21 @@
 .site-page h1.site-title { letter-spacing: -0.035em; }
 .site-h2 { font-size: clamp(1.6rem, 2.8vw, 2.5rem); line-height: 1.12; }
 
-/* Cards: flat panels with one hairline. */
-.site-page :is(.tech-card, .racing-card, .glass-morphism, .site-panel):not(nav),
+/* Cards: open sections under one line of light. */
+.site-page :is(.tech-card, .racing-card, .glass-morphism):not(nav),
 .site-page :is(.tech-card, .racing-card):hover {
-  background: hsl(var(--card));
-  border: 1px solid var(--site-line);
+  background: var(--site-horizon) 0 0 / 100% 1px no-repeat;
+  border: 0;
+  border-radius: 0;
   box-shadow: none;
   backdrop-filter: none;
 }
+.site-page :is(.tech-card, .racing-card):is(.p-4, .p-5, .p-6, .p-8),
+.site-page :is(.tech-card, .racing-card) > :is(.p-4, .p-5, .p-6) { padding-inline: 0; }
+/* A form lies on the page, with no frame at all. */
+.site-page .site-panel { background: none; border: 0; box-shadow: none; }
 .site-page .racing-card::before { display: none; }
-.site-page a.tech-card:hover, .site-page a > .tech-card:hover, .site-page button.tech-card:hover { border-color: hsl(var(--primary)); }
-.site-page .tech-card .tech-card { background: hsl(var(--background)); }
+.site-page a.tech-card:hover, .site-page a > .tech-card:hover, .site-page button.tech-card:hover { background-size: 100% 2px; }
 .site-page :is(.glow-effect, .neon-glow, .shadow-glow, .pulse-primary, .hover-glow):not(img) { box-shadow: none; animation: none; }
 .site-page .hover\:scale-105:hover { transform: none; }
 
@@ -39,7 +46,6 @@
 
 /* Fields and main buttons share one height and one focus ring. */
 .site-page :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), [role="combobox"]) { min-height: 2.875rem; }
-.site-page :is(input:not([type="checkbox"], [type="radio"]), textarea, [role="combobox"]) { background: hsl(var(--background)); border-color: hsl(220 18% 30%); }
 .site-page .relative > svg.absolute.left-3.top-3 { top: 0.95rem; }
 .site-page .bg-gradient-primary { background: hsl(var(--primary)); }
 
@@ -47,13 +53,13 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0.75rem 1.75rem;
   border-radius: 0.5rem; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 600; transition: background-color 0.2s;
 }
-.site-btn:hover { background: hsl(var(--foreground)); }
+.site-btn:hover { background: hsl(var(--neon-purple)); box-shadow: 0 0 28px hsl(var(--neon-purple) / 0.45); }
 .site-btn:disabled { opacity: 0.55; pointer-events: none; }
 .site-btn-line { background: transparent; color: hsl(var(--foreground)); box-shadow: inset 0 0 0 1px hsl(220 18% 32%); }
-.site-btn-line:hover { background: hsl(var(--primary) / 0.12); }
-.site-link { font-weight: 600; color: hsl(var(--accent)); text-decoration: underline; text-decoration-color: hsl(var(--accent) / 0.4); text-underline-offset: 6px; }
+.site-btn-line:hover { background: hsl(var(--neon-purple) / 0.12); box-shadow: inset 0 0 0 1px hsl(var(--neon-purple)); }
+.site-link { font-weight: 600; color: hsl(var(--neon-purple)); text-decoration: underline; text-decoration-color: hsl(var(--neon-purple) / 0.5); text-underline-offset: 6px; }
 .site-link:hover { text-decoration-color: currentColor; }
-.site-page :is(.site-btn, .site-link):focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
+.site-page :is(.site-btn, .site-link):focus-visible { outline: 2px solid hsl(var(--neon-purple)); outline-offset: 3px; }
 
 /* Facts laid edge to edge, neighbours sharing one hairline. */
 .site-grid { display: grid; gap: 1px; background: var(--site-line); border: 1px solid var(--site-line); }
@@ -81,21 +87,24 @@
 .site-ticket-stub::before { top: -0.72rem; }
 .site-ticket-stub::after { bottom: -0.72rem; }
 
-/* Older sections used every hue. Here there are two: emerald, and the gold of
-   the logo for what needs attention. Red stays for live signals and errors. */
+/* Older sections used every hue. Here there are three: emerald, the neon
+   purple, and the gold of the logo for what needs attention. Red stays for live signals and errors. */
 .site-page :is(
   [class^="text-cyan-"], [class*=" text-cyan-"], [class^="text-teal-"], [class*=" text-teal-"], [class^="text-sky-"], [class*=" text-sky-"],
-  [class^="text-blue-"], [class*=" text-blue-"], [class^="text-indigo-"], [class*=" text-indigo-"], [class^="text-violet-"], [class*=" text-violet-"],
-  [class^="text-purple-"], [class*=" text-purple-"], [class^="text-fuchsia-"], [class*=" text-fuchsia-"], [class^="text-pink-"], [class*=" text-pink-"],
-  [class^="text-lime-"], [class*=" text-lime-"], [class^="text-green-"], [class*=" text-green-"], [class^="text-emerald-"], [class*=" text-emerald-"]
+  [class^="text-blue-"], [class*=" text-blue-"], [class^="text-lime-"], [class*=" text-lime-"], [class^="text-green-"], [class*=" text-green-"], [class^="text-emerald-"], [class*=" text-emerald-"]
 ) { color: hsl(var(--accent)); }
+.site-page :is(
+  [class^="text-indigo-"], [class*=" text-indigo-"], [class^="text-violet-"], [class*=" text-violet-"], [class^="text-purple-"], [class*=" text-purple-"],
+  [class^="text-fuchsia-"], [class*=" text-fuchsia-"], [class^="text-pink-"], [class*=" text-pink-"]
+) { color: hsl(var(--neon-purple)); }
 .site-page :is(
   [class^="text-orange-"], [class*=" text-orange-"], [class^="text-amber-"], [class*=" text-amber-"], [class^="text-yellow-"], [class*=" text-yellow-"]
 ) { color: hsl(36 100% 68%); }
 .site-page :is(
-  [class*="bg-cyan-"], [class*="bg-teal-"], [class*="bg-sky-"], [class*="bg-blue-"], [class*="bg-indigo-"], [class*="bg-violet-"],
-  [class*="bg-purple-"], [class*="bg-fuchsia-"], [class*="bg-pink-"]
+  [class*="bg-cyan-"], [class*="bg-teal-"], [class*="bg-sky-"], [class*="bg-blue-"]
 ):is([class*="-400/"], [class*="-500/"], [class*="-300/"], [class*="-600/"]) { background-color: hsl(var(--primary) / 0.12); }
+.site-page :is([class*="bg-indigo-"], [class*="bg-violet-"], [class*="bg-purple-"], [class*="bg-fuchsia-"], [class*="bg-pink-"]
+):is([class*="-400/"], [class*="-500/"], [class*="-300/"], [class*="-600/"]) { background-color: hsl(var(--neon-purple) / 0.14); }
 .site-page :is(
   [class*="border-cyan-"], [class*="border-teal-"], [class*="border-sky-"], [class*="border-blue-"], [class*="border-indigo-"],
   [class*="border-violet-"], [class*="border-purple-"], [class*="border-fuchsia-"], [class*="border-pink-"], [class*="border-orange-"], [class*="border-amber-"]
@@ -106,7 +115,7 @@
 .site-panel > .tech-card > * { padding: 0; }
 .site-panel > .tech-card > * + * { margin-top: 1.5rem; }
 .site-page .site-panel button[type="submit"]:not(.site-btn) { min-height: 3rem; font-size: 1rem; font-weight: 600; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: none; }
-.site-page .site-panel button[type="submit"]:not(.site-btn):hover { background: hsl(var(--foreground)); }
+.site-page .site-panel button[type="submit"]:not(.site-btn):hover { background: hsl(var(--neon-purple)); box-shadow: 0 0 28px hsl(var(--neon-purple) / 0.45); }
 
 /* Key figures: two per row on phones, one row on a computer. */
 .site-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -125,7 +134,7 @@
 .site-flat .absolute[class*="-inset-"], .site-flat .absolute.border-l-2, .site-flat .absolute.border-r-2, .site-flat .absolute.border-b-2.w-6,
 .site-flat .absolute.inset-0:not(iframe, video, img, canvas):not(:has(img, canvas, video, iframe, button, a, input, p, h2, h3)) { display: none; }
 .site-flat :is([class*="bg-card/"], [class*="bg-gradient-to"]):not(button, a, svg, [class*="bg-clip-text"]):is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-lg) {
-  background: hsl(var(--card)); border-color: var(--site-line); box-shadow: none; backdrop-filter: none;
+  background: var(--site-horizon) 0 0 / 100% 1px no-repeat; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none;
 }
 .site-flat h2:not(.site-h2) { font-size: clamp(1.6rem, 2.8vw, 2.5rem); line-height: 1.12; }
 .site-flat h2 + p { font-size: 1.05rem; }
@@ -151,7 +160,7 @@
 .site-legal ul { list-style: square; }
 .site-legal ol { list-style: decimal; }
 .site-legal li { margin-block: 0.45rem; padding-inline-start: 0.25rem; }
-.site-legal li::marker { color: hsl(var(--accent)); }
+.site-legal li::marker { color: hsl(var(--neon-purple)); }
 .site-legal p + p { margin-top: 0.75rem; }
 
 /* Build Week keeps its square corners and the cityscape behind the page. */
@@ -160,3 +169,14 @@
 .site-page.site-build main :is(button, a, [role="combobox"], input, textarea, .rounded-full:not(svg, i, [class*="h-2"], [class*="h-1"])) { border-radius: 2px; }
 /* An odd last cell fills its row on phones instead of leaving a hole. */
 @media (max-width: 767px) { .site-grid.grid-cols-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* A form page: the model's code rains across the whole page, behind the form
+   too, and fades out before it reaches an edge. */
+.site-split { position: relative; isolation: isolate; overflow-x: clip; }
+.site-split-code { position: absolute; z-index: -1; inset-inline: 0; top: 0; height: 14rem; mask-image: linear-gradient(#000 70%, transparent); }
+.site-split-gap { height: 11.5rem; }
+@media (min-width: 640px) { .site-split-code { height: 19rem; } .site-split-gap { height: 16rem; } }
+@media (min-width: 1024px) {
+  .site-split-code { inset-inline: -32% 0; height: 34rem; top: 50%; translate: 0 -62%; mask-image: linear-gradient(90deg, #000 62%, rgb(0 0 0 / 0.4) 76%), linear-gradient(transparent, #000 12%, #000 86%, transparent); mask-composite: intersect; }
+  .site-split-gap { height: 25rem; }
+}
