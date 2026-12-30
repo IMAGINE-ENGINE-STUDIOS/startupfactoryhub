@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocalParticipant } from '@livekit/components-react';
 import { LocalVideoTrack, Track } from 'livekit-client';
 import { BackgroundProcessor, supportsBackgroundProcessors, type BackgroundProcessorWrapper } from '@livekit/track-processors';
-import { Ban, Droplets, ImagePlus, Trash2, FlipHorizontal2 } from 'lucide-react';
+import { Ban, Droplets, ImagePlus, Trash2 } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 import office from '@/assets/live-bg/office.jpg';
 import loft from '@/assets/live-bg/loft.jpg';
 import tech from '@/assets/live-bg/tech.jpg';
@@ -11,10 +12,10 @@ import library from '@/assets/live-bg/library.jpg';
 export type BgChoice = { kind: 'none' } | { kind: 'blur'; radius: number } | { kind: 'image'; src: string; flip?: boolean };
 
 const SAMPLES = [
-  { name: 'Office', src: office },
-  { name: 'Loft', src: loft },
-  { name: 'Tech studio', src: tech },
-  { name: 'Library', src: library },
+  { name: 'office', src: office },
+  { name: 'loft', src: loft },
+  { name: 'tech', src: tech },
+  { name: 'library', src: library },
 ];
 const CUSTOM_KEY = 'sfh-live-bg-custom';
 const CHOICE_KEY = 'sfh-live-bg-choice';
@@ -53,7 +54,6 @@ const mirrored = (src: string): Promise<string> => new Promise((resolve, reject)
 });
 
 const sameSrc = (a: BgChoice, b: BgChoice) => a.kind === 'image' && b.kind === 'image' ? a.src === b.src : JSON.stringify(a) === JSON.stringify(b);
-const same = (a: BgChoice, b: BgChoice) => JSON.stringify(a) === JSON.stringify(b);
 
 // Applies the chosen background to this person's camera, so everyone in the call sees it.
 export function BackgroundApplier({ choice, cam }: { choice: BgChoice; cam: boolean }) {
@@ -92,6 +92,7 @@ export function BackgroundApplier({ choice, cam }: { choice: BgChoice; cam: bool
 }
 
 export function BackgroundPicker({ choice, onChoose, onClose }: { choice: BgChoice; onChoose: (c: BgChoice) => void; onClose: () => void }) {
+  const { t } = useLanguage();
   const [custom, setCustom] = useState<string[]>(readCustom);
   const fileRef = useRef<HTMLInputElement>(null);
   const supported = supportsBackgroundProcessors();
@@ -112,40 +113,38 @@ export function BackgroundPicker({ choice, onChoose, onClose }: { choice: BgChoi
     if (choice.kind === 'image' && choice.src === src) pick({ kind: 'none' });
   };
 
-  const ring = (c: BgChoice) => sameSrc(choice, c) ? 'ring-2 ring-white' : 'ring-1 ring-white/10 hover:ring-white/40';
-  const tile = 'relative aspect-video rounded-xl overflow-hidden flex items-center justify-center text-[11px] text-zinc-200 bg-zinc-800';
+  const on = (c: BgChoice) => sameSrc(choice, c);
+  const tile = 'relative flex aspect-video flex-col items-center justify-center gap-1 overflow-hidden rounded-md bg-secondary text-xs outline-offset-2 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-primary';
 
   return (
-    <div className="absolute bottom-14 z-30 w-[380px] rounded-2xl bg-zinc-900 border border-white/10 p-4 shadow-2xl">
-      <div className="flex items-center justify-between mb-3">
-        <p className="font-mono text-[11px] tracking-[0.2em] text-zinc-400">BACKGROUND</p>
-        <div className="flex items-center gap-3">
-          {choice.kind === 'image' && (
-            <button onClick={() => pick({ ...choice, flip: !choice.flip })} className={`flex items-center gap-1 text-xs ${choice.flip ? 'text-white' : 'text-zinc-400 hover:text-white'}`}><FlipHorizontal2 className="w-3.5 h-3.5" />{choice.flip ? 'Flipped' : 'Flip left/right'}</button>
-          )}
-          <button onClick={onClose} className="text-xs text-zinc-400 hover:text-white">Done</button>
+    <div className="room-pop">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="font-semibold">{t('room.bg')}</h2>
+        <div className="flex items-center gap-4">
+          {choice.kind === 'image' && <button type="button" aria-pressed={!!choice.flip} onClick={() => pick({ ...choice, flip: !choice.flip })} className="room-link">{t('room.bgFlip')}</button>}
+          <button type="button" onClick={onClose} className="room-link">{t('room.done')}</button>
         </div>
       </div>
-      {!supported && <p className="text-xs text-amber-400 mb-3">This browser can't change backgrounds. Try Chrome or Edge on a computer.</p>}
+      {!supported && <p className="mb-3 text-muted-foreground">{t('room.bgUnsupported')}</p>}
       <div className="grid grid-cols-3 gap-2">
-        <button onClick={() => pick({ kind: 'none' })} className={`${tile} ${ring({ kind: 'none' })} flex-col gap-1`}><Ban className="w-4 h-4" />None</button>
-        <button onClick={() => pick({ kind: 'blur', radius: 6 })} className={`${tile} ${ring({ kind: 'blur', radius: 6 })} flex-col gap-1`}><Droplets className="w-4 h-4" />Light blur</button>
-        <button onClick={() => pick({ kind: 'blur', radius: 18 })} className={`${tile} ${ring({ kind: 'blur', radius: 18 })} flex-col gap-1`}><Droplets className="w-5 h-5" />Strong blur</button>
+        <button type="button" aria-pressed={on({ kind: 'none' })} onClick={() => pick({ kind: 'none' })} className={tile}><Ban className="h-4 w-4" />{t('room.bgNone')}</button>
+        <button type="button" aria-pressed={on({ kind: 'blur', radius: 6 })} onClick={() => pick({ kind: 'blur', radius: 6 })} className={tile}><Droplets className="h-4 w-4" />{t('room.bgSoft')}</button>
+        <button type="button" aria-pressed={on({ kind: 'blur', radius: 18 })} onClick={() => pick({ kind: 'blur', radius: 18 })} className={tile}><Droplets className="h-5 w-5" />{t('room.bgStrong')}</button>
         {SAMPLES.map((s) => (
-          <button key={s.name} title={s.name} onClick={() => pick({ kind: 'image', src: s.src, flip: choice.kind === 'image' && choice.src === s.src ? choice.flip : false })} className={`${tile} ${ring({ kind: 'image', src: s.src })}`}>
-            <img src={s.src} alt={s.name} loading="lazy" width={1280} height={720} className="absolute inset-0 w-full h-full object-cover" />
+          <button key={s.name} type="button" aria-label={t(`room.bg.${s.name}`)} title={t(`room.bg.${s.name}`)} aria-pressed={on({ kind: 'image', src: s.src })} onClick={() => pick({ kind: 'image', src: s.src, flip: choice.kind === 'image' && choice.src === s.src ? choice.flip : false })} className={tile}>
+            <img src={s.src} alt="" loading="lazy" width={1280} height={720} className="absolute inset-0 h-full w-full object-cover" />
           </button>
         ))}
         {custom.map((src) => (
-          <div key={src.slice(-40)} className={`${tile} ${ring({ kind: 'image', src })} group`}>
-            <button onClick={() => pick({ kind: 'image', src })} className="absolute inset-0"><img src={src} alt="Your background" className="w-full h-full object-cover" /></button>
-            <button aria-label="Remove background" onClick={() => remove(src)} className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100"><Trash2 className="w-3 h-3" /></button>
+          <div key={src.slice(-40)} className="relative">
+            <button type="button" aria-label={t('room.bgYours')} aria-pressed={on({ kind: 'image', src })} onClick={() => pick({ kind: 'image', src })} className={`${tile} w-full`}><img src={src} alt="" className="h-full w-full object-cover" /></button>
+            <button type="button" aria-label={t('room.bgRemove')} onClick={() => remove(src)} className="room-tool absolute right-1 top-1 !h-7 !w-7"><Trash2 className="h-3.5 w-3.5" /></button>
           </div>
         ))}
-        <button onClick={() => fileRef.current?.click()} className={`${tile} ring-1 ring-dashed ring-white/20 hover:ring-white/50 flex-col gap-1`}><ImagePlus className="w-4 h-4" />Upload</button>
+        <button type="button" onClick={() => fileRef.current?.click()} className={tile}><ImagePlus className="h-4 w-4" />{t('room.bgUpload')}</button>
       </div>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
-      <p className="mt-3 text-[11px] text-zinc-500">Everyone in the call sees your background. Turn your camera on to see it.</p>
+      <p className="mt-3 text-xs text-muted-foreground">{t('room.bgAbout')}</p>
     </div>
   );
 }

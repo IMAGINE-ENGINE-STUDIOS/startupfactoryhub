@@ -3,6 +3,7 @@
 import { analyticsText } from "./dashAnalytics";
 import { profileText } from "./dashProfile";
 import { scheduleText } from "./schedule";
+import { roomText } from './room';
 
 const en = {
   "dash.groupWork": "Your work",
@@ -243,6 +244,6 @@ const es: DashStrings = {
 };
 
 export const dashTranslations: { en: DashStrings } & Partial<Record<string, DashStrings>> = {
-  en: { ...en, ...analyticsText.en, ...profileText.en, ...scheduleText.en },
-  es: { ...es, ...analyticsText.es, ...profileText.es, ...scheduleText.es },
+  en: { ...en, ...analyticsText.en, ...profileText.en, ...scheduleText.en, ...roomText.en },
+  es: { ...es, ...analyticsText.es, ...profileText.es, ...scheduleText.es, ...roomText.es },
 };
