@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  BookOpen, Bot, Check, Code2, Coins, FileText, Globe, KanbanSquare, Loader2,
+  BookOpen, Check, Code2, Coins, FileText, Globe, KanbanSquare, Loader2,
   Lock, Pencil, Play, Plus, Route, Share2, Sparkles, Trash2, Wand2,
 } from "lucide-react";
 import { openBuyCredits } from "@/lib/buyCredits";
@@ -35,58 +35,15 @@ import type {
 } from "@/components/call-agents/agentShared";
 
 export type { AgentIntegrations } from "@/components/call-agents/agentShared";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { tt, ttLocale } from "@/lib/tt";
+import "@/components/build/build.css";
 import { agentChatBus } from "@/lib/agentChatBus";
 import { flushDraftNow } from "@/lib/lightpaperDraft";
 
-// ── Startup Factory Hub glassmorphism: light, airy glass panels in the
-// platform's emerald + teal palette — the same language as AIFeaturesHub —
-// so the Agents tab feels native to the SFH dashboards. ────────────────────
-
-const GLASS_CSS = `
-@keyframes ca-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-@keyframes ca-fadeup {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes ca-pulsering {
-  0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.45); }
-  70% { box-shadow: 0 0 0 12px rgba(16,185,129,0); }
-  100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
-}
-@keyframes ca-dashflow {
-  to { stroke-dashoffset: -28; }
-}
-@keyframes ca-borderrun {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(16,185,129,0.25), 0 12px 40px rgba(16,185,129,0.10); }
-  50% { box-shadow: 0 0 0 2px rgba(20,184,166,0.55), 0 12px 48px rgba(20,184,166,0.22); }
-}
-.ca-float { animation: ca-float 5.5s ease-in-out infinite; }
-.ca-fadeup { animation: ca-fadeup 0.5s ease both; }
-.ca-avatar-live { animation: ca-pulsering 1.4s ease-out infinite; }
-.ca-running { animation: ca-borderrun 1.8s ease-in-out infinite; }
-.ca-tilt { transition: transform 0.25s ease-out; transform-style: preserve-3d; will-change: transform; }
-.ca-range { -webkit-appearance: none; appearance: none; height: 8px; border-radius: 9999px; outline: none; }
-.ca-range::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 9999px;
-  background: linear-gradient(135deg, #10b981, #14b8a6); border: 3px solid hsl(var(--background));
-  box-shadow: 0 2px 10px rgba(16,185,129,0.45); cursor: pointer;
-}
-.ca-range::-moz-range-thumb {
-  width: 22px; height: 22px; border-radius: 9999px;
-  background: linear-gradient(135deg, #10b981, #14b8a6); border: 3px solid hsl(var(--background));
-  box-shadow: 0 2px 10px rgba(16,185,129,0.45); cursor: pointer;
-}
-`;
-
-const GLASS_PANEL =
-  "rounded-[2rem] border border-border bg-card/70 shadow-[0_10px_40px_rgba(6,78,59,0.08)] backdrop-blur-xl";
-const GLASS_INPUT =
-  "rounded-2xl border-input bg-background/60 backdrop-blur transition focus-visible:ring-2 focus-visible:ring-emerald-400/60";
-const FIELD_LABEL =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
+const GLASS_INPUT = "rounded-md border-border bg-background";
+const FIELD_LABEL = "text-[0.8125rem] font-semibold text-foreground";
+const PANEL = "min-w-0 bg-card px-4 py-6 md:px-6";
 
 // Personas, the CallAgent row type and the call-agents API helper live
 // in ./agentShared — the Muse-style AgentsConsole and this classic
@@ -300,18 +257,6 @@ const EMPTY_FORM: AgentForm = {
   isActive: true,
 };
 
-// Gentle 3D tilt for character portraits (view-only, direct style writes).
-function handleTilt(e: React.MouseEvent<HTMLDivElement>) {
-  const el = e.currentTarget;
-  const rect = el.getBoundingClientRect();
-  const x = (e.clientX - rect.left) / rect.width - 0.5;
-  const y = (e.clientY - rect.top) / rect.height - 0.5;
-  el.style.transform = `perspective(700px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) scale(1.03)`;
-}
-function resetTilt(e: React.MouseEvent<HTMLDivElement>) {
-  e.currentTarget.style.transform = "";
-}
-
 function SegmentedControl({
   value,
   options,
@@ -321,30 +266,17 @@ function SegmentedControl({
   options: { value: string; label: string }[];
   onChange: (v: string) => void;
 }) {
-  const activeIndex = Math.max(
-    0,
-    options.findIndex((o) => o.value === value)
-  );
   return (
-    <div className="relative flex rounded-full border border-border bg-muted/50 p-1 backdrop-blur">
-      <span
-        className="absolute inset-y-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 shadow-[0_4px_14px_rgba(16,185,129,0.35)] transition-transform duration-300 ease-out"
-        style={{
-          width: `calc((100% - 0.5rem) / ${options.length})`,
-          transform: `translateX(${activeIndex * 100}%)`,
-          left: "0.25rem",
-        }}
-      />
+    <div className="grid auto-cols-fr grid-flow-col gap-1.5">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`relative z-10 flex-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-300 ${
-            value === o.value ? "text-white" : "text-muted-foreground hover:text-foreground"
-          }`}
+          className="bld-quiet"
         >
-          {o.label}
+          {tt(o.label)}
         </button>
       ))}
     </div>
@@ -374,30 +306,20 @@ function SkillsLibrarySection({ agents, onAdded }: { agents: any[]; onAdded: () 
     } catch (e: any) { setNote(e?.message || "Could not add that skill."); }
     setAdding(null);
   };
-  if (skills === null) return <div className="px-1 text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" />Loading the Genius skills library…</div>;
+  if (skills === null) return <div className={`${PANEL} flex items-center gap-2 text-sm text-muted-foreground`}><Loader2 className="h-3.5 w-3.5 animate-spin" />Loading the skills library…</div>;
   const needle = q.trim().toLowerCase();
   const list = skills.filter((s) => !needle || `${s.name} ${s.description} ${s.slug}`.toLowerCase().includes(needle)).slice(0, 60);
-  const GRADIENTS = [
-    "from-cyan-500 to-teal-500",
-    "from-emerald-500 to-teal-600",
-    "from-fuchsia-500 to-purple-600",
-    "from-amber-500 to-orange-600",
-    "from-sky-500 to-blue-600",
-    "from-rose-500 to-pink-600",
-  ];
   const initialsOf = (name: string) => String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
-  const gradientOf = (slug: string) => GRADIENTS[[...String(slug || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADIENTS.length];
   return (
-    <section className="rounded-[2rem] border border-border bg-card/70 px-4 py-4 backdrop-blur-xl sm:px-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-teal-500 text-white"><Sparkles className="h-4.5 w-4.5" /></span>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-base font-bold tracking-tight text-foreground">Genius skills library</h3>
-          <p className="text-[11px] text-muted-foreground">{skills.length} skills — tap one to add it as an agent on your team.</p>
+    <section className={PANEL}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="bld-h text-lg">Skills library</h3>
+          <p className="bld-note">{tt("{0} skills. Choose one to add it to your team as an agent.", skills.length)}</p>
         </div>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search skills…" className="h-9 w-44 rounded-full" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search skills" aria-label="Search skills" className="h-9 w-full rounded-md border-border bg-background sm:w-56" />
       </div>
-      <div className="mt-3 flex gap-2.5 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-hide">
+      <div className="mt-4 grid max-h-72 gap-x-8 overflow-y-auto border-t border-border sm:grid-cols-2 xl:grid-cols-3">
         {list.map((s) => {
           const added = addedNames.has(String(s.name).toLowerCase());
           const busy = adding === s.slug;
@@ -408,22 +330,20 @@ function SkillsLibrarySection({ agents, onAdded }: { agents: any[]; onAdded: () 
               disabled={added || busy}
               onClick={() => void add(s)}
               title={s.description}
-              className="group w-[104px] shrink-0 rounded-2xl border border-border bg-background/60 p-2.5 flex flex-col items-center gap-1.5 text-center transition hover:border-primary/40 hover:bg-background disabled:opacity-60"
+              className="bld-pick border-b border-border px-1 py-2.5 disabled:opacity-60"
             >
-              <span className={`relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${gradientOf(s.slug)} text-white text-sm font-bold shadow`}>
-                {initialsOf(s.name)}
-                <span className={`absolute -bottom-1 -right-1 flex h-4.5 w-4.5 items-center justify-center rounded-full border-2 border-background ${added ? "bg-emerald-500" : "bg-primary"} text-white`}>
-                  {busy ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : added ? <Check className="h-2.5 w-2.5" /> : <Plus className="h-2.5 w-2.5" />}
-                </span>
+              <span className="bld-glyph">{initialsOf(s.name)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{s.name}</span>
+                <span className="bld-note line-clamp-1">{added ? tt("On your team") : s.description}</span>
               </span>
-              <span className="w-full text-[11px] font-medium leading-tight text-foreground line-clamp-2 min-h-[26px]">{s.name}</span>
-              <span className={`text-[9px] px-1.5 py-px rounded-full ${s.source === "Custom" ? "bg-fuchsia-500/15 text-fuchsia-600" : "bg-cyan-500/15 text-cyan-600"}`}>{added ? "Added" : s.source}</span>
+              {busy ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : added ? <Check className="bld-accent h-4 w-4 shrink-0" /> : <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />}
             </button>
           );
         })}
-        {list.length === 0 && <div className="text-xs text-muted-foreground py-2">No skills match that search.</div>}
+        {list.length === 0 && <p className="bld-note py-3">No skills match that search.</p>}
       </div>
-      {note && <div className="mt-2 text-xs text-muted-foreground">{note}</div>}
+      {note && <p role="status" className="mt-3 text-sm text-muted-foreground">{note}</p>}
     </section>
   );
 }
@@ -440,6 +360,7 @@ export interface SFHCallAgentsProps {
 export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  useLanguage(); // tt() below follows the language
   const [agents, setAgents] = useState<CallAgent[]>([]);
   const [balance, setBalance] = useState<number | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -1121,23 +1042,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
   };
 
   if (!user) {
-    return (
-      <div className="relative">
-        <style>{GLASS_CSS}</style>
-        <div className={`${GLASS_PANEL} relative overflow-hidden p-6 sm:p-8`}>
-          <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-emerald-300/30 blur-3xl" />
-          <div className="relative flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-[0_8px_20px_rgba(16,185,129,0.35)]">
-              <Bot className="h-5 w-5" />
-            </span>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground">Agents</h2>
-          </div>
-          <p className="relative mt-3 text-sm text-muted-foreground">
-            Please sign in to configure and run your agents.
-          </p>
-        </div>
-      </div>
-    );
+    return <p className={`${PANEL} text-sm text-muted-foreground`}>Please sign in to configure and run your agents.</p>;
   }
 
   // The agents that will run, in run order (selection display + avatar chain).
@@ -1164,97 +1069,71 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
   const tempPct = ((form.temperature - 0) / 2) * 100;
 
   return (
-    <div className="relative min-w-0 overflow-x-hidden px-3 sm:px-6">
-      <style>{GLASS_CSS}</style>
-      {/* ambient emerald / teal wash */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-        <div className="absolute -top-24 left-1/4 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl" />
-        <div className="absolute right-0 top-40 h-80 w-80 rounded-full bg-teal-300/20 blur-3xl" />
-        <div className="absolute bottom-0 left-0 h-64 w-64 rounded-full bg-emerald-200/20 blur-3xl" />
-      </div>
-
-      <div className="relative min-w-0 space-y-8">
+    <div className="grid min-w-0 gap-px border-b border-border bg-border">
         {/* ── Office character link (only when embedded in the 3D office) ── */}
         {botLink && (
-          <section className="rounded-[2rem] border border-border bg-card/70 px-4 py-4 backdrop-blur-xl sm:px-6">
+          <section className={PANEL}>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white"><Bot className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-foreground">{botLink.botName} — this 3D character</div>
-                <div className="text-[11px] text-muted-foreground">Powered by the agent you choose here. Same agents, same runs, same credits — in the office and in every dashboard.</div>
+                <div className="text-sm font-semibold text-foreground">{botLink.botName}</div>
+                <div className="text-xs text-muted-foreground">This 3D character works with the agent you choose here. Agents, runs and credits are the same as in your dashboard.</div>
               </div>
-              <select value={botLink.agentId || ""} onChange={(e) => botLink.onChange({ agentId: e.target.value || undefined })} className="h-9 rounded-full border border-border bg-background px-3 text-sm text-foreground">
+              <select value={botLink.agentId || ""} onChange={(e) => botLink.onChange({ agentId: e.target.value || undefined })} className="h-9 rounded-md border border-border bg-background px-3 text-sm text-foreground">
                 <option value="">Choose an agent…</option>
                 {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
               <label className="flex items-center gap-2 text-sm text-foreground">
-                <input type="checkbox" checked={!!botLink.aiOn} disabled={!botLink.agentId} onChange={(e) => botLink.onChange({ aiOn: e.target.checked })} className="h-4 w-4 accent-emerald-500" />
+                <input type="checkbox" checked={!!botLink.aiOn} disabled={!botLink.agentId} onChange={(e) => botLink.onChange({ aiOn: e.target.checked })} className="h-4 w-4 accent-primary" />
                 Powered by AI
               </label>
             </div>
           </section>
         )}
 
-        {/* ── 1 · Hero strip ─────────────────────────────── */}
-        <section className="rounded-[2rem] bg-gradient-to-br from-emerald-400/60 via-border to-teal-400/60 p-[1.5px] shadow-[0_10px_40px_rgba(6,78,59,0.10)]">
-          <div className="relative overflow-hidden rounded-[calc(2rem-1.5px)] bg-card/70 px-4 py-5 backdrop-blur-xl sm:px-8 sm:py-6">
-            <div className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-teal-300/30 blur-3xl" />
-            <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-[0_10px_24px_rgba(16,185,129,0.4)] sm:h-14 sm:w-14">
-                <Bot className="h-7 w-7" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                  Agents
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Build your AI team of specialists.
-                </p>
-                <p className="mt-1 max-w-xl text-xs text-muted-foreground">
-                  Configure your own AI agents, coordinate them in pipelines, and put
-                  them to work. Runs are billed from your AI credits based on actual
-                  token usage.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="flex items-center gap-2 rounded-full border border-border bg-muted/60 px-4 py-2 text-sm font-medium text-foreground shadow-sm backdrop-blur">
-                  <Coins className="h-4 w-4 text-emerald-500" />
-                  {isAdmin
-                    ? "Admin — unlimited"
-                    : balance == null
-                      ? "Credits: —"
-                      : `Credits: ${Number(balance).toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
-                  {!isAdmin && <button type="button" onClick={() => openBuyCredits()} className="text-primary underline-offset-2 hover:underline">Buy credits</button>}
-                </span>
-                <Button
-                  onClick={() => {
-                    setEditingId(null);
-                    setForm(EMPTY_FORM);
-                    scrollToStudio();
-                  }}
-                  className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-5 text-white shadow-[0_8px_20px_rgba(16,185,129,0.35)] transition hover:from-emerald-600 hover:to-teal-600"
-                >
-                  <Plus className="mr-1.5 h-4 w-4" /> New Agent
-                </Button>
-              </div>
-            </div>
+        <section className={`${PANEL} flex flex-wrap items-center justify-between gap-4`}>
+          <div className="min-w-0">
+            <h3 className="bld-h text-2xl">Build your team</h3>
+            <p className="mt-1 max-w-[62ch] text-sm text-muted-foreground">
+              Set up agents, line them up so each one works on the last one's answer, and run them. Runs use your AI credits.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="me-2 text-sm tabular-nums text-muted-foreground">
+              {isAdmin
+                ? "Admin, unlimited"
+                : balance == null
+                  ? null
+                  : tt("{0} AI credits", Number(balance).toLocaleString(ttLocale(), { maximumFractionDigits: 2 }))}
+            </p>
+            {!isAdmin && <button type="button" onClick={() => openBuyCredits()} className="bld-quiet">Buy credits</button>}
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setForm(EMPTY_FORM);
+                scrollToStudio();
+              }}
+              className="bld-btn"
+            >
+              <Plus className="h-4 w-4" /> New agent
+            </button>
           </div>
         </section>
 
         {error && (
-          <div className="rounded-3xl border border-destructive/30 bg-destructive/10 px-5 py-3.5 text-sm text-destructive backdrop-blur">
+          <div className="bg-card px-4 py-4 md:px-6 text-sm text-destructive">
             {error}
           </div>
         )}
         {notice && (
-          <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3.5 text-sm text-emerald-700 backdrop-blur dark:text-emerald-300">
+          <div className="bg-card px-4 py-4 md:px-6 text-sm bld-accent">
             {notice}
           </div>
         )}
         {shareLink && (
-          <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3.5 backdrop-blur">
-            <p className="text-sm text-emerald-700 dark:text-emerald-300">
-              Share link for "{shareLink.agentName}" — anyone with it can import a copy of this agent:
+          <div className="bg-card px-4 py-4 md:px-6">
+            <p className="text-sm bld-accent">
+              {tt("Share link for {0}. Anyone with it can import a copy of this agent.", shareLink.agentName)}
             </p>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
               <Input
@@ -1269,14 +1148,14 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   void navigator.clipboard.writeText(shareLink.link).catch(() => {});
                   toast.success("Share link copied");
                 }}
-                className="shrink-0 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-5 text-white shadow-[0_8px_20px_rgba(16,185,129,0.35)] transition hover:from-emerald-600 hover:to-teal-600"
+                className="shrink-0 rounded-md bg-primary px-5 text-primary-foreground transition hover:bg-primary/85"
               >
                 Copy link
               </Button>
               <Button
                 variant="ghost"
                 onClick={() => setShareLink(null)}
-                className="shrink-0 rounded-full px-4"
+                className="shrink-0 rounded-md px-4"
               >
                 Dismiss
               </Button>
@@ -1287,174 +1166,84 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
         {/* ── Genius skills library ─────────────────────── */}
         <SkillsLibrarySection agents={agents} onAdded={load} />
 
-        {/* ── 2 · Character stage — your team ────────────── */}
-        <section className="space-y-4">
-          <div className="flex items-end justify-between px-1">
-            <div>
-              <h3 className="text-xl font-bold tracking-tight text-foreground">Your team</h3>
-              <p className="text-xs text-muted-foreground">
-                {loading
-                  ? "Loading your agents…"
-                  : `${agents.length} agent${agents.length === 1 ? "" : "s"} · tap a character to add it to the run`}
-              </p>
-            </div>
-            <span className="hidden items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-foreground backdrop-blur sm:flex">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-              Specialists ready
-            </span>
+        <section className="min-w-0 bg-card">
+          <div className="px-4 pb-4 pt-6 md:px-6">
+            <h3 className="bld-h text-lg">Your team</h3>
+            <p className="bld-note">
+              {loading ? "Loading your agents…" : "Choose an agent to include it in the next run."}
+            </p>
           </div>
-
-          {loading ? (
-            <div className={`${GLASS_PANEL} flex items-center gap-3 px-6 py-8 text-sm text-muted-foreground`}>
-              <Loader2 className="h-5 w-5 animate-spin text-emerald-500" />
-              Loading your agents…
+          {!loading && agents.length === 0 && (
+            <div className="flex flex-wrap items-center gap-5 border-t border-border px-4 py-6 md:px-6">
+              <img src={agentGreeter} alt="" className="h-20 w-20 object-contain" />
+              <p className="max-w-[48ch] flex-1 text-sm text-muted-foreground">
+                Your team is empty. Pick a specialist, give it instructions, and put it to work.
+              </p>
+              <button type="button" onClick={scrollToStudio} className="bld-btn">Create your first agent</button>
             </div>
-          ) : agents.length === 0 ? (
-            <div className={`${GLASS_PANEL} flex flex-col items-center gap-5 px-6 py-6 text-center sm:flex-row sm:text-left`}>
-              <div className="ca-float shrink-0">
-                <img
-                  src={agentGreeter}
-                  alt="Agent greeter character"
-                  className="h-20 w-20 object-contain drop-shadow-[0_16px_24px_rgba(16,185,129,0.35)]"
-                />
-              </div>
-              <div className="flex-1">
-                <h4 className="text-lg font-semibold text-foreground">No agents yet</h4>
-                <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                  Your team is empty. Create your first agent — pick a character, give it
-                  instructions, and put it to work.
-                </p>
-              </div>
-              <Button
-                onClick={scrollToStudio}
-                className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-5 text-white shadow-[0_8px_20px_rgba(16,185,129,0.35)] transition hover:from-emerald-600 hover:to-teal-600"
-              >
-                <Sparkles className="mr-1.5 h-4 w-4" /> Create your first agent
-              </Button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-              {agents.map((agent, idx) => {
+          )}
+          {agents.length > 0 && (
+            <div className="grid gap-px border-t border-border bg-border sm:grid-cols-2 xl:grid-cols-3">
+              {agents.map((agent) => {
                 const selected = isSelectedForRun(agent);
                 const order = pipelineIds.indexOf(agent.id);
+                const persona = personaForModel(agent.model);
                 return (
-                  <article
-                    key={agent.id}
-                    onClick={() => handleCardSelect(agent)}
-                    className={`group relative cursor-pointer rounded-3xl border bg-card/70 p-3 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(6,78,59,0.13)] ${
-                      selected
-                        ? "border-emerald-400/60 shadow-[0_14px_34px_rgba(16,185,129,0.20)] ring-2 ring-emerald-400/70"
-                        : "border-border shadow-[0_8px_26px_rgba(6,78,59,0.07)]"
-                    }`}
-                  >
-                    {/* aura behind active agents */}
-                    {agent.is_active && (
-                      <div
-                        className="pointer-events-none absolute inset-x-6 top-3 h-24 rounded-full bg-emerald-400/20 blur-2xl"
-                        aria-hidden
+                  <article key={agent.id} className="flex min-w-0 flex-col bg-card">
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => handleCardSelect(agent)}
+                      className="bld-pick flex-1 !items-start px-4 py-4 md:px-6"
+                    >
+                      <img
+                        src={persona.img}
+                        alt=""
+                        className={`h-20 w-20 shrink-0 object-contain ${agent.is_active ? "" : "opacity-40 grayscale"}`}
                       />
-                    )}
-                    <div
-                      className="ca-tilt relative"
-                      onMouseMove={handleTilt}
-                      onMouseLeave={resetTilt}
-                    >
-                      <div
-                        className="ca-float"
-                        style={{ animationDelay: `${(idx % 5) * 0.55}s` }}
-                      >
-                        <img
-                          src={personaForModel(agent.model).img}
-                          alt={`${personaForModel(agent.model).role} character`}
-                          className="h-32 w-full object-contain px-2 pt-2 drop-shadow-[0_18px_24px_rgba(6,78,59,0.28)] sm:h-44"
-                        />
-                      </div>
-                      {/* selected ribbon */}
-                      {selected && (
-                        <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-2.5 py-1 text-[11px] font-semibold text-white shadow-[0_6px_16px_rgba(16,185,129,0.45)]">
-                          <Check className="h-3.5 w-3.5" />
-                          {runMode === "pipeline" && order >= 0 ? `Step ${order + 1}` : "In run"}
+                      <span className="min-w-0 flex-1">
+                        <span className="bld-h block truncate text-base">{agent.name}</span>
+                        <span className="bld-note block">
+                          {[tt(persona.role), agent.coordination?.mode === "pipeline" ? tt("Pipeline") : tt("Solo"), ...(agent.tools ?? []).map((tool) => tt(tool))].join(", ")}
                         </span>
-                      )}
-                      {/* status pill */}
-                      <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-background/70 px-2.5 py-1 text-[11px] font-medium text-foreground backdrop-blur">
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${agent.is_active ? "animate-pulse bg-emerald-500" : "bg-muted-foreground/40"}`}
-                        />
-                        {agent.is_active ? "Active" : "Paused"}
+                        {agent.description && (
+                          <span className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-snug text-muted-foreground">{agent.description}</span>
+                        )}
+                        {selected && (
+                          <span className="bld-accent mt-1.5 block text-xs font-semibold">
+                            {runMode === "pipeline" && order >= 0 ? tt("Step {0} of the run", order + 1) : tt("In the next run")}
+                          </span>
+                        )}
                       </span>
-                    </div>
-
-                    <div className="relative mt-3 flex items-center gap-2 px-0.5">
-                      <h4 className="min-w-0 flex-1 truncate text-sm font-bold tracking-tight text-foreground">
-                        {agent.name}
-                      </h4>
-                      <span className="shrink-0 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-foreground backdrop-blur">
-                        {personaForModel(agent.model).role}
-                      </span>
-                      <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-                        <Switch
-                          checked={agent.is_active}
-                          onCheckedChange={(checked) => handleToggleActive(agent, checked)}
-                        />
-                      </div>
-                    </div>
-                    {agent.description && (
-                      <p className="mt-1 line-clamp-2 px-0.5 text-xs text-muted-foreground">
-                        {agent.description}
-                      </p>
-                    )}
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 px-0.5">
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground">
-                        {agent.coordination?.mode === "pipeline" ? "Pipeline" : "Solo"}
-                      </span>
-                      {(agent.tools ?? []).map((tool) => (
-                        <span
-                          key={tool}
-                          className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] text-muted-foreground ring-1 ring-border"
-                        >
-                          {tool}
-                        </span>
-                      ))}
-                    </div>
-                    <div
-                      className="mt-3 flex flex-wrap gap-2 border-t border-border px-0.5 pt-2.5"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="rounded-full border-border bg-background/60 backdrop-blur hover:bg-muted"
+                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5 px-4 pb-4 md:px-6">
+                      <button
+                        type="button"
+                        className="bld-quiet bld-sm"
                         onClick={() => {
                           handleEdit(agent);
                           scrollToStudio();
                         }}
                       >
-                        <Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        title="Share this agent"
-                        aria-label={`Share ${agent.name}`}
-                        className="rounded-full border-border bg-background/60 px-2.5 backdrop-blur hover:bg-muted"
-                        onClick={() => handleShareAgent(agent)}
-                      >
-                        <Share2 className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className={`rounded-full backdrop-blur ${
-                          confirmDeleteId === agent.id
-                            ? "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive/90 hover:text-destructive-foreground"
-                            : "border-destructive/30 bg-background/60 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        }`}
+                        <Pencil className="h-3 w-3" /> Edit
+                      </button>
+                      <button type="button" className="bld-quiet bld-sm" onClick={() => handleShareAgent(agent)}>
+                        <Share2 className="h-3 w-3" /> Share
+                      </button>
+                      <button
+                        type="button"
+                        className={`bld-quiet bld-sm ${confirmDeleteId === agent.id ? "bld-danger" : ""}`}
                         onClick={() => handleDelete(agent)}
                       >
-                        <Trash2 className="mr-1.5 h-3.5 w-3.5" />{" "}
-                        {confirmDeleteId === agent.id ? "Confirm delete" : "Delete"}
-                      </Button>
+                        <Trash2 className="h-3 w-3" /> {confirmDeleteId === agent.id ? "Tap again to delete" : "Delete"}
+                      </button>
+                      <label className="ms-auto flex items-center gap-2 text-xs text-muted-foreground">
+                        {agent.is_active ? "Active" : "Paused"}
+                        <Switch
+                          checked={agent.is_active}
+                          onCheckedChange={(checked) => handleToggleActive(agent, checked)}
+                        />
+                      </label>
                     </div>
                   </article>
                 );
@@ -1464,40 +1253,19 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
         </section>
 
         {/* ── Special agent — Fundraiser ─────────────────── */}
-        <section className="rounded-[2rem] bg-gradient-to-br from-emerald-400/50 via-border to-teal-400/50 p-[1.5px] shadow-[0_10px_40px_rgba(6,78,59,0.10)]">
-          <div className="relative overflow-hidden rounded-[calc(2rem-1.5px)] bg-card/70 backdrop-blur-xl">
-            <div className="pointer-events-none absolute -left-20 -top-24 h-56 w-56 rounded-full bg-emerald-300/25 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-24 right-10 h-56 w-56 rounded-full bg-teal-300/20 blur-3xl" />
-            <div className="relative flex flex-col gap-6 px-4 py-5 sm:px-8 sm:py-6 lg:flex-row lg:items-center">
-              <div className="flex min-w-0 flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-                <div className="ca-float shrink-0">
-                  <img
-                    src={agentGuardian}
-                    alt="Fundraiser character"
-                    className="h-28 w-28 object-contain drop-shadow-[0_18px_24px_rgba(6,78,59,0.30)] sm:h-36 sm:w-36"
-                  />
-                </div>
-                <div className="max-w-md">
-                  <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                    <h3 className="text-2xl font-bold tracking-tight text-foreground">
-                      Fundraiser
-                    </h3>
-                    <span className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white shadow-[0_6px_14px_rgba(16,185,129,0.3)]">
-                      Special agent
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                    Fundraising specialist
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    Finds investors who fit your startup and drafts your applications
-                    from your profile, deck, investor Q&amp;A, company profile and
-                    journey stage. It browses the web for live firm and application
-                    pages.
+        <section className={PANEL}>
+          <div>
+            <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className="flex min-w-0 items-start gap-5">
+                <img src={agentGuardian} alt="" className="h-24 w-24 shrink-0 object-contain sm:h-32 sm:w-32" />
+                <div className="min-w-0">
+                  <h3 className="bld-h text-lg">Fundraiser</h3>
+                  <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
+                    Finds investors who fit your startup and drafts your applications from your profile, deck, investor Q&amp;A and journey stage. It searches the web for live firm and application pages.
                   </p>
                 </div>
               </div>
-              <div className="flex w-full flex-col gap-3 lg:ml-auto lg:max-w-sm">
+              <div className="flex w-full flex-col gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="ca-fundraiser-focus" className={FIELD_LABEL}>
                     Focus (optional)
@@ -1506,14 +1274,14 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                     id="ca-fundraiser-focus"
                     value={fundraiserFocus}
                     onChange={(e) => setFundraiserFocus(e.target.value)}
-                    placeholder="Focus — e.g. seed investors in Florida, or a firm you have in mind"
+                    placeholder="Seed investors in Florida"
                     className={GLASS_INPUT}
                   />
                 </div>
                 <Button
                   onClick={handleFundraiserRun}
                   disabled={fundraiserRunning}
-                  className="w-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 py-6 text-base font-semibold text-white shadow-[0_10px_26px_rgba(16,185,129,0.4)] transition hover:from-emerald-600 hover:to-teal-600 disabled:shadow-none"
+                  className="w-full rounded-md bg-primary py-6 text-base font-semibold text-primary-foreground transition hover:bg-primary/85 disabled:shadow-none"
                 >
                   {fundraiserRunning ? (
                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -1522,7 +1290,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   )}
                   {fundraiserRunning ? "Working…" : "Run Fundraiser"}
                 </Button>
-                <p className="text-center text-xs text-muted-foreground">
+                <p className="bld-note">
                   Your shortlist and draft land in your Genius chat when the run
                   finishes.
                 </p>
@@ -1532,24 +1300,15 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
         </section>
 
         {/* ── Credential vault ─────────────────────────── */}
-        <section className={`${GLASS_PANEL} relative overflow-hidden px-4 py-5 sm:px-8 sm:py-6`}>
-          <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-teal-300/25 blur-3xl" />
-          <div className="relative">
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-[0_8px_20px_rgba(16,185,129,0.35)]">
-                <Lock className="h-5 w-5" />
-              </span>
-              <h3 className="text-xl font-bold tracking-tight text-foreground">
-                Credential vault
-              </h3>
-            </div>
-            <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-              Encrypted passwords and keys your agents can use. Stored encrypted on
-              the server — never shown again, never sent to the AI.
+        <section className={PANEL}>
+          <div>
+            <h3 className="bld-h text-lg">Credential vault</h3>
+            <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">
+              Passwords and keys your agents can use. They are stored encrypted, never shown again and never sent to the AI.
             </p>
 
             {vaultConfigured === false ? (
-              <p className="mt-4 rounded-2xl border border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+              <p className="mt-4 rounded-md border border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
                 The vault needs one setup step by the platform owner before it can be
                 used.
               </p>
@@ -1557,7 +1316,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
               <>
                 {vaultLoading && vaultItems.length === 0 ? (
                   <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin text-emerald-500" />
+                    <Loader2 className="h-4 w-4 animate-spin bld-accent" />
                     Loading your vault…
                   </p>
                 ) : vaultItems.length === 0 ? (
@@ -1570,7 +1329,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                     {vaultItems.map((item) => (
                       <div
                         key={item.id}
-                        className="flex items-center gap-3 rounded-2xl border border-border bg-background/50 px-4 py-2.5 backdrop-blur"
+                        className="flex items-center gap-3 rounded-md border border-border bg-background px-4 py-2.5"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-foreground">
@@ -1586,7 +1345,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           variant="outline"
                           title="Delete this credential"
                           aria-label={`Delete ${item.label}`}
-                          className="rounded-full border-destructive/30 bg-background/60 px-2.5 text-destructive backdrop-blur hover:bg-destructive/10 hover:text-destructive"
+                          className="rounded-md border-destructive/30 bg-background px-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
                           onClick={() => handleVaultDelete(item.id)}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1596,7 +1355,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   </div>
                 )}
 
-                <div className="mt-5 grid gap-4 rounded-3xl border border-border bg-muted/40 p-4 backdrop-blur sm:grid-cols-2">
+                <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <div className="space-y-2">
                     <Label htmlFor="ca-vault-label" className={FIELD_LABEL}>
                       Label
@@ -1644,15 +1403,15 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       autoComplete="off"
                       value={vaultForm.secret}
                       onChange={(e) => setVaultForm({ ...vaultForm, secret: e.target.value })}
-                      placeholder="Stored encrypted — never shown again"
+                      placeholder="Stored encrypted"
                       className={GLASS_INPUT}
                     />
                   </div>
-                  <div className="sm:col-span-2">
+                  <div className="sm:col-span-2 xl:col-span-4">
                     <Button
                       onClick={handleVaultSave}
                       disabled={vaultSaving}
-                      className="w-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-6 text-white shadow-[0_8px_20px_rgba(16,185,129,0.35)] transition hover:from-emerald-600 hover:to-teal-600 sm:w-auto"
+                      className="w-full rounded-md bg-primary px-6 text-primary-foreground transition hover:bg-primary/85 sm:w-auto"
                     >
                       {vaultSaving ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1669,30 +1428,18 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
         </section>
 
         {/* ── 3 · Workspace ──────────────────────────────── */}
-        <div className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-px xl:grid-cols-2">
           {/* ── Design studio (configure) ── */}
           <section
             id="ca-design-studio"
-            className="min-w-0 scroll-mt-24 rounded-[2rem] bg-gradient-to-b from-emerald-400/40 via-border to-teal-400/40 p-[1.5px] shadow-[0_10px_40px_rgba(6,78,59,0.08)]"
+            className={`${PANEL} scroll-mt-24`}
           >
-            <div className="rounded-[calc(2rem-1.5px)] bg-card/70 backdrop-blur-xl">
-              <header className="flex items-center justify-between px-4 pb-1 pt-5 sm:px-6">
-                <div>
-                  <h3 className="text-lg font-bold tracking-tight text-foreground">
-                    Design studio
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {editingId ? "Edit unit" : "New unit"} ·{" "}
-                    {editingId ? "Mode: update" : "Mode: create"}
-                  </p>
-                </div>
-                <span className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white shadow-[0_6px_14px_rgba(16,185,129,0.3)]">
-                  {editingId ? "Editing" : "Create"}
-                </span>
-              </header>
-              <div className="space-y-5 px-4 py-5 sm:px-6">
+            <div>
+              <h3 className="bld-h text-lg">{editingId ? "Edit agent" : "New agent"}</h3>
+              <p className="bld-note">Pick a specialist, give it instructions, and choose how it works with the others.</p>
+              <div className="mt-5 space-y-5">
                 {/* Import a shared agent (link or bare token) */}
-                <div className="rounded-2xl border border-dashed border-border bg-muted/40 px-4 py-3">
+                <div className="border-b border-border pb-5">
                   <p className={FIELD_LABEL}>Import a shared agent</p>
                   <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                     <Input
@@ -1704,7 +1451,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                     <Button
                       onClick={() => handleImportShare(shareImportInput)}
                       disabled={importingShare}
-                      className="shrink-0 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-5 text-white shadow-[0_8px_20px_rgba(16,185,129,0.35)] transition hover:from-emerald-600 hover:to-teal-600"
+                      className="shrink-0 rounded-md bg-primary px-5 text-primary-foreground transition hover:bg-primary/85"
                     >
                       {importingShare && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
                       Import
@@ -1712,11 +1459,6 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   </div>
                 </div>
 
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Plus className="h-4 w-4 text-emerald-500" />
-                  {editingId ? "Edit agent" : "Create an agent"} — pick a specialist, give
-                  it instructions, and choose how it coordinates.
-                </p>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
@@ -1747,7 +1489,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
                 {/* Character-select specialist picker */}
                 <div className="space-y-2.5">
-                  <Label className={FIELD_LABEL}>Specialist — choose your character</Label>
+                  <Label className={FIELD_LABEL}>Specialist</Label>
                   <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
                     {MODEL_ORDER.map((id) => {
                       const persona = PERSONAS[id];
@@ -1757,30 +1499,21 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           key={id}
                           type="button"
                           onClick={() => setForm({ ...form, model: id })}
-                          className="group flex w-full flex-col items-center gap-1.5"
+                          className="bld-quiet !flex-col !py-2"
                           aria-pressed={active}
                         >
                           <span
-                            className={`relative block overflow-hidden rounded-2xl transition-all duration-300 ${
-                              active
-                                ? "scale-105 shadow-[0_10px_24px_rgba(16,185,129,0.35)] ring-[3px] ring-emerald-400"
-                                : "ring-1 ring-border group-hover:scale-[1.03] group-hover:ring-emerald-400/60"
-                            }`}
+                            className="relative block"
                           >
                             <img
                               src={persona.img}
                               alt={persona.role}
-                              className="h-14 w-14 object-contain drop-shadow-[0_6px_10px_rgba(6,78,59,0.25)]"
+                              className="h-14 w-14 object-contain"
                             />
-                            {active && (
-                              <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white shadow">
-                                <Check className="h-3 w-3" />
-                              </span>
-                            )}
                           </span>
                           <span
-                            className={`text-center text-[11px] font-medium leading-tight ${
-                              active ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
+                            className={`text-center text-xs font-medium leading-tight ${
+                              active ? "bld-accent" : "text-muted-foreground"
                             }`}
                           >
                             {persona.role}
@@ -1791,9 +1524,9 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   </div>
                   <p className="text-xs text-muted-foreground">
                     <span className="font-semibold text-foreground">
-                      {personaForModel(form.model).role}
+                      {tt(personaForModel(form.model).role)}:
                     </span>{" "}
-                    — {personaForModel(form.model).skill}
+                    {tt(personaForModel(form.model).skill)}
                   </p>
                 </div>
 
@@ -1811,7 +1544,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
                 <div className="space-y-2">
                   <Label htmlFor="ca-prompt" className={FIELD_LABEL}>
-                    System prompt
+                    Instructions
                   </Label>
                   <Textarea
                     id="ca-prompt"
@@ -1829,7 +1562,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       <Label htmlFor="ca-temperature" className={FIELD_LABEL}>
                         Temperature
                       </Label>
-                      <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                      <span className="rounded-md bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-semibold bld-accent">
                         {form.temperature.toFixed(1)}
                       </span>
                     </div>
@@ -1844,9 +1577,9 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                         onChange={(e) =>
                           setForm({ ...form, temperature: Number(e.target.value) })
                         }
-                        className="ca-range w-full"
+                        className="h-1.5 w-full cursor-pointer appearance-none rounded-full accent-primary"
                         style={{
-                          background: `linear-gradient(to right, #10b981 0%, #14b8a6 ${tempPct}%, hsl(var(--muted)) ${tempPct}%, hsl(var(--muted)) 100%)`,
+                          background: `linear-gradient(to right, hsl(var(--primary)) ${tempPct}%, hsl(var(--muted)) ${tempPct}%, hsl(var(--muted)) 100%)`,
                         }}
                       />
                     </div>
@@ -1873,7 +1606,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                 </div>
 
                 <div className="space-y-2.5">
-                  <Label className={FIELD_LABEL}>Tools (configuration)</Label>
+                  <Label className={FIELD_LABEL}>Tools</Label>
                   <div className="flex flex-wrap gap-2">
                     {TOOL_OPTIONS.map((tool) => {
                       const ToolIcon = TOOL_ICONS[tool];
@@ -1891,11 +1624,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                 : [...form.tools, tool],
                             })
                           }
-                          className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium backdrop-blur transition-all duration-200 ${
-                            active
-                              ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)]"
-                              : "border border-border bg-background/60 text-muted-foreground hover:border-emerald-400/50 hover:text-foreground"
-                          }`}
+                          className="bld-quiet"
                         >
                           {ToolIcon && <ToolIcon className="h-3.5 w-3.5" />}
                           {tool}
@@ -1926,11 +1655,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                               integrations: { ...form.integrations, [key]: !active },
                             })
                           }
-                          className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium backdrop-blur transition-all duration-200 ${
-                            active
-                              ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)]"
-                              : "border border-border bg-background/60 text-muted-foreground hover:border-emerald-400/50 hover:text-foreground"
-                          }`}
+                          className="bld-quiet"
                         >
                           <IntegrationIcon className="h-3.5 w-3.5" />
                           {label}
@@ -1956,7 +1681,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   {editingId && (
                     <Button
                       variant="outline"
-                      className="rounded-full border-border bg-background/60 backdrop-blur hover:bg-muted"
+                      className="rounded-md border-border bg-background hover:bg-muted"
                       onClick={() => {
                         setEditingId(null);
                         setForm(EMPTY_FORM);
@@ -1968,7 +1693,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                   <Button
                     onClick={handleFormSave}
                     disabled={saving}
-                    className="flex-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-[0_8px_20px_rgba(16,185,129,0.35)] transition hover:from-emerald-600 hover:to-teal-600 sm:flex-none sm:px-8"
+                    className="flex-1 rounded-md bg-primary text-primary-foreground transition hover:bg-primary/85 sm:flex-none sm:px-8"
                   >
                     {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {editingId ? "Save changes" : "Create agent"}
@@ -1980,42 +1705,15 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
           {/* ── Mission control (run) ── */}
           <section
-            className={`min-w-0 rounded-[2rem] bg-gradient-to-b from-teal-400/40 via-border to-emerald-400/40 p-[1.5px] ${
-              running ? "ca-running" : "shadow-[0_10px_40px_rgba(6,78,59,0.08)]"
-            }`}
+            className={`${PANEL} ${running ? "bld-scan" : ""}`}
           >
-            <div className="rounded-[calc(2rem-1.5px)] bg-card/70 backdrop-blur-xl">
-              <header className="flex items-center justify-between px-4 pb-1 pt-5 sm:px-6">
-                <div>
-                  <h3 className="text-lg font-bold tracking-tight text-foreground">
-                    Mission control
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {runMode === "pipeline" ? "Pipeline // sequence" : "Solo // unit"}
-                  </p>
-                </div>
-                <span
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${
-                    running
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                      : result
-                        ? "bg-teal-500/15 text-teal-600 dark:text-teal-400"
-                        : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${running ? "animate-pulse bg-emerald-500" : "bg-current opacity-60"}`}
-                  />
-                  {running ? "Executing…" : result ? "Last run complete" : "Standby"}
-                </span>
-              </header>
-              <div className="space-y-5 px-4 py-5 sm:px-6">
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Play className="h-4 w-4 shrink-0 text-emerald-500" />
-                  Run agents — solo runs one agent. Pipeline runs the agents you pick, in
-                  the order you pick them, feeding each output into the next agent.
-                </p>
-
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="bld-h text-lg">Mission control</h3>
+                <p role="status" className="bld-note">{running ? "Running…" : result ? "Last run complete" : ""}</p>
+              </div>
+              <p className="bld-note">Solo runs one agent. Pipeline runs the agents you pick, in that order, and hands each answer to the next.</p>
+              <div className="mt-5 space-y-5">
                 <div className="space-y-2">
                   <Label className={FIELD_LABEL}>Run mode</Label>
                   <SegmentedControl
@@ -2056,10 +1754,10 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                         return (
                           <label
                             key={a.id}
-                            className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border px-3 py-2 text-sm backdrop-blur transition ${
+                            className={`flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-2 text-sm transition ${
                               order >= 0
-                                ? "border-emerald-400/60 bg-emerald-500/10 text-foreground"
-                                : "border-border bg-background/50 text-foreground/80 hover:border-emerald-400/40"
+                                ? "border-primary/60 bg-primary/10 text-foreground"
+                                : "border-border bg-background text-foreground/80 hover:border-primary/40"
                             }`}
                           >
                             <Checkbox
@@ -2074,7 +1772,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                               className="h-8 w-8 shrink-0 object-contain"
                             />
                             {order >= 0 && (
-                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-[10px] font-bold text-white">
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                                 {order + 1}
                               </span>
                             )}
@@ -2091,7 +1789,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
 
                 {/* Avatar chain — the run, as characters */}
                 {vizAgents.length > 0 && (
-                  <div className="min-w-0 rounded-3xl border border-border bg-muted/40 px-4 py-3.5 backdrop-blur">
+                  <div className="min-w-0 border-y border-border py-4">
                     <p className={FIELD_LABEL}>
                       {runMode === "pipeline" ? "Run sequence" : "On deck"}
                     </p>
@@ -2102,29 +1800,20 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           <span key={a.id} className="flex items-center">
                             <span className="flex flex-col items-center gap-1">
                               <span
-                                className={`relative block rounded-full ${
-                                  running ? "ca-avatar-live" : ""
-                                }`}
-                                style={
-                                  running ? { animationDelay: `${i * 0.22}s` } : undefined
-                                }
+                                className="relative block"
                               >
                                 <img
                                   src={personaForModel(a.model).img}
                                   alt={a.name}
-                                  className={`h-12 w-12 rounded-full object-contain ring-2 ${
-                                    done
-                                      ? "ring-emerald-400"
-                                      : "ring-border"
-                                  } shadow-[0_8px_18px_rgba(6,78,59,0.18)]`}
+                                  className={`h-12 w-12 object-contain ${running ? "animate-pulse" : ""}`}
                                 />
                                 {done && (
-                                  <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-background">
+                                  <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-white ring-2 ring-background">
                                     <Check className="h-3 w-3" />
                                   </span>
                                 )}
                               </span>
-                              <span className="max-w-[4.5rem] truncate text-[10px] font-medium text-muted-foreground">
+                              <span className="max-w-[4.5rem] truncate text-xs font-medium text-muted-foreground">
                                 {a.name}
                               </span>
                             </span>
@@ -2139,16 +1828,10 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                               >
                                 <path
                                   d="M1 5 H29 M25 1.5 L30 5 L25 8.5"
-                                  stroke={done ? "#10b981" : "#6ee7b7"}
+                                  stroke="hsl(var(--primary))"
                                   strokeWidth="2"
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
-                                  strokeDasharray="5 4"
-                                  style={
-                                    running
-                                      ? { animation: "ca-dashflow 0.8s linear infinite" }
-                                      : undefined
-                                  }
                                 />
                               </svg>
                             )}
@@ -2176,7 +1859,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                 <Button
                   onClick={handleRun}
                   disabled={running || agents.length === 0}
-                  className="w-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 py-6 text-base font-semibold text-white shadow-[0_10px_26px_rgba(16,185,129,0.4)] transition hover:from-emerald-600 hover:to-teal-600 disabled:shadow-none"
+                  className="w-full rounded-md bg-primary py-6 text-base font-semibold text-primary-foreground transition hover:bg-primary/85 disabled:shadow-none"
                 >
                   {running ? (
                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -2189,7 +1872,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                 {result && (
                   <div className="space-y-3">
                     <p className={FIELD_LABEL}>
-                      Results · {result.steps.length} step{result.steps.length === 1 ? "" : "s"}
+                      {tt("Results ({0})", result.steps.length)}
                     </p>
                     {result.steps.map((step, i) => {
                       const stepAgent = agents.find((a) => a.id === step.agent_id);
@@ -2211,39 +1894,36 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       return (
                       <div
                         key={`${step.agent_id}-${i}`}
-                        className="ca-fadeup rounded-3xl border border-border bg-card/60 p-4 shadow-[0_8px_24px_rgba(6,78,59,0.06)] backdrop-blur"
-                        style={{ animationDelay: `${i * 140}ms` }}
+                        className="rounded-md border border-border bg-card p-4"
                       >
                         <div className="flex items-center gap-2.5">
                           <img
                             src={personaForModel(step.model).img}
                             alt=""
-                            className="h-9 w-9 shrink-0 rounded-full object-contain ring-2 ring-emerald-400/50"
+                            className="h-9 w-9 shrink-0 rounded-md object-contain"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold text-foreground">
                               {step.name}
                             </p>
-                            <p className="truncate text-[11px] text-muted-foreground">
-                              {personaForModel(step.model).role} · Step{" "}
-                              {String(i + 1).padStart(2, "0")}
+                            <p className="truncate text-xs text-muted-foreground">
+                              {tt(personaForModel(step.model).role)}
                             </p>
                           </div>
-                          <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          <span className="flex shrink-0 items-center gap-1 rounded-md bg-primary/15 px-2.5 py-0.5 text-xs font-semibold bld-accent">
                             <Check className="h-3 w-3" />
                             Done
                           </span>
                         </div>
-                        <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
+                        <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-xs text-muted-foreground">
                           <span>
-                            {stepTokens} tokens · {step.prompt_tokens} in /{" "}
-                            {step.completion_tokens} out
+                            {tt("{0} tokens ({1} in, {2} out)", stepTokens, step.prompt_tokens, step.completion_tokens)}
                           </span>
-                          <span>{stepCredits.toFixed(2)} credits</span>
+                          <span>{tt("{0} credits", stepCredits.toFixed(2))}</span>
                         </p>
                         {stepIntegrations.length > 0 && (
                           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] font-medium text-muted-foreground">
+                            <span className="text-xs font-medium text-muted-foreground">
                               Send to
                             </span>
                             {stepIntegrations.map(({ key, label, icon: SendIcon }) => {
@@ -2254,7 +1934,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => sendStepToApp(step, key)}
-                                  className="flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-700 backdrop-blur transition hover:bg-emerald-500/20 disabled:opacity-60 dark:text-emerald-300"
+                                  className="flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold bld-accent transition hover:bg-primary/20 disabled:opacity-60"
                                 >
                                   {busy ? (
                                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -2279,9 +1959,9 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       return (
                         <div
                           key={`pending-action-${idx}`}
-                          className="ca-fadeup rounded-3xl border border-emerald-500/40 bg-emerald-500/5 p-4 shadow-[0_8px_24px_rgba(6,78,59,0.06)] backdrop-blur"
+                          className="rounded-md border border-primary/40 bg-primary/5 p-4"
                         >
-                          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                          <p className="flex items-center gap-1.5 text-xs font-semibold bld-accent">
                             {pa.tool === "feed_post" ? (
                               <>
                                 <Share2 className="h-3.5 w-3.5" />
@@ -2312,13 +1992,13 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                           )}
                           {pa.tool !== "feed_post" ? (
                             st === "done" ? (
-                              <p className="mt-3 flex items-start gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                              <p className="mt-3 flex items-start gap-1.5 text-sm font-semibold bld-accent">
                                 <Check className="mt-0.5 h-4 w-4 shrink-0" />
                                 {stAnswer ?? "Done."}
                               </p>
                             ) : st === "cancelled" ? (
                               <p className="mt-3 text-sm text-muted-foreground">
-                                Cancelled — nothing was done.
+                                Cancelled. Nothing was done.
                               </p>
                             ) : (
                               <div className="mt-3 space-y-2">
@@ -2327,7 +2007,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                     type="button"
                                     disabled={st === "posting"}
                                     onClick={() => handleConfirmAction(idx, pa)}
-                                    className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-1.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)] transition hover:from-emerald-600 hover:to-teal-600 disabled:opacity-60"
+                                    className="flex items-center gap-1.5 rounded-md bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/85 disabled:opacity-60"
                                   >
                                     {st === "posting" ? (
                                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2340,26 +2020,26 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                     type="button"
                                     disabled={st === "posting"}
                                     onClick={() => handleCancelAction(idx)}
-                                    className="rounded-full border border-border bg-card/60 px-4 py-1.5 text-xs font-semibold text-muted-foreground backdrop-blur transition hover:text-foreground disabled:opacity-60"
+                                    className="rounded-md border border-border bg-card px-4 py-1.5 text-xs font-semibold text-muted-foreground transition hover:text-foreground disabled:opacity-60"
                                   >
                                     Cancel
                                   </button>
                                 </div>
                                 {st === "error" && stErr ? (
-                                  <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                                  <p className="text-xs font-medium text-destructive">
                                     {stErr}
                                   </p>
                                 ) : null}
                               </div>
                             )
                           ) : st === "posted" ? (
-                            <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                            <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold bld-accent">
                               <Check className="h-4 w-4" />
-                              Posted to the feed ✓
+                              Posted to the feed
                             </p>
                           ) : st === "cancelled" ? (
                             <p className="mt-3 text-sm text-muted-foreground">
-                              Cancelled — nothing was posted.
+                              Cancelled. Nothing was posted.
                             </p>
                           ) : (
                             <div className="mt-3 space-y-2">
@@ -2368,7 +2048,7 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                   type="button"
                                   disabled={st === "posting"}
                                   onClick={() => handleConfirmAction(idx, pa)}
-                                  className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-1.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)] transition hover:from-emerald-600 hover:to-teal-600 disabled:opacity-60"
+                                  className="flex items-center gap-1.5 rounded-md bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/85 disabled:opacity-60"
                                 >
                                   {st === "posting" ? (
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2381,13 +2061,13 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                                   type="button"
                                   disabled={st === "posting"}
                                   onClick={() => handleCancelAction(idx)}
-                                  className="rounded-full border border-border bg-card/60 px-4 py-1.5 text-xs font-semibold text-muted-foreground backdrop-blur transition hover:text-foreground disabled:opacity-60"
+                                  className="rounded-md border border-border bg-card px-4 py-1.5 text-xs font-semibold text-muted-foreground transition hover:text-foreground disabled:opacity-60"
                                 >
                                   Cancel
                                 </button>
                               </div>
                               {st === "error" && stErr ? (
-                                <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                                <p className="text-xs font-medium text-destructive">
                                   {stErr}
                                 </p>
                               ) : null}
@@ -2397,27 +2077,17 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                       );
                     })}
                     <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 bld-accent" />
                       The full answer is in your Genius chat.
                     </p>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-full border border-border bg-muted/50 px-5 py-3 text-sm text-muted-foreground backdrop-blur">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-border bg-muted/50 px-5 py-3 text-sm text-muted-foreground">
                       <span>
-                        Total tokens:{" "}
-                        <strong className="font-semibold text-foreground">
-                          {result.usage.prompt_tokens + result.usage.completion_tokens}
-                        </strong>{" "}
-                        <span className="text-xs text-muted-foreground">
-                          ({result.usage.prompt_tokens} in / {result.usage.completion_tokens}{" "}
-                          out)
-                        </span>
+                        {tt("{0} tokens ({1} in, {2} out)", result.usage.prompt_tokens + result.usage.completion_tokens, result.usage.prompt_tokens, result.usage.completion_tokens)}
                       </span>
-                      <span className="ml-auto">
-                        Credits charged:{" "}
-                        <strong className="font-semibold text-foreground">
-                          {Number(result.credits.charged).toFixed(2)}
-                        </strong>
+                      <span className="ms-auto text-foreground">
+                        {tt("{0} credits used", Number(result.credits.charged).toFixed(2))}
                         {result.credits.balance != null &&
-                          ` · New balance: ${Number(result.credits.balance).toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+                          `, ${tt("{0} left", Number(result.credits.balance).toLocaleString(ttLocale(), { maximumFractionDigits: 2 }))}`}
                       </span>
                     </div>
                   </div>
@@ -2426,13 +2096,12 @@ export function SFHCallAgentsClassic({ botLink }: SFHCallAgentsProps = {}) {
                 {/* Task queue — unified into Mission Control (the former
                     standalone Task pipeline section lives here now) */}
                 <div className="border-t border-border pt-5">
-                  <TaskPipeline agents={agents} onRunComplete={refreshAfterQueueRun} embedded />
+                  <TaskPipeline agents={agents} onRunComplete={refreshAfterQueueRun} />
                 </div>
               </div>
             </div>
           </section>
         </div>
-      </div>
     </div>
   );
 }

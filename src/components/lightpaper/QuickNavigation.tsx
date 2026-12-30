@@ -103,7 +103,7 @@ export function QuickNavigation({ isOpen, onClose, onSelectProject }: QuickNavig
           >
             <Star className={cn(
               "h-4 w-4",
-              isFavorite(project.id) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"
+              isFavorite(project.id) ? "fill-primary text-primary" : "text-muted-foreground"
             )} />
           </Button>
         </div>

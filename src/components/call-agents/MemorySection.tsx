@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Brain, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -16,10 +16,7 @@ const MAX_TITLE = 80;
 const MAX_CONTENT = 500;
 const FIRST = 8;
 
-const LABEL =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
-const PILL =
-  "flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-foreground ring-1 ring-border transition hover:bg-muted disabled:opacity-50";
+const PILL = "bld-quiet bld-sm";
 
 interface Draft {
   id: string | null; // null while adding a new note
@@ -55,7 +52,7 @@ export function MemorySection() {
   };
 
   const form = draft && (
-    <div className="space-y-1.5 rounded-xl px-2 py-1.5">
+    <div className="space-y-1.5 py-2.5">
       <Input
         aria-label="Name of the note"
         placeholder="Name, e.g. Main product"
@@ -90,40 +87,39 @@ export function MemorySection() {
   );
 
   return (
-    <section aria-label="Memory">
-      <div className="mt-5 flex items-center gap-2">
-        <Brain className="h-3.5 w-3.5 text-primary" />
-        <p className={LABEL}>Memory</p>
+    <section aria-label="Memory" className="ag-sec">
+      <div className="flex items-center gap-2">
+        <h2 className="bld-label">Memory</h2>
         <button
           type="button"
           aria-label="Add a note"
-          className="ml-auto rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          className="bld-icon bld-sm ms-auto"
           onClick={() => setDraft({ id: null, title: "", content: "" })}
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
       </div>
-      <div className="mt-2 space-y-1">
+      <div className="mt-1 divide-y divide-border">
         {draft?.id === null && form}
         {isError && (
-          <p className="px-1 py-1 text-[11px] text-destructive">
+          <p className="py-1 text-xs text-destructive">
             Your saved notes could not be loaded.
           </p>
         )}
         {!isError && notes.length === 0 && !draft && (
-          <p className="px-1 py-1 text-[11px] leading-snug text-muted-foreground">
+          <p className="bld-note py-1">
             Nothing saved yet. Tell an agent about your business and ask it
             to remember, or add a note here.
           </p>
         )}
         {(showAll ? notes : notes.slice(0, FIRST)).map((note) =>
           draft?.id === note.id ? <div key={note.id}>{form}</div> : (
-            <div key={note.id} className="rounded-xl px-2 py-1.5">
+            <div key={note.id} className="py-2.5">
               <p className="break-words text-xs font-medium text-foreground">
                 {note.title}
               </p>
               <p
-                className="line-clamp-3 break-words text-[11px] leading-snug text-muted-foreground"
+                className="bld-note line-clamp-3 break-words"
                 title={note.content}
               >
                 {note.content}
@@ -145,7 +141,7 @@ export function MemorySection() {
                   type="button"
                   disabled={remove.isPending}
                   className={armed === note.id
-                    ? "flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-[11px] font-semibold text-destructive-foreground transition hover:opacity-90 disabled:opacity-50"
+                    ? `${PILL} bld-danger`
                     : PILL}
                   onClick={() => onDelete(note)}
                 >
@@ -159,7 +155,7 @@ export function MemorySection() {
         {notes.length > FIRST && (
           <button
             type="button"
-            className="px-2 py-1 text-[11px] font-semibold text-primary"
+            className="bld-accent py-2 text-xs font-semibold"
             onClick={() => setShowAll(!showAll)}
           >
             {showAll ? "Show fewer" : `Show all ${notes.length}`}

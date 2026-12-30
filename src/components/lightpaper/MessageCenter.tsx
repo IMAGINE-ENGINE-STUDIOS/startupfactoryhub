@@ -63,7 +63,7 @@ const typeConfig = {
   success: { icon: CheckCircle, color: "text-emerald-500", bg: "bg-emerald-500/10" },
   error: { icon: AlertTriangle, color: "text-destructive", bg: "bg-destructive/10" },
   info: { icon: Info, color: "text-primary", bg: "bg-primary/10" },
-  warning: { icon: AlertTriangle, color: "text-yellow-500", bg: "bg-yellow-500/10" },
+  warning: { icon: AlertTriangle, color: "text-foreground", bg: "bg-muted" },
 };
 
 export function MessageCenterButton() {

@@ -187,7 +187,7 @@ export default function Modeler3D() {
         </>
       )}
 
-      {notice && <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">{notice}</p>}
+      {notice && <p className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">{notice}</p>}
 
       {phase === "done" && modelUrl && (
         <div className="space-y-3">

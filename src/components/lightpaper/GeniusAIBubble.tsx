@@ -1022,7 +1022,7 @@ IMPORTANT:
                 <div className="flex gap-2 pt-2 border-t border-emerald-500/20">
                   <button
                     onClick={handleApproveOutline}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 text-white text-xs font-semibold hover:from-emerald-600 hover:to-cyan-600 transition-all"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:from-emerald-600 hover:to-cyan-600 transition-all"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" /> {t("genius.approveOutline")}
                   </button>
@@ -1050,7 +1050,7 @@ IMPORTANT:
                   </div>
                   <button
                     onClick={handleStop}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-500/20 text-red-500 text-[10px] font-semibold hover:bg-red-500/30 transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-destructive/20 text-destructive text-[10px] font-semibold hover:bg-destructive/30 transition-colors"
                   >
                     <Square className="h-3 w-3" /> {t("genius.stop")}
                   </button>
@@ -1118,7 +1118,7 @@ IMPORTANT:
                 </div>
                 <div className="w-full h-2 rounded-full bg-emerald-500/20 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-emerald-500 to-cyan-500 rounded-full"
+                    className="h-full bg-primary rounded-full"
                     style={{ width: `${(stoppedAtChapter / totalChapters) * 100}%` }}
                   />
                 </div>
@@ -1128,7 +1128,7 @@ IMPORTANT:
                       {i < stoppedAtChapter ? (
                         <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                       ) : i === stoppedAtChapter ? (
-                        <Square className="h-3 w-3 text-yellow-500" />
+                        <Square className="h-3 w-3 text-muted-foreground" />
                       ) : (
                         <span className="w-3 h-3 rounded-full border border-current flex-shrink-0" />
                       )}
@@ -1210,7 +1210,7 @@ IMPORTANT:
                   <button
                     onClick={() => handleSubmit()}
                     disabled={phase === "loading" || !input.trim()}
-                    className="h-8 w-8 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 flex items-center justify-center disabled:opacity-40 transition-all"
+                    className="h-8 w-8 rounded-full bg-primary hover:bg-primary/85 flex items-center justify-center disabled:opacity-40 transition-all"
                   >
                     {phase === "loading" ? (
                       <Loader2 className="h-4 w-4 text-white animate-spin" />

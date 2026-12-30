@@ -80,7 +80,7 @@ export function GeniusTaskRegistry({ isOpen, onClose, isDarkMode, onLoadContent 
       case "done":
         return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />;
       case "failed":
-        return <AlertCircle className="h-3.5 w-3.5 text-red-500" />;
+        return <AlertCircle className="h-3.5 w-3.5 text-destructive" />;
     }
   };
 

@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -274,7 +273,7 @@ export function LightPaperSpreadsheet() {
 
   return (
     <>
-      <Card className="p-6">
+      <div className="flex h-full min-h-0 flex-col bg-card">
         <CollapsibleToolbar>
           <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
             {/* Formatting */}
@@ -396,8 +395,7 @@ export function LightPaperSpreadsheet() {
         {/* Optimized Spreadsheet with infinite scroll */}
         <div 
           ref={scrollContainerRef}
-          className={`overflow-auto border rounded-lg mt-4 ${isMobile ? 'text-sm' : ''}`} 
-          style={{ maxHeight: isMobile ? '400px' : '600px' }}
+          className={`min-h-0 flex-1 overflow-auto ${isMobile ? 'text-sm' : ''}`}
         >
           <table className="w-full border-collapse">
             <thead className="sticky top-0 z-10">
@@ -427,14 +425,14 @@ export function LightPaperSpreadsheet() {
         </div>
 
         {selectedCell && (
-          <div className="mt-4 p-3 bg-muted rounded-lg">
-            <div className="text-sm font-medium mb-1">Selected Cell: {selectedCell}</div>
-            <div className="text-xs text-muted-foreground">
+          <div className="flex shrink-0 items-center gap-3 border-t border-border px-4 py-2 text-xs">
+            <div className="font-mono font-semibold">{selectedCell}</div>
+            <div className="text-muted-foreground">
               {data[selectedCell]?.formula ? `Formula: ${data[selectedCell].formula}` : "Enter = to start a formula"}
             </div>
           </div>
         )}
-      </Card>
+      </div>
 
       <ScientificCalculator
         isOpen={showCalculator}

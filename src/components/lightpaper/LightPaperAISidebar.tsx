@@ -162,7 +162,7 @@ export default function LightPaperAISidebar({ docKey, getDocument, onApply }: Pr
     return (
       <button
         onClick={() => setOpen(true)}
-        className="no-print fixed left-0 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-2 rounded-r-lg border border-l-0 bg-background px-1.5 py-3 shadow-md hover:bg-muted"
+        className="no-print absolute left-0 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-2 rounded-r-lg border border-l-0 bg-background px-1.5 py-3 shadow-md hover:bg-muted"
         aria-label="Open Genius AI"
         title="Genius AI (Ctrl+J)"
       >

@@ -54,8 +54,8 @@ const changeTypeConfig = {
   autosave: {
     icon: Zap,
     label: "Auto-saved",
-    color: "text-blue-500",
-    bg: "bg-blue-500/10 border-blue-500/20",
+    color: "text-primary",
+    bg: "bg-primary/10 border-primary/20",
   },
   manual: {
     icon: Save,
@@ -66,14 +66,14 @@ const changeTypeConfig = {
   upload: {
     icon: Upload,
     label: "Uploaded",
-    color: "text-purple-500",
-    bg: "bg-purple-500/10 border-purple-500/20",
+    color: "text-primary",
+    bg: "bg-primary/10 border-primary/20",
   },
   restore: {
     icon: RotateCcw,
     label: "Restored",
-    color: "text-orange-500",
-    bg: "bg-orange-500/10 border-orange-500/20",
+    color: "text-primary",
+    bg: "bg-primary/10 border-primary/20",
   },
   initial: {
     icon: FileText,
@@ -188,7 +188,7 @@ export function VersionHistoryPanel({
             </div>
             <div className="h-3 w-px bg-border" />
             <div className="flex items-center gap-1">
-              <Zap className="h-3 w-3 text-blue-500" />
+              <Zap className="h-3 w-3 text-primary" />
               <span>Auto-saves every 2s</span>
             </div>
           </div>

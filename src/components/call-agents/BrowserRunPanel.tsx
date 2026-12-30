@@ -132,7 +132,7 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
   return (
     <section
       aria-label="Live browser"
-      className="max-h-[62%] shrink-0 overflow-y-auto border-t border-border bg-card/60 px-4 py-3"
+      className="max-h-[62%] shrink-0 overflow-y-auto border-t border-border bg-background px-4 py-3"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Globe className="h-4 w-4 shrink-0 text-primary" />
@@ -150,7 +150,7 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 rounded-full px-2"
+                className="h-7 rounded-md px-2"
                 aria-label={large ? "Make the browser smaller" : "Make the browser larger"}
                 onClick={() => setLarge((v) => !v)}
               >
@@ -158,14 +158,14 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
               </Button>
             )}
             {theirs ? (
-              <Button size="sm" className="h-7 rounded-full px-3 text-xs" disabled={busy} onClick={() => void act("give_back")}>
+              <Button size="sm" className="h-7 rounded-md px-3 text-xs" disabled={busy} onClick={() => void act("give_back")}>
                 Give it back
               </Button>
             ) : (
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 rounded-full px-3 text-xs"
+                className="h-7 rounded-md px-3 text-xs"
                 disabled={busy || !frame}
                 onClick={() => void act("take_over")}
               >
@@ -175,7 +175,7 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
             <Button
               size="sm"
               variant="outline"
-              className="h-7 rounded-full px-3 text-xs text-destructive"
+              className="h-7 rounded-md px-3 text-xs text-destructive"
               disabled={busy || !view}
               onClick={() => void act("stop")}
             >
@@ -192,7 +192,7 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
       )}
 
       {waiting && (
-        <div role="status" className="mt-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5">
+        <div role="status" className="mt-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2.5">
           <p className="whitespace-pre-wrap break-words text-sm font-medium text-foreground">
             {waiting.kind === "confirm" ? `${waiting.text}?` : waiting.text}
           </p>
@@ -209,10 +209,10 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
           {waiting.why && <p className="mt-1 text-xs text-muted-foreground">{waiting.why}</p>}
           {waiting.kind === "confirm" && (
             <div className="mt-2 flex gap-2">
-              <Button size="sm" className="h-7 rounded-full px-3 text-xs" disabled={busy} onClick={() => void act("yes")}>
+              <Button size="sm" className="h-7 rounded-md px-3 text-xs" disabled={busy} onClick={() => void act("yes")}>
                 Yes, do it
               </Button>
-              <Button size="sm" variant="outline" className="h-7 rounded-full px-3 text-xs" disabled={busy} onClick={() => void act("no")}>
+              <Button size="sm" variant="outline" className="h-7 rounded-md px-3 text-xs" disabled={busy} onClick={() => void act("no")}>
                 No
               </Button>
             </div>
@@ -230,9 +230,9 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
                 onChange={(e) => setReply(e.target.value)}
                 placeholder="Your answer"
                 aria-label="Your answer"
-                className="h-8 rounded-full text-xs"
+                className="h-8 rounded-md text-xs"
               />
-              <Button size="sm" type="submit" className="h-8 rounded-full px-3 text-xs" disabled={busy || !reply.trim()}>
+              <Button size="sm" type="submit" className="h-8 rounded-md px-3 text-xs" disabled={busy || !reply.trim()}>
                 Send
               </Button>
             </form>
@@ -241,7 +241,7 @@ export function BrowserRunPanel({ taskId }: { taskId: string }) {
       )}
 
       <div className={`mt-2 grid gap-3 ${large ? "" : "md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
-        <div className="aspect-[16/10] overflow-hidden rounded-xl border border-border bg-muted">
+        <div className="aspect-[16/10] overflow-hidden rounded-md border border-border bg-muted">
           {frame && !ended ? (
             <iframe
               title="Live browser"

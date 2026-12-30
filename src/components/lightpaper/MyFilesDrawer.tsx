@@ -221,7 +221,7 @@ export default function MyFilesDrawer({
                         </div>
                         <Button variant="ghost" size="icon" className="flex-shrink-0"
                           onClick={(e) => { e.stopPropagation(); toggleFavorite(project.id); }}>
-                          <Star className={cn("h-4 w-4", isFavorite(project.id) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground")} />
+                          <Star className={cn("h-4 w-4", isFavorite(project.id) ? "fill-primary text-primary" : "text-muted-foreground")} />
                         </Button>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>

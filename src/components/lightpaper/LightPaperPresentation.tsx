@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Trash2, ChevronLeft, ChevronRight, Play, Download, Upload, ImageIcon, Keyboard } from "lucide-react";
+import { Plus, Trash2, ChevronLeft, ChevronRight, Play, Download, ImageIcon, Keyboard } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
-import { useIsMobile } from "@/hooks/use-mobile";
+import "@/components/build/build.css";
 
 interface Slide {
   id: string;
@@ -40,7 +39,6 @@ export function LightPaperPresentation() {
   const [isPresenting, setIsPresenting] = useState(false);
   const [showShortcutsDialog, setShowShortcutsDialog] = useState(false);
   const [projectTitle, setProjectTitle] = useState("Untitled Presentation");
-  const isMobile = useIsMobile();
 
   // Keyboard shortcuts
   useKeyboardShortcuts([
@@ -145,57 +143,97 @@ export function LightPaperPresentation() {
   };
 
   return (
-    <div className="space-y-4">
+    <div>
       {!isPresenting ? (
         <>
-          <Card className="p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={exportPresentation}>
-                  <Download className="h-4 w-4 mr-1" />
-                  Export
-                </Button>
-                <Button variant="outline" size="sm" onClick={addSlide}>
-                  <Plus className="h-4 w-4 mr-1" />
-                  Add Slide
-                </Button>
-                <Button variant="outline" size="sm" onClick={deleteSlide}>
-                  <Trash2 className="h-4 w-4 mr-1" />
-                  Delete
-                </Button>
-                <Button variant="outline" size="sm" onClick={exportPresentation}>
-                  <Download className="h-4 w-4 mr-1" />
-                  Export
-                </Button>
-                <Button variant="outline" size="sm" onClick={handleImageUpload}>
-                  <ImageIcon className="h-4 w-4 mr-1" />
-                  Add Image
-                </Button>
+          <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2 md:px-6">
+            <button type="button" className="bld-quiet" onClick={addSlide}><Plus className="h-4 w-4" /> Add slide</button>
+            <button type="button" className="bld-quiet" onClick={handleImageUpload}><ImageIcon className="h-4 w-4" /> Add image</button>
+            <button type="button" className="bld-quiet" onClick={deleteSlide}><Trash2 className="h-4 w-4" /> Delete</button>
+            <button type="button" className="bld-quiet" onClick={exportPresentation}><Download className="h-4 w-4" /> Export</button>
+            <div className="flex items-center gap-1 sm:ms-auto">
+              <button type="button" className="bld-icon border-0" onClick={() => setShowShortcutsDialog(true)} title="Shortcuts" aria-label="Shortcuts"><Keyboard className="h-4 w-4" /></button>
+              <button type="button" className="bld-icon border-0" onClick={prevSlide} disabled={currentSlideIndex === 0} aria-label="Previous slide"><ChevronLeft className="h-4 w-4" /></button>
+              <span className="text-sm tabular-nums">{currentSlideIndex + 1} / {slides.length}</span>
+              <button type="button" className="bld-icon border-0" onClick={nextSlide} disabled={currentSlideIndex === slides.length - 1} aria-label="Next slide"><ChevronRight className="h-4 w-4" /></button>
+              <button type="button" className="bld-btn ms-2" onClick={() => setIsPresenting(true)}><Play className="h-4 w-4" /> Present</button>
+            </div>
+          </div>
+
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="min-w-0 space-y-4 p-3 md:p-6">
+              <div
+                className="flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-lg border border-border p-[6%] text-center"
+                style={{ backgroundColor: currentSlide.backgroundColor, color: currentSlide.textColor }}
+              >
+                <div className={`relative z-10 ${
+                  currentSlide.animation === "fade" ? "animate-fade-in" :
+                  currentSlide.animation === "slide" ? "animate-slide-in-right" :
+                  currentSlide.animation === "zoom" ? "animate-scale-in" : ""
+                }`}>
+                  <h1 className="mb-[0.5em] text-2xl font-bold md:text-4xl xl:text-5xl">{currentSlide.title}</h1>
+                  {currentSlide.imageUrl && (
+                    <img src={currentSlide.imageUrl} alt="Slide" className="mx-auto mb-4 max-h-[300px] max-w-full rounded-lg object-contain" />
+                  )}
+                  <p className="max-w-3xl whitespace-pre-wrap text-sm md:text-xl">{currentSlide.content}</p>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => setShowShortcutsDialog(true)}>
-                  <Keyboard className="h-4 w-4 mr-1" />
-                  {!isMobile && "Shortcuts"}
-                </Button>
-                <Button variant="outline" size="sm" onClick={prevSlide} disabled={currentSlideIndex === 0}>
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <span className="text-sm">
-                  {currentSlideIndex + 1} / {slides.length}
-                </span>
-                <Button variant="outline" size="sm" onClick={nextSlide} disabled={currentSlideIndex === slides.length - 1}>
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-                <Button onClick={() => setIsPresenting(true)} className="ml-4">
-                  <Play className="h-4 w-4 mr-1" />
-                  Present
-                </Button>
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                {slides.map((slide, index) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => setCurrentSlideIndex(index)}
+                    aria-current={index === currentSlideIndex}
+                    className={`aspect-video w-32 flex-shrink-0 rounded border-2 ${index === currentSlideIndex ? "border-primary" : "border-border"}`}
+                    style={{ backgroundColor: slide.backgroundColor }}
+                  >
+                    <span className="block truncate p-2 text-xs" style={{ color: slide.textColor }}>{slide.title}</span>
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 mb-4">
+            <div className="space-y-4 border-t border-border p-3 md:p-6 lg:border-s lg:border-t-0">
               <div>
-                <label className="text-sm font-medium mb-1 block">Layout</label>
+                <label className="bld-label mb-1.5 block">Title</label>
+                <Input
+                  value={currentSlide.title}
+                  onChange={(e) => updateSlide({ title: e.target.value })}
+                  placeholder="Slide title"
+                />
+              </div>
+              <div>
+                <label className="bld-label mb-1.5 block">Content</label>
+                <Textarea
+                  value={currentSlide.content}
+                  onChange={(e) => updateSlide({ content: e.target.value })}
+                  placeholder="Slide content"
+                  rows={6}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="bld-label mb-1.5 block">Background</label>
+                <input
+                  type="color"
+                  value={currentSlide.backgroundColor}
+                  onChange={(e) => updateSlide({ backgroundColor: e.target.value })}
+                  className="w-full h-10 cursor-pointer rounded"
+                />
+              </div>
+              <div>
+                <label className="bld-label mb-1.5 block">Text color</label>
+                <input
+                  type="color"
+                  value={currentSlide.textColor}
+                  onChange={(e) => updateSlide({ textColor: e.target.value })}
+                  className="w-full h-10 cursor-pointer rounded"
+                />
+              </div>
+              </div>
+              <div>
+                <label className="bld-label mb-1.5 block">Layout</label>
                 <Select value={currentSlide.layout} onValueChange={(value) => updateSlide({ layout: value as Slide["layout"] })}>
                   <SelectTrigger>
                     <SelectValue />
@@ -209,7 +247,7 @@ export function LightPaperPresentation() {
                 </Select>
               </div>
               <div>
-                <label className="text-sm font-medium mb-1 block">Animation</label>
+                <label className="bld-label mb-1.5 block">Animation</label>
                 <Select value={currentSlide.animation || "none"} onValueChange={(value) => updateSlide({ animation: value as Slide["animation"] })}>
                   <SelectTrigger>
                     <SelectValue />
@@ -223,7 +261,7 @@ export function LightPaperPresentation() {
                 </Select>
               </div>
               <div>
-                <label className="text-sm font-medium mb-1 block">Transition</label>
+                <label className="bld-label mb-1.5 block">Transition</label>
                 <Select value={currentSlide.transition || "fade"} onValueChange={(value) => updateSlide({ transition: value as Slide["transition"] })}>
                   <SelectTrigger>
                     <SelectValue />
@@ -237,90 +275,6 @@ export function LightPaperPresentation() {
                 </Select>
               </div>
             </div>
-
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <label className="text-sm font-medium mb-1 block">Background</label>
-                <input
-                  type="color"
-                  value={currentSlide.backgroundColor}
-                  onChange={(e) => updateSlide({ backgroundColor: e.target.value })}
-                  className="w-full h-10 cursor-pointer rounded"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1 block">Text Color</label>
-                <input
-                  type="color"
-                  value={currentSlide.textColor}
-                  onChange={(e) => updateSlide({ textColor: e.target.value })}
-                  className="w-full h-10 cursor-pointer rounded"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="text-sm font-medium mb-1 block">Title</label>
-                <Input
-                  value={currentSlide.title}
-                  onChange={(e) => updateSlide({ title: e.target.value })}
-                  placeholder="Slide title"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1 block">Content</label>
-                <Textarea
-                  value={currentSlide.content}
-                  onChange={(e) => updateSlide({ content: e.target.value })}
-                  placeholder="Slide content"
-                  rows={6}
-                />
-              </div>
-            </div>
-          </Card>
-
-          {/* Slide Preview */}
-          <Card
-            className="p-12 min-h-[400px] flex flex-col justify-center items-center text-center"
-              style={{
-                backgroundColor: currentSlide.backgroundColor,
-                color: currentSlide.textColor
-              }}
-            >
-              <div className={`relative z-10 ${
-                currentSlide.animation === "fade" ? "animate-fade-in" :
-                currentSlide.animation === "slide" ? "animate-slide-in-right" :
-                currentSlide.animation === "zoom" ? "animate-scale-in" : ""
-              }`}>
-                <h1 className="text-5xl font-bold mb-6">{currentSlide.title}</h1>
-                {currentSlide.imageUrl && (
-                  <img 
-                    src={currentSlide.imageUrl} 
-                    alt="Slide" 
-                    className="max-w-full max-h-[300px] object-contain mx-auto mb-6 rounded-lg"
-                  />
-                )}
-                <p className="text-2xl whitespace-pre-wrap max-w-3xl">{currentSlide.content}</p>
-              </div>
-            </Card>
-
-          {/* Thumbnail Strip */}
-          <div className="flex gap-2 overflow-x-auto pb-2">
-            {slides.map((slide, index) => (
-              <button
-                key={slide.id}
-                onClick={() => setCurrentSlideIndex(index)}
-                className={`flex-shrink-0 w-32 h-20 rounded border-2 transition-all ${
-                  index === currentSlideIndex ? "border-primary scale-105" : "border-border"
-                }`}
-                style={{ backgroundColor: slide.backgroundColor }}
-              >
-                <div className="p-2 text-xs truncate" style={{ color: slide.textColor }}>
-                  {slide.title}
-                </div>
-              </button>
-            ))}
           </div>
         </>
       ) : (

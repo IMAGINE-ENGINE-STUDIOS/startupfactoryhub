@@ -209,9 +209,9 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
   return (
     <div className="h-full flex flex-col border-l bg-card">
       {/* Header */}
-      <div className="flex items-center justify-between p-3 border-b bg-gradient-to-r from-emerald-500/10 to-cyan-500/10">
+      <div className="flex items-center justify-between p-3 border-b bg-background">
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center">
+          <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
             <Sparkles className="h-4 w-4 text-white" />
           </div>
           <div>
@@ -233,7 +233,7 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
       <ScrollArea className="flex-1 p-3">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center py-8">
-            <div className="h-16 w-16 rounded-full bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 flex items-center justify-center mb-4">
+            <div className="h-16 w-16 rounded-full bg-primary/15 flex items-center justify-center mb-4">
               <img src={sfhLogo} alt="SFH" className="h-8 w-8 object-contain" />
             </div>
             <p className="text-sm font-medium text-foreground mb-1">How can I help?</p>
@@ -343,7 +343,7 @@ export default function GeniusAIChat({ isOpen, onClose, onInsertText }: GeniusAI
             type="submit"
             size="icon"
             disabled={isLoading || !input.trim()}
-            className="bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 flex-shrink-0"
+            className="bg-primary hover:bg-primary/85 flex-shrink-0"
           >
             <Send className="h-4 w-4" />
           </Button>

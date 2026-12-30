@@ -102,16 +102,16 @@ export default function BrochureCreator() {
 
   return (
     <div className="h-full overflow-y-auto pr-1 space-y-6">
-      <div className="rounded-2xl border border-border p-4 sm:p-5 space-y-3">
+      <div className="rounded-lg border border-border p-4 sm:p-5 space-y-3">
         <h3 className="font-semibold flex items-center gap-2">
-          <Plus className="h-4 w-4 text-amber-500" /> Create a new brochure
+          <Plus className="h-4 w-4 bld-accent" /> Create a new brochure
         </h3>
         <p className="text-sm text-muted-foreground">
           Name it, and the Studio opens on your new brochure — blank pages, the full toolkit:
           layouts, text, images, backgrounds, even 3D models. Hit <strong>Publish</strong> there and
           your brochure is live at its own link, ready to share.
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -131,7 +131,7 @@ export default function BrochureCreator() {
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-3">
+        <h3 className="font-semibold mb-3">
           Your brochures
         </h3>
         {mine.length === 0 && listLoading ? (
@@ -150,7 +150,7 @@ export default function BrochureCreator() {
                 key={m.slug}
                 type="button"
                 onClick={() => navigate(`/b/${m.slug}`)}
-                className="text-left rounded-2xl border border-border p-4 hover:bg-muted/50 transition group"
+                className="text-left rounded-lg border border-border p-4 hover:bg-muted/50 transition group"
               >
                 <span className="font-medium flex items-center justify-between gap-2">
                   {m.name}

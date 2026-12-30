@@ -10,10 +10,8 @@ import { useToast } from "@/hooks/use-toast";
 export const needsGoogle = (steps?: { result_summary: string }[]) =>
   (steps ?? []).some((s) => s.result_summary === "Google is not connected");
 
-const CONNECT =
-  "flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)] transition hover:opacity-90 disabled:opacity-50";
-const QUIET =
-  "rounded-full bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-foreground ring-1 ring-border transition hover:bg-muted disabled:opacity-50";
+const CONNECT = "bld-btn";
+const QUIET = "bld-quiet bld-sm";
 
 function useGoogle(onLeave?: () => void) {
   const { providers, connections, isLoading, startOAuth, disconnect, refetch } =
@@ -66,8 +64,8 @@ export function GoogleConnectCard({ onLeave, onRetry, invite }: CardProps) {
   if (google.connection) {
     if (invite) return null;
     return (
-      <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-500/25 bg-background/60 px-3 py-2.5 text-xs text-muted-foreground">
-        <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 bld-alert px-4 py-3 text-xs text-muted-foreground">
+        <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
         <span className="min-w-0 break-words">
           Google is connected: {google.connection.account_label}
         </span>
@@ -81,7 +79,7 @@ export function GoogleConnectCard({ onLeave, onRetry, invite }: CardProps) {
   }
   if (!google.available) return null;
   return (
-    <div className="mt-2.5 rounded-2xl border border-emerald-500/25 bg-background/60 px-3 py-2.5 text-left">
+    <div className="mt-2.5 bld-alert px-4 py-3 text-left">
       <p className="text-[13px] font-semibold text-foreground">
         Connect Gmail, Calendar and Drive
       </p>
@@ -109,14 +107,9 @@ export function ConnectedAppsSection({ onLeave }: { onLeave: () => void }) {
   const [armed, setArmed] = useState(false);
   if (!google.ready || (!google.available && !google.connection)) return null;
   return (
-    <section aria-label="Connected apps">
-      <div className="mt-5 flex items-center gap-2">
-        <Plug className="h-3.5 w-3.5 text-primary" />
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Connected apps
-        </p>
-      </div>
-      <div className="mt-2 flex items-center gap-2 rounded-xl px-2 py-1.5">
+    <section aria-label="Connected apps" className="ag-sec">
+      <h2 className="bld-label">Connected apps</h2>
+      <div className="mt-2 flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-foreground">Google</p>
           <p className="truncate text-[11px] text-muted-foreground">

@@ -3252,7 +3252,7 @@ export function LightPaperDocument({
   };
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="relative flex h-full min-h-0">
     <LightPaperAISidebar docKey={currentProjectId || "draft"} getDocument={getAIDocument} onApply={applyAIContent} />
     <div className="flex flex-col h-full min-h-0 flex-1 min-w-0">
       {/* Desktop Toolbar */}

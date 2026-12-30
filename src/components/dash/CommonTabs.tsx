@@ -11,7 +11,6 @@ import { IntelligenceHub } from "@/components/intelligence/IntelligenceHub";
 import { GlobalResourcesMap } from "@/components/GlobalResourcesMap";
 import EducationalResources from "@/components/EducationalResources";
 import StudyRooms from "@/components/StudyRooms";
-import MVPReferralCard from "@/components/referral/MVPReferralCard";
 import AIFeaturesHub from "@/components/AIFeaturesHub";
 import SFHCallAgents from "@/components/call-agents/SFHCallAgents";
 import { LightPaperWorkspace } from "@/components/lightpaper/LightPaperWorkspace";
@@ -77,10 +76,7 @@ export default function CommonTabs({ role }: { role: DashRole }) {
       <TabsContent value="resources" className="dash-fill mt-0">
         <div className="absolute inset-0"><GlobalResourcesMap /></div>
       </TabsContent>
-      <TabsContent value="tools" className="mt-0 space-y-4">
-        <MVPReferralCard />
-        <AIFeaturesHub />
-      </TabsContent>
+      <TabsContent value="tools" className="mt-0"><AIFeaturesHub /></TabsContent>
       <TabsContent value="call-agents" className="mt-0 space-y-4"><SFHCallAgents /></TabsContent>
       <TabsContent value="lightpaper" className="mt-0 space-y-4"><LightPaperWorkspace /></TabsContent>
     </>

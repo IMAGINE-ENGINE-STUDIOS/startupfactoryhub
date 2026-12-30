@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Loader2, Settings2, Sunrise } from "lucide-react";
+import { ChevronDown, Loader2, Settings2 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useToast } from "@/hooks/use-toast";
@@ -110,12 +110,9 @@ const COPY = {
 };
 type Copy = typeof COPY.en;
 
-const PRIMARY =
-  "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)] transition hover:opacity-90 disabled:opacity-50";
-const QUIET =
-  "inline-flex shrink-0 items-center gap-1 rounded-full bg-background/60 px-3 py-1.5 text-xs font-semibold text-foreground ring-1 ring-border transition hover:bg-muted disabled:opacity-50";
-const LABEL =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
+const PRIMARY = "bld-btn bld-sm";
+const QUIET = "bld-quiet bld-sm";
+const LABEL = "text-xs font-semibold text-muted-foreground";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -238,16 +235,16 @@ function BriefBody({ brief, c, lang }: { brief: Brief; c: Copy; lang: string }) 
       {first.length > 0 && (
         <div>
           <p className={LABEL}>{c.first}</p>
-          <ol className="mt-2 grid gap-2 md:grid-cols-3">
+          <ol className="mt-1.5 divide-y divide-border">
             {first.map((f, n) => {
               const item = byKey.get(f.key);
               if (!item) return null;
               return (
                 <li
                   key={f.key}
-                  className="flex min-w-0 gap-2.5 rounded-2xl border border-border bg-background/60 px-3 py-2.5"
+                  className="flex min-w-0 gap-3 py-2.5"
                 >
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="bld-h bld-accent w-4 shrink-0 text-lg leading-tight">
                     {n + 1}
                   </span>
                   <ul className="min-w-0 flex-1">
@@ -263,7 +260,7 @@ function BriefBody({ brief, c, lang }: { brief: Brief; c: Copy; lang: string }) 
           <button
             type="button"
             aria-expanded={open}
-            className="mt-2 flex items-center gap-1 py-1 text-xs font-semibold text-primary"
+            className="mt-2 flex items-center gap-1 py-1 text-xs bld-accent font-semibold"
             onClick={() => setOpen(!open)}
           >
             {c.all}
@@ -275,7 +272,7 @@ function BriefBody({ brief, c, lang }: { brief: Brief; c: Copy; lang: string }) 
       )}
 
       {showList && kinds.length > 0 && (
-        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-6 gap-y-3">
           {kinds.map((kind) => (
             <div key={kind} className="min-w-0">
               <p className={LABEL}>{c.kinds[kind]}</p>
@@ -361,7 +358,7 @@ export function MorningBrief() {
         required
         value={time}
         onChange={(e) => setTime(e.target.value)}
-        className="h-8 rounded-full border border-border bg-background px-3 text-xs text-foreground"
+        className="h-8 rounded-md border border-border bg-card px-2 text-xs text-foreground"
       />
     </label>
   );
@@ -369,12 +366,11 @@ export function MorningBrief() {
   return (
     <section
       aria-label={c.title}
-      className="mb-4 rounded-[2rem] border border-border bg-card/70 px-5 py-4 shadow-[0_10px_40px_rgba(6,78,59,0.08)] backdrop-blur-xl"
+      className="ag-sec"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Sunrise className="h-4 w-4 shrink-0 text-primary" />
-        <div className="min-w-0 flex-1 basis-52">
-          <h3 className="text-sm font-bold tracking-tight text-foreground">
+        <div className="min-w-0 flex-1 basis-40">
+          <h3 className="bld-label">
             {c.title}
           </h3>
           {!on && (
