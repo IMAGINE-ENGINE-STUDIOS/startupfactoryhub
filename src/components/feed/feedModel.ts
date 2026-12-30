@@ -100,7 +100,7 @@ const trimUrl = (u: string) => u.replace(/[.,;!?]+$/, "");
 const noEmoji = (s: string) => s.replace(/^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f|\s)+/u, "").trim();
 const linesOf = (s: string) => s.replace(/\r/g, "").split("\n").map((l) => l.trim());
 const calm = (s: string) => {
-  if (s !== s.toUpperCase()) return s;
+  if (s.replace(/VCs/g, "") !== s.replace(/VCs/g, "").toUpperCase()) return s;
   const low = s.toLowerCase().replace(/\b(vcs?|ai|us|uk|eu|b2b)\b/g, (w) => (w === "vcs" ? "VCs" : w.toUpperCase()));
   return low.charAt(0).toUpperCase() + low.slice(1);
 };
@@ -207,7 +207,8 @@ export function readProse(content: string): Prose {
     tags.push(...l.split(/\s+/));
     return false;
   });
-  const links = [...new Set((content.match(URL_RE) ?? []).map(trimUrl))];
+  // Whoever reads this is on the site already, so its front page is no link.
+  const links = [...new Set((content.match(URL_RE) ?? []).map(trimUrl))].filter((u) => !/^https?:\/\/(www\.)?startupfactoryhub\.com\/?$/.test(u));
   let text = lines
     .map((l) => (/^\P{L}*https?:\/\/\S+$/u.test(l) ? "" : l))
     .join("\n")
@@ -241,7 +242,14 @@ export const hasPicture = (post: FeedPost) => !!(postImageUrl(post) || postVideo
 /* ── Putting the feed together ─────────────────────────────────────────── */
 
 /** Newest first. Posts that belong together share one frame. */
-export function framesFrom(posts: FeedPost[]): Frame[] {
+export function framesFrom(all: FeedPost[]): Frame[] {
+  // The same text published twice shows once, the newest time.
+  const texts = new Set<string>();
+  const posts = all.filter((p) => {
+    const text = `${p.user_id} ${p.content.replace(/\s+/g, " ").trim()}`;
+    if (p.event || !p.content.trim()) return true;
+    return !texts.has(text) && !!texts.add(text);
+  });
   const frames: Frame[] = [];
   const money = new Map<string, Frame>();
   const programs = new Map<string, { frame: Frame; cities: Map<string, FocusItem> }>();

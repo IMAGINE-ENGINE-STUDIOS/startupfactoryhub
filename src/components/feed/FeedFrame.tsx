@@ -258,7 +258,7 @@ function ItemList({
             <button type="button" aria-pressed={at === i} onClick={() => onOpen(i)} className="feed-row">
               {frame.kind === "ranking" && <span className="feed-rank">{item.key}</span>}
               <span className={cn("min-w-0 truncate", item.share !== undefined ? "w-[42%] shrink-0" : "flex-1")}>{item.title}</span>
-              {item.share !== undefined && <span className="min-w-0 flex-1"><Meter share={item.share} cells={28} /></span>}
+              {item.share !== undefined && <span className="min-w-0 flex-1"><span aria-hidden="true" className="feed-share" style={{ width: `${item.share * 100}%` }} /></span>}
               {item.post && frame.kind === "money" && handlers.isSaved(item.post) && (
                 <Bookmark role="img" aria-label={ft("kept")} className="h-4 w-4 shrink-0 fill-current text-accent" />
               )}
@@ -345,7 +345,7 @@ function Story({ post, active, onRoom }: { post: FeedPost; active: boolean; onRo
   const ft = useFeedText();
   const [open, setOpen] = useState(false);
   const { body, tags, links } = readProse(post.content.replace(/^Reposted:\s*/, ""));
-  const long = body.length > 520 || body.split("\n").length > 11;
+  const long = body.length > 420 || body.split("\n").length > 8;
   const steps = post.post_type === "journey_completion" ? Number(post.details?.total_steps) || 0 : 0;
   const done = Number(post.details?.completed_steps) || 0;
   const others = post.media_urls.filter((u) => !postImageUrl({ ...post, media_urls: [u] }) && !postVideoUrl({ ...post, media_urls: [u] }));
@@ -357,7 +357,7 @@ function Story({ post, active, onRoom }: { post: FeedPost; active: boolean; onRo
           <p className="mt-2 text-sm text-muted-foreground">{ft("steps", { n: done, max: steps })}</p>
         </div>
       )}
-      {body && <p className={cn("feed-body", long && !open && "line-clamp-[9]")}>{body}</p>}
+      {body && <p className={cn("feed-body", long && !open && "feed-body-short")}>{body}</p>}
       {long && (
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="dash-link">{ft(open ? "readLess" : "readMore")}</button>
       )}
@@ -406,7 +406,7 @@ function Actions({ post, question, handlers: h }: { post: FeedPost; question?: s
         <button type="button" className="feed-act" aria-pressed={saved} aria-label={ft(saved ? "unsave" : "save")} onClick={() => h.onSave(post, !saved)}>
           <Bookmark className={cn(saved && "fill-current text-accent")} />
         </button>
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger className="feed-act" aria-label={ft("share")}><Share2 /></DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuItem onSelect={() => h.onCopy(post)}><Copy className="me-2 h-4 w-4" />{ft("copyLink")}</DropdownMenuItem>
@@ -414,7 +414,7 @@ function Actions({ post, question, handlers: h }: { post: FeedPost; question?: s
             <DropdownMenuItem onSelect={() => h.onRepost(post)}><Repeat2 className="me-2 h-4 w-4" />{ft("repost")}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger className="feed-act" aria-label={ft("more")}><MoreHorizontal /></DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuItem onSelect={() => h.onOriginal(post)}><FileText className="me-2 h-4 w-4" />{ft("original")}</DropdownMenuItem>
@@ -474,7 +474,7 @@ function FeedFrame({
         {lead}
         {frame.post && <Author post={frame.post} onPerson={handlers.onPerson} />}
         <div className="flex items-start justify-between gap-4">
-          <h2 className={cn("feed-title", title.length > 60 && "feed-title-long")}>
+          <h2 className={cn("feed-title", title.length > 48 && "feed-title-long")}>
             {active ? <Decode text={title} /> : title}
           </h2>
           {count > 1 && (

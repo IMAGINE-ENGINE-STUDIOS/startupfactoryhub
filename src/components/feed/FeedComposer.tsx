@@ -128,9 +128,8 @@ export default function FeedComposer({ open, onClose, userId, onPublished }: {
           <div className="relative">
             <textarea
               ref={area} value={text} onChange={(e) => setText(e.target.value)} rows={6} autoFocus
-              aria-label={ft("composeText")} placeholder={ft("composeText")} className="feed-input h-auto resize-none py-3 pe-12 leading-relaxed"
+              aria-label={ft("composeText")} placeholder={ft("composeText")} className="feed-input h-auto resize-none py-3 leading-relaxed"
             />
-            <VoiceMicButton onText={(heard: string) => setText((now) => (now.trim() ? `${now.trim()} ${heard}` : heard))} className="absolute bottom-3 end-2 h-9 w-9" />
           </div>
           {files.length > 0 && (
             <ul className="flex flex-wrap gap-2">
@@ -146,11 +145,12 @@ export default function FeedComposer({ open, onClose, userId, onPublished }: {
           <input ref={mediaInput} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
           <input ref={fileInput} type="file" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex">
+            <div className="flex items-center">
               <button type="button" className="feed-act" title={ft("media")} aria-label={ft("media")} onClick={() => mediaInput.current?.click()}><ImageIcon /></button>
               <button type="button" className="feed-act" title={ft("files")} aria-label={ft("files")} onClick={() => fileInput.current?.click()}><Paperclip /></button>
               <button type="button" className="feed-act" title={ft("imagine")} aria-label={ft("imagine")} aria-expanded={asking} onClick={() => setAsking(!asking)}><Sparkles /></button>
               <button type="button" className="feed-act" title={ft("reel")} aria-label={ft("reel")} onClick={() => setReel(true)}><Video /></button>
+              <VoiceMicButton onText={(heard: string) => setText((now) => (now.trim() ? `${now.trim()} ${heard}` : heard))} className="h-11 w-11" />
             </div>
             <button type="button" className="feed-cta" disabled={busy || drawing || !text.trim()} onClick={publish}>{ft(busy ? "publishing" : "publish")}</button>
           </div>

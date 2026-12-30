@@ -164,7 +164,7 @@ export default function FeedTab({ lead }: { lead?: ReactNode }) {
           </button>
         )}
         <button type="button" data-tour="composer" className="feed-cta shrink-0" aria-label={ft("compose")} onClick={() => setComposing(true)}>
-          <Plus aria-hidden="true" />{ft("post")}
+          <Plus aria-hidden="true" /><span className="max-sm:hidden">{ft("post")}</span>
         </button>
       </div>
 
