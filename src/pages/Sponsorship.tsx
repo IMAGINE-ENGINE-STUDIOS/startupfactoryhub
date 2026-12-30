@@ -482,7 +482,7 @@ const Sponsorship = () => {
             <div className="max-w-3xl">
               <p className="font-mono text-[11px] tracking-[0.32em] uppercase text-[#e8c987]">Ignition · The Accelerator</p>
               <h2 className="mt-4 text-3xl sm:text-5xl font-semibold tracking-tight">The program behind the Circle</h2>
-              <p className="mt-4 text-emerald-100/55 leading-relaxed">Ignition is Startup Factory Hub&rsquo;s accelerator &mdash; only two cohorts a year. The first kicks off March 1, 2027 and runs through June; the second runs October through December. Founders apply, a cohort is selected, and the companies build inside the platform, with the last week of the program in person in the USA, until the cohort closes with Demo Day, live in front of investors and partners.</p>
+              <p className="mt-4 text-emerald-100/55 leading-relaxed">Ignition is Startup Factory Hub&rsquo;s accelerator &mdash; only two cohorts a year. The first kicks off March 1, 2027 and runs through June; the second runs October through December. Founders apply, a cohort is selected, and the companies build inside the platform, with the last week of the program in person in the USA &mdash; for the fall cohort, November 29 to December 3, 2027, the week after Thanksgiving, clear of Thanksgiving and Christmas &mdash; until the cohort closes with Demo Day, live in front of investors and partners.</p>
             </div>
             <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
