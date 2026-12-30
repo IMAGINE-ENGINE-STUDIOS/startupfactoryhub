@@ -1,25 +1,23 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowUp, Plus } from "lucide-react";
-import CodeModel from "@/components/about/CodeModel";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLanguage } from "@/contexts/LanguageContext";
 import { useProfileWithRole } from "@/hooks/useProfileWithRole";
 import { useToast } from "@/hooks/use-toast";
 import { FEED_WINDOW_DAYS } from "@/lib/feedMix";
 import { cn } from "@/lib/utils";
 import { Loaded } from "../dash/DashUI";
-import { framesFrom, holds, LENSES, postOf, SHAPES, withPrograms, type FeedPost, type Lens } from "./feedModel";
+import { framesFrom, holds, LENSES, withPrograms, type FeedPost, type Lens } from "./feedModel";
 import FeedComposer from "./FeedComposer";
-import FeedFrame, { Face, frameTitle, type FrameHandlers } from "./FeedFrame";
+import FeedFrame, { Face, type FrameHandlers } from "./FeedFrame";
 import FeedTalk from "./FeedTalk";
 import { useFeedText } from "./feedText";
 import {
-  useFeedActions, useFeedPosts, useFreshCount, useIsAdmin, useLastVisit, useLinkedPost, useOpenCohorts, useSavedPosts,
+  useFeedActions, useFeedPosts, useFreshCount, useIsAdmin, useLinkedPost, useOpenCohorts, useSavedPosts,
 } from "./useFeed";
 import "./feed.css";
 
@@ -28,17 +26,13 @@ const LinkedInShareDialog = lazy(() => import("@/components/LinkedInShareDialog"
 const UserProfileDialog = lazy(() => import("@/components/UserProfileDialog"));
 const VideoMeetingDialog = lazy(() => import("@/components/VideoMeetingDialog"));
 
-const WIDE = "(min-width: 1200px)";
-
 /**
- * The feed of every user type: one stream that scrolls. On wide screens the 3D
- * model beside it turns into the subject of the post that is being read.
+ * The feed of every user type: one stream that scrolls, with nothing beside it.
  * `lead` goes above the first post.
  */
 export default function FeedTab({ lead }: { lead?: ReactNode }) {
   const { user } = useAuth();
   const userId = user?.id ?? "";
-  const { language } = useLanguage();
   const { toast } = useToast();
   const ft = useFeedText();
   const [params, setParams] = useSearchParams();
@@ -55,21 +49,12 @@ export default function FeedTab({ lead }: { lead?: ReactNode }) {
   const [pictures, setPictures] = useState<{ urls: string[]; at: number } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const { profile: me } = useProfileWithRole();
-  // The side column costs work to draw, so narrow screens never create it.
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
-  useEffect(() => {
-    const query = window.matchMedia(WIDE);
-    const update = () => setWide(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
 
   const feed = useFeedPosts();
   const saved = useSavedPosts(userId);
   const cohorts = useOpenCohorts();
   const linkedPost = useLinkedPost(linked);
   const isAdmin = useIsAdmin(userId);
-  const lastVisit = useLastVisit(userId);
   const actions = useFeedActions(userId);
 
   // A shared link is read once; the address then goes back to normal.
@@ -99,14 +84,13 @@ export default function FeedTab({ lead }: { lead?: ReactNode }) {
   const lenses = LENSES.filter((l) => l === "all" || l === "saved" || everything?.some((f) => f.lens === l));
   const newest = feed.data?.find((p) => p.post_type !== "event")?.created_at;
   const fresh = useFreshCount(newest, userId).data ?? 0;
-  const isNew = (time: string | null) => !!lastVisit && !!time && time > lastVisit;
 
   const savedIds = useMemo(() => new Set(saved.data?.map((p) => p.id)), [saved.data]);
   const talk = talkId
     ? feed.data?.find((p) => p.id === talkId) ?? saved.data?.find((p) => p.id === talkId) ?? (linkedPost.data?.id === talkId ? linkedPost.data : null)
     : null;
 
-  // Which post is being read: the last one that starts above the upper third.
+  // Which post is being read: the last one that starts above the line at 40% of the height.
   const measure = useCallback(() => {
     const box = scroller.current;
     if (!box) return;
@@ -158,7 +142,6 @@ export default function FeedTab({ lead }: { lead?: ReactNode }) {
     onRoom: setRoom,
   }), [userId, isAdmin, savedIds]);
 
-  const shape = frames?.[active]?.shape ?? "orb";
   const source = lens === "saved" ? { ...saved, data: savedFrames } : { ...feed, data: everything && frames };
 
   return (
@@ -233,31 +216,6 @@ export default function FeedTab({ lead }: { lead?: ReactNode }) {
             </>
           )}
         </div>
-        {wide && (
-          <aside className="feed-side">
-            <CodeModel shapes={SHAPES} active={shape} className="feed-model" />
-            <nav aria-label={ft("index")} className="feed-index">
-              <ol>
-                {source.data?.map((frame, i) => {
-                  const post = postOf(frame, 0);
-                  return (
-                    <li key={frame.key}>
-                      <button type="button" aria-current={i === active ? "true" : undefined} onClick={() => goTo(i)}>
-                        <span className="line-clamp-2">{frameTitle(frame, ft)}</span>
-                        {frame.time && post && (
-                          <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                            {new Date(frame.time).toLocaleDateString(language, { month: "short", day: "numeric" })}
-                            {isNew(frame.time) && <span className="font-semibold text-accent">{ft("new")}</span>}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
-          </aside>
-        )}
       </div>
 
       <FeedComposer open={composing} onClose={() => setComposing(false)} userId={userId} onPublished={reload} />

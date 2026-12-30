@@ -1,5 +1,4 @@
 import { postImageUrl, postVideoUrl } from "@/lib/feedMix";
-import type { ShapeName } from "@/components/about/codeShapes";
 import { FEATURED_FUNDS, FIRMS } from "./partners";
 
 // Turns posts into frames: a frame is one entry of the feed and shows its content
@@ -85,7 +84,6 @@ export interface Frame {
   key: string;
   kind: "ranking" | "money" | "series" | "events" | "programs" | "partners" | "post";
   lens: Exclude<Lens, "all" | "saved">;
-  shape: ShapeName;
   time: string | null;
   /** Written by people. Frames the site puts together have none and get theirs from the translations. */
   title?: string;
@@ -114,15 +112,6 @@ const COUNT_RE = /^(\d[\d,.]*)(%?)\s+([a-z]+)/i;
 const FIGURE_RE =
   /(?:Rs\s?|[$€£])\s?\d[\d.,]*(?:\s?(?:[KMBT]\b|million|billion|crore))?\+?|\d[\d.,]*%|\d[\d,]*(?=\s+(?:rounds?|investments?|deals?|startups?|exits?|companies)\b)/i;
 
-const RANK_SHAPES: [RegExp, ShapeName][] = [
-  [/angel/i, "brain"],
-  [/round/i, "chip"],
-  [/office/i, "city"],
-  [/fund|vc/i, "quantum"],
-  [/accelerat/i, "orb"],
-  [/startup/i, "rocket"],
-];
-
 function readRanking(post: FeedPost): Frame | null {
   const lines = linesOf(wordsOf(post)).filter(Boolean);
   const found = lines.map((l) => ITEM_RE.exec(l)).filter((m): m is RegExpExecArray => !!m);
@@ -142,7 +131,6 @@ function readRanking(post: FeedPost): Frame | null {
     key: post.id,
     kind: "ranking",
     lens: "rankings",
-    shape: RANK_SHAPES.find(([re]) => re.test(title))?.[1] ?? "growth",
     time: post.created_at,
     title,
     subtitle: cut > 0 ? head.slice(cut + 3) : firstItem > 1 ? lines[1] : undefined,
@@ -230,7 +218,6 @@ function readPost(post: FeedPost): Frame {
     key: post.id,
     kind: "post",
     lens: t === "event" || t === "live_room" || t === "cohort" ? "events" : t === "announcement" ? "news" : "community",
-    shape: t === "journey_completion" ? "rocket" : t === "live_room" ? "globe" : t === "announcement" ? "spacecraft" : "orb",
     time: post.created_at,
     items: [],
     post,
@@ -269,7 +256,7 @@ export function framesFrom(all: FeedPost[]): Frame[] {
       const day = post.created_at.slice(0, 10);
       let frame = money.get(day);
       if (!frame) {
-        frame = { key: `money-${day}`, kind: "money", lens: "funding", shape: "growth", time: post.created_at, items: [] };
+        frame = { key: `money-${day}`, kind: "money", lens: "funding", time: post.created_at, items: [] };
         money.set(day, frame);
         frames.push(frame);
       }
@@ -281,7 +268,7 @@ export function framesFrom(all: FeedPost[]): Frame[] {
       let group = programs.get(c.program);
       if (!group) {
         const frame: Frame = {
-          key: `series-${c.program}`, kind: "series", lens: "events", shape: "city", time: post.created_at, title: c.program, items: [],
+          key: `series-${c.program}`, kind: "series", lens: "events", time: post.created_at, title: c.program, items: [],
         };
         group = { frame, cities: new Map() };
         programs.set(c.program, group);
@@ -306,7 +293,7 @@ export function framesFrom(all: FeedPost[]): Frame[] {
   if (events.length) {
     events.sort((a, b) => a.event!.start_date.localeCompare(b.event!.start_date));
     frames.splice(Math.min(1, frames.length), 0, {
-      key: "events", kind: "events", lens: "events", shape: "globe", time: null, items: events,
+      key: "events", kind: "events", lens: "events", time: null, items: events,
     });
   }
   return frames;
@@ -317,14 +304,14 @@ export function withPrograms(frames: Frame[], cohorts: FeedCohort[]): Frame[] {
   const out = [...frames];
   if (cohorts.length) {
     out.splice(Math.min(4, out.length), 0, {
-      key: "programs", kind: "programs", lens: "funding", shape: "rocket", time: null,
+      key: "programs", kind: "programs", lens: "funding", time: null,
       items: cohorts.map((c) => ({
         key: c.id, title: c.name.trim(), text: c.description || "", note: c.org, path: `/cohorts/${c.id}/apply`,
       })),
     });
   }
   out.splice(Math.min(9, out.length), 0, {
-    key: "partners", kind: "partners", lens: "funding", shape: "quantum", time: null,
+    key: "partners", kind: "partners", lens: "funding", time: null,
     items: [...FIRMS, ...FEATURED_FUNDS].map((f) => ({
       key: f.id, title: f.name, text: f.description, note: f.focus, logo: f.logo, url: f.url,
     })),
@@ -332,7 +319,6 @@ export function withPrograms(frames: Frame[], cohorts: FeedCohort[]): Frame[] {
   return out;
 }
 
-export const SHAPES: readonly ShapeName[] = ["orb", "rocket", "growth", "quantum", "brain", "chip", "globe", "city", "spacecraft"];
 
 /** The post that likes, comments and saves go to while this item is open. */
 export const postOf = (frame: Frame, at: number) => frame.post ?? frame.items[at]?.post;
