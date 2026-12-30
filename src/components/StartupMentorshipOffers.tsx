@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { UserCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { isMentorOffer } from '@/lib/mentorships';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import MentorshipSessionCard from './MentorshipSessionCard';
@@ -65,9 +66,9 @@ export default function StartupMentorshipOffers({ onOfferHandled, onCountChange 
     if (!user) return;
 
     // First, fetch pending mentorship relationships
-    const { data: relationships, error: relError } = await supabase
+    const { data: pending, error: relError } = await supabase
       .from('mentorship_relationships')
-      .select('id, mentor_id, status, goals, created_at')
+      .select('*')
       .eq('mentee_id', user.id)
       .eq('status', 'pending')
       .order('created_at', { ascending: false });
@@ -77,7 +78,9 @@ export default function StartupMentorshipOffers({ onOfferHandled, onCountChange 
       return;
     }
 
-    if (!relationships || relationships.length === 0) {
+    // The startup's own requests wait for the mentor, not for the startup.
+    const relationships = (pending || []).filter(isMentorOffer);
+    if (relationships.length === 0) {
       setOffers([]);
       onCountChange?.(0);
       return;
