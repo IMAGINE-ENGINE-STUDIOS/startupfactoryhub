@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { brandProfile } from "@/lib/feedCategories";
 import { supabase } from "@/integrations/supabase/client";
+import { isMentorOffer } from "@/lib/mentorships";
 import type { DashRole, DashTabId } from "./dashNav";
 
 // Everything here is read from the member's own rows. A failed read is an
@@ -161,8 +162,11 @@ export const useDashWaiting = (userId: string | undefined, role: DashRole) =>
         count(supabase.from("pitch_meetings").select("id", HEAD).or(`investor_id.eq.${userId},startup_id.eq.${userId}`)
           .eq("status", "pending").or(`host_id.is.null,host_id.neq.${userId}`)),
         guide || role === "startup"
-          ? count(supabase.from("mentorship_relationships").select("id", HEAD)
-              .eq(guide ? "mentor_id" : "mentee_id", userId!).eq("status", "pending"))
+          ? rows<{ mentor_id: string; goals: string | null; initiated_by?: string | null }>(
+              supabase.from("mentorship_relationships").select("*")
+                .eq(guide ? "mentor_id" : "mentee_id", userId!).eq("status", "pending"))
+              // Only what the other side sent.
+              .then((all) => all.filter((m) => isMentorOffer(m) !== guide).length)
           : zero,
         count(supabase.from("messages").select("id", HEAD).eq("receiver_id", userId!).eq("read", false)),
         role === "startup"

@@ -30,6 +30,7 @@ import {
   Presentation
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -113,6 +114,7 @@ export const CohortApplicationsManager = ({
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [activeTab, setActiveTab] = useState('platform');
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
+  const queryClient = useQueryClient();
   const [publicApplications, setPublicApplications] = useState<PublicApplication[]>([]);
   const [loadingPublic, setLoadingPublic] = useState(false);
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
@@ -293,6 +295,7 @@ export const CohortApplicationsManager = ({
       }
 
       await fetchPublicApplications();
+      queryClient.invalidateQueries({ queryKey: ['dash-waiting'] });
     } catch (err) {
       console.error('Error updating public application:', err);
     }
