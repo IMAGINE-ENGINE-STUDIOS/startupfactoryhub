@@ -24,7 +24,6 @@ import { format, parseISO } from 'date-fns';
 
 import StartupProfileDialog from '@/components/StartupProfileDialog';
 
-import InvestorProfileView from '@/components/InvestorProfileView';
 import IgnitionAgreementSection from '@/components/IgnitionAgreementSection';
 
 import RecordInvestmentDialog from '@/components/RecordInvestmentDialog';
@@ -411,7 +410,6 @@ export default function InvestorDashboard() {
   return <>
       <DashShell role="investor" tab={activeTab} onSelect={setActiveTab}>
 
-
           <TabsContent value="portfolio" className="space-y-4">
             {/* Portfolio Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -546,11 +544,6 @@ export default function InvestorDashboard() {
           <TabsContent value="ignition-agreement" className="space-y-5">
             <IgnitionAgreementSection />
           </TabsContent>
-
-          <TabsContent value="profile" className="space-y-4">
-            <InvestorProfileView />
-          </TabsContent>
-
       </DashShell>
 
       {/* Dialogs */}

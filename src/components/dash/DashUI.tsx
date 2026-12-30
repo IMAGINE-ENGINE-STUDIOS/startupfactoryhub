@@ -5,6 +5,10 @@ import { cn } from "@/lib/utils";
 
 // The pieces every dashboard tab is built from. Styles: dash.css.
 
+/** Puts values into a text: fill("{n} views", { n: 3 }). */
+export const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (whole, key) => String(values[key] ?? whole));
+
 const GLYPHS = "01<>/{}[]=+*#";
 const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 

@@ -5,6 +5,7 @@ import { geniusTranslations } from '@/translations/genius';
 import { aboutTranslations } from '@/translations/about';
 import { homeTranslations } from '@/translations/home';
 import { dashTranslations } from '@/translations/dash';
+import { marketTranslations } from '@/translations/market';
 
 
 interface LanguageContextType {
@@ -45,12 +46,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       langSign?.[key] ||
       langGenius?.[key] ||
       (dashTranslations[language] as Record<string, string> | undefined)?.[key] ||
+      (marketTranslations[language] as Record<string, string> | undefined)?.[key] ||
       (homeTranslations[language] as Record<string, string> | undefined)?.[key] ||
       (aboutTranslations[language] as Record<string, string> | undefined)?.[key] ||
       enTranslations?.[key] ||
       enSign?.[key] ||
       enGenius?.[key] ||
       (dashTranslations.en as Record<string, string>)[key] ||
+      (marketTranslations.en as Record<string, string>)[key] ||
       (homeTranslations.en as Record<string, string>)[key] ||
       (aboutTranslations.en as Record<string, string>)[key] ||
       fallback ||

@@ -126,8 +126,8 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
   };
 
   const accentMap: Record<string, { ring: string; border: string; dot: string; glow: string; text: string; bg: string }> = {
-    violet: { ring: "focus-visible:ring-violet-400/60", border: "border-violet-400/40", dot: "bg-violet-400", glow: "shadow-[0_0_28px_-6px_hsl(263_70%_60%)]", text: "text-violet-300", bg: "from-violet-500/10" },
-    cyan: { ring: "focus-visible:ring-cyan-400/60", border: "border-cyan-400/40", dot: "bg-cyan-400", glow: "shadow-[0_0_28px_-6px_hsl(190_90%_55%)]", text: "text-cyan-300", bg: "from-cyan-500/10" },
+    violet: { ring: "focus-visible:ring-emerald-400/60", border: "border-emerald-400/40", dot: "bg-emerald-400", glow: "shadow-[0_0_28px_-6px_hsl(160_84%_55%)]", text: "text-emerald-300", bg: "from-emerald-500/10" },
+    cyan: { ring: "focus-visible:ring-teal-400/60", border: "border-teal-400/40", dot: "bg-teal-400", glow: "shadow-[0_0_28px_-6px_hsl(166_80%_55%)]", text: "text-teal-300", bg: "from-teal-500/10" },
     emerald: { ring: "focus-visible:ring-emerald-400/60", border: "border-emerald-400/40", dot: "bg-emerald-400", glow: "shadow-[0_0_28px_-6px_hsl(150_80%_50%)]", text: "text-emerald-300", bg: "from-emerald-500/10" },
     amber: { ring: "focus-visible:ring-amber-400/60", border: "border-amber-400/40", dot: "bg-amber-400", glow: "shadow-[0_0_28px_-6px_hsl(40_90%_55%)]", text: "text-amber-300", bg: "from-amber-500/10" },
   };
@@ -139,46 +139,29 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
 
   return (
     <div className="relative" data-tour="flow-engine">
-      {/* Ambient background — mirrors the Genius AI sphere aura: deep indigo,
-          violet and aquamarine with pulsing orbs, rotating rings and grid */}
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl">
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-950/60 via-violet-950/40 to-cyan-950/40" />
-        <div className="absolute inset-0 opacity-[0.18] [background-image:linear-gradient(to_right,hsl(var(--primary)/0.25)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--primary)/0.25)_1px,transparent_1px)] [background-size:42px_42px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_75%)]" />
-        <div className="absolute -top-32 -left-24 h-80 w-80 rounded-full bg-indigo-600/40 blur-3xl animate-pulse" />
-        <div className="absolute -bottom-32 -right-16 h-96 w-96 rounded-full bg-violet-600/35 blur-3xl animate-pulse [animation-delay:1.2s]" />
-        <div className="absolute top-1/3 right-1/4 h-64 w-64 rounded-full bg-cyan-400/30 blur-3xl animate-pulse [animation-delay:.6s]" />
-        <div className="absolute bottom-1/4 left-1/3 h-56 w-56 rounded-full bg-blue-700/30 blur-3xl animate-pulse [animation-delay:1.8s]" />
-        <div className="absolute top-2/3 left-10 h-48 w-48 rounded-full bg-teal-400/20 blur-3xl animate-pulse [animation-delay:2.4s]" />
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[120%] w-[120%] rounded-full border border-violet-400/10 animate-[spin_40s_linear_infinite]" />
-        <div
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[90%] w-[90%] rounded-full border border-dashed border-cyan-400/10"
-          style={{ animation: 'spin 60s linear infinite reverse' }}
-        />
-      </div>
-
       {/* Single full-width Results / Console panel */}
       <div className="w-full animate-fade-in">
-        <div className="relative rounded-2xl border border-violet-400/20 bg-gradient-to-b from-indigo-950/50 via-background/60 to-background/40 backdrop-blur-xl shadow-[0_20px_60px_-20px_hsl(263_70%_50%/0.55)] overflow-hidden h-full min-h-[560px]">
+        <div className="relative rounded-xl border border-border bg-card overflow-hidden h-full min-h-[560px]">
           {/* HUD top bar */}
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-background/40">
             <div className="flex items-center gap-2">
               <div className="relative shrink-0">
-                <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 blur opacity-60" />
-                <div className="relative h-7 w-7 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center">
+                <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-400 blur opacity-60" />
+                <div className="relative h-7 w-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-400 flex items-center justify-center">
                   <Cpu className="h-3.5 w-3.5 text-white" />
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-3">
               {!isReady && !isLoading && (
-                <span className="text-[10px] font-mono uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-violet-400 animate-pulse" />
+                <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   Step {stepIndex + 1} / {STEPS.length}
                 </span>
               )}
               {isReady && !result && (
-                <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                <span className="text-[10px] font-mono uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-pulse" />
                   Step {STEPS.length} / {STEPS.length}
                 </span>
               )}
@@ -263,10 +246,10 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
 
                     {/* Ready-to-launch state inline */}
                     {isReady && (
-                      <div className="mt-4 rounded-lg border border-violet-400/40 bg-violet-500/5 p-4 space-y-3 animate-fade-in">
+                      <div className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-500/5 p-4 space-y-3 animate-fade-in">
                         <div className="flex items-center gap-2 text-xs">
-                          <Sparkles className="h-3.5 w-3.5 text-violet-300" />
-                          <span className="font-mono uppercase tracking-wider text-violet-200">
+                          <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
+                          <span className="font-mono uppercase tracking-wider text-emerald-200">
                             All prompts answered · ready to execute
                           </span>
                           <Button
@@ -281,16 +264,16 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                         </div>
 
                         {companyContext && (
-                          <label className="flex items-start gap-2 p-2.5 rounded border border-violet-400/20 bg-background/40 cursor-pointer text-xs">
+                          <label className="flex items-start gap-2 p-2.5 rounded border border-emerald-400/20 bg-background/40 cursor-pointer text-xs">
                             <input
                               type="checkbox"
                               checked={includeCompanyData}
                               onChange={(e) => setIncludeCompanyData(e.target.checked)}
-                              className="mt-0.5 h-3.5 w-3.5 accent-violet-500"
+                              className="mt-0.5 h-3.5 w-3.5 accent-emerald-500"
                             />
                             <span className="leading-relaxed flex-1 font-sans">
                               <span className="flex items-center gap-1.5 font-semibold mb-0.5">
-                                <Building2 className="h-3 w-3 text-violet-400" />
+                                <Building2 className="h-3 w-3 text-emerald-400" />
                                 Include {companyContext.name}'s profile
                               </span>
                               <span className="text-muted-foreground text-[11px]">
@@ -303,7 +286,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                         <Button
                           onClick={runAnalysis}
                           disabled={isLoading || !idea.trim()}
-                          className="w-full h-11 text-sm font-semibold bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 hover:from-indigo-600 hover:via-violet-600 hover:to-cyan-600 text-white shadow-lg shadow-violet-500/30 border-0"
+                          className="w-full h-11 text-sm font-semibold bg-primary text-primary-foreground hover:bg-foreground hover:text-background shadow-lg shadow-emerald-500/30 border-0"
                         >
                           <Activity className="mr-2 h-4 w-4" />
                           Run Flow Analysis
@@ -339,7 +322,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                           onKeyDown={onKeyDown}
                           autoFocus
                           className={cn(
-                            "flex-1 h-11 text-sm bg-transparent border-0 border-b border-white/10 rounded-none px-0 focus-visible:ring-0 focus-visible:border-violet-400/60",
+                            "flex-1 h-11 text-sm bg-transparent border-0 border-b border-white/10 rounded-none px-0 focus-visible:ring-0 focus-visible:border-emerald-400/60",
                             accent.ring
                           )}
                         />
@@ -360,7 +343,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                           type="button"
                           onClick={submitStep}
                           disabled={currentStep.required && !draft.trim()}
-                          className="h-9 px-3 shrink-0 bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 hover:from-indigo-600 hover:via-violet-600 hover:to-cyan-600 text-white shadow-md shadow-violet-500/30 disabled:opacity-40 gap-1.5"
+                          className="h-9 px-3 shrink-0 bg-primary text-primary-foreground hover:bg-foreground hover:text-background shadow-md shadow-emerald-500/30 disabled:opacity-40 gap-1.5"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
                           <span className="text-[11px] font-semibold">enter</span>
@@ -377,16 +360,16 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
               <div className="min-h-[420px] flex items-center justify-center">
                 <div className="text-center space-y-5 animate-fade-in">
                   <div className="relative mx-auto h-20 w-20">
-                    <div className="absolute inset-0 rounded-full border-2 border-violet-400/20" />
-                    <div className="absolute inset-0 rounded-full border-t-2 border-violet-400 animate-spin" />
-                    <div className="absolute inset-2 rounded-full border-2 border-cyan-400/20" />
-                    <div className="absolute inset-2 rounded-full border-b-2 border-cyan-400 animate-spin [animation-direction:reverse] [animation-duration:1.2s]" />
+                    <div className="absolute inset-0 rounded-full border-2 border-emerald-400/20" />
+                    <div className="absolute inset-0 rounded-full border-t-2 border-emerald-400 animate-spin" />
+                    <div className="absolute inset-2 rounded-full border-2 border-teal-400/20" />
+                    <div className="absolute inset-2 rounded-full border-b-2 border-teal-400 animate-spin [animation-direction:reverse] [animation-duration:1.2s]" />
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <Cpu className="h-7 w-7 text-violet-300" />
+                      <Cpu className="h-7 w-7 text-emerald-300" />
                     </div>
                   </div>
                   <div>
-                    <h3 className="font-bold text-lg bg-gradient-to-r from-indigo-300 to-cyan-300 bg-clip-text text-transparent">
+                    <h3 className="font-bold text-lg text-foreground">
                       Building Bayesian Network...
                     </h3>
                     <p className="text-sm text-muted-foreground mt-1">
@@ -396,7 +379,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                       {[0, 1, 2, 3, 4].map((i) => (
                         <span
                           key={i}
-                          className="h-1.5 w-8 rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 opacity-30 animate-pulse"
+                          className="h-1.5 w-8 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 opacity-30 animate-pulse"
                           style={{ animationDelay: `${i * 150}ms` }}
                         />
                       ))}
@@ -411,7 +394,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
               <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col animate-fade-in">
                 <TabsList
                   data-tour="flow-tabs"
-                  className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/10 bg-background/50 backdrop-blur-xl p-1 h-auto shadow-[0_4px_24px_-8px_hsl(var(--primary)/0.4)] w-auto self-start shrink-0"
+                  className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/10 bg-background/50  p-1 h-auto w-auto self-start shrink-0"
                 >
                   {[
                     { value: "summary", icon: Sparkles, label: "Summary" },
@@ -427,7 +410,7 @@ export default function BayesForgeEngine({ state, sourceSelector }: Props) {
                       key={value}
                       value={value}
                       data-tour={`flow-tab-${value}`}
-                      className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-sans border border-transparent text-muted-foreground hover:text-foreground hover:bg-white/10 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500/25 data-[state=active]:to-cyan-500/25 data-[state=active]:text-foreground data-[state=active]:shadow-[0_0_15px_-5px_hsl(263_70%_60%)] data-[state=active]:border-violet-400/30 transition-all"
+                      className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-sans border border-transparent text-muted-foreground hover:text-foreground hover:bg-white/10 data-[state=active]:bg-primary/20 data-[state=active]:text-foreground data-[state=active]:shadow-[0_0_15px_-5px_hsl(160_84%_55%)] data-[state=active]:border-emerald-400/30 transition-all"
                     >
                       <Icon className="h-3.5 w-3.5" />
                       <span className="hidden md:inline whitespace-nowrap">{label}</span>

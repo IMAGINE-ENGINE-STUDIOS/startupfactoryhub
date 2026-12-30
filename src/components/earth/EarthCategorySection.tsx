@@ -71,7 +71,7 @@ export const EarthCategorySection = ({ icon, title, datasets, onToggle, onOpacit
         {icon}
         {title}
         {visibleTerraStream.length > 0 && (
-          <span className="ml-auto text-[9px] px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 font-bold tracking-wider">
+          <span className="ml-auto text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold tracking-wider">
             TS
           </span>
         )}
@@ -96,17 +96,17 @@ export const EarthCategorySection = ({ icon, title, datasets, onToggle, onOpacit
           const hasActiveLayer = subDatasets.some(d => d.enabled);
 
           return (
-            <div key={subKey} className="rounded-lg border border-cyan-500/15 bg-cyan-500/5 overflow-hidden">
+            <div key={subKey} className="rounded-lg border border-emerald-500/15 bg-emerald-500/5 overflow-hidden">
               <button
                 onClick={() => toggleSub(subKey)}
-                className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-cyan-500/10 transition-colors"
+                className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-emerald-500/10 transition-colors"
               >
                 {isExpanded ? (
-                  <ChevronDown className="w-3 h-3 text-cyan-400 flex-shrink-0" />
+                  <ChevronDown className="w-3 h-3 text-emerald-400 flex-shrink-0" />
                 ) : (
-                  <ChevronRight className="w-3 h-3 text-cyan-400 flex-shrink-0" />
+                  <ChevronRight className="w-3 h-3 text-emerald-400 flex-shrink-0" />
                 )}
-                <span className="text-xs font-medium text-cyan-300">{subLabel}</span>
+                <span className="text-xs font-medium text-emerald-300">{subLabel}</span>
                 {hasActiveLayer && (
                   <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 )}

@@ -2,11 +2,10 @@ import { useEffect, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useCalendarSettings } from "@/hooks/useCalendarSettings";
 import { useToast } from "@/hooks/use-toast";
 import { Loaded, Panel, PanelLink } from "../DashUI";
 import { dayKey, fill, useDates } from "./time";
-import { useOpenHours } from "./useSchedule";
+import { useBookingPage, useOpenHours, useSaveBookingPage } from "./useSchedule";
 
 const BASE = "startupfactoryhub.com/meet/";
 
@@ -15,11 +14,12 @@ export default function BookingLink({ date, onHours, className }: { date: Date; 
   const { t } = useLanguage();
   const { toast } = useToast();
   const dates = useDates();
-  const { settings, loading, createOrUpdateSettings } = useCalendarSettings();
+  const page = useBookingPage();
+  const settings = page.data;
+  const save = useSaveBookingPage();
   const hours = useOpenHours();
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState<"any" | "day" | null>(null);
-  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ booking_slug: "", default_duration: 30, buffer_minutes: 10, is_booking_enabled: true });
 
   useEffect(() => {
@@ -38,12 +38,9 @@ export default function BookingLink({ date, onHours, className }: { date: Date; 
       toast({ title: t("sched.copyFailed"), description: url });
     }
   };
-  const save = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
-    await createOrUpdateSettings({ ...form, booking_slug: form.booking_slug.replace(/^-+|-+$/g, "") });
-    setSaving(false);
-    setEditing(false);
+    save.mutate({ ...form, booking_slug: form.booking_slug.replace(/^-+|-+$/g, "") }, { onSuccess: () => setEditing(false) });
   };
   const number = (key: "default_duration" | "buffer_minutes", options: number[]) => (
     <div className="space-y-2">
@@ -62,10 +59,10 @@ export default function BookingLink({ date, onHours, className }: { date: Date; 
     <Panel
       title={t("sched.link")}
       className={className}
-      action={!loading && settings && !editing && <PanelLink onClick={() => setEditing(true)}>{t("sched.link.edit")}</PanelLink>}
+      action={settings && !editing && <PanelLink onClick={() => setEditing(true)}>{t("sched.link.edit")}</PanelLink>}
     >
-      {loading && !settings ? <div aria-hidden="true" className="h-5 w-2/3 animate-pulse rounded bg-muted" /> : editing || !settings ? (
-        <form onSubmit={save} className="space-y-4">
+      {settings === undefined ? <Loaded query={page} lines={2}>{() => null}</Loaded> : editing || !settings ? (
+        <form onSubmit={submit} className="space-y-4">
           {!settings && <p className="text-sm text-muted-foreground">{t("sched.link.none")}</p>}
           <div className="space-y-2">
             <Label htmlFor="booking-slug">{t("sched.link.slug")}</Label>
@@ -88,7 +85,7 @@ export default function BookingLink({ date, onHours, className }: { date: Date; 
             <Switch id="booking-on" checked={form.is_booking_enabled} onCheckedChange={(on) => setForm({ ...form, is_booking_enabled: on })} />
           </div>
           <div className="flex gap-2">
-            <button type="submit" disabled={saving || !form.booking_slug} className="sched-btn sched-btn-main">{t("sched.link.save")}</button>
+            <button type="submit" disabled={save.isPending || !form.booking_slug} className="sched-btn sched-btn-main">{t("sched.link.save")}</button>
             {settings && <button type="button" onClick={() => setEditing(false)} className="sched-btn">{t("sched.link.back")}</button>}
           </div>
         </form>

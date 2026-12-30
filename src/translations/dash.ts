@@ -1,9 +1,10 @@
 // Strings of the member dashboards' frame and home (src/components/dash).
 // Consumed through useLanguage().t(); languages missing here fall back to English.
-import { scheduleEn, scheduleEs } from "./schedule";
+import { analyticsText } from "./dashAnalytics";
+import { profileText } from "./dashProfile";
+import { scheduleText } from "./schedule";
 
 const en = {
-  ...scheduleEn,
   "dash.groupWork": "Your work",
   "dash.groupConnect": "Connect",
   "dash.groupDiscover": "Discover",
@@ -124,7 +125,6 @@ const en = {
 export type DashStrings = Record<keyof typeof en, string>;
 
 const es: DashStrings = {
-  ...scheduleEs,
   "dash.groupWork": "Tu trabajo",
   "dash.groupConnect": "Conecta",
   "dash.groupDiscover": "Descubre",
@@ -242,4 +242,7 @@ const es: DashStrings = {
   "dash.retry": "Intentar de nuevo",
 };
 
-export const dashTranslations: { en: DashStrings } & Partial<Record<string, DashStrings>> = { en, es };
+export const dashTranslations: { en: DashStrings } & Partial<Record<string, DashStrings>> = {
+  en: { ...en, ...analyticsText.en, ...profileText.en, ...scheduleText.en },
+  es: { ...es, ...analyticsText.es, ...profileText.es, ...scheduleText.es },
+};

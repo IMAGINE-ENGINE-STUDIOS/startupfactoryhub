@@ -63,7 +63,7 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
       label: "Weak",
       text: "text-rose-300",
       from: "from-rose-500",
-      to: "to-pink-500",
+      to: "to-rose-500",
       glow: "350 90% 60%",
     };
   }, [score]);
@@ -78,9 +78,9 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
       {/* ====== TOP: Feasibility gauge + Revenue ====== */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         {/* Feasibility */}
-        <div className="lg:col-span-2 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="lg:col-span-2 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
-            <Target className="h-3.5 w-3.5 text-violet-300" />
+            <Target className="h-3.5 w-3.5 text-emerald-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
               Feasibility Index
             </span>
@@ -91,7 +91,7 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
                 <defs>
                   <linearGradient id="gaugeGrad" x1="0" x2="1">
                     <stop offset="0%" stopColor={`hsl(${scoreTone.glow})`} stopOpacity="1" />
-                    <stop offset="100%" stopColor="hsl(263 90% 70%)" stopOpacity="1" />
+                    <stop offset="100%" stopColor="hsl(160 84% 55%)" stopOpacity="1" />
                   </linearGradient>
                 </defs>
                 {/* Track */}
@@ -147,11 +147,11 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
               </div>
               <div className="relative h-2 rounded-full bg-white/5 overflow-hidden">
                 <div
-                  className="absolute h-full bg-gradient-to-r from-violet-500/70 via-cyan-400/70 to-emerald-400/70 rounded-full"
+                  className="absolute h-full bg-gradient-to-r from-emerald-500/70 via-teal-400/70 to-emerald-400/70 rounded-full"
                   style={{
                     left: `${data.confidenceInterval[0]}%`,
                     right: `${100 - data.confidenceInterval[1]}%`,
-                    boxShadow: "0 0 10px hsl(263 90% 60%)",
+                    boxShadow: "0 0 10px hsl(160 84% 55%)",
                   }}
                 />
                 <div
@@ -164,7 +164,7 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
         </div>
 
         {/* Revenue Projections */}
-        <div className="lg:col-span-3 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="lg:col-span-3 relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
             <TrendingUp className="h-3.5 w-3.5 text-emerald-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
@@ -190,14 +190,14 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
                 >
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <span className="h-6 w-6 rounded-md bg-gradient-to-br from-violet-500 to-cyan-500 text-white text-[10px] font-bold flex items-center justify-center">
+                      <span className="h-6 w-6 rounded-md bg-gradient-to-br from-emerald-500 to-teal-500 text-white text-[10px] font-bold flex items-center justify-center">
                         Y{i + 1}
                       </span>
                       <span className="text-xs font-semibold">Year {i + 1}</span>
                     </div>
                     <div className="flex items-center gap-3 text-[10px] font-mono">
                       <span className="text-rose-300">L {fmtCurrency(p.low)}</span>
-                      <span className="text-cyan-200 font-bold text-xs">
+                      <span className="text-teal-200 font-bold text-xs">
                         M {fmtCurrency(p.mid)}
                       </span>
                       <span className="text-emerald-300">H {fmtCurrency(p.high)}</span>
@@ -206,11 +206,11 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
                   <div className="relative h-3 rounded-full bg-white/5 overflow-hidden">
                     {/* range low->high */}
                     <div
-                      className="absolute h-full bg-gradient-to-r from-rose-500/40 via-cyan-400/60 to-emerald-400/60 rounded-full"
+                      className="absolute h-full bg-gradient-to-r from-rose-500/40 via-teal-400/60 to-emerald-400/60 rounded-full"
                       style={{
                         left: `${lowPct}%`,
                         width: `${highPct - lowPct}%`,
-                        boxShadow: "0 0 12px hsl(190 90% 55% / 0.5)",
+                        boxShadow: "0 0 12px hsl(166 80% 55% / 0.5)",
                       }}
                     />
                     {/* mid marker */}
@@ -232,10 +232,10 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
       {/* ====== BOTTOM: Monte Carlo + Scenarios ====== */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Monte Carlo */}
-        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <BarChart3 className="h-3.5 w-3.5 text-cyan-300" />
+              <BarChart3 className="h-3.5 w-3.5 text-teal-300" />
               <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
                 Monte Carlo Distribution
               </span>
@@ -260,22 +260,22 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
                       <div className="absolute -top-1 left-1/2 -translate-x-1/2 z-10 bg-background/90 backdrop-blur border border-white/15 rounded px-2 py-1 text-[10px] font-mono whitespace-nowrap shadow-lg">
                         {d.bucket}
                         <br />
-                        <span className="text-cyan-300">{d.frequency}%</span>
+                        <span className="text-teal-300">{d.frequency}%</span>
                       </div>
                     )}
                     <div
                       className={cn(
                         "w-full rounded-t-md bg-gradient-to-t transition-all duration-300",
                         isHover
-                          ? "from-cyan-400 via-violet-400 to-fuchsia-400"
-                          : "from-violet-500/70 via-violet-400/60 to-cyan-400/70",
+                          ? "from-teal-400 via-emerald-400 to-teal-400"
+                          : "from-emerald-500/70 via-emerald-400/60 to-teal-400/70",
                       )}
                       style={{
                         height: `${heightPct}%`,
                         minHeight: 4,
                         boxShadow: isHover
-                          ? "0 0 14px hsl(263 90% 65%)"
-                          : "0 0 6px hsl(263 90% 60% / 0.4)",
+                          ? "0 0 14px hsl(160 84% 55%)"
+                          : "0 0 6px hsl(160 84% 55% / 0.4)",
                       }}
                     />
                   </div>
@@ -304,9 +304,9 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
         </div>
 
         {/* Scenarios */}
-        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30 backdrop-blur-xl overflow-hidden shadow-[0_0_30px_-15px_hsl(var(--primary)/0.4)]">
+        <div className="relative rounded-2xl border border-white/10 bg-gradient-to-b from-background/70 to-background/30  overflow-hidden">
           <div className="px-4 py-2.5 border-b border-white/10 flex items-center gap-2">
-            <Layers className="h-3.5 w-3.5 text-fuchsia-300" />
+            <Layers className="h-3.5 w-3.5 text-teal-300" />
             <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
               Scenario Tree · {data.scenarios.length} branches
             </span>
@@ -338,7 +338,7 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
                 >
                   <div className="flex items-start gap-3">
                     <div
-                      className="relative h-12 w-12 shrink-0 rounded-lg flex items-center justify-center text-sm font-bold text-white bg-gradient-to-br from-violet-500 to-cyan-500"
+                      className="relative h-12 w-12 shrink-0 rounded-lg flex items-center justify-center text-sm font-bold text-white bg-gradient-to-br from-emerald-500 to-teal-500"
                       style={{ boxShadow: `0 0 12px -2px hsl(${probColor})` }}
                     >
                       {(s.probability * 100).toFixed(0)}%
@@ -366,7 +366,7 @@ export default function BayesForgeSimulation({ data }: { data: SimulationData })
                   {/* Probability bar */}
                   <div className="mt-2 h-1 rounded-full bg-white/5 overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-violet-500 via-fuchsia-400 to-cyan-400 transition-all duration-700"
+                      className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-teal-400 transition-all duration-700"
                       style={{
                         width: `${s.probability * 100}%`,
                         boxShadow: `0 0 8px hsl(${probColor})`,

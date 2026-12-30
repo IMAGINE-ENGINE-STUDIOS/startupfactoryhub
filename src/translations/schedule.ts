@@ -1,6 +1,6 @@
 // Strings of the Meetings and Calendar tabs (src/components/dash/schedule).
 // Joined to the dashboard's strings in dash.ts.
-export const scheduleEn = {
+const scheduleEn = {
   "sched.new": "New",
   "sched.newSession": "Mentoring session",
   "sched.newPitch": "Pitch meeting",
@@ -82,6 +82,9 @@ export const scheduleEn = {
   "sched.roomNew": "Open a room",
   "sched.roomName": "Name",
   "sched.roomAbout": "What is it about? (optional)",
+  "sched.roomImage": "Cover image (optional)",
+  "sched.roomImageAdd": "Add an image",
+  "sched.roomImageRemove": "Remove the image",
   "sched.roomPublic": "Public room",
   "sched.roomPublicOn": "Everyone sees it, and it is posted to the feed.",
   "sched.roomPublicOff": "It is not posted to the feed.",
@@ -132,6 +135,8 @@ export const scheduleEn = {
   "sched.link.buffer_minutes": "Break between meetings",
   "sched.link.on": "Accept bookings",
   "sched.link.save": "Save",
+  "sched.link.saved": "Booking link saved",
+  "sched.link.taken": "That address is taken. Choose another one.",
   "sched.link.back": "Go back",
   "sched.link.edit": "Edit",
   "sched.link.off": "Bookings are off, so nobody can use this link.",
@@ -144,7 +149,7 @@ export const scheduleEn = {
   "sched.hoursEdit": "Set your open hours in your profile",
 };
 
-export const scheduleEs: Record<keyof typeof scheduleEn, string> = {
+const scheduleEs: Record<keyof typeof scheduleEn, string> = {
   "sched.new": "Nuevo",
   "sched.newSession": "Sesión de mentoría",
   "sched.newPitch": "Reunión de pitch",
@@ -226,6 +231,9 @@ export const scheduleEs: Record<keyof typeof scheduleEn, string> = {
   "sched.roomNew": "Abrir una sala",
   "sched.roomName": "Nombre",
   "sched.roomAbout": "¿De qué trata? (opcional)",
+  "sched.roomImage": "Imagen de portada (opcional)",
+  "sched.roomImageAdd": "Añadir una imagen",
+  "sched.roomImageRemove": "Quitar la imagen",
   "sched.roomPublic": "Sala pública",
   "sched.roomPublicOn": "Todos la ven y se publica en el feed.",
   "sched.roomPublicOff": "No se publica en el feed.",
@@ -276,6 +284,8 @@ export const scheduleEs: Record<keyof typeof scheduleEn, string> = {
   "sched.link.buffer_minutes": "Pausa entre reuniones",
   "sched.link.on": "Aceptar reservas",
   "sched.link.save": "Guardar",
+  "sched.link.saved": "Enlace de reservas guardado",
+  "sched.link.taken": "Esa dirección ya está en uso. Elige otra.",
   "sched.link.back": "Volver",
   "sched.link.edit": "Editar",
   "sched.link.off": "Las reservas están desactivadas, así que nadie puede usar este enlace.",
@@ -287,3 +297,5 @@ export const scheduleEs: Record<keyof typeof scheduleEn, string> = {
   "sched.copyFailed": "Copia este enlace a mano",
   "sched.hoursEdit": "Define tus horas abiertas en tu perfil",
 };
+
+export const scheduleText = { en: scheduleEn, es: scheduleEs };

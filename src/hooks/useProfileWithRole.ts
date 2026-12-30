@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
+/** Sent on window after the member's own profile was saved. */
+export const PROFILE_CHANGED = 'sfh-profile-changed';
+
 type AppRole = 'startup' | 'advisor' | 'investor' | 'student' | 'mentor' | 'accelerator' | 'admin' | 'member';
 
 interface ProfileWithRole {
@@ -35,9 +38,9 @@ export const useProfileWithRole = () => {
 
     let currentRole: AppRole | null = null;
 
-    const fetchProfileWithRole = async () => {
+    const fetchProfileWithRole = async (quiet = false) => {
       try {
-        setLoading(true);
+        if (!quiet) setLoading(true);
         setError(null);
 
         // Fetch profile
@@ -73,6 +76,10 @@ export const useProfileWithRole = () => {
 
     fetchProfileWithRole();
 
+    // `profiles` is a view, and views send no realtime updates.
+    const reload = () => void fetchProfileWithRole(true);
+    window.addEventListener(PROFILE_CHANGED, reload);
+
     // Subscribe to real-time profile updates
     const channel = supabase
       .channel(`profile-updates-${user.id}`)
@@ -92,6 +99,7 @@ export const useProfileWithRole = () => {
       .subscribe();
 
     return () => {
+      window.removeEventListener(PROFILE_CHANGED, reload);
       supabase.removeChannel(channel);
     };
   }, [user]);

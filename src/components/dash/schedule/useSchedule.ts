@@ -286,6 +286,43 @@ export const useOpenHours = () => {
   });
 };
 
+/** The member's public booking page, or null before they choose an address. */
+export const useBookingPage = () => {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["dash-schedule-page", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("calendar_booking_settings").select("*").eq("user_id", user!.id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+};
+
+export type BookingPage = Pick<Tables<"calendar_booking_settings">, "booking_slug" | "default_duration" | "buffer_minutes" | "is_booking_enabled">;
+
+export function useSaveBookingPage() {
+  const { user } = useAuth();
+  const { t } = useLanguage();
+  const { toast } = useToast();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (page: BookingPage) => {
+      const { error } = await supabase.from("calendar_booking_settings").upsert({ ...page, user_id: user!.id }, { onConflict: "user_id" });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: t("sched.link.saved") });
+      return client.invalidateQueries({ queryKey: ["dash-schedule-page"] });
+    },
+    onError: (error: { code?: string }) => {
+      console.error("Booking page was not saved:", error);
+      toast({ title: t(error.code === "23505" ? "sched.link.taken" : "sched.failed"), variant: "destructive" });
+    },
+  });
+}
+
 /* ── Keeping it live ───────────────────────────────────────────────────── */
 
 const KEYS = ["dash-schedule", "dash-mentorships", "dash-waiting", "dash-agenda"];

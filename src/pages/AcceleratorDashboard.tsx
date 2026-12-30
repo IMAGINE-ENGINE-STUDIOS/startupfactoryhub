@@ -21,8 +21,6 @@ import { CohortDetailsDialog } from '@/components/accelerator/CohortDetailsDialo
 import AddStartupToPortfolioDialog from '@/components/accelerator/AddStartupToPortfolioDialog';
 import AcceleratorSchedulePitchDialog from '@/components/accelerator/AcceleratorSchedulePitchDialog';
 
-import AcceleratorProfileView from '@/components/AcceleratorProfileView';
-
 const AcceleratorDashboard = () => {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -222,11 +220,6 @@ const AcceleratorDashboard = () => {
               onDeleteStartup={deletePortfolioStartup}
               onAddAlumni={() => setAddStartupDialogOpen(true)}
             />
-          </TabsContent>
-
-          {/* Profile Tab */}
-          <TabsContent value="profile" className="space-y-6">
-            <AcceleratorProfileView />
           </TabsContent>
         </>}
       </DashShell>

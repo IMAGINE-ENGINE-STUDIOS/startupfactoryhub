@@ -1,3 +1,4 @@
+import { mt } from '@/translations/map';
 import { useEffect, useState } from 'react';
 import { Radio, MapPin, Satellite, Wifi, WifiOff, ShieldAlert, Loader2, Globe2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -24,12 +25,12 @@ interface TrackingStatusIndicatorProps {
 function formatAgo(date: Date | null, now: number): string {
   if (!date) return '—';
   const diffSec = Math.max(0, Math.floor((now - date.getTime()) / 1000));
-  if (diffSec < 5) return 'just now';
-  if (diffSec < 60) return `${diffSec}s ago`;
+  if (diffSec < 5) return mt('just now');
+  if (diffSec < 60) return `${diffSec}s`;
   const m = Math.floor(diffSec / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return `${m}m`;
   const h = Math.floor(m / 60);
-  return `${h}h ago`;
+  return `${h}h`;
 }
 
 export const TrackingStatusIndicator = ({
@@ -84,7 +85,7 @@ export const TrackingStatusIndicator = ({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 font-semibold">
           <Radio className={cn('w-3.5 h-3.5', isTracking && 'text-emerald-500')} />
-          <span>Live Tracking</span>
+          <span>{mt("Live Tracking")}</span>
         </div>
         {onOpenPanel && (
           <button
@@ -92,7 +93,7 @@ export const TrackingStatusIndicator = ({
             onClick={onOpenPanel}
             className="text-[10px] uppercase tracking-wide text-muted-foreground hover:text-foreground"
           >
-            Panel
+            {mt("Panel")}
           </button>
         )}
       </div>
@@ -107,9 +108,9 @@ export const TrackingStatusIndicator = ({
           <WifiOff className="w-3 h-3 text-red-500" />
         )}
         <span className="text-muted-foreground">
-          Channel:{' '}
+          {mt('Channel:')}{' '}
           <span className="text-foreground capitalize">
-            {channelStatus === 'subscribed' ? 'connected' : channelStatus}
+            {mt(channelStatus === 'subscribed' ? 'connected' : channelStatus)}
           </span>
         </span>
       </div>
@@ -124,25 +125,25 @@ export const TrackingStatusIndicator = ({
           <MapPin className="w-3 h-3 text-muted-foreground" />
         )}
         <span className="text-muted-foreground">
-          Broadcast:{' '}
+          {mt('Broadcast:')}{' '}
           <span className="text-foreground">
             {!isTracking
-              ? 'off'
+              ? mt('off')
               : locationSource === 'gps'
               ? 'GPS'
               : locationSource === 'ip'
-              ? 'approx (IP)'
-              : 'waiting…'}
+              ? mt('approx (IP)')
+              : mt('waiting…')}
           </span>
         </span>
       </div>
 
       <div className="flex items-center justify-between text-muted-foreground">
         <span>
-          Updated: <span className={cn('text-foreground', fresh && 'text-emerald-500')}>{formatAgo(lastUpdateAt, now)}</span>
+          {mt('Updated:')} <span className={cn('text-foreground', fresh && 'text-emerald-500')}>{formatAgo(lastUpdateAt, now)}</span>
         </span>
         <span>
-          Peers: <span className="text-foreground">{trackedUsers.length}</span>
+          {mt('Peers:')} <span className="text-foreground">{trackedUsers.length}</span>
         </span>
       </div>
 
@@ -153,13 +154,13 @@ export const TrackingStatusIndicator = ({
           className="w-full mt-1 flex items-center justify-center gap-1.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 px-2 py-1 hover:bg-amber-500/25 transition"
         >
           <ShieldAlert className="w-3.5 h-3.5" />
-          {permissionState === 'denied' ? 'Location blocked — retry' : 'Enable location'}
+          {permissionState === 'denied' ? mt("Location blocked — retry") : mt("Enable location")}
         </button>
       )}
 
       {permissionState === 'denied' && (
         <p className="text-[10px] leading-snug text-muted-foreground">
-          Enable location in your browser settings, or we'll keep using an approximate (IP-based) location.
+          {mt("Enable location in your browser settings, or we'll keep using an approximate (IP-based) location.")}
         </p>
       )}
     </div>

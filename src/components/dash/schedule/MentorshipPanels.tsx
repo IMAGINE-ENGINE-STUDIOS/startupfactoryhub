@@ -9,6 +9,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { getIndustryLabel } from "@/lib/constants";
 import { scoreCompanyForViewer } from "@/lib/startupMatching";
 import { Empty, Loaded, Meter, Panel, PanelLink } from "../DashUI";
 import { Face, openChat } from "./MeetingRow";
@@ -207,7 +208,7 @@ export function OfferBoard() {
                 {(["stage", "industry", "location"] as const).map((k) => (
                   <select key={k} value={pick[k]} onChange={(e) => setPick({ ...pick, [k]: e.target.value })} aria-label={t(`sched.any.${k}`)} className="sched-field">
                     <option value="">{t(`sched.any.${k}`)}</option>
-                    {options[k].map((o) => <option key={o} value={o}>{o}</option>)}
+                    {options[k].map((o) => <option key={o} value={o}>{k === "industry" ? getIndustryLabel(o) : o}</option>)}
                   </select>
                 ))}
               </div>
@@ -218,7 +219,7 @@ export function OfferBoard() {
                       <Face name={c.name} src={c.logo_url} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{c.name}</p>
-                        <p className="truncate text-sm text-muted-foreground">{[c.stage, c.industry, c.location].filter(Boolean).join(", ")}</p>
+                        <p className="truncate text-sm text-muted-foreground">{[c.stage, c.industry && getIndustryLabel(c.industry), c.location].filter(Boolean).join(", ")}</p>
                       </div>
                       <div className="w-20 shrink-0 max-sm:hidden">
                         <p className="mb-1 text-end text-xs tabular-nums text-muted-foreground">{fill(t("sched.match"), { n: match })}</p>

@@ -4,7 +4,6 @@ import { useRefreshSchedule } from '@/components/dash/schedule/useSchedule';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { TabsContent } from '@/components/ui/tabs';
 import StartupRoadmap from '@/components/StartupRoadmap';
-import CompanyProfileManager from '@/components/CompanyProfileManager';
 import { useAuth } from '@/contexts/AuthContext';
 import GuestPrompt from '@/components/GuestPrompt';
 import { useEventPaymentVerification } from '@/hooks/useEventPaymentVerification';
@@ -60,14 +59,6 @@ const Dashboard = () => {
               <StartupRoadmap />
             </TabsContent>
         }
-
-          {/* Profile Tab */}
-          {activeTab === "profile" &&
-        <TabsContent value="profile" className="space-y-4">
-              <CompanyProfileManager />
-            </TabsContent>
-        }
-
       </DashShell>
     </>;
 };

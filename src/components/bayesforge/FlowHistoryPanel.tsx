@@ -32,13 +32,13 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
     <div className="space-y-3 animate-fade-in">
       <div className="flex items-center gap-2">
         <div className="relative">
-          <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-cyan-400 to-emerald-400 blur-md opacity-60" />
-          <div className="relative h-8 w-8 rounded-lg bg-gradient-to-br from-cyan-400 to-emerald-400 flex items-center justify-center">
+          <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-400 blur-md opacity-60" />
+          <div className="relative h-8 w-8 rounded-lg bg-gradient-to-br from-teal-400 to-emerald-400 flex items-center justify-center">
             <History className="h-4 w-4 text-background" />
           </div>
         </div>
         <div className="flex-1">
-          <h3 className="text-sm font-semibold bg-gradient-to-r from-cyan-300 to-emerald-300 bg-clip-text text-transparent">
+          <h3 className="text-sm font-semibold text-foreground">
             Investigation History
           </h3>
           <p className="text-[11px] text-muted-foreground">
@@ -71,7 +71,7 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
               className={cn(
                 "rounded-xl border bg-background/50 backdrop-blur p-3 transition group",
                 sessionId === s.id
-                  ? "border-cyan-400/50 shadow-[0_0_20px_-10px_hsl(190_90%_55%)]"
+                  ? "border-teal-400/50"
                   : "border-white/10 hover:border-white/20"
               )}
             >
@@ -143,7 +143,7 @@ export default function FlowHistoryPanel({ api, onOpen }: Props) {
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-7 w-7 hover:text-cyan-400"
+                    className="h-7 w-7 hover:text-teal-400"
                     onClick={() => onOpen?.(s.id)}
                     title="Open"
                   >

@@ -121,7 +121,8 @@ export function useScheduler(role: DashRole, date?: Date) {
 export function NewMenu({ kinds, onPick }: { kinds: NewKind[]; onPick: (kind: NewKind) => void }) {
   const { t } = useLanguage();
   return (
-    <DropdownMenu>
+    // Not modal: a dialog opened from a modal menu leaves the page locked when it closes.
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button type="button" data-tour="create-event" className="sched-btn sched-btn-main">
           {t("sched.new")}

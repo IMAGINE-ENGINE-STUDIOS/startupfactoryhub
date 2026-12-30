@@ -192,6 +192,7 @@ function WeekGrid({ items, hours, selected, onSelect, days: count }: GridProps &
                 onClick={() => onSelect(d)}
                 data-layer={i.layer}
                 data-pending={i.meeting && i.meeting.state !== "upcoming" && i.meeting.state !== "done" || undefined}
+                data-short={minute(i.end, d) - a < 45 || undefined}
                 className="sched-block"
                 style={{
                   top: top(a),
@@ -200,7 +201,7 @@ function WeekGrid({ items, hours, selected, onSelect, days: count }: GridProps &
                   width: `calc(${100 / of}% - 2px)`,
                 }}
               >
-                <b>{dates.time(i.start)}</b> {i.title}
+                {of < 3 && <b>{dates.time(i.start)} </b>}{i.title}
               </button>
             );
           })}
@@ -319,11 +320,13 @@ export default function CalendarTab({ role, onSelect }: { role: DashRole; onSele
   const slots = (hours.data ?? []).filter((h) => h.day_of_week === selected.getDay());
   const event = events.data?.find((e) => e.id === eventId);
   const now = new Date();
-  const soon = (events.data ?? []).filter((e) => e.is_public !== false && new Date(e.end_date) > now).slice(0, 6);
+  const soon = (events.data ?? []).filter((e) => e.is_public !== false && new Date(e.end_date) > now).slice(0, 4);
   const programs = (cohorts.data ?? []).filter((c) =>
     c.status === "applications_open" &&
     (!c.application_deadline || addDays(localDay(c.application_deadline), 1) > now) &&
     (!c.start_date || localDay(c.start_date) >= now));
+  const sources: Loadable<unknown>[] = [meetings, events, cohorts];
+  const failed = sources.some((q) => q.isError && !q.data);
   const hasProfile = DASH_ROLES[role].tabs.includes("profile");
   const layers = (Object.keys(LAYERS) as Layer[]).filter((l) => l !== "hours" || !!hours.data?.length);
 
@@ -349,7 +352,7 @@ export default function CalendarTab({ role, onSelect }: { role: DashRole; onSele
   return (
     <div className="sched">
       <div className="dash-grid lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
-        <section aria-label={t("nav.calendar")} className="dash-panel !p-0">
+        <section aria-label={t("nav.calendar")} className="dash-panel flex flex-col !p-0">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 md:px-6">
             <h2 aria-live="polite" className="min-w-[12ch] flex-1 font-display text-xl font-semibold tracking-tight first-letter:uppercase md:text-2xl">{dates.month(selected)}</h2>
             <div className="flex items-center">
@@ -378,15 +381,18 @@ export default function CalendarTab({ role, onSelect }: { role: DashRole; onSele
               </button>
             ))}
           </div>
-          {([meetings, events, cohorts] as Loadable<unknown>[]).map((q, i) => q.isError && !q.data && (
-            <div key={i} className="px-4 pb-3 md:px-6"><Loaded query={q}>{() => null}</Loaded></div>
-          ))}
+          {failed && (
+            <div className="px-4 pb-3 md:px-6">
+              <Loaded query={{ data: undefined, isError: true, refetch: () => sources.forEach((q) => q.isError && q.refetch()) }}>{() => null}</Loaded>
+            </div>
+          )}
           {view === "month"
             ? <MonthGrid items={items} hours={openHours} selected={selected} onSelect={setSelected} />
             : <WeekGrid items={items} hours={openHours} selected={selected} onSelect={setSelected} days={phone ? 3 : 7} />}
         </section>
 
-        <Panel title={<span className="inline-block first-letter:uppercase">{dates.day(selected)}</span>} className="lg:max-h-[52rem] lg:overflow-y-auto">
+        <div className="grid min-w-0 gap-px md:max-lg:grid-cols-2 lg:grid-rows-[1fr_auto]">
+        <Panel title={<span className="inline-block first-letter:uppercase">{dates.day(selected)}</span>}>
           <Loaded query={meetings}>
             {() => (
               <div className="-mt-2">
@@ -405,9 +411,6 @@ export default function CalendarTab({ role, onSelect }: { role: DashRole; onSele
             </p>
           )}
         </Panel>
-      </div>
-
-      <div className="dash-grid lg:grid-cols-3">
         <Panel title={t("sched.soon")}>
           <Loaded query={events}>
             {() => soon.length === 0 ? <Empty text={t("sched.soonEmpty")} /> : (
@@ -424,6 +427,10 @@ export default function CalendarTab({ role, onSelect }: { role: DashRole; onSele
             )}
           </Loaded>
         </Panel>
+        </div>
+      </div>
+
+      <div className="dash-grid lg:grid-cols-2">
         <Panel title={t("sched.programs")}>
           <Loaded query={cohorts}>
             {() => <Programs cohorts={programs} canApply={role === "startup" || role === "student"} onApply={setApplying} />}

@@ -1,18 +1,14 @@
 import { Target } from 'lucide-react';
-import { useFundabilityScoreForUser } from '@/hooks/useFundabilityScore';
-import { cn } from '@/lib/utils';
+import { useFundabilityScore } from '@/hooks/useFundabilityScore';
 
 // Fundability Score shown on a public profile (/u/:userId) — what a
 // visitor sees when they open someone's profile. Computed with the
-// same computeFundability() as the Analytics > Score tab, from the
-// profile owner's company + grant matches and their public signal
-// (followers + posts visible on the page). Renders nothing when the
-// person has no company profile yet, so profiles stay clean.
+// same hook as the owner's Analytics tab, so both show one score.
+// Renders nothing when the person has no company profile yet, or when
+// the score could not be read, so profiles stay clean.
 
 interface Props {
   userId: string;
-  followers: number;
-  posts: number;
   variant?: 'badge' | 'card';
 }
 
@@ -23,15 +19,10 @@ function band(score: number): string {
   return 'Early stage';
 }
 
-export default function FundabilityBadge({ userId, followers, posts, variant = 'badge' }: Props) {
-  const f = useFundabilityScoreForUser(userId, {
-    followers,
-    connections: 0,
-    posts,
-    engagement: 0,
-  });
+export default function FundabilityBadge({ userId, variant = 'badge' }: Props) {
+  const { data: f } = useFundabilityScore(userId);
 
-  if (f.loading || !f.hasCompany) return null;
+  if (!f?.hasCompany) return null;
 
   if (variant === 'badge') {
     return (
@@ -74,7 +65,7 @@ export default function FundabilityBadge({ userId, followers, posts, variant = '
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted/30">
               <div
-                className={cn('h-full rounded-full bg-gradient-to-r from-primary via-violet-400 to-emerald-400')}
+                className="h-full rounded-full bg-primary"
                 style={{ width: `${cat.max ? (cat.earned / cat.max) * 100 : 0}%` }}
               />
             </div>
