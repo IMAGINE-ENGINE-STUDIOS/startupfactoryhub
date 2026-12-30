@@ -39,7 +39,7 @@ const siteOf = (url: string) => {
 };
 const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-export const frameTitle = (frame: Frame, ft: FeedText): string => {
+const frameTitle = (frame: Frame, ft: FeedText): string => {
   switch (frame.kind) {
     case "money": return frame.items.length === 1 ? ft("moneyTitleOne") : ft("moneyTitle", { n: frame.items.length });
     case "events": return ft("eventsTitle");
