@@ -84,7 +84,7 @@ export function Empty({ text, action }: { text: string; action?: ReactNode }) {
   );
 }
 
-interface Loadable<T> {
+export interface Loadable<T> {
   data: T | undefined;
   isError: boolean;
   refetch: () => unknown;

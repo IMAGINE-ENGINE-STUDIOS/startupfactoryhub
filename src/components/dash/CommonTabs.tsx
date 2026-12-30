@@ -16,6 +16,8 @@ import AIFeaturesHub from "@/components/AIFeaturesHub";
 import SFHCallAgents from "@/components/call-agents/SFHCallAgents";
 import { LightPaperWorkspace } from "@/components/lightpaper/LightPaperWorkspace";
 import { cn } from "@/lib/utils";
+import MeetingsTab from "./schedule/MeetingsTab";
+import CalendarTab from "./schedule/CalendarTab";
 import { DASH_ROLES, type DashRole } from "./dashNav";
 
 function Learn({ withRooms }: { withRooms: boolean }) {
@@ -54,7 +56,7 @@ function Learn({ withRooms }: { withRooms: boolean }) {
  * here and it changes for everybody; what a user type adds is a condition,
  * not a copy.
  */
-export default function CommonTabs({ role }: { role: DashRole }) {
+export default function CommonTabs({ role, onSelect }: { role: DashRole; onSelect: (tab: string) => void }) {
   const has = DASH_ROLES[role].tabs;
   const guide = role === "mentor" || role === "advisor";
   return (
@@ -64,6 +66,10 @@ export default function CommonTabs({ role }: { role: DashRole }) {
         <UnifiedCommunityFeed interstitialContent={<InvestorCommunity />} interstitialAfterIndex={3} />
       </TabsContent>
       <TabsContent value="network" className="mt-0 space-y-4"><MatchingSystem /></TabsContent>
+      {has.includes("meetings") && (
+        <TabsContent value="meetings" className="mt-0"><MeetingsTab role={role} onSelect={onSelect} /></TabsContent>
+      )}
+      <TabsContent value="calendar" className="mt-0"><CalendarTab role={role} onSelect={onSelect} /></TabsContent>
       {has.includes("jobs") && (
         <TabsContent value="jobs" className="mt-0 space-y-4">
           <JobsSection />

@@ -159,7 +159,8 @@ export const useDashWaiting = (userId: string | undefined, role: DashRole) =>
         count(supabase.from("calendar_bookings").select("id", HEAD).eq("host_id", userId!).eq("status", "pending")
           .gte("scheduled_at", new Date().toISOString())),
         count(supabase.from("pitch_meetings").select("id", HEAD).or(`investor_id.eq.${userId},startup_id.eq.${userId}`)
-          .eq("status", "pending").or(`host_id.is.null,host_id.neq.${userId}`)),
+          .eq("status", "pending").or(`host_id.is.null,host_id.neq.${userId}`)
+          .gte("scheduled_date", new Date().toISOString())),
         guide || role === "startup"
           ? rows<{ mentor_id: string; goals: string | null; initiated_by?: string | null }>(
               supabase.from("mentorship_relationships").select("*")
@@ -180,8 +181,7 @@ export const useDashWaiting = (userId: string | undefined, role: DashRole) =>
       const all: WaitingItem[] = [
         { key: "dash.wApplications", n: applications, to: "applications" },
         { key: "dash.wPitches", n: pitches, to: "meetings" },
-        // Members have no Meetings tab; their bookings are in the calendar.
-        { key: "dash.wBookings", n: bookings, to: role === "member" ? "calendar" : "meetings" },
+        { key: "dash.wBookings", n: bookings, to: "meetings" },
         { key: "dash.wMentorships", n: mentorships, to: "meetings" },
         { key: "dash.wTeam", n: team, to: "profile" },
         { key: "dash.wConnections", n: connections, to: "network" },
