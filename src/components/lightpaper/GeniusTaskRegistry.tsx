@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState, useEffect } from "react";
 import { X, CheckCircle2, Loader2, AlertCircle, Download, Trash2, Clock } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -80,7 +81,7 @@ export function GeniusTaskRegistry({ isOpen, onClose, isDarkMode, onLoadContent 
       case "done":
         return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />;
       case "failed":
-        return <AlertCircle className="h-3.5 w-3.5 text-red-500" />;
+        return <AlertCircle className="h-3.5 w-3.5 text-destructive" />;
     }
   };
 
@@ -99,14 +100,14 @@ export function GeniusTaskRegistry({ isOpen, onClose, isDarkMode, onLoadContent 
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b">
           <div className="flex items-center gap-2.5">
-            <img src={geniusAILogo} alt="Genius AI" className="h-6 w-6 rounded-full object-cover" />
-            <span className={`text-sm font-semibold ${fg}`}>AI Task Log</span>
+            <img src={geniusAILogo} alt={tt("Genius AI")} className="h-6 w-6 rounded-full object-cover" />
+            <span className={`text-sm font-semibold ${fg}`}>{tt("AI Task Log")}</span>
             <span className="text-xs text-muted-foreground">({tasks.length})</span>
           </div>
           <div className="flex items-center gap-2">
             {tasks.length > 0 && (
               <button onClick={clearAll} className="text-xs text-muted-foreground hover:text-destructive transition-colors">
-                Clear All
+                {tt("Clear All")}
               </button>
             )}
             <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -120,8 +121,8 @@ export function GeniusTaskRegistry({ isOpen, onClose, isDarkMode, onLoadContent 
           {tasks.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <Clock className="h-10 w-10 text-muted-foreground/30 mb-3" />
-              <p className={`text-sm ${fg} opacity-50`}>No tasks yet</p>
-              <p className="text-xs text-muted-foreground/50 mt-1">Genius AI tasks will appear here</p>
+              <p className={`text-sm ${fg} opacity-50`}>{tt("No tasks yet")}</p>
+              <p className="text-xs text-muted-foreground/50 mt-1">{tt("Genius AI tasks will appear here")}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -137,10 +138,10 @@ export function GeniusTaskRegistry({ isOpen, onClose, isDarkMode, onLoadContent 
 
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="px-1.5 py-0.5 rounded bg-muted text-[10px]">{task.preset}</span>
-                    <span>~{task.targetPages} pages</span>
+                    <span>~{task.targetPages} {tt("pages")}</span>
                     {task.status === "in-progress" && task.progress.total > 0 && (
                       <span className="text-emerald-500 font-mono">
-                        Ch. {task.progress.current}/{task.progress.total}
+                        {tt("Ch.")} {task.progress.current}/{task.progress.total}
                       </span>
                     )}
                   </div>
@@ -172,7 +173,7 @@ export function GeniusTaskRegistry({ isOpen, onClose, isDarkMode, onLoadContent 
                       onClick={() => onLoadContent(task.content!)}
                       className="flex items-center gap-1.5 text-xs text-emerald-500 hover:text-emerald-400 transition-colors mt-1"
                     >
-                      <Download className="h-3 w-3" /> Load into document
+                      <Download className="h-3 w-3" /> {tt("Load into document")}
                     </button>
                   )}
                 </div>

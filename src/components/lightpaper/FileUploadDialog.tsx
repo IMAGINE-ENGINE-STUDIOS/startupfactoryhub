@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -30,14 +31,14 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
     // File size validation - 5GB limit
     const maxSize = 5 * 1024 * 1024 * 1024; // 5GB
     if (file.size > maxSize) {
-      toast.error('File size must be less than 5GB');
+      toast.error(tt("File size must be less than 5GB"));
       return;
     }
 
     // Extension check (basic validation)
     const fileExtension = file.name.split('.').pop()?.toLowerCase();
     if (!fileExtension || !['pdf', 'docx', 'doc'].includes(fileExtension)) {
-      toast.error('Please upload a PDF, DOCX or DOC file.');
+      toast.error(tt("Please upload a PDF, DOCX or DOC file."));
       return;
     }
 
@@ -45,7 +46,7 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
     setIsUploading(true);
     setIsCancelled(false);
     cancelRef.current = false;
-    setUploadProgress("Validating file...");
+    setUploadProgress(tt("Validating file..."));
     setProgressValue(10);
 
     // Set 120-second timeout for large files
@@ -53,9 +54,9 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
       if (!cancelRef.current) {
         cancelRef.current = true;
         setIsUploading(false);
-        setUploadProgress("Ready to upload...");
+        setUploadProgress(tt("Ready to upload..."));
         setProgressValue(0);
-        toast.error('Upload timed out. Please try a smaller file.');
+        toast.error(tt("Upload timed out. Please try a smaller file."));
       }
     }, 120000);
 
@@ -64,10 +65,10 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
 
       // Legacy .doc → convert to .docx transparently
       if (isLegacyDoc(file)) {
-        setUploadProgress("Converting legacy .doc to .docx...");
+        setUploadProgress(tt("Converting legacy .doc to .docx..."));
         setProgressValue(15);
         file = await convertLegacyDocToDocx(file);
-        toast.info('Legacy .doc converted to .docx');
+        toast.info(tt("Legacy .doc converted to .docx"));
       }
 
       setProgressValue(20);
@@ -109,7 +110,7 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
         throw new Error('Upload cancelled by user');
       }
       
-      setUploadProgress("Loading into editor...");
+      setUploadProgress(tt("Loading into editor..."));
       setProgressValue(95);
       
       // Pass the content to parent based on mode
@@ -153,7 +154,7 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
       if (result.metadata.pageCount) features.push(`${result.metadata.pageCount} pages`);
       
       toast.success(
-        `${fileTypeLabel} loaded successfully! ${features.join(', ')}`,
+        tt("{0} loaded successfully! {1}", fileTypeLabel, String(features.join(', '))),
         { duration: 5000 }
       );
       
@@ -164,7 +165,7 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
       console.error('[Upload] Error processing document:', error);
       
       if (cancelRef.current) {
-        toast.info('Upload cancelled');
+        toast.info(tt("Upload cancelled"));
       } else {
         const errorMessage = error instanceof Error ? error.message : 'Failed to process document';
         toast.error(errorMessage, { duration: 6000 });
@@ -175,7 +176,7 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
       }
       setIsUploading(false);
       setIsCancelled(false);
-      setUploadProgress("Ready to upload...");
+      setUploadProgress(tt("Ready to upload..."));
       setProgressValue(0);
     }
   };
@@ -187,7 +188,7 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
       clearTimeout(timeoutRef.current);
     }
     setIsUploading(false);
-    setUploadProgress("Ready to upload...");
+    setUploadProgress(tt("Ready to upload..."));
     setProgressValue(0);
   };
 
@@ -195,9 +196,9 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Upload Document</DialogTitle>
+          <DialogTitle>{tt("Upload Document")}</DialogTitle>
           <DialogDescription>
-            Choose how to load your document
+            {tt("Choose how to load your document")}
           </DialogDescription>
         </DialogHeader>
 
@@ -211,8 +212,8 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
               >
                 <Eye className="h-8 w-8 text-primary" />
                 <div className="text-center">
-                  <p className="font-semibold">View Mode</p>
-                  <p className="text-xs text-muted-foreground">Load as static image</p>
+                  <p className="font-semibold">{tt("View Mode")}</p>
+                  <p className="text-xs text-muted-foreground">{tt("Load as static image")}</p>
                 </div>
               </Button>
               <Button
@@ -222,8 +223,8 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
               >
                 <FileText className="h-8 w-8 text-primary" />
                 <div className="text-center">
-                  <p className="font-semibold">Edit Mode</p>
-                  <p className="text-xs text-muted-foreground">Word-compatible text</p>
+                  <p className="font-semibold">{tt("Edit Mode")}</p>
+                  <p className="text-xs text-muted-foreground">{tt("Word-compatible text")}</p>
                 </div>
               </Button>
             </div>
@@ -232,40 +233,40 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
               <div className="flex items-start gap-2 p-3 bg-muted/50 rounded-lg border border-border">
                 <CheckCircle className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
                 <div className="text-sm">
-                  <p className="font-medium mb-1">Mode Comparison:</p>
+                  <p className="font-medium mb-1">{tt("Mode Comparison:")}</p>
                   <ul className="text-muted-foreground space-y-1 text-xs">
-                    <li>✓ <strong>View Mode:</strong> Perfect for annotations & signatures</li>
-                    <li>✓ <strong>Edit Mode:</strong> Clean Word-compatible layout, no translation</li>
-                    <li>✓ Process all pages of PDF & DOCX files</li>
-                    <li>✓ Up to 5GB file size supported</li>
+                    <li>✓ <strong>{tt("View Mode:")}</strong> {tt("Perfect for annotations & signatures")}</li>
+                    <li>✓ <strong>{tt("Edit Mode:")}</strong> {tt("Clean Word-compatible layout, no translation")}</li>
+                    <li>{tt("✓ Process all pages of PDF & DOCX files")}</li>
+                    <li>{tt("✓ Up to 5GB file size supported")}</li>
                   </ul>
                 </div>
               </div>
             </div>
             
             <Button variant="outline" onClick={onClose}>
-              Cancel
+              {tt("Cancel")}
             </Button>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-2 text-sm">
-              <span className="font-medium">Mode:</span>
+              <span className="font-medium">{tt("Mode:")}</span>
               <span className="px-2 py-1 bg-primary/10 text-primary rounded-md flex items-center gap-1">
                 {uploadMode === "view" ? <Eye className="h-3 w-3" /> : <FileText className="h-3 w-3" />}
-                {uploadMode === "view" ? "View Mode" : "Edit Mode"}
+                {uploadMode === "view" ? tt("View Mode") : tt("Edit Mode")}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => {
                   setUploadMode(null);
-                  setUploadProgress("Ready to upload...");
+                  setUploadProgress(tt("Ready to upload..."));
                   setProgressValue(0);
                 }}
                 className="ml-auto"
               >
-                Change Mode
+                {tt("Change Mode")}
               </Button>
             </div>
             
@@ -279,17 +280,17 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
                   <div className="w-full max-w-xs space-y-2">
                     <p className="text-sm font-medium">{uploadProgress}</p>
                     <Progress value={progressValue} className="h-2" />
-                    <p className="text-xs text-muted-foreground">{progressValue}% complete</p>
+                    <p className="text-xs text-muted-foreground">{progressValue}{tt("% complete")}</p>
                   </div>
                 </div>
               ) : (
                 <>
                   <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                   <p className="text-sm font-medium mb-2">
-                    Click to upload or drag and drop
+                    {tt("Click to upload or drag and drop")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    PDF, DOCX or legacy DOC files (max 5GB)
+                    {tt("PDF, DOCX or legacy DOC files (max 5GB)")}
                   </p>
                 </>
               )}
@@ -308,12 +309,12 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
               <div className="flex items-start gap-2 p-3 bg-muted/50 rounded-lg border border-border">
                 <CheckCircle className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
                 <div className="text-sm">
-                  <p className="font-medium mb-1">Advanced Features:</p>
+                  <p className="font-medium mb-1">{tt("Advanced Features:")}</p>
                   <ul className="text-muted-foreground space-y-1 text-xs">
-                    <li>✓ <strong>View Mode:</strong> Load document as static image for viewing/annotation</li>
-                    <li>✓ <strong>Edit Mode:</strong> Text kept in its original language — never auto-translated</li>
-                    <li>✓ <strong>PDF:</strong> Converted to flowing paragraphs (Letter/A4, Word-safe fonts)</li>
-                    <li>✓ <strong>DOCX:</strong> Full formatting, images, tables preserved</li>
+                    <li>✓ <strong>{tt("View Mode:")}</strong> {tt("Load document as static image for viewing/annotation")}</li>
+                    <li>✓ <strong>{tt("Edit Mode:")}</strong> {tt("Text kept in its original language — never auto-translated")}</li>
+                    <li>✓ <strong>{tt("PDF:")}</strong> {tt("Converted to flowing paragraphs (Letter/A4, Word-safe fonts)")}</li>
+                    <li>✓ <strong>{tt("DOCX:")}</strong> {tt("Full formatting, images, tables preserved")}</li>
                   </ul>
                 </div>
               </div>
@@ -321,9 +322,9 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
               <div className="flex items-start gap-2 p-3 bg-primary/10 rounded-lg border border-primary/20">
                 <AlertCircle className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
                 <div className="text-sm">
-                  <p className="font-medium mb-1">Legacy .doc:</p>
+                  <p className="font-medium mb-1">{tt("Legacy .doc:")}</p>
                   <p className="text-xs text-muted-foreground">
-                    Word 97–2003 files are converted to .docx automatically on upload.
+                    {tt("Word 97–2003 files are converted to .docx automatically on upload.")}
                   </p>
                 </div>
               </div>
@@ -332,11 +333,11 @@ export function FileUploadDialog({ isOpen, onClose, onFileLoaded }: FileUploadDi
             <div className="flex justify-end gap-2">
               {isUploading ? (
                 <Button variant="outline" onClick={handleCancel}>
-                  Cancel Upload
+                  {tt("Cancel Upload")}
                 </Button>
               ) : (
                 <Button variant="outline" onClick={onClose}>
-                  Close
+                  {tt("Close")}
                 </Button>
               )}
             </div>

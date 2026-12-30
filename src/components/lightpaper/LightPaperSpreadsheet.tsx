@@ -1,6 +1,6 @@
+import { tt } from "@/lib/tt";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -77,7 +77,7 @@ export function LightPaperSpreadsheet() {
 
   const applyFormatting = (format: 'bold' | 'italic' | 'underline' | 'alignLeft' | 'alignCenter' | 'alignRight') => {
     if (!selectedCell) {
-      toast.error("Please select a cell first");
+      toast.error(tt("Please select a cell first"));
       return;
     }
 
@@ -112,7 +112,7 @@ export function LightPaperSpreadsheet() {
       };
     });
 
-    toast.success("Formatting applied");
+    toast.success(tt("Formatting applied"));
   };
 
   // Infinite scroll handler - load more rows on demand
@@ -141,9 +141,9 @@ export function LightPaperSpreadsheet() {
   const handleInsertFormula = (formula: string) => {
     if (selectedCell) {
       handleCellChange(selectedCell, formula);
-      toast.success("Formula inserted!");
+      toast.success(tt("Formula inserted!"));
     } else {
-      toast.error("Please select a cell first");
+      toast.error(tt("Please select a cell first"));
     }
   };
 
@@ -169,7 +169,7 @@ export function LightPaperSpreadsheet() {
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Sheet1");
       XLSX.writeFile(workbook, `${projectTitle}.xlsx`);
-      toast.success("Exported to Excel!");
+      toast.success(tt("Exported to Excel!"));
     };
 
   const handleExportCSV = () => {
@@ -187,7 +187,7 @@ export function LightPaperSpreadsheet() {
     a.href = url;
     a.download = `${projectTitle}.csv`;
     a.click();
-    toast.success("Exported to CSV!");
+    toast.success(tt("Exported to CSV!"));
   };
 
   const handleImport = () => {
@@ -225,9 +225,9 @@ export function LightPaperSpreadsheet() {
           });
 
           setData(newData);
-          toast.success("File imported successfully!");
+          toast.success(tt("File imported successfully!"));
         } catch (error) {
-          toast.error("Failed to import file");
+          toast.error(tt("Failed to import file"));
         }
       };
 
@@ -274,7 +274,7 @@ export function LightPaperSpreadsheet() {
 
   return (
     <>
-      <Card className="p-6">
+      <div className="flex h-full min-h-0 flex-col bg-card">
         <CollapsibleToolbar>
           <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
             {/* Formatting */}
@@ -283,7 +283,7 @@ export function LightPaperSpreadsheet() {
                 variant="ghost" 
                 size="sm" 
                 className="h-8 w-8 p-0" 
-                title="Bold"
+                title={tt("Bold")}
                 onClick={() => applyFormatting('bold')}
               >
                 <Bold className="h-4 w-4" />
@@ -292,7 +292,7 @@ export function LightPaperSpreadsheet() {
                 variant="ghost" 
                 size="sm" 
                 className="h-8 w-8 p-0" 
-                title="Italic"
+                title={tt("Italic")}
                 onClick={() => applyFormatting('italic')}
               >
                 <Italic className="h-4 w-4" />
@@ -301,7 +301,7 @@ export function LightPaperSpreadsheet() {
                 variant="ghost" 
                 size="sm" 
                 className="h-8 w-8 p-0" 
-                title="Underline"
+                title={tt("Underline")}
                 onClick={() => applyFormatting('underline')}
               >
                 <Underline className="h-4 w-4" />
@@ -314,7 +314,7 @@ export function LightPaperSpreadsheet() {
                 variant="ghost" 
                 size="sm" 
                 className="h-8 w-8 p-0" 
-                title="Align Left"
+                title={tt("Align Left")}
                 onClick={() => applyFormatting('alignLeft')}
               >
                 <AlignLeft className="h-4 w-4" />
@@ -323,7 +323,7 @@ export function LightPaperSpreadsheet() {
                 variant="ghost" 
                 size="sm" 
                 className="h-8 w-8 p-0" 
-                title="Align Center"
+                title={tt("Align Center")}
                 onClick={() => applyFormatting('alignCenter')}
               >
                 <AlignCenter className="h-4 w-4" />
@@ -332,7 +332,7 @@ export function LightPaperSpreadsheet() {
                 variant="ghost" 
                 size="sm" 
                 className="h-8 w-8 p-0" 
-                title="Align Right"
+                title={tt("Align Right")}
                 onClick={() => applyFormatting('alignRight')}
               >
                 <AlignRight className="h-4 w-4" />
@@ -343,7 +343,7 @@ export function LightPaperSpreadsheet() {
             <div className="flex gap-0.5 border-l pl-1">
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="Formulas">
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title={tt("Formulas")}>
                     <BookOpen className="h-4 w-4" />
                   </Button>
                 </PopoverTrigger>
@@ -355,30 +355,30 @@ export function LightPaperSpreadsheet() {
 
             {/* Calculator */}
             <div className="flex gap-0.5 border-l pl-1">
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowCalculator(true)} title="Calculator">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowCalculator(true)} title={tt("Calculator")}>
                 <Calculator className="h-4 w-4" />
               </Button>
             </div>
 
             {/* Import/Export */}
             <div className="flex gap-0.5 border-l pl-1">
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={handleImport} title="Import">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={handleImport} title={tt("Import")}>
                 <Upload className="h-4 w-4" />
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="Export">
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title={tt("Export")}>
                     <Download className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-background z-50">
                   <DropdownMenuItem onClick={handleExportExcel}>
                     <FileText className="h-4 w-4 mr-2" />
-                    Export Excel
+                    {tt("Export Excel")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleExportCSV}>
                     <FileText className="h-4 w-4 mr-2" />
-                    Export CSV
+                    {tt("Export CSV")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -386,7 +386,7 @@ export function LightPaperSpreadsheet() {
 
             {/* Shortcuts Button */}
             <div className="flex gap-0.5 border-l pl-1 ml-auto shrink-0">
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowShortcutsDialog(true)} title="Keyboard Shortcuts (Ctrl+/)">
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setShowShortcutsDialog(true)} title={tt("Keyboard Shortcuts (Ctrl+/)")}>
                 <Keyboard className="h-4 w-4" />
               </Button>
             </div>
@@ -396,8 +396,7 @@ export function LightPaperSpreadsheet() {
         {/* Optimized Spreadsheet with infinite scroll */}
         <div 
           ref={scrollContainerRef}
-          className={`overflow-auto border rounded-lg mt-4 ${isMobile ? 'text-sm' : ''}`} 
-          style={{ maxHeight: isMobile ? '400px' : '600px' }}
+          className={`min-h-0 flex-1 overflow-auto ${isMobile ? 'text-sm' : ''}`}
         >
           <table className="w-full border-collapse">
             <thead className="sticky top-0 z-10">
@@ -427,14 +426,14 @@ export function LightPaperSpreadsheet() {
         </div>
 
         {selectedCell && (
-          <div className="mt-4 p-3 bg-muted rounded-lg">
-            <div className="text-sm font-medium mb-1">Selected Cell: {selectedCell}</div>
-            <div className="text-xs text-muted-foreground">
-              {data[selectedCell]?.formula ? `Formula: ${data[selectedCell].formula}` : "Enter = to start a formula"}
+          <div className="flex shrink-0 items-center gap-3 border-t border-border px-4 py-2 text-xs">
+            <div className="font-mono font-semibold">{selectedCell}</div>
+            <div className="text-muted-foreground">
+              {data[selectedCell]?.formula ? tt("Formula: {0}", data[selectedCell].formula) : tt("Enter = to start a formula")}
             </div>
           </div>
         )}
-      </Card>
+      </div>
 
       <ScientificCalculator
         isOpen={showCalculator}

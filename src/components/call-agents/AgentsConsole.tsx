@@ -1,25 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Activity,
   ArrowLeft,
-  CalendarClock,
   Check,
+  CornerDownLeft,
   Layers,
-  ListChecks,
   Loader2,
   PanelLeft,
   Pause,
   Play,
   Plus,
-  Search,
   Send,
   Settings2,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { openBuyCredits } from "@/lib/buyCredits";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { tt, ttLocale } from "@/lib/tt";
+import CodeModel from "@/components/about/CodeModel";
+import { Decode } from "@/components/dash/DashUI";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import "@/components/build/build.css";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { callAgentsApi, personaForModel } from "./agentShared";
@@ -40,7 +43,7 @@ import type { CallAgent } from "./agentShared";
 // function (native tool loop over the caller's own CRM / Journey /
 // Resources / LightPaper and the public web, with the
 // anti-hallucination guard). SFH skin
-// throughout: the same glass panels, emerald + teal palette and agent
+// throughout: the same flat panes, brand green and agent
 // characters as the classic management console, which stays one tap
 // away under "Manage agents" (renderClassic).
 //
@@ -77,30 +80,6 @@ import type { CallAgent } from "./agentShared";
 // webview). The runtime's every-minute drain fires due schedules
 // as ordinary background tasks, and each run reports back into
 // the conversation the job was created from.
-
-const GLASS_PANEL =
-  "rounded-[2rem] border border-border bg-card/70 shadow-[0_10px_40px_rgba(6,78,59,0.08)] backdrop-blur-xl";
-const FIELD_LABEL =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
-
-const CONSOLE_CSS = `
-@keyframes ac-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-@keyframes ac-fadeup {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.ac-float { animation: ac-float 5.5s ease-in-out infinite; }
-.ac-fadeup { animation: ac-fadeup 0.4s ease both; }
-@keyframes ac-pulsering {
-  0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.45); }
-  70% { box-shadow: 0 0 0 12px rgba(16,185,129,0); }
-  100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
-}
-.ac-avatar-live { animation: ac-pulsering 1.4s ease-out infinite; }
-`;
 
 const STARTERS = [
   "Find a contact in my CRM",
@@ -186,40 +165,22 @@ interface AgentSchedule {
   created_at: string;
 }
 
-const SCHEDULE_WEEKDAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-
-// The schedule in plain words — the same wording the runtime's
-// approval card uses: "Every day at 9:00 AM" /
-// "Every Monday at 9:00 AM".
+// The schedule in plain words: "every Monday at 9:00 AM".
 const schedulePlainWords = (s: AgentSchedule): string => {
-  const h12 = s.hour % 12 === 0 ? 12 : s.hour % 12;
-  const ap = s.hour < 12 ? "AM" : "PM";
-  const time = `${h12}:${String(s.minute).padStart(2, "0")} ${ap}`;
-  if (s.schedule_kind === "weekly") {
-    const day =
-      s.weekday !== null
-        ? (SCHEDULE_WEEKDAY_NAMES[s.weekday] ?? "weekday")
-        : "weekday";
-    return `Every ${day} at ${time}`;
-  }
-  return `Every day at ${time}`;
+  const time = new Date(2000, 0, 1, s.hour, s.minute).toLocaleTimeString(ttLocale(), { hour: "numeric", minute: "2-digit" });
+  if (s.schedule_kind !== "weekly") return tt("every day at {0}", time);
+  // 2 January 2000 was a Sunday, weekday 0.
+  const day = new Date(2000, 0, 2 + (s.weekday ?? 0)).toLocaleDateString(ttLocale(), { weekday: "long" });
+  return tt("every {0} at {1}", day, time);
 };
 
 // A schedule's next run rendered in its own timezone:
 // "Monday, January 5 at 9:00 AM".
 const scheduleRunLabel = (s: AgentSchedule): string => {
   const d = new Date(s.next_run_at);
-  if (Number.isNaN(d.getTime())) return "to be set";
+  if (Number.isNaN(d.getTime())) return tt("to be set");
   try {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat(ttLocale(), {
       timeZone: s.timezone,
       weekday: "long",
       month: "long",
@@ -228,7 +189,7 @@ const scheduleRunLabel = (s: AgentSchedule): string => {
       minute: "2-digit",
     }).format(d);
   } catch {
-    return d.toLocaleString();
+    return d.toLocaleString(ttLocale());
   }
 };
 
@@ -459,12 +420,12 @@ function ApprovalCard({
   onDecision: (decision: "approve" | "decline") => void;
 }) {
   return (
-    <div className="mt-2.5 rounded-2xl border border-emerald-500/25 bg-background/60 px-3 py-2.5">
-      <p className="text-[13px] leading-snug text-foreground">{summary}</p>
+    <div className="bld-alert mt-3 px-4 py-3">
+      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">{summary}</p>
       {outcome ? (
         <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
           {outcome.ok && (
-            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
           )}
           <span>{outcome.answer}</span>
         </p>
@@ -474,17 +435,17 @@ function ApprovalCard({
             type="button"
             disabled={busy}
             onClick={() => onDecision("approve")}
-            className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)] transition hover:opacity-90 disabled:opacity-50"
+            className="bld-btn"
           >
-            Yes, do it
+            {tt("Yes, do it")}
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={() => onDecision("decline")}
-            className="rounded-full bg-background/60 px-3 py-1.5 text-xs font-semibold text-foreground ring-1 ring-border backdrop-blur transition hover:bg-muted disabled:opacity-50"
+            className="bld-quiet"
           >
-            Not now
+            {tt("Not now")}
           </button>
           {busy && (
             <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
@@ -495,16 +456,6 @@ function ApprovalCard({
   );
 }
 
-// Skill tile helpers — the same gradient/initials treatment as the
-// classic console's Genius skills library.
-const SKILL_GRADIENTS = [
-  "from-cyan-500 to-teal-500",
-  "from-emerald-500 to-teal-600",
-  "from-fuchsia-500 to-purple-600",
-  "from-amber-500 to-orange-600",
-  "from-sky-500 to-blue-600",
-  "from-rose-500 to-pink-600",
-];
 const initialsOf = (name: string) =>
   String(name || "?")
     .split(/\s+/)
@@ -512,12 +463,6 @@ const initialsOf = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase())
     .join("") || "?";
-const gradientOf = (slug: string) =>
-  SKILL_GRADIENTS[
-    [...String(slug || "")].reduce((a, c) => a + c.charCodeAt(0), 0) %
-      SKILL_GRADIENTS.length
-  ];
-
 export default function AgentsConsole({
   renderClassic,
 }: {
@@ -546,7 +491,9 @@ export default function AgentsConsole({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawer, setDrawer] = useState<"team" | "activity" | null>(null);
+  const wide = useWide();
+  useLanguage(); // tt() below follows the language
 
   const [runInBackground, setRunInBackground] = useState(false);
   const [bgAvailable, setBgAvailable] = useState(false);
@@ -631,7 +578,7 @@ export default function AgentsConsole({
       );
     } catch (e) {
       setLoadError(
-        e instanceof Error ? e.message : "Could not load your agents.",
+        e instanceof Error ? e.message : tt("Could not load your agents."),
       );
     } finally {
       setLoadingAgents(false);
@@ -664,7 +611,7 @@ export default function AgentsConsole({
       );
       if (existing) {
         setSelectedAgentId(existing.id);
-        setDrawerOpen(false);
+        setDrawer(null);
         return;
       }
       setAddingSkill(s.slug);
@@ -681,11 +628,11 @@ export default function AgentsConsole({
         await loadAgents();
         if (data?.agent?.id) {
           setSelectedAgentId(data.agent.id);
-          setDrawerOpen(false);
+          setDrawer(null);
         }
       } catch (e) {
         setSkillNote(
-          e instanceof Error ? e.message : "Could not add that skill.",
+          e instanceof Error ? e.message : tt("Could not add that skill."),
         );
       } finally {
         setAddingSkill(null);
@@ -1259,7 +1206,7 @@ export default function AgentsConsole({
           ),
         );
       } catch {
-        setScheduleNote("That change didn't go through — please try again.");
+        setScheduleNote(tt("That change didn't go through — please try again."));
       } finally {
         setScheduleBusy((prev) => ({ ...prev, [s.id]: false }));
       }
@@ -1288,7 +1235,7 @@ export default function AgentsConsole({
         setSchedules((prev) => prev.filter((x) => x.id !== s.id));
         setScheduleDeleteArm(null);
       } catch {
-        setScheduleNote("That delete didn't go through — please try again.");
+        setScheduleNote(tt("That delete didn't go through — please try again."));
       } finally {
         setScheduleBusy((prev) => ({ ...prev, [s.id]: false }));
       }
@@ -1456,7 +1403,7 @@ export default function AgentsConsole({
       } catch {
         // The queue refused the task — run it inline instead, and
         // say so plainly above the composer.
-        setBgNote("Background tasks unavailable right now");
+        setBgNote(tt("Background tasks unavailable right now"));
         try {
           const data = await runAgentRuntime(
             selectedAgent.id,
@@ -1513,7 +1460,7 @@ export default function AgentsConsole({
           void sendBackground(text);
           return;
         }
-        setBgNote("Background tasks unavailable right now");
+        setBgNote(tt("Background tasks unavailable right now"));
       }
       if (sending) return;
       setInput("");
@@ -1601,24 +1548,31 @@ export default function AgentsConsole({
     ],
   );
 
-  /* ── manage view: the classic console, untouched ──────────────── */
+  const waitingCount = bgTasks.filter(
+    (t) => t.status === "awaiting_approval" && !approvalOutcomes[t.id],
+  ).length;
+  const credits = isAdmin
+    ? "Admin account: runs are not billed."
+    : balance !== null
+      ? tt("{0} AI credits", balance)
+      : "";
+
+  /* ── manage view: the management console ──────────────────────── */
   if (view === "manage") {
     return (
-      <div className="ac-fadeup">
-        <div className="mb-4 flex items-center gap-3">
-          <Button
-            variant="outline"
-            className="rounded-full border-border bg-background/60 backdrop-blur hover:bg-muted"
+      <div className="bld-bleed">
+        <div className="flex items-center gap-3 border-b border-border bg-background px-4 py-3 md:px-6">
+          <button
+            type="button"
+            className="bld-quiet"
             onClick={() => {
               setView("chat");
               void loadAgents();
             }}
           >
-            <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to chat
-          </Button>
-          <h3 className="text-base font-bold tracking-tight text-foreground">
-            Manage agents
-          </h3>
+            <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" /> {tt("Back to chat")}
+          </button>
+          <h2 className="bld-h text-lg">{tt("Manage agents")}</h2>
         </div>
         {renderClassic()}
       </div>
@@ -1647,467 +1601,71 @@ export default function AgentsConsole({
     )
     .slice(0, 40);
 
-  return (
-    <div className="relative">
-      <style>{CONSOLE_CSS}</style>
-      <MorningBrief />
-      <div
-        className={`${GLASS_PANEL} relative flex h-[76dvh] min-h-[560px] overflow-hidden`}
-      >
-        {drawerOpen && (
+  const taskStatus = (t: BgTask) => {
+    if (t.status === "done") return tt("Done");
+    if (t.status === "running") return tt("Running…");
+    if (t.status === "queued") return tt("Queued");
+    if (t.status === "awaiting_approval") return tt("Waiting for your OK");
+    if (t.status === "unverified") return tt("Unverified");
+    return t.error === "Declined by the member" ? tt("Declined") : tt("Failed");
+  };
+  const nameOf = (id: string | null) =>
+    agents.find((a) => a.id === id)?.name ?? tt("Agent");
+
+  const chat = (
+    <section className="flex min-h-0 min-w-0 flex-col lg:border-x lg:border-border">
+      {/* The agent, and its conversations */}
+      <header className="border-b border-border">
+        <div className="flex items-center gap-3 px-4 pb-1 pt-3 md:px-6">
           <button
-            aria-label="Close panel"
-            className="absolute inset-0 z-30 bg-background/60 backdrop-blur-sm lg:hidden"
-            onClick={() => setDrawerOpen(false)}
-          />
-        )}
-
-        {/* ── LEFT RAIL ─────────────────────────────────────────── */}
-        <aside
-          className={`absolute inset-y-0 left-0 z-40 flex w-[300px] shrink-0 flex-col border-r border-border bg-card/95 backdrop-blur-xl transition-transform duration-300 lg:static lg:z-auto lg:w-72 lg:translate-x-0 lg:bg-card/40 ${
-            drawerOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
-            {/* Your team */}
-            <p className={FIELD_LABEL}>Your team</p>
-            <div className="mt-2 space-y-1">
-              {loadingAgents && (
-                <div className="flex items-center gap-2 px-1 py-2 text-xs text-muted-foreground">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Loading your agents…
-                </div>
-              )}
-              {!loadingAgents && loadError && (
-                <div className="px-1 py-2 text-xs text-destructive">
-                  {loadError}
-                </div>
-              )}
-              {!loadingAgents && !loadError && team.length === 0 && (
-                <div className="px-1 py-2 text-xs text-muted-foreground">
-                  No agents yet — add one from the skills library below, or
-                  build your own under Manage agents.
-                </div>
-              )}
-              {team.map((a) => {
-                const p = personaForModel(a.model);
-                const selected = a.id === selectedAgentId;
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedAgentId(a.id);
-                      setDrawerOpen(false);
-                    }}
-                    className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition ${
-                      selected
-                        ? "bg-card shadow-[0_8px_20px_rgba(6,78,59,0.10)] ring-2 ring-emerald-400/70"
-                        : "hover:bg-muted/60"
-                    }`}
-                  >
-                    <span className="relative shrink-0">
-                      <img
-                        src={p.img}
-                        alt={`${p.role} character`}
-                        className="h-9 w-9 rounded-lg bg-background/60 object-contain p-0.5"
-                      />
-                      <span
-                        className={`absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-card ${
-                          a.is_active
-                            ? "bg-emerald-500"
-                            : "bg-muted-foreground/40"
-                        }`}
-                      />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-foreground">
-                        {a.name}
-                      </span>
-                      <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                        {p.role}
-                        {a.is_active ? "" : " · Paused"}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Skills library */}
-            <div className="mt-5 flex items-center gap-2">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <p className={FIELD_LABEL}>Skills library</p>
-            </div>
-            <Input
-              value={skillQuery}
-              onChange={(e) => setSkillQuery(e.target.value)}
-              placeholder="Search skills…"
-              className="mt-2 h-9 rounded-full"
-            />
-            <div className="mt-2 max-h-60 space-y-0.5 overflow-y-auto pr-0.5">
-              {skills === null && (
-                <div className="flex items-center gap-2 px-1 py-2 text-xs text-muted-foreground">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Loading the Genius skills library…
-                </div>
-              )}
-              {skills !== null &&
-                skillList.map((s) => {
-                  const added = addedSkillNames.has(
-                    String(s.name).toLowerCase(),
-                  );
-                  const busy = addingSkill === s.slug;
-                  return (
-                    <button
-                      key={s.slug}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void addSkill(s)}
-                      title={s.description}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition hover:bg-muted/60 disabled:opacity-60"
-                    >
-                      <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${gradientOf(s.slug)} text-[11px] font-bold text-white shadow`}
-                      >
-                        {initialsOf(s.name)}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-medium text-foreground">
-                          {s.name}
-                        </span>
-                        <span className="block text-[10px] text-muted-foreground">
-                          {added ? "On your team" : s.source}
-                        </span>
-                      </span>
-                      {busy ? (
-                        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                      ) : added ? (
-                        <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                      ) : (
-                        <Plus className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                      )}
-                    </button>
-                  );
-                })}
-              {skills !== null && skillList.length === 0 && (
-                <div className="px-1 py-2 text-xs text-muted-foreground">
-                  No skills match that search.
-                </div>
-              )}
-            </div>
-            {skillNote && (
-              <div className="mt-1.5 px-1 text-xs text-destructive">
-                {skillNote}
+            type="button"
+            className="bld-icon lg:!hidden"
+            onClick={() => setDrawer("team")}
+            aria-label={tt("Open your team")}
+          >
+            <PanelLeft className="h-4 w-4 rtl:-scale-x-100" />
+          </button>
+          {selectedAgent && persona ? (
+            <>
+              <img src={persona.img} alt="" className="h-11 w-11 shrink-0 object-contain" />
+              <div className="min-w-0 flex-1">
+                <h2 className="bld-h truncate text-base">
+                  <Decode text={selectedAgent.name} />
+                </h2>
+                <p className="bld-note truncate">
+                  {selectedAgent.is_active ? "" : `${tt("Paused")}. `}
+                  {tt(persona.skill)}
+                </p>
               </div>
+            </>
+          ) : (
+            <h2 className="bld-h flex-1 text-base">
+              {loadingAgents ? tt("Loading your agents…") : tt("Your AI team")}
+            </h2>
+          )}
+          <button
+            type="button"
+            className="bld-quiet relative min-[1360px]:!hidden"
+            onClick={() => setDrawer("activity")}
+          >
+            <Activity className="h-4 w-4" />
+            <span className="hidden sm:inline">{tt("Activity")}</span>
+            {waitingCount > 0 && (
+              <span className="rounded bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">
+                {waitingCount}
+              </span>
             )}
-
-            {/* Background tasks — renders only when agent_tasks exists */}
-            {bgAvailable && (
-              <>
-                <div className="mt-5 flex items-center gap-2">
-                  <ListChecks className="h-3.5 w-3.5 text-primary" />
-                  <p className={FIELD_LABEL}>Background tasks</p>
-                </div>
-                <div className="mt-2 space-y-1">
-                  {bgTasks.length === 0 && (
-                    <div className="px-1 py-1 text-[11px] leading-snug text-muted-foreground">
-                      Nothing queued. Turn on Background in the composer
-                      and a message runs here while you keep working.
-                    </div>
-                  )}
-                  {bgTasks.slice(0, 12).map((t) => {
-                    const agentName =
-                      agents.find((a) => a.id === t.agent_id)?.name ??
-                      "Agent";
-                    const snippet =
-                      t.task.length > 42
-                        ? `${t.task.slice(0, 42)}…`
-                        : t.task;
-                    const awaiting = t.status === "awaiting_approval";
-                    const declined =
-                      t.status === "error" &&
-                      t.error === "Declined by the member";
-                    const outcome = approvalOutcomes[t.id] ?? null;
-                    return (
-                      <div
-                        key={t.id}
-                        className="rounded-xl px-2 py-1.5"
-                        title={t.task}
-                      >
-                        <div className="flex items-start gap-2.5">
-                          <span
-                            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                              t.status === "running"
-                                ? "animate-pulse bg-emerald-500"
-                                : t.status === "queued" || awaiting
-                                  ? "bg-amber-500"
-                                  : t.status === "done"
-                                    ? "bg-emerald-500"
-                                    : t.status === "unverified"
-                                      ? "bg-amber-500"
-                                      : declined
-                                        ? "bg-muted-foreground/40"
-                                        : "bg-destructive"
-                            }`}
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-medium text-foreground">
-                              {snippet}
-                            </span>
-                            <span className="block text-[10px] text-muted-foreground">
-                              {agentName} ·{" "}
-                              {t.status === "done"
-                                ? "Done"
-                                : t.status === "running"
-                                  ? "Running…"
-                                  : t.status === "queued"
-                                    ? "Queued"
-                                    : awaiting
-                                      ? "Waiting for your OK"
-                                      : t.status === "unverified"
-                                        ? "Unverified"
-                                        : declined
-                                          ? "Declined"
-                                          : "Failed"}
-                            </span>
-                          </span>
-                          {(t.status === "queued" ||
-                            t.status === "running") && (
-                            <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
-                          )}
-                          {t.status === "done" && (
-                            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                          )}
-                        </div>
-                        {awaiting &&
-                          (outcome ? (
-                            <p className="mt-1.5 pl-[18px] text-[11px] leading-snug text-muted-foreground">
-                              {outcome.answer}
-                            </p>
-                          ) : (
-                            <div className="mt-1.5 flex items-center gap-1.5 pl-[18px]">
-                              <button
-                                type="button"
-                                disabled={!!approvalBusy[t.id]}
-                                onClick={() =>
-                                  void handleApprovalDecision(
-                                    t.id,
-                                    "approve",
-                                  )
-                                }
-                                className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-                              >
-                                Yes, do it
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!!approvalBusy[t.id]}
-                                onClick={() =>
-                                  void handleApprovalDecision(
-                                    t.id,
-                                    "decline",
-                                  )
-                                }
-                                className="rounded-full bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-foreground ring-1 ring-border transition hover:bg-muted disabled:opacity-50"
-                              >
-                                Not now
-                              </button>
-                              {!!approvalBusy[t.id] && (
-                                <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
-                              )}
-                            </div>
-                          ))}
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-
-            <MemorySection />
-            <ConnectedAppsSection onLeave={rememberPlace} />
-
-            {/* Scheduled jobs — renders only when agent_schedules exists */}
-            {schedulesAvailable && (
-              <>
-                <div className="mt-5 flex items-center gap-2">
-                  <CalendarClock className="h-3.5 w-3.5 text-primary" />
-                  <p className={FIELD_LABEL}>Scheduled jobs</p>
-                </div>
-                <div className="mt-2 space-y-1">
-                  {schedules.length === 0 && (
-                    <div className="px-1 py-1 text-[11px] leading-snug text-muted-foreground">
-                      No scheduled jobs yet. Ask an agent to do something
-                      every day or every week, approve it, and it runs
-                      here on schedule.
-                    </div>
-                  )}
-                  {schedules.slice(0, 12).map((s) => {
-                    const agentName =
-                      agents.find((a) => a.id === s.agent_id)?.name ??
-                      "Agent";
-                    const snippet =
-                      s.instruction.length > 42
-                        ? `${s.instruction.slice(0, 42)}…`
-                        : s.instruction;
-                    const armed = scheduleDeleteArm === s.id;
-                    const busy = !!scheduleBusy[s.id];
-                    return (
-                      <div
-                        key={s.id}
-                        className="rounded-xl px-2 py-1.5"
-                        title={s.instruction}
-                      >
-                        <div className="flex items-start gap-2.5">
-                          <span
-                            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                              s.is_active
-                                ? "bg-emerald-500"
-                                : "bg-muted-foreground/40"
-                            }`}
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-medium text-foreground">
-                              {snippet}
-                            </span>
-                            <span className="block text-[10px] text-muted-foreground">
-                              {agentName} · {schedulePlainWords(s)} (
-                              {s.timezone})
-                            </span>
-                            <span className="block text-[10px] text-muted-foreground">
-                              {s.is_active
-                                ? `Next run: ${scheduleRunLabel(s)}`
-                                : "Paused"}
-                            </span>
-                          </span>
-                        </div>
-                        <div className="mt-1.5 flex items-center gap-1.5 pl-[18px]">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void toggleScheduleActive(s)}
-                            className="flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-foreground ring-1 ring-border transition hover:bg-muted disabled:opacity-50"
-                          >
-                            {s.is_active ? (
-                              <>
-                                <Pause className="h-3 w-3" /> Pause
-                              </>
-                            ) : (
-                              <>
-                                <Play className="h-3 w-3" /> Resume
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void deleteSchedule(s)}
-                            className={armed
-                              ? "flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-[11px] font-semibold text-destructive-foreground transition hover:opacity-90 disabled:opacity-50"
-                              : "flex items-center gap-1 rounded-full bg-background/60 px-2.5 py-1 text-[11px] font-semibold text-foreground ring-1 ring-border transition hover:bg-muted disabled:opacity-50"}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                            {armed ? "Tap again to delete" : "Delete"}
-                          </button>
-                          {busy && (
-                            <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                {scheduleNote && (
-                  <div className="mt-1.5 px-1 text-xs text-destructive">
-                    {scheduleNote}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Rail footer: manage + credits */}
-          <div className="border-t border-border px-3 py-3">
-            <Button
-              variant="outline"
-              className="w-full rounded-full border-border bg-background/60 backdrop-blur hover:bg-muted"
-              onClick={() => setView("manage")}
-            >
-              <Settings2 className="mr-1.5 h-4 w-4" /> Manage agents
-            </Button>
-            <p className="mt-2 text-center text-[10px] text-muted-foreground">
-              {isAdmin
-                ? "Admin account — runs are not billed."
-                : balance !== null
-                  ? `${balance} AI credits available · each run bills 1 credit, or more for long tasks; browser tasks about 1 per step`
-                  : "Each run bills 1 credit, or more for long tasks."}
-              {!isAdmin && (
-                <>
-                  {" · "}
-                  <button type="button" onClick={() => openBuyCredits()} className="font-medium text-primary underline-offset-2 hover:underline">Buy credits</button>
-                </>
-              )}
-            </p>
-          </div>
-        </aside>
-
-        {/* ── CENTER: the chat ──────────────────────────────────── */}
-        <section className="flex min-w-0 flex-1 flex-col">
-          {/* Agent header */}
-          <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-            <Button
-              variant="outline"
-              size="sm"
-              className="rounded-full px-2.5 lg:hidden"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="Open agents panel"
-            >
-              <PanelLeft className="h-4 w-4" />
-            </Button>
-            {selectedAgent && persona ? (
-              <>
-                <img
-                  src={persona.img}
-                  alt={`${persona.role} character`}
-                  className="h-10 w-10 shrink-0 rounded-xl bg-background/60 object-contain p-0.5"
-                />
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-sm font-bold tracking-tight text-foreground">
-                    {selectedAgent.name}
-                  </h3>
-                  <p className="truncate text-[11px] text-muted-foreground">
-                    {persona.role} — {persona.skill}
-                  </p>
-                </div>
-                <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-background/70 px-2.5 py-1 text-[11px] font-medium text-foreground backdrop-blur">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      selectedAgent.is_active
-                        ? "animate-pulse bg-emerald-500"
-                        : "bg-muted-foreground/40"
-                    }`}
-                  />
-                  {selectedAgent.is_active ? "Active" : "Paused"}
-                </span>
-              </>
-            ) : (
-              <div className="flex-1 text-sm text-muted-foreground">
-                {loadingAgents
-                  ? "Loading your agents…"
-                  : "Pick an agent from the panel to start."}
-              </div>
-            )}
-          </div>
-
-          {/* Conversation switcher */}
-          <div className="flex items-center gap-1.5 overflow-x-auto border-b border-border px-4 py-2">
+          </button>
+        </div>
+        {selectedAgent && (
+          <div className="flex items-center gap-4 overflow-x-auto px-4 scrollbar-hide md:px-6">
             <button
               type="button"
               onClick={newChat}
-              className="flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(16,185,129,0.35)] transition hover:opacity-90"
+              aria-pressed={activeConversationId === null}
+              className="bld-tab inline-flex items-center gap-1.5"
             >
-              <Plus className="h-3.5 w-3.5" /> New chat
+              <Plus className="h-3.5 w-3.5" /> {tt("New chat")}
             </button>
             {conversations.map((c) => (
               <button
@@ -2115,88 +1673,120 @@ export default function AgentsConsole({
                 type="button"
                 onClick={() => void openConversation(c)}
                 title={c.title}
-                className={`max-w-[160px] shrink-0 truncate rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  c.id === activeConversationId
-                    ? "bg-card text-foreground ring-2 ring-emerald-400/70"
-                    : "bg-muted/50 text-muted-foreground ring-1 ring-border hover:text-foreground"
-                }`}
+                aria-pressed={c.id === activeConversationId}
+                className="bld-tab max-w-[12rem] truncate"
               >
-                {c.title || "Conversation"}
+                {c.title || tt("Conversation")}
               </button>
             ))}
-            {conversations.length === 0 && (
-              <span className="text-[11px] text-muted-foreground">
-                No saved threads yet — your first message starts one.
-              </span>
-            )}
           </div>
+        )}
+      </header>
 
-          {/* Thread */}
-          <div
-            ref={threadRef}
-            className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4"
-          >
-            {selectedAgent && messages.length === 0 && !sending && (
-              <div className="ac-fadeup flex flex-col items-center px-4 py-8 text-center">
-                <div className="ac-float">
-                  <img
-                    src={persona?.img}
-                    alt={`${persona?.role ?? "Agent"} character`}
-                    className="h-28 w-auto object-contain drop-shadow-[0_18px_24px_rgba(6,78,59,0.28)]"
-                  />
-                </div>
-                <h4 className="mt-3 text-base font-bold tracking-tight text-foreground">
-                  Ask {selectedAgent.name} anything
-                </h4>
-                <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                  Answers come only from your own records and the sources it
-                  reads — this agent can use your CRM, Journey, Resources
-                  and LightPaper, search the web and read pages, and
-                  says so plainly when something is not there.
+      {/* Thread */}
+      <div
+        ref={threadRef}
+        className={`min-h-0 flex-1 overflow-y-auto ${sending ? "bld-scan" : ""}`}
+      >
+        {!loadingAgents && loadError && (
+          <p role="alert" className="px-4 py-6 text-sm text-destructive md:px-6">{loadError}</p>
+        )}
+
+        {/* Nobody on the team yet: start from a skill */}
+        {!loadingAgents && !loadError && agents.length === 0 && (
+          <div>
+            <div className="relative grid items-center overflow-hidden border-b border-border bg-background md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <div className="relative z-10 px-4 py-8 md:px-6">
+                <h3 className="bld-h text-3xl leading-tight md:text-4xl">{tt("Put your first agent to work")}</h3>
+                <p className="mt-3 max-w-[44ch] text-sm leading-relaxed text-muted-foreground">
+                  {tt("Agents read your CRM, Journey, Resources and documents, search the web, and ask you before they change anything.")}
                 </p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {STARTERS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => void send(s)}
-                      className="rounded-full bg-background/60 px-3 py-1.5 text-xs font-medium text-foreground ring-1 ring-border backdrop-blur transition hover:bg-muted"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-                <GoogleConnectCard invite onLeave={rememberPlace} />
+                <button type="button" className="bld-btn mt-5" onClick={() => setView("manage")}>
+                  {tt("Build your own")}
+                </button>
               </div>
-            )}
+              <CodeModel shapes={EMPTY_SHAPES} active="brain" className="h-56 md:h-72" />
+            </div>
+            <p className="bld-label px-4 pb-2 pt-5 md:px-6">{tt("Or add one that is ready")}</p>
+            <ul className="grid gap-px border-y border-border bg-border sm:grid-cols-2">
+              {skills === null && (
+                <li className="bg-card px-4 py-5 text-sm text-muted-foreground md:px-6">{tt("Loading the skills library…")}</li>
+              )}
+              {(skills ?? []).slice(0, 8).map((s) => (
+                <li key={s.slug} className="bg-card">
+                  <button
+                    type="button"
+                    disabled={addingSkill !== null}
+                    onClick={() => void addSkill(s)}
+                    className="bld-pick h-full px-4 py-3.5 disabled:opacity-60 md:px-6"
+                  >
+                    <span className="bld-glyph">{initialsOf(s.name)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold">{s.name}</span>
+                      <span className="bld-note line-clamp-2">{s.description}</span>
+                    </span>
+                    {addingSkill === s.slug
+                      ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                      : <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {skillNote && <p role="alert" className="px-4 py-3 text-sm text-destructive md:px-6">{skillNote}</p>}
+          </div>
+        )}
 
+        {selectedAgent && messages.length === 0 && !sending && (
+          <div className="mx-auto flex max-w-2xl flex-col px-4 py-8 md:px-6 md:py-12">
+            <img src={persona?.img} alt="" className="h-28 w-28 object-contain" />
+            <h3 className="bld-h mt-4 text-2xl md:text-3xl">
+              {tt("Ask {0} anything", selectedAgent.name)}
+            </h3>
+            <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
+              {tt("It answers from your CRM, Journey, Resources and LightPaper and from the web pages it reads, and says so when something is not there.")}
+            </p>
+            <ul className="mt-6 border-t border-border">
+              {STARTERS.map((s) => (
+                <li key={s} className="border-b border-border">
+                  <button
+                    type="button"
+                    onClick={() => void send(tt(s))}
+                    className="bld-pick justify-between px-1 py-3 text-sm"
+                  >
+                    {tt(s)}
+                    <CornerDownLeft className="h-4 w-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <GoogleConnectCard invite onLeave={rememberPlace} />
+          </div>
+        )}
+
+        {(messages.length > 0 || sending) && (
+          <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 md:px-6">
             {messages.map((m, i) =>
               m.role === "user" ? (
-                <div key={m.id} className="ac-fadeup flex justify-end">
-                  <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-md bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 text-sm text-white shadow-[0_8px_20px_rgba(16,185,129,0.25)] sm:max-w-[75%]">
+                <div key={m.id} className="flex justify-end">
+                  <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg rounded-ee-sm bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground sm:max-w-[75%]">
                     {m.content}
                   </div>
                 </div>
               ) : (
-                <div key={m.id} className="ac-fadeup flex items-start gap-2.5">
-                  <img
-                    src={persona?.img}
-                    alt=""
-                    className="mt-1 h-8 w-8 shrink-0 rounded-lg bg-background/60 object-contain p-0.5"
-                  />
-                  <div className="min-w-0 max-w-[85%] rounded-3xl rounded-tl-md border border-border bg-card/70 px-4 py-2.5 backdrop-blur-xl sm:max-w-[75%]">
-                    <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                <div key={m.id} className="flex items-start gap-3">
+                  <img src={persona?.img} alt="" className="h-8 w-8 shrink-0 object-contain" />
+                  <div className="min-w-0 flex-1">
+                    <p className="bld-label">{selectedAgent?.name}</p>
+                    <div className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
                       {m.content}
                     </div>
                     {m.status === "unverified" && (
-                      <span className="mt-2 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600">
-                        Unverified — read with care
-                      </span>
+                      <p className="mt-2 text-xs font-semibold bld-accent">
+                        {tt("Unverified: read with care")}
+                      </p>
                     )}
                     {m.status === "error" && (
-                      <span className="mt-2 inline-block rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive">
-                        Run error
-                      </span>
+                      <p className="mt-2 text-xs font-semibold text-destructive">{tt("Run error")}</p>
                     )}
                     {needsGoogle(m.steps) && (
                       <GoogleConnectCard
@@ -2235,16 +1825,9 @@ export default function AgentsConsole({
                   p.conversation_id === activeConversationId,
               )
               .map((p) => (
-                <div
-                  key={p.task_id}
-                  className="ac-fadeup flex items-start gap-2.5"
-                >
-                  <img
-                    src={persona?.img}
-                    alt=""
-                    className="mt-1 h-8 w-8 shrink-0 rounded-lg bg-background/60 object-contain p-0.5"
-                  />
-                  <div className="min-w-0 max-w-[85%] sm:max-w-[75%]">
+                <div key={p.task_id} className="flex items-start gap-3">
+                  <img src={persona?.img} alt="" className="h-8 w-8 shrink-0 object-contain" />
+                  <div className="min-w-0 flex-1">
                     <ApprovalCard
                       summary={p.summary}
                       outcome={approvalOutcomes[p.task_id] ?? null}
@@ -2258,111 +1841,325 @@ export default function AgentsConsole({
               ))}
 
             {sending && selectedAgent && (
-              <div className="ac-fadeup flex items-start gap-2.5">
-                <img
-                  src={persona?.img}
-                  alt=""
-                  className="ac-avatar-live mt-1 h-8 w-8 shrink-0 rounded-lg bg-background/60 object-contain p-0.5"
-                />
-                <div className="rounded-3xl rounded-tl-md border border-border bg-card/70 px-4 py-2.5 backdrop-blur-xl">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Working…
-                  </div>
-                </div>
+              <div role="status" className="flex items-center gap-3">
+                <img src={persona?.img} alt="" className="h-8 w-8 shrink-0 object-contain" />
+                <span className="text-sm text-muted-foreground"><Decode text={tt("Working…")} /></span>
               </div>
             )}
           </div>
-
-          {browserTask && (
-            <BrowserRunPanel key={browserTask.id} taskId={browserTask.id} />
-          )}
-          {codeTask && (
-            <CodeRunPanel
-              key={codeTask.id}
-              taskId={codeTask.id}
-              onClose={() => {
-                setClosedCode(codeTask.id);
-                try {
-                  localStorage.setItem(CLOSED_CODE, codeTask.id);
-                } catch {
-                  /* it only comes back after a reload */
-                }
-              }}
-            />
-          )}
-
-          {/* Composer */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send();
-            }}
-            className="border-t border-border p-3 sm:p-4"
-          >
-            <div className="flex items-end gap-2">
-              <Textarea
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void send();
-                  }
-                }}
-                placeholder={
-                  selectedAgent
-                    ? `Message ${selectedAgent.name}…`
-                    : "Pick an agent to start"
-                }
-                rows={1}
-                disabled={!selectedAgent || sending}
-                className="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border-input bg-background/60 backdrop-blur transition focus-visible:ring-2 focus-visible:ring-emerald-400/60"
-              />
-              <button
-                type="button"
-                onClick={() => setRunInBackground((v) => !v)}
-                aria-pressed={runInBackground}
-                disabled={!selectedAgent}
-                title="Run in background — the answer lands in this chat when it's ready"
-                className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition disabled:opacity-50 ${
-                  runInBackground
-                    ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-[0_6px_16px_rgba(16,185,129,0.45)]"
-                    : "bg-background/60 text-muted-foreground ring-1 ring-border backdrop-blur hover:text-foreground"
-                }`}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Background</span>
-              </button>
-              <Button
-                type="submit"
-                disabled={!input.trim() || sending || !selectedAgent}
-                className="h-11 w-11 shrink-0 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 p-0 text-white shadow-[0_6px_16px_rgba(16,185,129,0.45)] transition hover:opacity-90"
-                aria-label="Send message"
-              >
-                {sending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </Button>
-            </div>
-            {bgNote && (
-              <p className="mt-2 text-[10px] font-medium text-amber-600">
-                {bgNote}
-              </p>
-            )}
-            <p className="mt-2 text-[10px] text-muted-foreground">
-              {isAdmin
-                ? "Admin account — runs are not billed."
-                : "Each run bills 1 credit, or more for long tasks."}{" "}
-              Answers are checked against your records before they are
-              shown.
-            </p>
-          </form>
-        </section>
+        )}
       </div>
+
+      {browserTask && (
+        <BrowserRunPanel key={browserTask.id} taskId={browserTask.id} />
+      )}
+      {codeTask && (
+        <CodeRunPanel
+          key={codeTask.id}
+          taskId={codeTask.id}
+          onClose={() => {
+            setClosedCode(codeTask.id);
+            try {
+              localStorage.setItem(CLOSED_CODE, codeTask.id);
+            } catch {
+              /* it only comes back after a reload */
+            }
+          }}
+        />
+      )}
+
+      {/* Composer */}
+      {selectedAgent && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+          className="border-t border-border bg-background px-4 pb-3 pt-3 md:px-6 lg:pe-24 min-[1360px]:pe-6"
+        >
+          <Textarea
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+            aria-label={tt("Message {0}…", selectedAgent.name)}
+            placeholder={tt("Message {0}…", selectedAgent.name)}
+            rows={2}
+            disabled={sending}
+            className="max-h-40 min-h-[56px] resize-none rounded-md border-border bg-card text-sm"
+          />
+          <div className="mt-2 flex items-center gap-2 max-lg:pe-[4.5rem]">
+            <button
+              type="button"
+              onClick={() => setRunInBackground((v) => !v)}
+              aria-pressed={runInBackground}
+              title={tt("The answer lands in this chat when it is ready")}
+              className="bld-quiet"
+            >
+              <Layers className="h-3.5 w-3.5" /> {tt("Background")}
+            </button>
+            <p className="bld-note min-w-0 flex-1 max-sm:hidden">
+              {isAdmin
+                ? tt("Admin account: runs are not billed.")
+                : tt("Each run costs 1 credit, or more for long tasks.")}
+            </p>
+            <button
+              type="submit"
+              disabled={!input.trim() || sending}
+              className="bld-btn max-sm:ms-auto"
+            >
+              {sending
+                ? <Loader2 className="h-4 w-4 animate-spin" />
+                : <Send className="h-4 w-4 rtl:-scale-x-100" />}
+              {tt("Send")}
+            </button>
+          </div>
+          {bgNote && (
+            <p className="mt-2 text-xs font-medium bld-accent">{bgNote}</p>
+          )}
+        </form>
+      )}
+    </section>
+  );
+
+  const teamPane = (
+    <>
+      <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
+        <h2 className="bld-label">{tt("Your team")}</h2>
+        <button type="button" className="bld-quiet bld-sm" onClick={() => setView("manage")}>
+          <Settings2 className="h-3.5 w-3.5" /> {tt("Manage")}
+        </button>
+      </div>
+      <div className="max-h-[42%] shrink-0 overflow-y-auto">
+        {loadingAgents && (
+          <p className="bld-note flex items-center gap-2 px-4 py-2">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> {tt("Loading your agents…")}
+          </p>
+        )}
+        {!loadingAgents && !loadError && team.length === 0 && (
+          <p className="bld-note px-4 pb-3">{tt("Nobody here yet. Add a skill below, or build your own agent.")}</p>
+        )}
+        {team.map((a) => {
+          const p = personaForModel(a.model);
+          return (
+            <button
+              key={a.id}
+              type="button"
+              aria-current={a.id === selectedAgentId ? "true" : undefined}
+              onClick={() => {
+                setSelectedAgentId(a.id);
+                setDrawer(null);
+              }}
+              className="bld-pick px-4 py-2"
+            >
+              <img src={p.img} alt="" className={`h-9 w-9 shrink-0 object-contain ${a.is_active ? "" : "opacity-40 grayscale"}`} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{a.name}</span>
+                <span className="bld-note block">
+                  {tt(p.role)}{a.is_active ? "" : `, ${tt("Paused").toLowerCase()}`}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-2 border-t border-border px-4 pb-2 pt-4">
+        <h2 className="bld-label">{tt("Skills library")}</h2>
+        <Input
+          value={skillQuery}
+          onChange={(e) => setSkillQuery(e.target.value)}
+          placeholder={tt("Search skills")}
+          aria-label={tt("Search skills")}
+          className="mt-2 h-9 rounded-md border-border bg-card"
+        />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {skills === null && <p className="bld-note px-4 py-2">{tt("Loading the skills library…")}</p>}
+        {skillList.map((s) => {
+          const added = addedSkillNames.has(String(s.name).toLowerCase());
+          const busy = addingSkill === s.slug;
+          return (
+            <button
+              key={s.slug}
+              type="button"
+              disabled={busy}
+              onClick={() => void addSkill(s)}
+              title={s.description}
+              className="bld-pick px-4 py-2 disabled:opacity-60"
+            >
+              <span className="bld-glyph !h-8 !w-8">{initialsOf(s.name)}</span>
+              <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium">{s.name}</span>
+              {busy
+                ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                : added
+                  ? <Check aria-label={tt("On your team")} className="bld-accent h-3.5 w-3.5 shrink-0" />
+                  : <Plus aria-label={tt("Add to your team")} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+            </button>
+          );
+        })}
+        {skills !== null && skillList.length === 0 && (
+          <p className="bld-note px-4 py-2">{tt("No skills match that search.")}</p>
+        )}
+      </div>
+      {skillNote && <p role="alert" className="px-4 py-2 text-xs text-destructive">{skillNote}</p>}
+
+      <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3">
+        <p className="bld-note tabular-nums">{credits}</p>
+        {!isAdmin && (
+          <button type="button" className="bld-quiet bld-sm" onClick={() => openBuyCredits()}>
+            {tt("Buy credits")}
+          </button>
+        )}
+      </div>
+    </>
+  );
+
+  const activityPane = (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <MorningBrief />
+
+      {bgAvailable && (
+        <section aria-label={tt("Background tasks")} className="ag-sec">
+          <h2 className="bld-label">{tt("Background tasks")}</h2>
+          {bgTasks.length === 0 && (
+            <p className="bld-note mt-1.5">
+              {tt("Turn on Background when you write, and the agent works here while you do something else.")}
+            </p>
+          )}
+          <ul className="mt-2 divide-y divide-border">
+            {bgTasks.slice(0, 12).map((t) => {
+              const awaiting = t.status === "awaiting_approval";
+              const live = t.status === "queued" || t.status === "running";
+              const outcome = approvalOutcomes[t.id] ?? null;
+              return (
+                <li key={t.id} title={t.task} className={`py-2.5 ${live ? "bld-scan" : ""}`}>
+                  <p className="line-clamp-2 break-words text-[0.8125rem] font-medium leading-snug">{t.task}</p>
+                  <p className={`bld-note mt-0.5 ${awaiting ? "bld-accent font-semibold" : ""}`}>
+                    {nameOf(t.agent_id)}: {tt(taskStatus(t))}
+                  </p>
+                  {awaiting && (outcome
+                    ? <p className="bld-note mt-1.5">{outcome.answer}</p>
+                    : (
+                      <div className="mt-2 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={!!approvalBusy[t.id]}
+                          onClick={() => void handleApprovalDecision(t.id, "approve")}
+                          className="bld-btn bld-sm"
+                        >
+                          {tt("Yes, do it")}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!!approvalBusy[t.id]}
+                          onClick={() => void handleApprovalDecision(t.id, "decline")}
+                          className="bld-quiet bld-sm"
+                        >
+                          {tt("Not now")}
+                        </button>
+                        {!!approvalBusy[t.id] && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                      </div>
+                    ))}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {schedulesAvailable && (
+        <section aria-label={tt("Scheduled jobs")} className="ag-sec">
+          <h2 className="bld-label">{tt("Scheduled jobs")}</h2>
+          {schedules.length === 0 && (
+            <p className="bld-note mt-1.5">
+              {tt("Ask an agent to do something every day or every week. Once you approve it, it runs from here.")}
+            </p>
+          )}
+          <ul className="mt-2 divide-y divide-border">
+            {schedules.slice(0, 12).map((s) => {
+              const armed = scheduleDeleteArm === s.id;
+              const busy = !!scheduleBusy[s.id];
+              return (
+                <li key={s.id} title={s.instruction} className="py-2.5">
+                  <p className="line-clamp-2 break-words text-[0.8125rem] font-medium leading-snug">{s.instruction}</p>
+                  <p className="bld-note mt-0.5">{nameOf(s.agent_id)}: {schedulePlainWords(s)} ({s.timezone})</p>
+                  <p className="bld-note">
+                    {s.is_active ? tt("Next run: {0}", scheduleRunLabel(s)) : tt("Paused")}
+                  </p>
+                  <div className="mt-2 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void toggleScheduleActive(s)}
+                      className="bld-quiet bld-sm"
+                    >
+                      {s.is_active
+                        ? <><Pause className="h-3 w-3" /> {tt("Pause")}</>
+                        : <><Play className="h-3 w-3" /> {tt("Resume")}</>}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void deleteSchedule(s)}
+                      className={`bld-quiet bld-sm ${armed ? "bld-danger" : ""}`}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      {armed ? tt("Tap again to delete") : tt("Delete")}
+                    </button>
+                    {busy && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {scheduleNote && <p role="alert" className="mt-1.5 text-xs text-destructive">{scheduleNote}</p>}
+        </section>
+      )}
+
+      <MemorySection />
+      <ConnectedAppsSection onLeave={rememberPlace} />
     </div>
   );
+
+  return (
+    <div className="bld-bleed bld-screen ag-grid">
+      {wide.team && <aside aria-label={tt("Your team")} className="ag-side">{teamPane}</aside>}
+      {chat}
+      {wide.activity && <aside aria-label={tt("Activity")} className="ag-side">{activityPane}</aside>}
+      <Sheet open={drawer !== null && !(drawer === "team" ? wide.team : wide.activity)} onOpenChange={(o) => !o && setDrawer(null)}>
+        <SheetContent
+          side={drawer === "team" ? "left" : "right"}
+          aria-describedby={undefined}
+          className="ag-side dash-sheet w-[86vw] max-w-sm gap-0 p-0 pt-10"
+        >
+          <SheetTitle className="sr-only">{drawer === "team" ? tt("Your team") : tt("Activity")}</SheetTitle>
+          {drawer === "team" ? teamPane : activityPane}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+const EMPTY_SHAPES = ["brain"] as const;
+
+/** Which side panes fit beside the chat (the breakpoints of .ag-grid). */
+function useWide() {
+  const read = () => ({
+    team: window.matchMedia("(min-width: 1024px)").matches,
+    activity: window.matchMedia("(min-width: 1360px)").matches,
+  });
+  const [wide, setWide] = useState(read);
+  useEffect(() => {
+    const queries = ["(min-width: 1024px)", "(min-width: 1360px)"].map((q) => window.matchMedia(q));
+    const update = () => setWide(read());
+    queries.forEach((q) => q.addEventListener("change", update));
+    return () => queries.forEach((q) => q.removeEventListener("change", update));
+  }, []);
+  return wide;
 }

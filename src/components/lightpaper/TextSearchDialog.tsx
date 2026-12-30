@@ -1,3 +1,4 @@
+import { tt } from "@/lib/tt";
 import { useState } from "react";
 import { Search, X, ChevronUp, ChevronDown, Replace } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -41,7 +42,7 @@ export function TextSearchDialog({
 
   const handleSearch = () => {
     if (!searchQuery.trim()) {
-      toast.error("Please enter a search term");
+      toast.error(tt("Please enter a search term"));
       return;
     }
     onSearch(searchQuery, { caseSensitive, wholeWord });
@@ -49,7 +50,7 @@ export function TextSearchDialog({
 
   const handleReplace = () => {
     if (!searchQuery.trim()) {
-      toast.error("Please enter a search term");
+      toast.error(tt("Please enter a search term"));
       return;
     }
     onReplace(searchQuery, replaceText, false);
@@ -57,7 +58,7 @@ export function TextSearchDialog({
 
   const handleReplaceAll = () => {
     if (!searchQuery.trim()) {
-      toast.error("Please enter a search term");
+      toast.error(tt("Please enter a search term"));
       return;
     }
     onReplace(searchQuery, replaceText, true);
@@ -69,13 +70,13 @@ export function TextSearchDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Search className="h-5 w-5" />
-            Find {showReplace && "& Replace"}
+            {tt("Find")} {showReplace && tt("& Replace")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="search-input">Search for</Label>
+            <Label htmlFor="search-input">{tt("Search for")}</Label>
             <div className="flex gap-2">
               <Input
                 id="search-input"
@@ -84,29 +85,29 @@ export function TextSearchDialog({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleSearch();
                 }}
-                placeholder="Enter search term..."
+                placeholder={tt("Enter search term...")}
                 className="flex-1"
               />
               <Button onClick={handleSearch} size="sm">
-                Search
+                {tt("Search")}
               </Button>
             </div>
             {totalMatches > 0 && (
               <p className="text-sm text-muted-foreground">
-                Match {currentMatch + 1} of {totalMatches}
+                {tt("Match")} {currentMatch + 1} {tt("of")} {totalMatches}
               </p>
             )}
           </div>
 
           {showReplace && (
             <div className="space-y-2">
-              <Label htmlFor="replace-input">Replace with</Label>
+              <Label htmlFor="replace-input">{tt("Replace with")}</Label>
               <div className="flex gap-2">
                 <Input
                   id="replace-input"
                   value={replaceText}
                   onChange={(e) => setReplaceText(e.target.value)}
-                  placeholder="Enter replacement text..."
+                  placeholder={tt("Enter replacement text...")}
                   className="flex-1"
                 />
               </div>
@@ -121,7 +122,7 @@ export function TextSearchDialog({
                 onCheckedChange={(checked) => setCaseSensitive(checked === true)}
               />
               <Label htmlFor="case-sensitive" className="text-sm cursor-pointer">
-                Case sensitive
+                {tt("Case sensitive")}
               </Label>
             </div>
 
@@ -132,7 +133,7 @@ export function TextSearchDialog({
                 onCheckedChange={(checked) => setWholeWord(checked === true)}
               />
               <Label htmlFor="whole-word" className="text-sm cursor-pointer">
-                Whole word
+                {tt("Whole word")}
               </Label>
             </div>
           </div>
@@ -144,7 +145,7 @@ export function TextSearchDialog({
               onClick={() => setShowReplace(!showReplace)}
             >
               <Replace className="h-4 w-4 mr-2" />
-              {showReplace ? "Hide" : "Show"} Replace
+              {showReplace ? tt("Hide") : tt("Show")} {tt("Replace")}
             </Button>
 
             <div className="flex gap-2">
@@ -172,10 +173,10 @@ export function TextSearchDialog({
               {showReplace && totalMatches > 0 && (
                 <>
                   <Button variant="outline" size="sm" onClick={handleReplace}>
-                    Replace
+                    {tt("Replace")}
                   </Button>
                   <Button variant="outline" size="sm" onClick={handleReplaceAll}>
-                    Replace All
+                    {tt("Replace All")}
                   </Button>
                 </>
               )}

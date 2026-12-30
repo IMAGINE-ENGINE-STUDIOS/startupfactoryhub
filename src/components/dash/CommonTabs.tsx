@@ -5,8 +5,8 @@ import NetTab from "./net/NetTab";
 import JobsTab from "./jobs/JobsTab";
 import LearnTab from "./learn/LearnTab";
 import { IntelligenceHub } from "@/components/intelligence/IntelligenceHub";
-import MVPReferralCard from "@/components/referral/MVPReferralCard";
 import AIFeaturesHub from "@/components/AIFeaturesHub";
+import { TOOLS, ToolBar, ToolPage } from "@/components/build/tools";
 import SFHCallAgents from "@/components/call-agents/SFHCallAgents";
 import { LightPaperWorkspace } from "@/components/lightpaper/LightPaperWorkspace";
 import AnalyticsTab from "./analytics/AnalyticsTab";
@@ -44,12 +44,17 @@ export default function CommonTabs({ role, onSelect }: { role: DashRole; onSelec
       )}
       <TabsContent value="intelligence" className="mt-0 space-y-4"><IntelligenceHub /></TabsContent>
       <TabsContent value="resources" className="mt-0"><ResourcesTab role={role} /></TabsContent>
-      <TabsContent value="tools" className="mt-0 space-y-4">
-        <MVPReferralCard />
-        <AIFeaturesHub />
+      <TabsContent value="tools" className="mt-0">
+        <ToolBar tab="tools" onSelect={onSelect} />
+        <AIFeaturesHub onOpen={onSelect} />
       </TabsContent>
+      {TOOLS.map((tool) => (
+        <TabsContent key={tool.id} value={tool.id} className="mt-0">
+          <ToolBar tab={tool.id} onSelect={onSelect} />
+          {tool.Tool ? <ToolPage tool={tool} /> : <LightPaperWorkspace />}
+        </TabsContent>
+      ))}
       <TabsContent value="call-agents" className="mt-0 space-y-4"><SFHCallAgents /></TabsContent>
-      <TabsContent value="lightpaper" className="mt-0 space-y-4"><LightPaperWorkspace /></TabsContent>
     </>
   );
 }
