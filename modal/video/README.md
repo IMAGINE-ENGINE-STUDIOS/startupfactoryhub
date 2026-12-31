@@ -26,8 +26,8 @@ so it costs nothing between videos.
 ## Cost
 
 GPU, CPU and memory are $0.001066 a second. Prices in credits come from
-`BILLED_SECONDS` in `rules.ts`: each job stores the seconds it really took
-(`seconds`, `loadSeconds`), so correct them there. `max_containers=2` caps
+`BILLED_SECONDS` in `rules.ts`: measured 2026-12-31. Each job
+stores the seconds it really took (`seconds`, `loadSeconds`), so correct them there. `max_containers=2` caps
 spending at about $7.70 an hour however many members ask.
 
 ## Deploy

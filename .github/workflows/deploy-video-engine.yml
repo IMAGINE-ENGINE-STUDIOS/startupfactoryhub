@@ -9,7 +9,7 @@ name: Deploy video engine
 
 on:
   push:
-    branches: [main, claude/project-thread-xrizai] # the second only until the first real video is checked
+    branches: [main]
     paths:
       - "modal/video/**"
       - "supabase/functions/generate-video/**"
@@ -46,10 +46,6 @@ jobs:
           version: 3.8.0 # "latest" asks GitHub each time and can hit its limit
       - name: Test
         run: node --test supabase/functions/generate-video/rules.test.mjs
-      # Goes away with the branch above: demo accounts have 5 credits a day.
-      - name: Test price for the first videos
-        if: github.ref_name != 'main'
-        run: sed -i 's/^const SECOND_USD = .*/const SECOND_USD = 0.0001;/' supabase/functions/generate-video/rules.ts
       - name: Check that Modal is connected
         run: |
           if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
