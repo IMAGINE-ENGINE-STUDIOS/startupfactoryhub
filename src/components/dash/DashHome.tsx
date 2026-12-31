@@ -8,6 +8,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useProfileWithRole } from "@/hooks/useProfileWithRole";
 import { cn } from "@/lib/utils";
 import { DASH_ROLES, type DashRole } from "./dashNav";
+import FundingToConfirm from "./work/FundingToConfirm";
 import { DayBars, Decode, Empty, Loaded, Meter, Panel, PanelLink, fill } from "./DashUI";
 import {
   useDashAgenda, useDashFeed, useDashPredictions, useDashPulse, useDashRole, useDashWaiting,
@@ -315,6 +316,8 @@ export default function DashHome({ role, onSelect }: { role: DashRole; onSelect:
           </Loaded>
         </Panel>
       </div>
+
+      {role === "startup" && user?.id && <FundingToConfirm userId={user.id} />}
 
       {role === "investor" && (
         <div className="dash-grid">
