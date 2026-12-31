@@ -20,7 +20,6 @@ from pathlib import Path
 
 import modal
 
-from finish import finish
 from workflow import MODELS, TIERS, image_to_model, text_to_image
 
 COMFY_VERSION = "v0.50.0"
@@ -54,7 +53,7 @@ gpu_image = (
     .run_function(download_models, timeout=60 * 60)
     .add_local_python_source("finish")
 )
-web_image = modal.Image.debian_slim(python_version="3.12").pip_install("fastapi==0.115.6", "numpy", "pillow").add_local_python_source("workflow", "finish")
+web_image = modal.Image.debian_slim(python_version="3.12").pip_install("fastapi==0.115.6").add_local_python_source("workflow")
 
 app = modal.App("sfh-model3d")
 key = modal.Secret.from_name("sfh-model3d-key")  # MODEL3D_ENGINE_KEY
@@ -169,6 +168,8 @@ class Engine:
     def build(self, name: str, tier: str, prompt: str | None, photo: bytes | None, step, drawing) -> bytes:
         """Words or a photo in, the GLB out. `step` hears what is going on and
         `drawing` gets the picture made from the words."""
+        from finish import finish  # not there yet while the image is being built
+
         deadline = time.time() + JOB_SECONDS - 60
         seed = secrets.randbelow(2**32)
         source = Path(COMFY, "input", f"{name}.png")
