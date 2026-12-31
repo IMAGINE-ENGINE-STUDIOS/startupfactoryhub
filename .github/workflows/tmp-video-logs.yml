@@ -14,4 +14,5 @@ jobs:
       MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
     steps:
       - run: pip install --quiet modal==1.7.1
-      - run: modal app logs --help | head -40; modal container list; timeout 25 modal app logs sfh-video-engine --timestamps || timeout 25 modal app logs sfh-video-engine || true
+      - run: modal app logs --help | head -40; modal container list; timeout 25 modal app logs sfh-video-engine --timestamps | grep -vE "it/s|s/it|A$" || true
+# 2

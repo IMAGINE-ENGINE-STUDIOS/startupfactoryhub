@@ -42,15 +42,19 @@ async function saveJob(job: Job) {
   if (error) throw new Error(`could not save the job: ${error.message}`);
 }
 
-/** Marks a job failed and gives its credits back; the ledger ref is the job,
- * so doing it twice returns them once. */
-async function failJob(job: Job) {
+/** Gives a job's credits back; the ledger ref is the job, so doing it twice
+ * returns them once. */
+async function refund(job: Job) {
   if (job.charged > 0) {
     const { error } = await admin.rpc("ai_credits_grant", {
       _user_id: job.userId, _amount: job.charged, _reason: "tool:video:refund", _ref: `tool:video:refund:${job.id}`,
     });
     if (error) throw error;
   }
+}
+
+async function failJob(job: Job) {
+  await refund(job);
   Object.assign(job, { status: "failed", finishedAt: Date.now() });
   await saveJob(job);
 }
@@ -112,6 +116,7 @@ async function create(user: { id: string }, free: boolean, body: Record<string, 
   const job: Job = {
     id: crypto.randomUUID(), userId: user.id, ...ask, prompt: "", charged: price, status: "making", createdAt: Date.now(),
   };
+  let saved = false;
   try {
     const { resp } = await routeChat("standard", {
       messages: [{ role: "system", content: DIRECTOR }, { role: "user", content: ask.idea }],
@@ -120,13 +125,14 @@ async function create(user: { id: string }, free: boolean, body: Record<string, 
     const plan = resp.ok ? readDirector((await resp.json()).choices?.[0]?.message?.content) : null;
     if (!plan) throw new Error(`the director gave no answer (${resp.status})`);
     if (!plan.allowed) {
-      await failJob(job);
+      await refund(job);
       return json({ error: "We can't make that video. Try another idea.", code: "refused" }, 422);
     }
     job.prompt = plan.prompt;
     const { data: upload, error } = await bucket.createSignedUploadUrl(videoPath(user.id, job.id));
     if (error) throw error;
     await saveJob(job);
+    saved = true;
     const sent = await fetch(engine, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-engine-key": key },
@@ -139,7 +145,7 @@ async function create(user: { id: string }, free: boolean, body: Record<string, 
     if (!sent.ok) throw new Error(`the engine answered ${sent.status}`);
   } catch (error) {
     console.error("generate-video create failed", error);
-    await failJob(job);
+    await (saved ? failJob(job) : refund(job));
     return json({ error: "The video could not be started. You were not charged. Please try again.", code: "failed" }, 502);
   }
   return json({ video: (await forMember([job]))[0] });
