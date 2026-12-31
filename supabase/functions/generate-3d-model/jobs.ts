@@ -60,6 +60,11 @@ export const finished = (job: Job) => job.status === "done" || job.status === "f
 /** A job nobody has heard from for too long: its machine is gone. */
 export const isLost = (job: Job, now: number) => !finished(job) && now - job.updatedAt > LOST_AFTER_MS;
 
+/** What a member's list keeps: every model, and for a day the ones that failed,
+ * so whoever left while it was working learns why nothing is there. */
+export const inHistory = (job: Job, now: number) =>
+  job.status !== "failed" || now - (job.finishedAt ?? job.updatedAt) < 24 * 60 * 60_000;
+
 /** The job after a message from the engine, or null when it changes nothing:
  * a finished job stays as it is, so nobody is refunded and served as well. */
 export function advance(job: Job, message: Record<string, unknown>, now: number): Job | null {

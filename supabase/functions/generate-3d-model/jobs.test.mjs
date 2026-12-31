@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { advance, forMember, isLost, readOrder, TIERS } from "./jobs.ts";
+import { advance, forMember, inHistory, isLost, readOrder, TIERS } from "./jobs.ts";
 
 const job = { id: "a", userId: "u", tier: "standard", charged: 5, status: "queued", createdAt: 0, updatedAt: 0, modelUrl: "m", imageUrl: "i", prompt: "a robot" };
 const photo = (bytes, type = "png") => `data:image/${type};base64,${Buffer.alloc(bytes).toString("base64")}`;
@@ -32,6 +32,14 @@ test("a job is lost only after a long silence", () => {
   assert.equal(isLost(job, 26 * 60_000), true);
   assert.equal(isLost({ ...job, updatedAt: 20 * 60_000 }, 26 * 60_000), false);
   assert.equal(isLost({ ...job, status: "done" }, 1e12), false);
+});
+
+test("the list keeps every model, and failures for a day", () => {
+  const hour = 60 * 60_000;
+  assert.equal(inHistory({ ...job, status: "done", finishedAt: 0 }, 1e12), true);
+  assert.equal(inHistory(job, 1e12), true);
+  assert.equal(inHistory({ ...job, status: "failed", finishedAt: 0 }, 23 * hour), true);
+  assert.equal(inHistory({ ...job, status: "failed", finishedAt: 0 }, 25 * hour), false);
 });
 
 test("the member sees the drawing once it exists, and never the engine's error", () => {

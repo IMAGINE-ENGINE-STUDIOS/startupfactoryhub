@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Box, Check, Download, ImagePlus, Loader2, Printer, Sparkles, View, X } from "lucide-react";
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
-import { tt } from "@/lib/tt";
+import { tt, ttLocale } from "@/lib/tt";
 import { askModeler, downloadGlb, downloadStl, isWorking, type ModelJob, type ModelStep, type Tier } from "./modeler/modelJobs";
 import "./modeler/modeler.css";
 
@@ -29,6 +29,8 @@ const TIERS: { id: Tier; title: string; note: string }[] = [
   { id: "high", title: "High", note: "More detail and sharper textures, larger file" },
 ];
 
+const day = (at: number) => new Date(at).toLocaleDateString(ttLocale(), { day: "numeric", month: "short", year: "numeric" });
+
 const canDraw3d = (() => {
   let answer: boolean | undefined;
   return () => {
@@ -53,26 +55,43 @@ export default function Modeler3D() {
   const [notice, setNotice] = useState<string | null>(null);
   const [job, setJob] = useState<ModelJob | null>(null);
   const [mine, setMine] = useState<ModelJob[]>([]);
+  /** Where the older models start; null when there are no more. */
+  const [older, setOlder] = useState<number | null>(null);
+  const [listing, setListing] = useState<"loading" | "ready" | "failed">("loading");
   const promptId = useId();
+  const stage = useRef<HTMLElement>(null);
+
+  /** Puts a model of the list on the stage, which may be far up on a phone. */
+  const open = (m: ModelJob) => {
+    setJob(m);
+    const at = stage.current?.getBoundingClientRect();
+    if (at && (at.top < 0 || at.top > window.innerHeight / 2)) stage.current!.scrollIntoView({ block: "center" });
+  };
+
+  const load = useCallback(async (offset: number) => {
+    setListing("loading");
+    const l = await askModeler<{ models?: ModelJob[]; next?: number | null }>({ action: "list", offset });
+    if (!l.models) { setListing("failed"); return; }
+    setMine((now) => [...now, ...l.models!.filter((m) => !now.some((n) => n.jobId === m.jobId))]);
+    if (offset === 0) setJob((now) => now ?? l.models!.find((m) => m.status !== "failed") ?? null);
+    setOlder(l.next ?? null);
+    setListing("ready");
+  }, []);
 
   useEffect(() => {
     let gone = false;
+    load(0);
     askModeler<{ online?: boolean; prices?: Record<string, number> }>({ action: "status" }).then((s) => {
       if (gone) return;
       setOnline(s.online === true);
       setPrices(s.prices ?? {});
     });
-    askModeler<{ models?: ModelJob[] }>({ action: "list" }).then((l) => {
-      if (gone || !l.models) return;
-      setMine((now) => [...now, ...l.models!.filter((m) => !now.some((n) => n.jobId === m.jobId))]);
-      setJob((now) => now ?? l.models![0] ?? null);
-    });
     return () => { gone = true; };
-  }, []);
+  }, [load]);
 
   /** Shows the news of one job in the list, and on the stage if it is there. */
   const update = useCallback((next: ModelJob) => {
-    setMine((all) => (next.status === "failed" ? all.filter((m) => m.jobId !== next.jobId) : all.map((m) => (m.jobId === next.jobId ? next : m))));
+    setMine((all) => all.map((m) => (m.jobId === next.jobId ? next : m)));
     setJob((now) => (now?.jobId === next.jobId ? next : now));
     if (next.status === "failed") {
       setNotice(tt("The model couldn't be built, and your credits were given back. Try one single object, seen whole."));
@@ -181,7 +200,7 @@ export default function Modeler3D() {
         <p className="bld-note">{tt("Made with open source: TRELLIS.2 by Microsoft builds the model, and Z-Image draws your words first.")}</p>
       </form>
 
-      <section className="md-stage" aria-live="polite">
+      <section ref={stage} className="md-stage" aria-live="polite">
         {!job && (
           <div className="md-empty">
             <Box className="h-10 w-10 bld-accent" aria-hidden />
@@ -194,20 +213,35 @@ export default function Modeler3D() {
         {job?.status === "failed" && <div className="md-empty"><p className="bld-note">{tt("This one didn't work out. Your credits are back.")}</p></div>}
       </section>
 
-      {mine.length > 0 && (
-        <section className="md-mine">
-          <h2 className="bld-h mb-3 text-base">{tt("My models")}</h2>
-          <div className="md-strip">
+      <section className="md-mine">
+        <h2 className="bld-h mb-1 text-base">{tt("My models")}</h2>
+        <p className="bld-note mb-3">{tt("Everything you create is kept here, in your account. Only you see this list.")}</p>
+        {mine.length > 0 && (
+          <div className="md-shelf">
             {mine.map((m) => (
-              <button key={m.jobId} type="button" className="md-thumb" aria-pressed={m.jobId === job?.jobId} onClick={() => setJob(m)}
-                aria-label={m.prompt ?? tt("Model from a photo")} title={m.prompt ?? undefined}>
-                {m.imageUrl ? <img src={m.imageUrl} alt="" loading="lazy" /> : <Box className="h-6 w-6" aria-hidden />}
-                {isWorking(m) && <Loader2 className="md-busy h-4 w-4 animate-spin" aria-label={tt("In progress")} />}
+              <button key={m.jobId} type="button" className="md-item" aria-pressed={m.jobId === job?.jobId} onClick={() => open(m)}>
+                <span className="md-thumb">
+                  {m.imageUrl ? <img src={m.imageUrl} alt="" loading="lazy" /> : <Box className="h-6 w-6" aria-hidden />}
+                  {isWorking(m) && <Loader2 className="md-busy h-4 w-4 animate-spin" aria-label={tt("In progress")} />}
+                </span>
+                <span className="md-name">{m.prompt ?? tt("Model from a photo")}</span>
+                <span className="bld-note">{m.status === "failed" ? tt("Didn't work out, credits back") : isWorking(m) ? tt("In progress") : day(m.createdAt)}</span>
               </button>
             ))}
           </div>
-        </section>
-      )}
+        )}
+        {listing === "loading" && <p className="bld-note" role="status">{tt("Loading your models…")}</p>}
+        {listing === "ready" && mine.length === 0 && <p className="bld-note">{tt("You don't have models yet. The first one you create stays here.")}</p>}
+        {listing === "failed" && (
+          <p className="bld-note" role="alert">
+            {tt("Your models couldn't be loaded. They are safe.")}{" "}
+            <button type="button" className="md-idea" onClick={() => load(older ?? 0)}>{tt("Try again")}</button>
+          </p>
+        )}
+        {listing === "ready" && older !== null && (
+          <button type="button" className="bld-quiet mt-3" onClick={() => load(older)}>{tt("Show older models")}</button>
+        )}
+      </section>
     </div>
   );
 }

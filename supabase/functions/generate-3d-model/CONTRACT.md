@@ -26,7 +26,9 @@ Job state is JSON in the `studio-published` bucket under `models-3d/`:
   `engine_offline` (never charged).
 - `poll` `{ jobId }` → `{ jobId, status, tier, prompt, imageUrl, modelUrl, createdAt }`;
   status: queued, drawing, modeling, saving, done, failed.
-- `list` → `{ models }`, the member's latest 12.
+- `list` `{ offset? }` → `{ models, next }`, the member's own models, newest first,
+  24 at a time; `next` is the offset of the following ones, or null. Failed jobs
+  stay in it for a day.
 
 A failed job gives its credits back once. So does one that stays silent for
 25 minutes, as soon as somebody looks at it.

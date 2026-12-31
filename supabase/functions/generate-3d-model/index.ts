@@ -5,7 +5,7 @@
 // Credits: Imagine Engine Studios Corp.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
-import { advance, forMember, isLost, readOrder, TIERS, type Job } from "./jobs.ts";
+import { advance, forMember, inHistory, isLost, readOrder, TIERS, type Job } from "./jobs.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,7 +15,7 @@ const corsHeaders = {
 
 const BUCKET = "studio-published";
 const PREFIX = "models-3d";
-const MINE = 12; // how many of a member's models the screen shows
+const PAGE = 24; // how many of a member's models one answer brings
 const ID = /^[0-9a-f-]{36}$/;
 
 const json = (d: unknown, status = 200) =>
@@ -95,12 +95,18 @@ serve(async (req) => {
     }
 
     if (action === "list") {
-      const { data } = await files.list(`${PREFIX}/users/${user.id}`, {
-        limit: MINE, sortBy: { column: "created_at", order: "desc" },
+      const offset = Math.max(0, Math.floor(Number(body.offset)) || 0);
+      const { data, error } = await files.list(`${PREFIX}/users/${user.id}`, {
+        limit: PAGE, offset, sortBy: { column: "created_at", order: "desc" },
       });
+      // A failed read is said, never shown as "you have no models".
+      if (error) throw new Error("Could not list the models: " + error.message);
       const jobs = await Promise.all((data ?? []).map((f) => readJob(f.name.replace(".json", ""))));
       const mine = await Promise.all(jobs.filter((j): j is Job => !!j && j.userId === user.id).map(current));
-      return json({ models: mine.filter((j) => j.status !== "failed").map(forMember) });
+      return json({
+        models: mine.filter((j) => inHistory(j, Date.now())).map(forMember),
+        next: data?.length === PAGE ? offset + PAGE : null,
+      });
     }
 
     if (action === "create") {
@@ -158,6 +164,8 @@ serve(async (req) => {
       };
       try {
         await writeFile(jobPath(id), job);
+        // The member's own list, before anything is made: no model is ever lost from it.
+        await writeFile(`${PREFIX}/users/${user.id}/${id}.json`, {});
         const started = await fetch(`${engineUrl.replace(/\/$/, "")}/jobs`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${engineKey}` },
@@ -173,7 +181,6 @@ serve(async (req) => {
         console.error("model3d start failed", id, e);
         return json({ error: "engine_offline", message: "The 3D engine didn't answer. Nothing was charged." }, 503);
       }
-      await writeFile(`${PREFIX}/users/${user.id}/${id}.json`, {}).catch((e) => console.error("model3d index", e));
       await admin.from("api_usage_logs").insert({
         user_id: user.id, service_name: "sfh-3d-modeler", endpoint: "generate-3d-model",
         request_count: 1, metadata: { tier: order.tier, jobId: id },
