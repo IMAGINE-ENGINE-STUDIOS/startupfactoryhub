@@ -136,6 +136,8 @@ class Video:
         self.pipe = WanPipeline.from_pretrained(
             MODEL_DIR, vae=vae, scheduler=scheduler(), dtype=torch.bfloat16, device_map="cuda",
         )
+        self.pipe.vae.to("cuda")  # device_map leaves a part that is handed over where it was
+        print("devices", {k: str(getattr(v, "device", "")) for k, v in self.pipe.components.items()})
         self.load_seconds = round(time.time() - started, 1)
 
     @modal.method()
@@ -146,7 +148,10 @@ class Video:
         report = {"action": "complete", "userId": job["userId"], "jobId": job["jobId"]}
         try:
             path = f"/tmp/{job['jobId']}.mp4"
-            write_mp4(self.frames(job), path)
+            frames = self.frames(job)
+            print("frames after", round(time.time() - started, 1))
+            write_mp4(frames, path)
+            print("mp4 after", round(time.time() - started, 1))
             with open(path, "rb") as video:
                 requests.put(
                     job["uploadUrl"], data=video, headers={"Content-Type": "video/mp4"}, timeout=120,
