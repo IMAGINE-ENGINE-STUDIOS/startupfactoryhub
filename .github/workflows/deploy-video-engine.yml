@@ -7,7 +7,7 @@ name: Deploy video engine
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-xrizai] # the second only until the first real video is checked
     paths:
       - "modal/video/**"
       - "supabase/functions/generate-video/**"
