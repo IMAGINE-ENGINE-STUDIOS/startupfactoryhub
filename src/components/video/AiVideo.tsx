@@ -31,7 +31,7 @@ const RATIO: Record<Format, string> = { landscape: "16 / 9", portrait: "9 / 16",
 const IDEAS = [
   "Drone shot over a glass office tower at sunrise",
   "A courier rides an electric bike through a neon city at night",
-  "Sneakers spinning in a dark studio with purple light",
+  "A glass perfume bottle turns slowly in a dark studio with purple light",
 ];
 const NOT_STARTED = "The video could not be started. You were not charged. Please try again.";
 
