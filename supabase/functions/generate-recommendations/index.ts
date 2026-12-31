@@ -212,7 +212,7 @@ serve(async (req) => {
         supabaseClient.from('companies').select('*').eq('user_id', user.id).maybeSingle(),
         supabaseClient.from('student_profiles').select('*').eq('user_id', user.id).maybeSingle(),
         supabaseClient.from('connections').select('requester_id, addressee_id').or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`),
-        supabaseClient.from('investor_profiles').select('*, profiles:user_id(full_name, bio, location)').limit(10),
+        supabaseClient.from('investor_profiles').select('*').limit(10),
         supabaseClient.from('courses').select('id, title, description, category, difficulty').eq('is_published', true).limit(10),
         supabaseClient.from('resources').select('id, title, description, resource_type, city, country, journey_steps, is_official_partner, location_type').eq('is_verified', true).limit(25),
       ]);

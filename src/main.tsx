@@ -1,6 +1,7 @@
 import './lib/polyfills';
 import './lib/buyCredits'; // before the app: it watches requests for "out of credits"
 import { createRoot } from 'react-dom/client';
+import { installPrivateFileLinks } from '@/lib/privateFiles';
 import '@fontsource/sora/300.css';
 import '@fontsource/sora/400.css';
 import '@fontsource/sora/500.css';
@@ -157,6 +158,7 @@ function bootstrap() {
   }
 
   import('@/lib/tabMemory').then((m) => m.sweepStaleCaches()).catch(() => {});
+  installPrivateFileLinks();
   createRoot(rootElement).render(<App />);
   // Put the user back at the exact pixels they were at before a reload/crash.
   applyRestorePoint();

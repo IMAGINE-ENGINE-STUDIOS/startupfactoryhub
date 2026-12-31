@@ -14,6 +14,7 @@ on:
       - "supabase/functions/_shared/funding-news.ts"
       - "supabase/functions/analyze-startup/**"
       - "supabase/functions/collect-funding-news/**"
+      - "supabase/functions/daily-activity-digest/**"
       - "supabase/functions/emergency-ai-tips/**"
       - "supabase/functions/generate-recommendations/**"
       - "supabase/functions/genius-agent/**"
@@ -53,6 +54,6 @@ jobs:
       - name: Deploy the functions open to guests or to the scheduler
         run: >
           supabase functions deploy
-          collect-funding-news emergency-ai-tips genius-agent genius-predictions live-transcribe live-translate
+          collect-funding-news daily-activity-digest emergency-ai-tips genius-agent genius-predictions live-transcribe live-translate
           post-mvp-program post-partners-campaign provider-watch send-weekly-newsletter translate-document
           --no-verify-jwt --yes --project-ref "$PROJECT"

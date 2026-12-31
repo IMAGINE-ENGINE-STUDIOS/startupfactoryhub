@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Upload, FileText, Trash2, ExternalLink, Loader2, Link2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { normalizeDeckUrl, openDeckUrl } from '@/lib/deckUrl';
 
 interface PitchDeckUploadProps {
@@ -20,6 +21,23 @@ export default function PitchDeckUpload({ companyId, currentDeckUrl, onUploadCom
   const [deleting, setDeleting] = useState(false);
   const [link, setLink] = useState('');
   const [savingLink, setSavingLink] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    supabase.from('companies').select('pitch_deck_public' as never).eq('id', companyId).maybeSingle()
+      .then(({ data }) => { if (live) setOpen(!!(data as { pitch_deck_public?: boolean } | null)?.pitch_deck_public); });
+    return () => { live = false; };
+  }, [companyId]);
+  const setPublic = async (next: boolean) => {
+    setOpen(next);
+    const { error } = await supabase.from('companies').update({ pitch_deck_public: next } as never).eq('id', companyId);
+    if (error) {
+      setOpen(!next);
+      toast({ title: 'That could not be saved', description: 'Try again.', variant: 'destructive' });
+      return;
+    }
+    toast({ title: next ? 'Your pitch deck is public' : 'Your pitch deck is private' });
+  };
   const isStored = !!currentDeckUrl && currentDeckUrl.includes('/storage/v1/object/public/pitch-decks/');
 
   const saveLink = async () => {
@@ -173,7 +191,7 @@ export default function PitchDeckUpload({ companyId, currentDeckUrl, onUploadCom
           Pitch Deck
         </CardTitle>
         <CardDescription>
-          Upload your pitch deck in PDF format (max 20MB). This will be visible to investors, mentors, and advisors.
+          Upload your pitch deck in PDF format (max 20MB). It stays private unless you make it public below.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -204,6 +222,13 @@ export default function PitchDeckUpload({ companyId, currentDeckUrl, onUploadCom
                 )}
                 Remove
               </Button>
+            </div>
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
+              <div>
+                <Label htmlFor="deck-public" className="font-medium">Make my pitch deck public</Label>
+                <p className="text-sm text-muted-foreground">{open ? 'Anyone can open it from your profile.' : 'Only you can open it.'}</p>
+              </div>
+              <Switch id="deck-public" checked={open} onCheckedChange={setPublic} />
             </div>
             <div className="text-center">
               <Label htmlFor="deck-replace" className="cursor-pointer text-sm text-primary hover:underline">

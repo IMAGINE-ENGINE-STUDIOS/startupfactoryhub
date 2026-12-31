@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+import { fetchPeople } from '@/lib/people';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { lastDays, useAdminAnalytics } from '@/hooks/useAdminAnalytics';
@@ -24,14 +25,15 @@ async function fetchOverview() {
     supabase.from('resources').select('*', { count: 'exact', head: true }).eq('is_verified', false),
     supabase.from('public_cohort_applications').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
     supabase.from('profiles').select('user_id, full_name, email, avatar_url, created_at, is_online').not('email', 'ilike', DEMO).order('created_at', { ascending: false }).limit(12),
-    supabase.from('feed_posts').select('id, content, post_type, created_at, profiles:user_id(full_name, avatar_url)').order('created_at', { ascending: false }).limit(10),
+    supabase.from('feed_posts').select('id, user_id, content, post_type, created_at').order('created_at', { ascending: false }).limit(10),
   ]);
   const failed = [online, events, jobs, posts, pendingResources, pendingApplications, people, recentPosts].find((r) => r.error);
   if (failed) console.error('Admin overview: a query failed', failed.error);
+  const authors = await fetchPeople((recentPosts.data ?? []).map((post) => post.user_id));
   return {
     online: online.count, events: events.count, jobs: jobs.count, posts: posts.count,
     pendingResources: pendingResources.count, pendingApplications: pendingApplications.count,
-    people: (people.data ?? []) as unknown as PersonRow[], recentPosts: (recentPosts.data ?? []) as unknown as PostRow[],
+    people: (people.data ?? []) as unknown as PersonRow[], recentPosts: (recentPosts.data ?? []).map((post): PostRow => ({ ...post, profiles: authors.get(post.user_id) ?? null })),
   };
 }
 
