@@ -1,3 +1,4 @@
+import PrivateImg from "@/components/PrivateImg";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Paperclip, Send } from "lucide-react";
@@ -239,7 +240,7 @@ export default function StudyRooms() {
             <ul className="tab-cells md:grid-cols-2 xl:grid-cols-3">
               {rooms.data.map((r) => (
                 <li key={r.id} className="tab-cell">
-                  {r.banner_url && <img src={r.banner_url} alt="" loading="lazy" className="mb-4 h-28 w-full rounded-md object-cover" />}
+                  {r.banner_url && <PrivateImg src={r.banner_url} alt="" loading="lazy" className="mb-4 h-28 w-full rounded-md object-cover" />}
                   <h2 className="tab-title break-words text-lg">{r.name}</h2>
                   {r.description && <p className="mt-1.5 line-clamp-3 break-words text-sm leading-relaxed text-muted-foreground">{r.description}</p>}
                   <p className="mb-4 mt-3 text-sm text-muted-foreground">{x("nMembers", { n: r.members })}</p>
