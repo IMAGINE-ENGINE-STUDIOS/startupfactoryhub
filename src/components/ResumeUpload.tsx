@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { openFile } from '@/lib/privateFiles';
 import { FileText, Upload, Download, Trash2, Loader2 } from 'lucide-react';
 
 interface ResumeUploadProps {
@@ -164,7 +165,7 @@ export default function ResumeUpload({
               variant="ghost"
               size="icon"
               className="h-6 w-6"
-              onClick={() => window.open(resumeUrl, '_blank')}
+              onClick={() => openFile(resumeUrl)}
             >
               <Download className="h-3 w-3" />
             </Button>
@@ -197,7 +198,7 @@ export default function ResumeUpload({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => window.open(resumeUrl, '_blank')}
+              onClick={() => openFile(resumeUrl)}
             >
               <Download className="h-4 w-4 mr-1" />
               View

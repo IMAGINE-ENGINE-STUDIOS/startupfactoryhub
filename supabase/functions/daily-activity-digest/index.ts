@@ -158,32 +158,32 @@ serve(async (req) => {
     // 1. Likes in last 24h — join with feed_posts to get post owner
     const { data: recentLikes } = await supabase
       .from('post_likes')
-      .select('user_id, post_id, feed_posts!inner(user_id, content), profiles!post_likes_user_id_fkey(full_name, avatar_url)')
+      .select('user_id, post_id, feed_posts!inner(user_id, content)')
       .gte('created_at', oneDayAgo);
 
     // 2. Comments in last 24h
     const { data: recentComments } = await supabase
       .from('post_comments')
-      .select('user_id, post_id, content, feed_posts!inner(user_id, content), profiles!post_comments_user_id_fkey(full_name, avatar_url)')
+      .select('user_id, post_id, content, feed_posts!inner(user_id, content)')
       .gte('created_at', oneDayAgo);
 
     // 3. Bookmarks in last 24h
     const { data: recentBookmarks } = await supabase
       .from('post_bookmarks')
-      .select('user_id, post_id, feed_posts!inner(user_id, content), profiles!post_bookmarks_user_id_fkey(full_name, avatar_url)')
+      .select('user_id, post_id, feed_posts!inner(user_id, content)')
       .gte('created_at', oneDayAgo);
 
     // 4. Shares (feed_posts with shared_post_id) in last 24h
     const { data: recentShares } = await supabase
       .from('feed_posts')
-      .select('user_id, shared_post_id, content, profiles!feed_posts_user_id_fkey(full_name, avatar_url), shared:feed_posts!feed_posts_shared_post_id_fkey(user_id)')
+      .select('user_id, shared_post_id, content')
       .not('shared_post_id', 'is', null)
       .gte('created_at', oneDayAgo);
 
     // 5. New followers in last 24h
     const { data: recentFollows } = await supabase
       .from('follows')
-      .select('follower_id, following_id, profiles!follows_follower_id_fkey(full_name, avatar_url)')
+      .select('follower_id, following_id')
       .gte('created_at', oneDayAgo);
 
     // 6. New messages in last 24h (count per receiver)
@@ -195,9 +195,32 @@ serve(async (req) => {
     // 7. New connection requests in last 24h
     const { data: recentConnections } = await supabase
       .from('connections')
-      .select('requester_id, addressee_id, status, profiles!connections_requester_id_fkey(full_name, avatar_url)')
+      .select('requester_id, addressee_id, status')
       .eq('status', 'pending')
       .gte('created_at', oneDayAgo);
+
+    // `profiles` is a view without foreign keys, so names cannot be embedded in the
+    // queries above (every one of them failed). Look the people up once instead.
+    const actorIds = new Set<string>();
+    for (const r of [...(recentLikes || []), ...(recentComments || []), ...(recentBookmarks || []), ...(recentShares || [])] as any[]) actorIds.add(r.user_id);
+    for (const r of (recentFollows || []) as any[]) actorIds.add(r.follower_id);
+    for (const r of (recentConnections || []) as any[]) actorIds.add(r.requester_id);
+    const people = new Map<string, { full_name: string | null; avatar_url: string | null }>();
+    const idList = [...actorIds].filter(Boolean);
+    for (let i = 0; i < idList.length; i += 200) {
+      const { data } = await supabase.from('profiles_data').select('user_id, full_name, avatar_url').in('user_id', idList.slice(i, i + 200));
+      for (const p of data || []) people.set(p.user_id, { full_name: p.full_name, avatar_url: p.avatar_url });
+    }
+    for (const r of [...(recentLikes || []), ...(recentComments || []), ...(recentBookmarks || []), ...(recentShares || [])] as any[]) r.profiles = people.get(r.user_id) ?? null;
+    for (const r of (recentFollows || []) as any[]) r.profiles = people.get(r.follower_id) ?? null;
+    for (const r of (recentConnections || []) as any[]) r.profiles = people.get(r.requester_id) ?? null;
+    const sharedIds = [...new Set(((recentShares || []) as any[]).map((r) => r.shared_post_id).filter(Boolean))];
+    const sharedOwners = new Map<string, string>();
+    if (sharedIds.length) {
+      const { data } = await supabase.from('feed_posts').select('id, user_id').in('id', sharedIds);
+      for (const p of data || []) sharedOwners.set(p.id, p.user_id);
+    }
+    for (const r of (recentShares || []) as any[]) r.shared = sharedOwners.has(r.shared_post_id) ? { user_id: sharedOwners.get(r.shared_post_id) } : null;
 
     // Group activity by receiving user
     const userActivity: Record<string, UserActivity> = {};
