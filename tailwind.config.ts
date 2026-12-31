@@ -67,6 +67,10 @@ export default {
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
 				},
+				neon: {
+					DEFAULT: 'hsl(var(--neon-purple))',
+					foreground: 'hsl(var(--background))'
+				},
 				ocean: {
 					primary: 'hsl(var(--ocean-primary))',
 					secondary: 'hsl(var(--ocean-secondary))',

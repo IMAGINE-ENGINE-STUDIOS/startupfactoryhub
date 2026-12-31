@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { INVESTOR_BENEFITS } from "@/features/investor-plan/config/benefits";
-import boardroom from "@/assets/plans/investor.webp";
+import CodeRain from "@/components/site/CodeRain";
 
 const ICONS: Record<string, LucideIcon> = {
   Briefcase,
@@ -28,42 +28,38 @@ const ICONS: Record<string, LucideIcon> = {
   Users,
 };
 
-/** Investor Priority on the main page: a boardroom where the gold seat is the reader's. */
+/** Investor Priority on the main page: the words stand in a Matrix rain of currency symbols. */
 export default function InvestorPriority({
   expanded,
   onOpenBrochure,
 }: {
-  /** Also show every benefit of the membership. */
+  /** Its tab is open: also show every benefit. The rain then comes from the whole plans section. */
   expanded: boolean;
   onOpenBrochure: () => void;
 }) {
   return (
-    <section aria-labelledby="investor-priority" className="border-t border-border bg-background">
-      <div className="relative overflow-hidden lg:flex lg:min-h-[max(42rem,44vw)] lg:items-center">
-        <img
-          src={boardroom}
-          alt=""
-          width={1920}
-          height={960}
-          loading="lazy"
-          className="h-72 w-full object-cover object-[72%_60%] sm:h-[26rem] lg:absolute lg:inset-0 lg:h-full lg:object-right"
-        />
-        {/* Text side: the picture fades out behind the words. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-t from-background to-transparent to-40% sm:h-[26rem] lg:inset-0 lg:h-full lg:bg-gradient-to-r lg:from-background lg:from-15% lg:to-transparent lg:to-60%" />
-        <div className="container relative mx-auto px-4 pb-14 pt-6 sm:px-6 lg:py-24">
-          <div className="max-w-[25rem]">
-            <p className="font-semibold text-[#ffb454]">Invitation only</p>
-            <h3
-              id="investor-priority"
-              className="mt-3 font-display text-[clamp(2.4rem,5vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.04em]"
-            >
-              Investor Priority
-            </h3>
-            <p className="mt-5 text-base leading-relaxed text-foreground/85 sm:text-lg">
+    <section
+      aria-labelledby="investor-priority"
+      className={`relative overflow-hidden ${expanded ? "" : "border-t border-border bg-background"}`}
+    >
+      {!expanded && <CodeRain rain="money" className="absolute inset-0 h-full w-full" />}
+      <div className="relative">
+        {/* The code dims behind the words and stays bright around them. */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/85 via-background/60 to-background/30 lg:via-background/50 lg:via-45% lg:to-transparent lg:to-75%" />
+        <div className="container relative mx-auto px-4 py-20 sm:px-6 sm:py-28 lg:py-36">
+          <p className="font-semibold text-[#ffb454]">Invitation only</p>
+          <h3
+            id="investor-priority"
+            className="mt-3 font-display text-[clamp(2.9rem,9vw,8.5rem)] font-semibold leading-[0.98] tracking-[-0.045em]"
+          >
+            Investor Priority
+          </h3>
+          <div className="mt-8 max-w-xl">
+            <p className="text-base leading-relaxed text-foreground/90 sm:text-xl">
               Unique dealflow before it goes public, early-stage allocations, shared-risk syndicates and a seat inside
               every cohort we run.
             </p>
-            <p className="mt-3 text-muted-foreground">Priority membership for angels, funds and syndicates.</p>
+            <p className="mt-3 text-foreground/75">Priority membership for angels, funds and syndicates.</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
               <Link
                 to="/investor-plan"
@@ -84,11 +80,11 @@ export default function InvestorPriority({
       </div>
 
       {expanded && (
-        <ul className="grid border-t border-border sm:grid-cols-2 xl:grid-cols-5">
+        <ul className="relative grid border-t border-border sm:grid-cols-2 xl:grid-cols-5">
           {INVESTOR_BENEFITS.map((benefit) => {
             const Icon = ICONS[benefit.icon] ?? Radar;
             return (
-              <li key={benefit.key} className="border-b border-e border-border bg-card p-6 sm:p-8">
+              <li key={benefit.key} className="border-b border-e border-border bg-background/85 p-6 sm:p-8">
                 <Icon aria-hidden="true" strokeWidth={1.5} className="h-7 w-7 text-[#ffb454]" />
                 <h4 className="mt-5 font-display text-lg font-semibold leading-snug">{benefit.label}</h4>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{benefit.description}</p>

@@ -345,7 +345,7 @@ export default function DashHome({ role, onSelect }: { role: DashRole; onSelect:
                   type="button"
                   onClick={() => setPulse(key)}
                   aria-pressed={pulse === key}
-                  className={cn("min-h-8 rounded-md px-3 text-sm", pulse === key ? "bg-primary/15 font-semibold" : "text-muted-foreground hover:text-foreground")}
+                  className={cn("min-h-8 rounded-md px-3 text-sm", pulse === key ? "bg-neon/20 font-semibold" : "text-muted-foreground hover:text-foreground")}
                 >
                   {t(`dash.${key}`)}
                 </button>
