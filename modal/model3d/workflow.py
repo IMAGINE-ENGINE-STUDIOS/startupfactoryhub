@@ -8,7 +8,6 @@
 MODELS = {
     # folder/file: (Hugging Face repository, path in it, revision)
     "diffusion_models/trellis_2_int8_convrot.safetensors": ("Comfy-Org/TRELLIS.2", "diffusion_models/trellis_2_int8_convrot.safetensors", "430a9d09b2416687018c8fe8edced2ad4858a439"),
-    "diffusion_models/trellis_2_bf16.safetensors": ("Comfy-Org/TRELLIS.2", "diffusion_models/trellis_2_bf16.safetensors", "430a9d09b2416687018c8fe8edced2ad4858a439"),
     "vae/trellis_2_shape_vae_bf16.safetensors": ("Comfy-Org/TRELLIS.2", "vae/trellis_2_shape_vae_bf16.safetensors", "430a9d09b2416687018c8fe8edced2ad4858a439"),
     "vae/trellis_2_texture_vae_bf16.safetensors": ("Comfy-Org/TRELLIS.2", "vae/trellis_2_texture_vae_bf16.safetensors", "430a9d09b2416687018c8fe8edced2ad4858a439"),
     "clip_vision/dino_v3_vit_l.safetensors": ("Comfy-Org/TRELLIS.2", "clip_vision/dino_v3_vit_l.safetensors", "430a9d09b2416687018c8fe8edced2ad4858a439"),
@@ -51,7 +50,7 @@ def text_to_image(prompt: str, seed: int, prefix: str, size: int = 1024) -> dict
     }
 
 
-def image_to_model(image: str, tier: str, seed: int, prefix: str, weights: str = "trellis_2_int8_convrot.safetensors") -> dict:
+def image_to_model(image: str, tier: str, seed: int, prefix: str) -> dict:
     t = TIERS[tier]
 
     def sample(model, stage, steps, cfg, scheduler):
@@ -60,7 +59,7 @@ def image_to_model(image: str, tier: str, seed: int, prefix: str, weights: str =
                      sampler_name="euler", scheduler=scheduler, denoise=1.0)
 
     return {
-        "model": _node("UNETLoader", unet_name=weights, weight_dtype="default"),
+        "model": _node("UNETLoader", unet_name="trellis_2_int8_convrot.safetensors", weight_dtype="default"),
         "shape_vae": _node("VAELoader", vae_name="trellis_2_shape_vae_bf16.safetensors"),
         "tex_vae": _node("VAELoader", vae_name="trellis_2_texture_vae_bf16.safetensors"),
         "vision": _node("CLIPVisionLoader", clip_name="dino_v3_vit_l.safetensors"),
@@ -106,10 +105,12 @@ def image_to_model(image: str, tier: str, seed: int, prefix: str, weights: str =
                         weld_distance=0.0002),
         "bake": _node("BakeTextureFromVoxel", mesh=["unwrap", 0], voxel_colors=["colors", 0],
                       texture_size=t["texture"], reference_mesh=["raw", 0]),
-        "bumps": _node("BakeNormalMapFromMesh", low_poly=["unwrap", 0], high_poly=["solid", 0], resolution=2048,
-                       cage_distance=0.05, ignore_backfaces=True),
+        # No normal map, unlike the template: it drew the facets of the dense
+        # mesh on every curve. The smooth normals below look better, and weigh less.
         "paint": _node("ApplyTextureToMesh", mesh=["unwrap", 0], base_color=["bake", 0], metallic=["bake", 1],
-                       roughness=["bake", 2], normal_map=["bumps", 0]),
+                       roughness=["bake", 2]),
         "finish": _node("MeshSmoothNormals", mesh=["paint", 0], crease_angle=180.0),
+        # What finish.py compares the colors with.
+        "cutout": _node("SaveImage", images=["crop", 0], filename_prefix=f"{prefix}-cutout"),
         "save": _node("SaveGLB", mesh=["finish", 0], filename_prefix=prefix),
     }

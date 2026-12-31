@@ -49,11 +49,12 @@ jobs:
       # knows the engine's address.
       - name: Deploy the engine
         run: |
-          pip install --quiet modal==1.7.1 fastapi==0.115.6
+          pip install --quiet modal==1.7.1 fastapi==0.115.6 numpy pillow
           key=$(openssl rand -hex 32)
           echo "::add-mask::$key"
           modal secret create --force sfh-model3d-key MODEL3D_ENGINE_KEY="$key" > /dev/null
           cd modal/model3d
+          python -m unittest test_finish
           modal deploy app.py
           url=$(python -c "import modal; print(modal.Function.from_name('sfh-model3d', 'web').get_web_url())")
           supabase secrets set --project-ref "$PROJECT" MODEL3D_ENGINE_KEY="$key" MODEL3D_ENGINE_URL="$url" > /dev/null

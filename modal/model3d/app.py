@@ -20,6 +20,7 @@ from pathlib import Path
 
 import modal
 
+from finish import finish
 from workflow import MODELS, TIERS, image_to_model, text_to_image
 
 COMFY_VERSION = "v0.50.0"
@@ -51,8 +52,9 @@ gpu_image = (
     )
     .add_local_python_source("workflow", copy=True)
     .run_function(download_models, timeout=60 * 60)
+    .add_local_python_source("finish")
 )
-web_image = modal.Image.debian_slim(python_version="3.12").pip_install("fastapi==0.115.6").add_local_python_source("workflow")
+web_image = modal.Image.debian_slim(python_version="3.12").pip_install("fastapi==0.115.6", "numpy", "pillow").add_local_python_source("workflow", "finish")
 
 app = modal.App("sfh-model3d")
 key = modal.Secret.from_name("sfh-model3d-key")  # MODEL3D_ENGINE_KEY
@@ -113,8 +115,8 @@ class Engine:
         with urllib.request.urlopen(request, timeout=30) as answer:
             return json.load(answer)
 
-    def run_graph(self, graph: dict, deadline: float) -> Path:
-        """Runs one graph and returns the file its "save" node wrote."""
+    def run_graph(self, graph: dict, deadline: float) -> dict[str, Path]:
+        """Runs one graph and returns the file each of its nodes wrote."""
         try:
             prompt_id = self.api("/prompt", {"prompt": graph})["prompt_id"]
         except urllib.error.HTTPError as error:
@@ -128,11 +130,14 @@ class Engine:
                 continue
             if done["status"]["status_str"] != "success":
                 raise RuntimeError(f"The graph failed: {json.dumps(done['status'])[-500:]}")
-            for files in done["outputs"]["save"].values():
-                for f in files:
+            wrote = {}
+            for node, output in done["outputs"].items():
+                for f in (f for files in output.values() if isinstance(files, list) for f in files):
                     if isinstance(f, dict) and f.get("filename"):
-                        return Path(COMFY, "output", f["subfolder"], f["filename"])
-            raise RuntimeError("The graph wrote no file")
+                        wrote[node] = Path(COMFY, "output", f["subfolder"], f["filename"])
+            if "save" not in wrote:
+                raise RuntimeError("The graph wrote no file")
+            return wrote
         self.api("/interrupt", {})
         raise RuntimeError("The job took too long")
 
@@ -171,50 +176,18 @@ class Engine:
         try:
             if prompt:
                 step("drawing")
-                drawn = self.run_graph(text_to_image(prompt, seed, f"{name}-photo"), deadline)
+                drawn = self.run_graph(text_to_image(prompt, seed, f"{name}-photo"), deadline)["save"]
                 made.append(drawn)
                 photo = drawn.read_bytes()
                 drawing(photo)
             source.write_bytes(photo)
             step("modeling")
-            glb = self.run_graph(image_to_model(source.name, tier, seed, name), deadline)
-            made.append(glb)
-            return glb.read_bytes()
+            wrote = self.run_graph(image_to_model(source.name, tier, seed, name), deadline)
+            made.extend(wrote.values())
+            return finish(wrote["save"].read_bytes(), wrote["cutout"].read_bytes())
         finally:
             for f in made:
                 f.unlink(missing_ok=True)
-
-    @modal.method()
-    def compare(self, name: str, prompt: str) -> dict:
-        """Temporary: why do some colors come out too dark?"""
-        import io
-        import struct
-
-        import numpy as np
-        from PIL import Image
-
-        def light(im):
-            a = np.asarray(im.convert("RGB").resize((512, 512), 0)) / 255
-            return a, a @ [.2126, .7152, .0722]
-
-        deadline = time.time() + JOB_SECONDS - 60
-        files = {"png": self.run_graph(text_to_image(prompt, 7, f"{name}-photo"), deadline).read_bytes()}
-        Path(COMFY, "input", f"{name}.png").write_bytes(files["png"])
-        a, l = light(Image.open(io.BytesIO(files["png"])))
-        seen = (a.max(2) - a.min(2) > .08) | (l < .45)
-        print("COMPARE", name, "picture", np.percentile(l[seen], [5, 25, 50, 75, 95]).round(2))
-        for weights in ["trellis_2_int8_convrot", "trellis_2_bf16"]:
-            for seed in [1, 2]:
-                began = time.time()
-                glb = self.run_graph(image_to_model(f"{name}.png", "standard", seed, name, weights + ".safetensors"), deadline).read_bytes()
-                files[f"{weights}-{seed}.glb"] = glb
-                n = struct.unpack("<I", glb[12:16])[0]
-                j = json.loads(glb[20:20 + n])
-                view = j["bufferViews"][j["images"][0]["bufferView"]]
-                at = 28 + n + view.get("byteOffset", 0)
-                _, l = light(Image.open(io.BytesIO(glb[at:at + view["byteLength"]])))
-                print("COMPARE", name, weights, seed, np.percentile(l, [5, 25, 50, 75, 95]).round(2), round(time.time() - began), "s")
-        return files
 
     @modal.method()
     def trial(self, name: str, prompt: str, tier: str) -> dict:
@@ -257,12 +230,13 @@ def web():
 
 @app.local_entrypoint()
 def trial(out: str = "trial"):
-    """`modal run app.py` makes two real models and saves them in `out`."""
+    """`modal run app.py` makes three real models and saves them in `out`."""
     Path(out).mkdir(exist_ok=True)
     engine = Engine()
     for name, tier, prompt in [
         ("robot", "standard", "a six-wheeled delivery robot with an emerald green body and gold details"),
         ("satelite", "high", "un satélite compacto con los paneles solares desplegados"),
+        ("cocina", "standard", "una cocina eléctrica modular para acampar, roja con placas de acero"),
     ]:
         started = time.time()
         made = engine.trial.remote(name, prompt, tier)
@@ -270,13 +244,3 @@ def trial(out: str = "trial"):
         Path(out, f"{name}.png").write_bytes(made["png"])
         total = round(time.time() - started)
         print(f"TRIAL {name} {tier}: {len(made['glb']) / 1e6:.1f} MB, {made['seconds']}, {total}s in all, {made['gpu']}")
-
-
-@app.local_entrypoint()
-def compare(out: str = "trial"):
-    Path(out).mkdir(exist_ok=True)
-    for name, prompt in [("robot", "a six-wheeled delivery robot with an emerald green body and gold details"),
-                         ("stove", "a modular electric camping stove, red enamel body with steel plates"),
-                         ("bottle", "a perfume bottle shaped like a crystal, pale blue with a gold cap")]:
-        for file, data in Engine().compare.remote(name, prompt).items():
-            Path(out, f"{name}-{file}" if "." in file else f"{name}.{file}").write_bytes(data)
