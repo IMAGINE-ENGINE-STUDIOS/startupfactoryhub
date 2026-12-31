@@ -10,9 +10,10 @@ export type Quality = (typeof QUALITIES)[number];
 // What a second of the engine costs us: RTX PRO 6000 $0.000942, 4 CPU cores
 // $0.0000524 and 32 GB of memory $0.0000710 (modal.com/pricing, 2026-12-30).
 const SECOND_USD = 0.001066;
-// Billed seconds of a video made on its own: the model loads, makes the video
-// and waits 20 seconds for another one before it shuts down.
-export const BILLED_SECONDS: Record<Quality, number> = { "480p": 130, "720p": 190 };
+// Billed seconds of a video made on its own, measured 2026-12-31: the engine
+// starts in about 60, makes it in 27 (480p) or 56 (720p), and waits 20 more
+// for another one before it shuts down.
+export const BILLED_SECONDS: Record<Quality, number> = { "480p": 110, "720p": 140 };
 export const priceOf = (quality: Quality) => creditsForCost(BILLED_SECONDS[quality] * SECOND_USD);
 
 /** A job without an answer after this long is dead: the engine stops a video

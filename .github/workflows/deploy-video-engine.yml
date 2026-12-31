@@ -1,8 +1,10 @@
 # Publishes the Video Maker: the engine on Modal (modal/video) and the
 # Supabase function that runs it (generate-video), when their code reaches
 # main. Needs the repository secrets MODAL_TOKEN_ID, MODAL_TOKEN_SECRET and
-# SUPABASE_ACCESS_TOKEN. The key both sides share is made here, new each time,
-# so nobody has to copy it. The first run also prepares the model (one time).
+# SUPABASE_ACCESS_TOKEN. The key both sides share is made here the first time,
+# so nobody has to copy it, and then kept: a new one would orphan the videos
+# being made. To change it, delete the Modal secret sfh-video-engine and run
+# this again. The first run also prepares the model (about 30 minutes).
 name: Deploy video engine
 
 on:
@@ -57,16 +59,21 @@ jobs:
           pip install --quiet modal==1.7.1
       - name: Deploy the engine
         run: |
-          KEY=$(openssl rand -hex 32)
-          echo "::add-mask::$KEY"
-          echo "VIDEO_ENGINE_KEY=$KEY" >> "$GITHUB_ENV"
-          modal secret create --force sfh-video-engine \
-            VIDEO_ENGINE_KEY="$KEY" \
-            VIDEO_CALLBACK_URL="https://$PROJECT.supabase.co/functions/v1/generate-video" > /dev/null
+          if ! modal secret list --json | grep -q '"sfh-video-engine"' ||
+             ! supabase secrets list --project-ref "$PROJECT" | grep -q VIDEO_ENGINE_KEY; then
+            KEY=$(openssl rand -hex 32)
+            echo "::add-mask::$KEY"
+            echo "VIDEO_ENGINE_KEY=$KEY" >> "$GITHUB_ENV"
+            modal secret create --force sfh-video-engine \
+              VIDEO_ENGINE_KEY="$KEY" \
+              VIDEO_CALLBACK_URL="https://$PROJECT.supabase.co/functions/v1/generate-video" > /dev/null
+          fi
           modal run modal/video/app.py::prepare
           modal deploy modal/video/app.py
       - name: Connect and deploy the site's function
         run: |
           URL=$(python -c "import modal; print(modal.Function.from_name('sfh-video-engine', 'start').get_web_url())")
-          supabase secrets set --yes --project-ref "$PROJECT" VIDEO_ENGINE_URL="$URL" VIDEO_ENGINE_KEY="$VIDEO_ENGINE_KEY"
+          if [ -n "$VIDEO_ENGINE_KEY" ]; then
+            supabase secrets set --yes --project-ref "$PROJECT" VIDEO_ENGINE_URL="$URL" VIDEO_ENGINE_KEY="$VIDEO_ENGINE_KEY"
+          fi
           supabase functions deploy generate-video --no-verify-jwt --yes --project-ref "$PROJECT"

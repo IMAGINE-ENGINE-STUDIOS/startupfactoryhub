@@ -367,7 +367,7 @@ export const BUILD_TEXTS: Record<string, Record<string, string>> = {
     "Make the video": "Crear el video",
     "Make the video · {0} credits": "Crear el video · {0} créditos",
     "Starting…": "Empezando…",
-    "Five seconds, no sound. It usually takes 2 to 4 minutes, and you can leave this page.": "Cinco segundos, sin sonido. Suele tardar de 2 a 4 minutos y puedes salir de esta página.",
+    "Five seconds, no sound. It usually takes 1 to 3 minutes, and you can leave this page.": "Cinco segundos, sin sonido. Suele tardar de 1 a 3 minutos y puedes salir de esta página.",
     "Making your video…": "Creando tu video…",
     "The video engine is being set up. You can already make brand promos.": "El motor de video se está preparando. Ya puedes crear promos de marca.",
     "Your videos could not be loaded.": "No se pudieron cargar tus videos.",

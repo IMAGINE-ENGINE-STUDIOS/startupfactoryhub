@@ -151,7 +151,7 @@ export default function AiVideo({ onBrand }: { onBrand: (url: string, name: stri
             <p className="bld-note mt-2" role="status">
               {desk && !desk.ready
                 ? tt("The video engine is being set up. You can already make brand promos.")
-                : tt("Five seconds, no sound. It usually takes 2 to 4 minutes, and you can leave this page.")}
+                : tt("Five seconds, no sound. It usually takes 1 to 3 minutes, and you can leave this page.")}
             </p>
             <p className="bld-note">{tt("Made with Wan 2.2, an open source model.")}</p>
           </div>
