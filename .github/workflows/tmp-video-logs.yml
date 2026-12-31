@@ -1,0 +1,17 @@
+# Temporary: reads the engine's logs while the first videos are made.
+name: Video engine logs
+on:
+  push:
+    branches: [claude/project-thread-xrizai]
+    paths: [".github/workflows/tmp-video-logs.yml"]
+permissions:
+  contents: read
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - run: pip install --quiet modal==1.7.1
+      - run: modal app logs --help | head -40; modal container list; timeout 25 modal app logs sfh-video-engine --timestamps || timeout 25 modal app logs sfh-video-engine || true
