@@ -6,7 +6,8 @@ import { useFollow } from '@/hooks/useFollow';
 import { useConnection } from '@/hooks/useConnection';
 import { useProfileViews } from '@/hooks/useProfileViews';
 import { toast } from 'sonner';
-import SitePage, { Model, SiteLoading, SiteMessage } from '@/components/site/SitePage';
+import ProfileHead from '@/components/site/ProfileHead';
+import SitePage, { SiteLoading, SiteMessage } from '@/components/site/SitePage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -20,7 +21,7 @@ import ProfilePostsMosaic from '@/components/ProfilePostsMosaic';
 import FundabilityBadge from '@/components/FundabilityBadge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  ArrowLeft, MapPin, Globe, Linkedin, MessageCircle, UserPlus, UserCheck, Plus, Loader2, Pencil, Trash2,
+  MessageCircle, UserPlus, UserCheck, Plus, Loader2, Pencil, Trash2,
   ShoppingBag, Image as ImageIcon, ArrowUp, ArrowDown, UserCog, CalendarDays, Briefcase, FileText, Newspaper, Eye, EyeOff, Upload, Play, Clock,
 } from 'lucide-react';
 
@@ -180,35 +181,15 @@ export default function PublicUserPage() {
 
   return (
     <SitePage>
-      <div className="relative h-52 overflow-hidden border-b border-border sm:h-72">
-        <Model shape="network" className="h-full w-full" />
-        <Button variant="outline" size="sm" className="absolute left-4 top-4 bg-background" onClick={() => navigate(-1)}>
-          <ArrowLeft className="mr-1 h-4 w-4" /> Back
-        </Button>
-      </div>
-
-      <div className="container mx-auto px-4 pb-16 sm:px-6">
-        <div className="relative -mt-16 flex flex-col gap-4 sm:-mt-20 sm:flex-row sm:items-end">
-          <Avatar className="h-32 w-32 ring-4 ring-background sm:h-40 sm:w-40">
-            <AvatarImage src={profile.avatar_url || undefined} className="object-cover" />
-            <AvatarFallback className="bg-primary/10 text-4xl font-semibold text-primary">{initials(profile.full_name)}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1 sm:pb-2">
-            <h1 className="break-words text-3xl sm:text-5xl">{profile.full_name || 'Member'}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              <span className="font-semibold text-accent">{roleLabel}</span>
-              {profile.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{profile.location}</span>}
-              {safeUrl(profile.website) && <a href={safeUrl(profile.website)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground"><Globe className="h-3.5 w-3.5" />Website</a>}
-              {safeUrl(profile.linkedin_url) && <a href={safeUrl(profile.linkedin_url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground"><Linkedin className="h-3.5 w-3.5" />LinkedIn</a>}
-            </div>
-            <div className="mt-2 flex gap-4 text-sm text-muted-foreground">
-              <span><b className="text-foreground">{followersCount}</b> followers</span>
-              <span><b className="text-foreground">{followingCount}</b> following</span>
-            </div>
-            <div className="mt-2">
-              <FundabilityBadge userId={userId} variant="badge" />
-            </div>
-          </div>
+      <ProfileHead
+        name={profile.full_name || 'Member'}
+        image={profile.avatar_url}
+        kind={roleLabel}
+        location={profile.location}
+        website={safeUrl(profile.website)}
+        linkedin={safeUrl(profile.linkedin_url)}
+        onBack={() => navigate(-1)}
+        actions={<>
           {!isOwner && user && (
             <div className="flex flex-wrap gap-2 sm:pb-2">
               <Button variant={isFollowing ? 'outline' : 'default'} size="sm" onClick={() => (isFollowing ? unfollowUser() : followUser())}>
@@ -232,8 +213,18 @@ export default function PublicUserPage() {
               <Button size="sm" onClick={() => setListingEdit({ kind: 'product', title: '', description: '', price: '', images: [], video_url: '', active: true })}><Plus className="mr-1 h-4 w-4" />Add product or service</Button>
             </div>
           )}
-        </div>
+        </>}
+      >
+            <div className="mt-2 flex gap-4 text-sm text-muted-foreground">
+              <span><b className="text-foreground">{followersCount}</b> followers</span>
+              <span><b className="text-foreground">{followingCount}</b> following</span>
+            </div>
+            <div className="mt-2">
+              <FundabilityBadge userId={userId} variant="badge" />
+            </div>
+      </ProfileHead>
 
+      <div className="container mx-auto px-4 pb-16 sm:px-6">
         <Tabs value={tab} onValueChange={v => { params.set('tab', v); setParams(params, { replace: true }); }} className="mt-6">
           <div className="overflow-x-auto">
             <TabsList className="h-auto w-max gap-1 p-1">

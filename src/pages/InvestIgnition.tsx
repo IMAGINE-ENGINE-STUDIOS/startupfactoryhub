@@ -1,6 +1,6 @@
 import SitePage, { SiteLoading, SiteMessage } from '@/components/site/SitePage';
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserRole } from '@/hooks/useUserRole';
@@ -11,9 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import { BadgeCheck, Building2, CalendarClock, ExternalLink, FileText, FileCheck2, Globe, Lightbulb, Loader2, MapPin, PenLine, Printer, TrendingUp, User } from 'lucide-react';
-import UserProfileDialog from '@/components/UserProfileDialog';
+import { BadgeCheck, CalendarClock, FileText, FileCheck2, Globe, Lightbulb, Loader2, MapPin, PenLine, Printer, TrendingUp } from 'lucide-react';
+import ProfileHead from '@/components/site/ProfileHead';
 import SignaturePad from '@/components/sign/SignaturePad';
 import InvestorBookPitchDialog from '@/components/InvestorBookPitchDialog';
 import {
@@ -117,8 +116,8 @@ export default function InvestIgnition() {
 
   const [rows, setRows] = useState<ShowcaseRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<ShowcaseRow | null>(null);
-  const [profileUserId, setProfileUserId] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [bookTarget, setBookTarget] = useState<ShowcaseRow | null>(null);
 
   // ---- Investor gate state (profile + signed agreement) ----
@@ -168,9 +167,9 @@ export default function InvestIgnition() {
 
   const openRow = (row: ShowcaseRow) => {
     if (row.source === 'company' && row.user_id) {
-      setProfileUserId(row.user_id);
+      navigate(`/u/${row.user_id}`);
     } else {
-      setSelected(row);
+      navigate(`/invest-ignition?company=${encodeURIComponent(row.name)}`, { state: { fromList: true } });
     }
   };
 
@@ -234,6 +233,24 @@ export default function InvestIgnition() {
             />
           )}
         </div>
+      </SitePage>
+    );
+  }
+
+  const companyName = params.get('company');
+  if (companyName) {
+    if (rows === null) return <SitePage><SiteLoading /></SitePage>;
+    const company = rows.find((r) => r.source === 'pre_profile' && r.name === companyName);
+    if (company) return <ApplicantProfile company={company} />;
+    return (
+      <SitePage>
+        <SiteMessage
+          shape="network"
+          title={error ? "This profile can't be loaded" : "This profile isn't here"}
+          actions={<Button asChild><Link to="/invest-ignition">See all companies</Link></Button>}
+        >
+          {error || 'The founder may have claimed it since, so look for the company in the list.'}
+        </SiteMessage>
       </SitePage>
     );
   }
@@ -416,13 +433,6 @@ export default function InvestIgnition() {
         )}
       </div>
 
-      {/* Claimed companies open the platform's own full profile */}
-      <UserProfileDialog
-        userId={profileUserId}
-        open={!!profileUserId}
-        onOpenChange={(open) => { if (!open) setProfileUserId(null); }}
-      />
-
       {/* Pitch-call booking — the platform's own InvestorBookPitchDialog
           (the same component StartupBrowser uses): creates ONE pitch_meetings
           record that surfaces in both parties' Meetings and in the platform
@@ -456,101 +466,6 @@ export default function InvestIgnition() {
             />
           ) : (
             <p className="text-sm text-muted-foreground">The signed agreement could not be loaded.</p>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Applicants who have not claimed yet: profile from their application data */}
-      <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}>
-        <DialogContent className="max-h-[85vh] w-[calc(100vw-2rem)] max-w-5xl overflow-y-auto">
-          <VisuallyHidden>
-            <DialogTitle>{selected?.name || 'Company profile'}</DialogTitle>
-          </VisuallyHidden>
-          {selected && (
-            <div className="space-y-5">
-              <div className="flex items-start gap-4">
-                {selected.logo_url ? (
-                  <img src={selected.logo_url} alt={selected.name} className="h-16 w-16 shrink-0 rounded-xl bg-white object-contain ring-1 ring-border" />
-                ) : (
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xl font-bold text-primary">
-                    {initials(selected.name)}
-                  </div>
-                )}
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-2xl font-bold">{selected.name}</h2>
-                    {selected.category === 'revenue_generating' && (
-                      <Badge className="bg-emerald-600 text-white">
-                        <BadgeCheck className="mr-1 h-3.5 w-3.5" /> Revenue Generating
-                      </Badge>
-                    )}
-                    {selected.category === 'traction' && (
-                      <Badge className="bg-amber-600 text-white">
-                        <TrendingUp className="mr-1 h-3.5 w-3.5" /> Traction
-                      </Badge>
-                    )}
-                    {selected.category === 'idea' && (
-                      <Badge className="bg-sky-600 text-white">
-                        <Lightbulb className="mr-1 h-3.5 w-3.5" /> Idea Stage
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {[selected.industry, selected.stage, selected.cohort_name].filter(Boolean).join(' · ')}
-                  </p>
-                </div>
-              </div>
-
-              {selected.revenue_note && (
-                <div className={`rounded-lg px-4 py-3 ${selected.category === 'traction' ? 'bg-amber-500/10' : 'bg-emerald-500/10'}`}>
-                  <p className={`text-xs font-semibold uppercase tracking-wide ${selected.category === 'traction' ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                    {selected.category === 'traction' ? 'Traction — as stated in their deck' : 'Revenue — as stated in their deck'}
-                  </p>
-                  <p className="mt-1 font-medium">{selected.revenue_note}</p>
-                </div>
-              )}
-
-              <div className="grid gap-3 text-sm sm:grid-cols-2">
-                {selected.founder_name && (
-                  <p className="flex items-center gap-2 text-muted-foreground">
-                    <User className="h-4 w-4" /> Founder: <span className="text-foreground">{selected.founder_name}</span>
-                  </p>
-                )}
-                {selected.cohort_name && (
-                  <p className="flex items-center gap-2 text-muted-foreground">
-                    <Building2 className="h-4 w-4" /> Cohort: <span className="text-foreground">{selected.cohort_name}</span>
-                  </p>
-                )}
-              </div>
-
-              {selected.description && (
-                <div>
-                  <h3 className="mb-1 font-semibold">About</h3>
-                  <p className="whitespace-pre-line text-sm text-muted-foreground">{selected.description}</p>
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-3 pt-1">
-                {selected.website && (
-                  <Button asChild variant="outline">
-                    <a href={selected.website} target="_blank" rel="noreferrer">
-                      <Globe className="mr-2 h-4 w-4" /> Website
-                    </a>
-                  </Button>
-                )}
-                {selected.pitch_deck_url && (
-                  <Button asChild>
-                    <a href={selected.pitch_deck_url} target="_blank" rel="noreferrer">
-                      <FileText className="mr-2 h-4 w-4" /> Pitch deck
-                    </a>
-                  </Button>
-                )}
-              </div>
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <ExternalLink className="h-3.5 w-3.5" />
-                This founder has been invited to claim their full platform profile — it will appear here in full once claimed.
-              </p>
-            </div>
           )}
         </DialogContent>
       </Dialog>
@@ -851,5 +766,64 @@ function InvestorContractStep({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Public profile of a company whose founder has not claimed it yet, drawn from its application. */
+function ApplicantProfile({ company }: { company: ShowcaseRow }) {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const type = useNavigationType();
+  // The list and this profile share one address path, so the site's own scroll to the top skips it.
+  useEffect(() => { if (type !== 'POP') window.scrollTo(0, 0); }, [type]);
+  const facts = [
+    ['Founder', company.founder_name],
+    ['Industry', company.industry],
+    ['Stage', company.stage?.replace(/_/g, ' ')],
+    ['Cohort', company.cohort_name],
+  ].filter(([, value]) => value);
+  const deck = websiteLink(company.pitch_deck_url)?.href;
+
+  return (
+    <SitePage>
+      <ProfileHead
+        name={company.name}
+        image={company.logo_url}
+        kind={CATEGORIES.find((c) => c.key === company.category)?.title || 'Startup'}
+        location={company.location}
+        website={websiteLink(company.website)?.href}
+        onBack={() => (state?.fromList ? navigate(-1) : navigate('/invest-ignition'))}
+        actions={deck && (
+          <Button asChild size="sm">
+            <a href={deck} target="_blank" rel="noreferrer"><FileText className="mr-1 h-4 w-4" />Pitch deck</a>
+          </Button>
+        )}
+      />
+      <div className="container mx-auto space-y-6 px-4 pb-16 pt-6 sm:px-6">
+        {company.revenue_note && (
+          <div className="tech-card border-0 p-5">
+            <h2 className="text-lg font-semibold">{company.category === 'traction' ? 'Traction' : 'Revenue'}, as stated in their deck</h2>
+            <p className="mt-2 leading-7 text-foreground/80">{company.revenue_note}</p>
+          </div>
+        )}
+        <div className="tech-card border-0 p-5">
+          <h2 className="text-lg font-semibold">About</h2>
+          <p className="mt-2 whitespace-pre-line leading-7 text-foreground/80">{company.description || 'No description yet.'}</p>
+          {facts.length > 0 && (
+            <dl className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {facts.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="mt-1 text-sm font-medium first-letter:uppercase">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          This founder has been invited to claim their profile. It will show their full page once they do.
+        </p>
+      </div>
+    </SitePage>
   );
 }
