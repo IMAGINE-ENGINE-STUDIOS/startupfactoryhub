@@ -1,3 +1,4 @@
+import SitePage, { SiteHomeLink, SiteLoading, SiteMessage, SiteSplit } from '@/components/site/SitePage';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,7 +12,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { format, addMinutes, setHours, setMinutes, isBefore, isAfter, startOfDay, isSameDay } from 'date-fns';
-import { Video, MapPin, Clock, CheckCircle, Calendar as CalendarIcon, ArrowLeft, Mail } from 'lucide-react';
+import { Video, MapPin, Clock, CheckCircle, Calendar as CalendarIcon, ArrowLeft } from 'lucide-react';
 
 interface HostProfile {
   full_name: string | null;
@@ -270,53 +271,47 @@ export default function PublicBooking() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
+      <SitePage>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
   if (notFound) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Card className="max-w-md w-full mx-4">
-          <CardContent className="py-12 text-center">
-            <CalendarIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-            <h2 className="text-xl font-semibold mb-2">Calendar Not Found</h2>
-            <p className="text-muted-foreground text-sm">This booking link is inactive or doesn't exist.</p>
-          </CardContent>
-        </Card>
-      </div>
+      <SitePage>
+        <SiteMessage shape="ticket" title="We can't find this calendar" actions={<SiteHomeLink>Go to the main page</SiteHomeLink>}>
+          The booking link is inactive or doesn't exist. Ask your host for a new one.
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background py-8 px-4">
-      <div className="max-w-2xl mx-auto space-y-6">
-        {/* Host Info */}
-        <div className="flex items-center gap-4 p-4 bg-muted/30 rounded-lg">
-          <Avatar className="h-16 w-16">
-            <AvatarImage src={profile?.avatar_url || ''} />
-            <AvatarFallback className="text-lg">{profile?.full_name?.[0] || 'U'}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-bold truncate">{profile?.full_name || 'Book a Meeting'}</h1>
-            {profile?.email && (
-              <p className="text-sm text-muted-foreground flex items-center gap-1">
-                <Mail className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{profile.email}</span>
-              </p>
-            )}
-            {profile?.bio && <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{profile.bio}</p>}
+    <SitePage>
+      <SiteSplit
+        shape="network"
+        title={profile?.full_name ? `Meet ${profile.full_name}` : 'Book a meeting'}
+        lead={profile?.bio ? <span className="line-clamp-4">{profile.bio}</span> : undefined}
+        aside={
+          <div className="flex items-center gap-4">
+            <Avatar className="h-14 w-14 border border-border">
+              <AvatarImage src={profile?.avatar_url || ''} />
+              <AvatarFallback className="text-lg">{profile?.full_name?.[0] || 'U'}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="font-semibold">{settings?.default_duration || 30} min</p>
+              {profile?.email && <p className="truncate text-sm text-muted-foreground">{profile.email}</p>}
+            </div>
           </div>
-        </div>
-
+        }
+      >
         {step === 'confirmed' && confirmationData ? (
           <Card>
             <CardContent className="py-10 text-center space-y-4">
               <CheckCircle className="h-16 w-16 text-green-500 mx-auto" />
-              <h2 className="text-2xl font-bold">Booking Confirmed!</h2>
-              <p className="text-muted-foreground">Your meeting request has been submitted.</p>
+              <h2 className="text-2xl font-bold">Meeting requested</h2>
+              <p className="text-muted-foreground">{profile?.full_name || 'Your host'} will confirm it by email.</p>
               <div className="text-sm space-y-1 text-left max-w-xs mx-auto bg-muted/30 p-4 rounded-lg">
                 <p><strong>Date:</strong> {format(new Date(confirmationData.scheduled_at), 'EEEE, MMMM d, yyyy')}</p>
                 <p><strong>Time:</strong> {format(new Date(confirmationData.scheduled_at), 'h:mm a')}</p>
@@ -333,7 +328,7 @@ export default function PublicBooking() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setStep('date')}>
+                <Button variant="ghost" size="sm" aria-label="Back to the dates" onClick={() => setStep('date')}>
                   <ArrowLeft className="h-4 w-4" />
                 </Button>
                 <CardTitle className="text-lg">Meeting Details</CardTitle>
@@ -379,7 +374,7 @@ export default function PublicBooking() {
                 </div>
               )}
               <Button className="w-full" onClick={handleSubmit} disabled={!bookerName || !bookerEmail || submitting}>
-                {submitting ? 'Submitting...' : 'Confirm Booking'}
+                {submitting ? 'Submitting...' : 'Request meeting'}
               </Button>
             </CardContent>
           </Card>
@@ -440,8 +435,7 @@ export default function PublicBooking() {
           </Card>
         )}
 
-        <p className="text-xs text-center text-muted-foreground">Powered by Startup Factory Hub</p>
-      </div>
-    </div>
+      </SiteSplit>
+    </SitePage>
   );
 }

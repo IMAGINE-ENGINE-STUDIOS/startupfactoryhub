@@ -1,3 +1,4 @@
+import SitePage, { SiteLoading, SiteMessage, SiteHero } from '@/components/site/SitePage';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -6,9 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { GraduationCap, MapPin, Building, Upload, CheckCircle, Clock, DollarSign } from 'lucide-react';
+import { Upload } from 'lucide-react';
 
 interface Internship {
   id: string;
@@ -112,9 +112,9 @@ export default function PublicInternshipApplication() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">Loading...</p>
-      </div>
+      <SitePage>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
@@ -122,75 +122,37 @@ export default function PublicInternshipApplication() {
 
   if (submitted) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <Card className="max-w-md w-full text-center">
-          <CardContent className="pt-8 pb-8">
-            <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold mb-2">Application Submitted!</h2>
-            <p className="text-muted-foreground mb-6">
-              Thank you for applying to {internship.companies.name}. We'll review your application and get back to you soon.
-            </p>
-            <Button onClick={() => navigate('/')}>Back to Home</Button>
-          </CardContent>
-        </Card>
-      </div>
+      <SitePage>
+        <SiteMessage shape="rocket" title="Your application is in" actions={<button className="site-btn" onClick={() => navigate('/')}>Go to the main page</button>}>
+          Thank you for applying to {internship.companies.name}. We'll review it and get back to you.
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background py-12 px-4">
-      <div className="max-w-3xl mx-auto">
-        {/* Internship Info */}
-        <Card className="mb-6">
-          <CardHeader>
-            <div className="flex items-start gap-4">
-              {internship.companies.logo_url && (
-                <img
-                  src={internship.companies.logo_url}
-                  alt={internship.companies.name}
-                  className="w-16 h-16 rounded-lg object-cover"
-                />
-              )}
-              <div className="flex-1">
-                <Badge variant="secondary" className="mb-2">
-                  <GraduationCap className="h-3 w-3 mr-1" />
-                  Internship
-                </Badge>
-                <CardTitle className="text-2xl mb-2">{internship.title}</CardTitle>
-                <CardDescription className="flex items-center gap-3 text-base">
-                  <span className="flex items-center gap-1">
-                    <Building className="h-4 w-4" />
-                    {internship.companies.name}
-                  </span>
-                  {internship.location && (
-                    <span className="flex items-center gap-1">
-                      <MapPin className="h-4 w-4" />
-                      {internship.location}
-                    </span>
-                  )}
-                </CardDescription>
+    <SitePage>
+      <SiteHero
+        shape="brain"
+        title={internship.title}
+        lead={`Internship at ${internship.companies.name}${internship.location ? ` · ${internship.location}` : ''}`}
+      >
+        <a href="#apply" className="site-btn">Apply for this internship</a>
+      </SiteHero>
+      <div className="container mx-auto grid gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16 lg:py-20">
+        <div>
+          <p className="max-w-2xl whitespace-pre-wrap text-base leading-relaxed text-foreground/85 sm:text-lg">{internship.description}</p>
+          <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-5">
+            {[['Duration', internship.duration], ['Pay', internship.compensation]].map(([label, value]) => value && (
+              <div key={label}>
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="mt-1 font-display text-lg font-semibold">{value}</dd>
               </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">{internship.description}</p>
-            <div className="flex flex-wrap gap-2">
-              {internship.duration && (
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
-                  {internship.duration}
-                </Badge>
-              )}
-              {internship.compensation && (
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <DollarSign className="h-3 w-3" />
-                  {internship.compensation}
-                </Badge>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+            ))}
+          </dl>
+        </div>
 
+        <div id="apply" className="site-panel scroll-mt-24 self-start rounded-xl p-5 sm:p-8">
         {/* Application Form */}
         <Card>
           <CardHeader>
@@ -266,7 +228,8 @@ export default function PublicInternshipApplication() {
             </form>
           </CardContent>
         </Card>
+        </div>
       </div>
-    </div>
+    </SitePage>
   );
 }

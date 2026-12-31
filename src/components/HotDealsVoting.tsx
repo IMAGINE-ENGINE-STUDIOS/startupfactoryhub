@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Flag, Flame, DollarSign, FileText, Globe, MapPin, Trophy, Medal, Award, Play } from "lucide-react";
+import { Flame, DollarSign, FileText, Globe, MapPin, Trophy, Medal, Award } from "lucide-react";
 import HotDealsSupportModal from "@/components/HotDealsSupportModal";
 
 interface Startup {
@@ -61,14 +61,12 @@ const getFallback = (companyName: string) => {
   return null;
 };
 
-const TOTAL_SLOTS = 5;
-
 const RANK_STYLES = [
-  "bg-gradient-to-br from-yellow-500/40 to-orange-500/40 text-yellow-300 border-2 border-yellow-400/60 shadow-[0_0_20px_rgba(234,179,8,0.4)]",
-  "bg-gradient-to-br from-gray-300/30 to-gray-400/30 text-gray-300 border-2 border-gray-300/50",
-  "bg-gradient-to-br from-amber-700/30 to-orange-700/30 text-amber-500 border-2 border-amber-600/40",
-  "bg-orange-500/15 text-orange-400/70 border border-orange-400/20",
-  "bg-orange-500/10 text-orange-400/50 border border-orange-400/10",
+  "bg-accent text-accent-foreground",
+  "bg-primary/15 text-accent border border-border",
+  "bg-primary/15 text-accent border border-border",
+  "bg-primary/15 text-accent border border-border",
+  "bg-primary/15 text-accent border border-border",
 ];
 
 const RANK_ICONS = [
@@ -255,32 +253,21 @@ const HotDealsVoting = () => {
     return votesB - votesA;
   });
 
-  const cards: Startup[] = [...sortedStartups];
-  while (cards.length < TOTAL_SLOTS) {
-    cards.push({
-      id: `placeholder-${cards.length + 1}`,
-      company_name: `Startup #${cards.length + 1}`,
-      pitch_title: "Coming soon",
-      description: null,
-      logo_url: null,
-      pitch_deck_url: null,
-      user_id: null,
-      contact_email: null,
-      stripe_connect_account_id: null,
-    });
-  }
+  const cards = sortedStartups;
 
   const maxVotes = Math.max(1, ...Object.values(voteTallies).map((t) => t.total_votes));
+
+  // Nothing to vote on: the organizers have not confirmed any startup.
+  if (startups.length === 0) return null;
 
   return (
     <div className="space-y-3 sm:space-y-4">
       {!nameSubmitted && (
-        <div className="racing-card rounded-2xl p-4 sm:p-5 text-center space-y-3">
-          <h3 className="text-base sm:text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-orange-400 to-yellow-400 font-futuristic tracking-wider flex items-center justify-center gap-2">
-            <Flag className="w-4 h-4 text-orange-400" /> CAST YOUR VOTE <Flag className="w-4 h-4 text-orange-400" />
+        <div className="site-panel rounded-2xl p-4 sm:p-5 text-center space-y-3">
+          <h3 className="text-base sm:text-lg font-semibold text-foreground">Vote for your favorite
           </h3>
           <p className="text-muted-foreground text-xs sm:text-sm">
-            Enter your name to vote for your favorite startup racer
+            Enter your name first. Each person has one vote.
           </p>
           <div className="flex gap-2 max-w-sm mx-auto">
             <Input
@@ -288,13 +275,13 @@ const HotDealsVoting = () => {
               value={voterName}
               onChange={(e) => setVoterName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && submitName()}
-              className="border-orange-400/30 focus-visible:ring-orange-400"
+              className="border-border focus-visible:ring-primary"
             />
             <Button
               onClick={submitName}
-              className="bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white font-bold flex items-center gap-1.5"
+              className="bg-primary text-primary-foreground hover:bg-foreground font-bold flex items-center gap-1.5"
             >
-              <Play className="w-4 h-4" /> GO!
+              Continue
             </Button>
           </div>
         </div>
@@ -302,13 +289,12 @@ const HotDealsVoting = () => {
 
       {nameSubmitted && (
         <div className="flex items-center gap-2 mb-2 flex-wrap">
-          <Flag className="w-4 h-4 text-orange-400" />
-          <h3 className="text-base sm:text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-orange-400 to-yellow-400 font-futuristic tracking-wider">
-            STARTUP RACE BOARD
+          <h3 className="text-base sm:text-lg font-semibold text-foreground">
+            The startups
           </h3>
           <span className="text-muted-foreground text-xs ml-auto">
-            Racer: <span className="text-orange-400 font-semibold">{voterName}</span>
-            {votedFor && <span className="text-red-400 ml-1">(voted)</span>}
+            Voting as <span className="text-accent font-semibold">{voterName}</span>
+            {votedFor && <span className="text-accent ml-1">(voted)</span>}
           </span>
         </div>
       )}
@@ -326,13 +312,13 @@ const HotDealsVoting = () => {
           return (
             <div
               key={s.id}
-              className={`racing-card rounded-2xl transition-all duration-700 ${
+              className={`site-panel rounded-2xl transition-all duration-700 ${
                 isPlaceholder
                   ? "opacity-40"
                   : isPulsing
-                    ? "shadow-[0_0_40px_rgba(251,146,60,0.4)] scale-[1.01]"
+                    ? " scale-[1.01]"
                     : isVotedFor
-                      ? "shadow-[0_0_25px_rgba(251,146,60,0.2)] ring-2 ring-orange-400/40"
+                      ? " ring-2 ring-primary"
                       : ""
               }`}
               style={{ transition: "all 0.7s cubic-bezier(0.4, 0, 0.2, 1)" }}
@@ -341,7 +327,7 @@ const HotDealsVoting = () => {
                 {rank && (
                   <div className="shrink-0 flex sm:flex-col items-center justify-center gap-1">
                     <div
-                      className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center font-black text-lg sm:text-xl ${RANK_STYLES[Math.min(rank - 1, 4)]}`}
+                      className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center font-semibold text-lg sm:text-xl ${RANK_STYLES[Math.min(rank - 1, 4)]}`}
                     >
                       {RANK_ICONS[Math.min(rank - 1, 4)] || `#${rank}`}
                     </div>
@@ -356,10 +342,10 @@ const HotDealsVoting = () => {
                       <img
                         src={logoSrc}
                         alt={s.company_name}
-                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-contain bg-white/10 border-2 border-orange-400/20 p-1"
+                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-contain bg-white/10 border border-border p-1"
                       />
                     ) : (
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-gradient-to-br from-red-500/20 to-orange-500/20 flex items-center justify-center text-orange-400 font-black text-xl sm:text-2xl border-2 border-orange-400/20">
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-primary/15 flex items-center justify-center text-accent font-semibold text-xl sm:text-2xl border border-border">
                         {isPlaceholder ? "?" : s.company_name[0]}
                       </div>
                     );
@@ -375,12 +361,12 @@ const HotDealsVoting = () => {
                       <>
                         <div>
                           <h4 className="text-base sm:text-lg font-bold text-foreground">{s.company_name}</h4>
-                          {s.pitch_title && <p className="text-xs sm:text-sm text-orange-400/80 italic">{s.pitch_title}</p>}
+                          {s.pitch_title && <p className="text-xs sm:text-sm text-accent italic">{s.pitch_title}</p>}
                         </div>
                         {(industry || s.location) && (
-                          <div className="flex items-center gap-2 flex-wrap text-[10px] sm:text-xs text-muted-foreground">
+                          <div className="flex items-center gap-2 flex-wrap text-xs sm:text-xs text-muted-foreground">
                             {industry && (
-                              <span className="px-2 py-0.5 rounded-full bg-red-500/10 text-red-400/80 border border-red-400/20 font-semibold">
+                              <span className="px-2 py-0.5 rounded-full bg-primary/15 text-accent border border-border font-semibold">
                                 {industry}
                               </span>
                             )}
@@ -402,9 +388,9 @@ const HotDealsVoting = () => {
                               href={normalizeDeckUrl(s.pitch_deck_url) || undefined}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs sm:text-sm text-orange-400 hover:text-orange-300 transition-colors font-semibold"
+                              className="inline-flex items-center gap-1 text-xs sm:text-sm text-accent hover:text-foreground transition-colors font-semibold"
                             >
-                              <FileText className="w-3.5 h-3.5" /> View Pitch Deck
+                              <FileText className="w-3.5 h-3.5" /> View pitch deck
                             </a>
                           )}
                           {website && (
@@ -412,7 +398,7 @@ const HotDealsVoting = () => {
                               href={website}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs sm:text-sm text-muted-foreground hover:text-orange-400 transition-colors"
+                              className="inline-flex items-center gap-1 text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors"
                             >
                               <Globe className="w-3.5 h-3.5" /> Website
                             </a>
@@ -433,31 +419,32 @@ const HotDealsVoting = () => {
                     <div className="flex items-center gap-2">
                       <button
                         disabled={!nameSubmitted || !!votedFor}
+                        aria-label={`Vote for ${s.company_name}`}
                         onClick={() => vote(s.id)}
                         className={`transition-all duration-300 ${
                           !nameSubmitted || !!votedFor
                             ? "opacity-40 cursor-not-allowed"
-                            : "hover:scale-125 cursor-pointer hover:drop-shadow-[0_0_15px_rgba(251,146,60,0.8)]"
+                            : "hover:scale-125 cursor-pointer"
                         } ${isPulsing ? "animate-bounce" : ""}`}
                       >
-                        <Flame className="w-8 h-8 sm:w-10 sm:h-10 text-orange-500" />
+                        <Flame className="w-8 h-8 sm:w-10 sm:h-10 text-accent" />
                       </button>
                       <button
                         onClick={() => setSupportStartup(s)}
-                        className="transition-all duration-300 hover:scale-125 cursor-pointer hover:drop-shadow-[0_0_15px_rgba(34,197,94,0.8)]"
+                        className="transition-all duration-300 hover:scale-125 cursor-pointer"
                         title={`Support ${s.company_name}`}
                       >
                         <DollarSign className="w-7 h-7 sm:w-8 sm:h-8 text-green-500" />
                       </button>
                     </div>
                     <div className="text-center">
-                      <p className="text-orange-400 font-black text-xl sm:text-2xl">{votes}</p>
-                      <p className="text-muted-foreground text-[10px] font-futuristic tracking-wider">VOTES</p>
+                      <p className="text-accent font-semibold text-xl sm:text-2xl">{votes}</p>
+                      <p className="text-muted-foreground text-xs">{votes === 1 ? "vote" : "votes"}</p>
                     </div>
                     {isVotedFor && (
                       <div className="text-center">
-                        <span className="text-red-400 text-[10px] sm:text-xs font-bold font-futuristic">YOUR PICK</span>
-                        {voteCode && <p className="text-orange-400/60 text-[8px] font-mono">{voteCode}</p>}
+                        <span className="text-accent text-xs sm:text-xs font-bold">Your vote</span>
+                        {voteCode && <p className="text-accent text-xs font-mono">{voteCode}</p>}
                       </div>
                     )}
                   </div>
@@ -468,7 +455,7 @@ const HotDealsVoting = () => {
                 <div className="px-3 sm:px-5 pb-3">
                   <div className="h-2 rounded-full bg-muted/30 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-red-600 via-orange-500 to-yellow-400 transition-all duration-1000 shadow-[0_0_10px_rgba(251,146,60,0.5)]"
+                      className="h-full rounded-full bg-primary transition-all duration-1000"
                       style={{ width: `${(votes / maxVotes) * 100}%` }}
                     />
                   </div>

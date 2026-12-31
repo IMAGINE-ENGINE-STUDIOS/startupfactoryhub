@@ -1,3 +1,4 @@
+import SitePage, { SiteHomeLink, SiteLoading, SiteMessage, SiteHero } from '@/components/site/SitePage';
 import { useState, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,10 +13,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { 
   Rocket, 
   Calendar, 
-  DollarSign, 
-  Percent, 
-  Clock, 
-  CheckCircle,
   Building2,
   User,
   Mail,
@@ -25,9 +22,7 @@ import {
   Video,
   Loader2,
   ShieldCheck,
-  Cpu,
-  TrendingUp,
-  Info
+  TrendingUp
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { format, differenceInDays } from 'date-fns';
@@ -215,25 +210,19 @@ export default function PublicCohortApplication() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
+      <SitePage>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
   if (!cohort) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="tech-card max-w-md mx-4">
-          <CardContent className="p-8 text-center">
-            <Rocket className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Cohort Not Found</h2>
-            <p className="text-muted-foreground">
-              This cohort may have been removed or the link is invalid.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <SitePage>
+        <SiteMessage shape="globe" title="We can't find this program" actions={<SiteHomeLink>Go to the main page</SiteHomeLink>}>
+          It may have been removed, or the link may be incomplete.
+        </SiteMessage>
+      </SitePage>
     );
   }
 
@@ -241,85 +230,57 @@ export default function PublicCohortApplication() {
     ? differenceInDays(new Date(cohort.application_deadline), new Date())
     : null;
 
+  const facts: [string, string][] = [];
+  if (daysUntilDeadline !== null && daysUntilDeadline > 0) facts.push(['Days left to apply', String(daysUntilDeadline)]);
+  if (cohort.funding_per_startup) facts.push(['Funding per startup', `$${(cohort.funding_per_startup / 1000).toFixed(0)}K`]);
+  if (cohort.equity_percentage) facts.push(['Equity', `${cohort.equity_percentage}%`]);
+  if (cohort.enrollment_fee && cohort.enrollment_fee > 0) facts.push(['Program cost', `$${(cohort.enrollment_fee / 100).toLocaleString()}`]);
+
   if (submitted) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="tech-card max-w-md w-full">
-          <CardContent className="p-8 text-center">
-            <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-4">
-              <CheckCircle className="w-8 h-8 text-emerald-500" />
-            </div>
-            <h2 className="text-2xl font-bold mb-2">Application Submitted!</h2>
-            <p className="text-muted-foreground mb-4">
-              Thank you for applying to {cohort.name}. The {cohort.accelerator?.organization_name} team will review your application and get back to you soon.
-            </p>
-            <Button variant="outline" onClick={() => window.close()}>
-              Close Window
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <SitePage>
+        <SiteMessage shape="rocket" title="Your application is in" actions={<button className="site-btn site-btn-line" onClick={() => window.close()}>Close this window</button>}>
+          Thank you for applying to {cohort.name}. The {cohort.accelerator?.organization_name} team will review it and get back to you.
+        </SiteMessage>
+      </SitePage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-cyan-500/10 border-b border-border/50">
-        <div className="max-w-4xl mx-auto px-4 py-8">
-          <div className="flex items-center gap-4 mb-6">
-            <Avatar className="w-16 h-16 border-2 border-background">
-              <AvatarImage src={cohort.accelerator?.logo_url || undefined} />
-              <AvatarFallback className="bg-gradient-to-br from-emerald-500 to-teal-500 text-white text-xl">
+    <SitePage>
+      <SiteHero
+        shape="rocket"
+        title={cohort.name}
+        lead={
+          <span className="flex items-center gap-3">
+            <Avatar className="h-11 w-11 border border-border">
+              <AvatarImage src={cohort.accelerator?.logo_url || undefined} alt="" />
+              <AvatarFallback className="bg-primary text-primary-foreground">
                 {cohort.accelerator?.organization_name?.charAt(0) || 'A'}
               </AvatarFallback>
             </Avatar>
-            <div>
-              <p className="text-sm text-muted-foreground">Application for</p>
-              <h1 className="text-2xl font-bold">{cohort.name}</h1>
-              <p className="text-muted-foreground">{cohort.accelerator?.organization_name}</p>
+            {cohort.accelerator?.organization_name}
+          </span>
+        }
+      />
+      {facts.length > 0 && (
+        <dl className="site-grid border-x-0 border-t-0 sm:grid-cols-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+          {facts.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="mt-1.5 font-display text-2xl font-semibold tabular-nums">{value}</dd>
             </div>
-          </div>
+          ))}
+        </dl>
+      )}
 
-          {/* Cohort highlights */}
-          <div className="flex flex-wrap gap-3">
-            {daysUntilDeadline !== null && daysUntilDeadline > 0 && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/10 text-amber-500">
-                <Clock className="w-4 h-4" />
-                <span className="font-medium">{daysUntilDeadline} days left</span>
-              </div>
-            )}
-            {cohort.funding_per_startup && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 text-emerald-500">
-                <DollarSign className="w-4 h-4" />
-                <span className="font-medium">${(cohort.funding_per_startup / 1000).toFixed(0)}K funding</span>
-              </div>
-            )}
-            {cohort.equity_percentage && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-purple-500/10 text-purple-500">
-                <Percent className="w-4 h-4" />
-                <span className="font-medium">{cohort.equity_percentage}% equity</span>
-              </div>
-            )}
-            {cohort.enrollment_fee && cohort.enrollment_fee > 0 && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 text-blue-500">
-                <DollarSign className="w-4 h-4" />
-                <span className="font-medium">${(cohort.enrollment_fee / 100).toLocaleString()} program cost</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Main content */}
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <div className="grid md:grid-cols-3 gap-8">
+      <div className="container mx-auto px-4 py-12 sm:px-6 lg:py-20">
+        <div className="grid gap-10 md:grid-cols-3 lg:gap-16">
           {/* Application Form */}
           <div className="md:col-span-2">
             <Card className="tech-card">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Rocket className="w-5 h-5 text-emerald-500" />
                   Apply Now
                 </CardTitle>
               </CardHeader>
@@ -327,7 +288,7 @@ export default function PublicCohortApplication() {
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* Company Info */}
                   <div className="space-y-4">
-                    <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                    <h3 className="text-lg">
                       Company Information
                     </h3>
                     <div className="grid sm:grid-cols-2 gap-4">
@@ -392,7 +353,7 @@ export default function PublicCohortApplication() {
 
                   {/* Contact Info */}
                   <div className="space-y-4">
-                    <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                    <h3 className="text-lg">
                       Contact Information
                     </h3>
                     <div className="grid sm:grid-cols-2 gap-4">
@@ -444,7 +405,7 @@ export default function PublicCohortApplication() {
 
                   {/* Materials */}
                   <div className="space-y-4">
-                    <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                    <h3 className="text-lg">
                       Application Materials
                     </h3>
                     <div className="grid sm:grid-cols-2 gap-4">
@@ -554,7 +515,7 @@ export default function PublicCohortApplication() {
 
                   <Button 
                     type="submit" 
-                    className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+                    className="h-12 w-full text-base font-semibold"
                     disabled={submitting}
                   >
                     {submitting ? (
@@ -633,6 +594,6 @@ export default function PublicCohortApplication() {
           </div>
         </div>
       </div>
-    </div>
+    </SitePage>
   );
 }

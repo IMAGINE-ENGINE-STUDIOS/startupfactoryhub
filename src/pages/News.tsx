@@ -1,160 +1,138 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
-import Navigation from "@/components/Navigation";
-import Footer from "@/components/Footer";
-import { NEWS_BY_DATE, type NewsArticle } from "@/data/news";
+import SitePage, { SiteHero } from "@/components/site/SitePage";
+import { PartnerLogo } from "@/components/PartnersCarousel";
+import { NEWS_BY_DATE, type NewsArticle, type NewsCategory } from "@/data/news";
+import "@/components/site/reading.css";
 
 /**
- * /news — Startup Factory Hub in articles: the milestones, the startups
- * that joined and the partner network, each with its image, in
- * chronological order (oldest first, 2023 → today). Dated articles are
- * grouped by year; partners whose partnership carries no date on record
- * close the page as the partner network.
- * Styled in the same language as /blog: dark grid plate, heavy
- * black-weight sans headlines, monospace labels, vivid green accent.
+ * /news: the story of Startup Factory Hub in articles. Dated ones are grouped
+ * by year, oldest first unless the reader turns the order around. Partners
+ * whose partnership carries no date on record close the page as the network.
  */
 
-const plateStyle: React.CSSProperties = {
-  backgroundColor: "#050d0f",
-  backgroundImage:
-    "linear-gradient(rgba(64,200,215,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(64,200,215,0.05) 1px, transparent 1px)",
-  backgroundSize: "56px 56px",
-};
+const KIND: Record<NewsCategory, string> = { EVENT: "Event", STARTUP: "Startup", PARTNER: "Partner" };
+const FILTERS: { value: NewsCategory | null; label: string }[] = [
+  { value: null, label: "Everything" },
+  { value: "EVENT", label: "Events" },
+  { value: "STARTUP", label: "Startups" },
+  { value: "PARTNER", label: "Partners" },
+];
 
-const categoryStyle = (category: NewsArticle["category"]) =>
-  category === "EVENT"
-    ? "border-[#40C8D7]/60 text-[#40C8D7]"
-    : category === "STARTUP"
-      ? "border-[#2BE08A]/60 text-[#2BE08A]"
-      : "border-white/30 text-[#D0EEEC]/80";
+const isDated = (article: NewsArticle) => article.sortDate !== "9999";
 
-const ArticleCard = ({ article }: { article: NewsArticle }) => (
-  <Link
-    to={`/news/${article.slug}`}
-    className="group overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] transition hover:border-[#2BE08A]/50"
-  >
-    {article.imageFit === "logo" ? (
-      <div className="flex aspect-[3/2] w-full items-center justify-center bg-white p-8">
+const Story = ({ article, lead }: { article: NewsArticle; lead: boolean }) => (
+  <li className={lead ? "sm:col-span-2" : ""}>
+    <Link to={`/news/${article.slug}`} className={`group block ${lead ? "lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-8" : ""}`}>
+      <div
+        className={`flex aspect-[3/2] items-center justify-center overflow-hidden rounded-lg border border-border transition-colors group-hover:border-primary ${
+          article.imageFit === "logo" ? "bg-white p-8" : "bg-card"
+        }`}
+      >
         <img
           src={article.image}
-          alt={article.title}
-          className="max-h-full max-w-full object-contain"
+          alt=""
           loading="lazy"
+          className={article.imageFit === "logo" ? "max-h-full max-w-full object-contain" : "h-full w-full object-cover"}
         />
       </div>
-    ) : (
-      <img
-        src={article.image}
-        alt={article.title}
-        className="aspect-[3/2] w-full object-cover"
-        loading="lazy"
-      />
-    )}
-    <div className="p-6">
-      <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#2BE08A]">
-        {article.dateLabel.toUpperCase()}
-        <span
-          className={`ml-3 rounded-full border px-2.5 py-0.5 align-middle text-[10px] tracking-[0.18em] ${categoryStyle(article.category)}`}
-        >
-          {article.category}
-        </span>
-      </p>
-      <h3 className="mt-3 font-display text-xl font-extrabold leading-snug text-white group-hover:text-[#33F3A6]">
-        {article.title}
-      </h3>
-      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#D0EEEC]/70">
-        {article.summary}
-      </p>
-      <span className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-bold tracking-[0.16em] text-[#2BE08A]">
-        READ ARTICLE
-        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-      </span>
-    </div>
-  </Link>
+      <div>
+        <p className={`mt-5 text-sm text-muted-foreground ${lead ? "lg:mt-0" : ""}`}>
+          <span className="text-accent">{KIND[article.category]}</span>, {article.dateLabel}
+        </p>
+        <h3 className={`mt-2 leading-snug group-hover:text-accent ${lead ? "text-2xl" : "text-lg"}`}>{article.title}</h3>
+        <p className="mt-2 line-clamp-3 leading-relaxed text-foreground/75">{article.summary}</p>
+      </div>
+    </Link>
+  </li>
 );
 
 const News = () => {
-  const dated = NEWS_BY_DATE.filter((article) => article.sortDate !== "9999");
-  const network = NEWS_BY_DATE.filter((article) => article.sortDate === "9999");
+  const [kind, setKind] = useState<NewsCategory | null>(null);
+  const [newestFirst, setNewestFirst] = useState(false);
+
+  const shown = NEWS_BY_DATE.filter((article) => !kind || article.category === kind);
+  const dated = shown.filter(isDated);
+  if (newestFirst) dated.reverse();
+  const network = shown.filter((article) => !isDated(article));
   const years = [...new Set(dated.map((article) => article.sortDate.slice(0, 4)))];
 
   return (
-    <div className="min-h-screen bg-[#050d0f] text-[#D0EEEC]">
-      <Navigation />
+    <SitePage>
+      <SiteHero
+        shape="dish"
+        title={<>The road <span className="text-accent">so far</span></>}
+        lead="The story in articles: the events that marked the journey, the startups that joined along the way, and the partners standing behind them, in the order it all happened."
+      />
 
-      {/* Masthead */}
-      <header className="relative overflow-hidden border-b border-[#2BE08A]/25" style={plateStyle}>
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 60% 50% at 20% 30%, rgba(43,224,138,0.13), transparent 65%)",
-          }}
-        />
-        <div className="container relative mx-auto px-4 sm:px-6 pt-32 pb-14 sm:pt-36 sm:pb-20">
-          <span className="inline-block rounded-full border border-[#2BE08A]/60 px-4 py-1.5 font-mono text-[11px] font-bold tracking-[0.18em] text-[#2BE08A]">
-            NEWS&nbsp;&nbsp;//&nbsp;&nbsp;STARTUP FACTORY HUB
-          </span>
-          <h1 className="mt-7 font-display text-5xl font-black leading-[0.95] tracking-tight text-white sm:text-7xl">
-            THE ROAD
-            <span className="mt-1 block text-[#2BE08A]">SO FAR</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-[#D0EEEC]/85 sm:text-lg">
-            The story in articles — the events that marked the journey, the startups that
-            joined along the way, and the partners standing behind them, in the order it
-            all happened.
-          </p>
-          <p className="mt-3 font-mono text-xs uppercase tracking-[0.22em] text-[#40C8D7]">
-            Events&nbsp;&nbsp;&bull;&nbsp;&nbsp;Startups&nbsp;&nbsp;&bull;&nbsp;&nbsp;Partners&nbsp;&nbsp;&bull;&nbsp;&nbsp;Chronological
-          </p>
-        </div>
-      </header>
-
-      {/* Chronological articles, grouped by year */}
-      {years.map((year) => (
-        <section key={year} className="border-b border-white/10">
-          <div className="container mx-auto px-4 py-14 sm:px-6 sm:py-16">
-            <p className="font-mono text-xs font-bold tracking-[0.24em] text-[#40C8D7]">
-              {year}&nbsp;&nbsp;//&nbsp;&nbsp;THE STORY CONTINUES
-            </p>
-            <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {dated
-                .filter((article) => article.sortDate.startsWith(year))
-                .map((article) => (
-                  <ArticleCard key={article.slug} article={article} />
-                ))}
-            </div>
-          </div>
-        </section>
-      ))}
-
-      {/* Partner network */}
-      <section>
-        <div className="container mx-auto px-4 py-14 sm:px-6 sm:py-16">
-          <p className="font-mono text-xs font-bold tracking-[0.24em] text-[#40C8D7]">
-            THE NETWORK&nbsp;&nbsp;//&nbsp;&nbsp;PARTNERS &amp; COLLABORATORS
-          </p>
-          <h2 className="mt-4 max-w-2xl font-display text-3xl font-black leading-tight text-white sm:text-4xl">
-            The partners standing behind the founders.
-          </h2>
-          <p className="mt-3 max-w-2xl leading-relaxed text-[#D0EEEC]/75">
-            Every partner in the network gets its own article — what it is, and what it
-            puts in a founder&rsquo;s hands.
-          </p>
-          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {network.map((article) => (
-              <ArticleCard key={article.slug} article={article} />
+      <div className="border-b border-border">
+        <div className="container mx-auto flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-3 sm:px-6">
+          <div role="group" aria-label="Show" className="flex flex-wrap gap-x-6">
+            {FILTERS.map(({ value, label }) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={kind === value}
+                onClick={() => setKind(value)}
+                className="min-h-[44px] border-b-2 border-transparent text-foreground/70 transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:font-semibold aria-pressed:text-foreground"
+              >
+                {label}{" "}
+                <span className="tabular-nums text-muted-foreground">
+                  {value ? NEWS_BY_DATE.filter((a) => a.category === value).length : NEWS_BY_DATE.length}
+                </span>
+              </button>
             ))}
           </div>
-
-          <p className="mt-14 text-center font-mono text-xs tracking-[0.3em] text-[#D0EEEC]/50">
-            BUILD&nbsp;&nbsp;&bull;&nbsp;&nbsp;VALIDATE&nbsp;&nbsp;&bull;&nbsp;&nbsp;LAUNCH&nbsp;&nbsp;&bull;&nbsp;&nbsp;SCALE
-          </p>
+          <button type="button" onClick={() => setNewestFirst((on) => !on)} className="site-link min-h-[44px]">
+            {newestFirst ? "Show oldest first" : "Show newest first"}
+          </button>
         </div>
-      </section>
+      </div>
 
-      <Footer />
-    </div>
+      {years.map((year) => {
+        const stories = dated.filter((article) => article.sortDate.startsWith(year));
+        return (
+          <section key={year} className="border-b border-border">
+            <div className="site-year container mx-auto px-4 py-14 sm:px-6 lg:py-20">
+              <div>
+                <h2 className="font-display text-6xl font-semibold tabular-nums tracking-tight lg:sticky lg:top-28 lg:text-8xl">
+                  {year}
+                  <span className="mt-3 block text-base font-normal tracking-normal text-muted-foreground">
+                    {stories.length} {stories.length === 1 ? "story" : "stories"}
+                  </span>
+                </h2>
+              </div>
+              <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2">
+                {stories.map((article, i) => <Story key={article.slug} article={article} lead={i === 0} />)}
+              </ul>
+            </div>
+          </section>
+        );
+      })}
+
+      {network.length > 0 && (
+        <section>
+          <div className="container mx-auto px-4 py-14 sm:px-6 lg:py-20">
+            <h2 className="site-h2 max-w-2xl">The partners standing behind the founders</h2>
+            <p className="mt-4 max-w-2xl leading-relaxed text-foreground/75">
+              Every partner in the network gets its own article: what it is, and what it puts in a founder&rsquo;s hands.
+            </p>
+          </div>
+          <ul className="site-logos">
+            {network.map((article) => (
+              <li key={article.slug}>
+                <Link to={`/news/${article.slug}`}>
+                  <span className="flex h-24 items-center justify-center">
+                    <PartnerLogo partner={{ name: article.title, logo: article.image }} />
+                  </span>
+                  <span className="mt-4 block text-center text-sm">{article.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </SitePage>
   );
 };
 

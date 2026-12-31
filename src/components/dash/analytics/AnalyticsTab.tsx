@@ -336,7 +336,7 @@ export default function AnalyticsTab({ role, onSelect }: { role: DashRole; onSel
                   type="button"
                   aria-pressed={period === p}
                   onClick={() => setPeriod(p)}
-                  className={cn("min-h-9 rounded-md px-3 text-sm", period === p ? "bg-primary/15 font-semibold" : "text-muted-foreground hover:text-foreground")}
+                  className={cn("min-h-9 rounded-md px-3 text-sm", period === p ? "bg-neon/20 font-semibold" : "text-muted-foreground hover:text-foreground")}
                 >
                   {t(p.labelKey)}
                 </button>
@@ -359,7 +359,7 @@ export default function AnalyticsTab({ role, onSelect }: { role: DashRole; onSel
           ) : <div className="dash-chart" />}
           <p aria-hidden="true" className="flex flex-wrap gap-x-6 gap-y-1 px-4 pt-3 text-xs text-muted-foreground md:px-6">
             <span className="inline-flex items-center gap-2"><i className="h-0.5 w-5 bg-primary" />{t("an.now")}</span>
-            {compared && <span className="inline-flex items-center gap-2"><i className="h-0.5 w-5 bg-muted-foreground/60" />{t("an.before")}</span>}
+            {compared && <span className="inline-flex items-center gap-2"><i className="h-0.5 w-5 bg-neon/80" />{t("an.before")}</span>}
             {marks.some(Boolean) && <span className="inline-flex items-center gap-2"><i className="h-[7px] w-[7px] rotate-45 bg-muted-foreground" />{t("an.markLegend")}</span>}
           </p>
         </div>

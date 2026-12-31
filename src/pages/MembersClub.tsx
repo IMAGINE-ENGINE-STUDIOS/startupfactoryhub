@@ -2,9 +2,10 @@
 // On `?checkout=success` it re-verifies the subscription with Stripe (via
 // check-membership, which also writes the user_subscriptions record) until
 // access is confirmed, then shows the digital member card and club perks.
+import SitePage, { SiteLoading } from "@/components/site/SitePage";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { BadgeCheck, Coffee, Loader2, MapPin, ArrowLeft, Lock } from "lucide-react";
+import { BadgeCheck, Coffee, MapPin, ArrowLeft, Lock } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -53,10 +54,9 @@ export default function MembersClub() {
 
   if (authLoading || !user || verifying || access.loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        <p className="text-sm">{verifying ? "Confirming your membership…" : "Loading…"}</p>
-      </div>
+      <SitePage>
+        <SiteLoading label={verifying ? "Confirming your membership" : undefined} />
+      </SitePage>
     );
   }
 
@@ -69,8 +69,8 @@ export default function MembersClub() {
     : access.isAdmin ? "Admin access" : access.isGranted ? "Complimentary" : "Active";
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8">
-      <div className="max-w-3xl mx-auto space-y-6">
+    <SitePage>
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
         <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Dashboard
         </Link>
@@ -81,10 +81,7 @@ export default function MembersClub() {
           description="Become a member to unlock the Innovation Coffee Table and your member card."
         >
           <div className="space-y-6">
-            <div>
-              <p className="text-xs font-mono uppercase tracking-widest text-primary">Startup Factory Hub</p>
-              <h1 className="text-3xl font-bold">Members Club</h1>
-            </div>
+            <h1 className="site-title">Members Club</h1>
 
             <Card className="tech-card border-0 p-6 space-y-4">
               <div className="flex items-center justify-between">
@@ -126,6 +123,6 @@ export default function MembersClub() {
           </div>
         </MembershipGate>
       </div>
-    </div>
+    </SitePage>
   );
 }

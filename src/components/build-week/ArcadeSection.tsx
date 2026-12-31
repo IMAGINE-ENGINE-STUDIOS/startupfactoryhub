@@ -175,7 +175,7 @@ export default function ArcadeSection({
           <span className="min-w-0 break-words">Games Arcade</span>
           <Badge
             variant="secondary"
-            className="ml-auto shrink-0 border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+            className="ml-auto shrink-0 border border-primary/50 bg-primary/15 text-accent"
           >
             High scores live
           </Badge>
@@ -196,7 +196,7 @@ export default function ArcadeSection({
               variant={g.id === activeGame ? 'default' : 'secondary'}
               className={
                 g.id === activeGame
-                  ? 'flex-1 shadow-[0_0_24px_rgba(45,212,191,0.35)]'
+                  ? 'flex-1'
                   : `flex-1 ${BW_GLASS_BUTTON}`
               }
             >
@@ -219,7 +219,7 @@ export default function ArcadeSection({
         </div>
 
         {lastRun && (
-          <p className="text-sm text-cyan-200 break-words">{lastRun}</p>
+          <p className="text-sm text-accent break-words">{lastRun}</p>
         )}
         {!joined ? (
           <div
@@ -231,7 +231,7 @@ export default function ArcadeSection({
             </p>
             <Button
               onClick={() => void ensureParticipant()}
-              className="w-full sm:w-auto shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+              className="w-full sm:w-auto"
             >
               {user ? 'Join to post scores' : 'Sign in to post scores'}
             </Button>
@@ -251,7 +251,7 @@ export default function ArcadeSection({
           </p>
           {boardLoading ? (
             <div className="flex justify-center py-3">
-              <Loader2 className="h-5 w-5 animate-spin text-cyan-300" />
+              <Loader2 className="h-5 w-5 animate-spin text-accent" />
             </div>
           ) : boardUnavailable ? (
             <div
@@ -285,13 +285,13 @@ export default function ArcadeSection({
                     <span className="min-w-0 break-words">
                       {names.get(row.participant_id) ?? 'Builder'}
                       {row.participant_id === myParticipantId && (
-                        <span className="ml-2 text-xs font-medium text-emerald-300">
+                        <span className="ml-2 text-xs font-medium text-accent">
                           (you)
                         </span>
                       )}
                     </span>
                   </span>
-                  <span className="shrink-0 font-mono font-bold tabular-nums text-cyan-200">
+                  <span className="shrink-0 font-mono font-bold tabular-nums text-accent">
                     {row.score}
                   </span>
                 </li>

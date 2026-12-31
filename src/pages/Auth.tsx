@@ -1,6 +1,6 @@
+import SitePage, { SiteSplit } from '@/components/site/SitePage';
 import { useState, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,13 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { Home, Mail, Lock, User, UserCheck } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { Mail, Lock, User, UserCheck } from 'lucide-react';
 
-import { ThemeToggle } from '@/components/ThemeToggle';
 import { signInSchema, signUpSchema } from '@/lib/validations';
 import { supabase } from '@/integrations/supabase/client';
-import logo from '@/assets/logo.png';
-import MatrixBackground from '@/components/MatrixBackground';
 
 const DEMO_ACCOUNTS: Record<string, { email: string; password: string }> = {
   startup: { email: 'demo-startup@startupfactoryhub.com', password: 'Demo123!' },
@@ -52,6 +50,7 @@ export default function Auth() {
 
   const { signIn, signUp, signOut, user, loading: authLoading } = useAuth();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const demoAccount = demo ? DEMO_ACCOUNTS[demo] : null;
@@ -320,63 +319,36 @@ export default function Auth() {
 
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Matrix animated background */}
-      <MatrixBackground />
-      
-      {/* Top right navigation */}
-      <div className="absolute top-4 right-4 flex items-center gap-2">
-        <Link to="/">
-          <Button variant="ghost" size="icon" className="neon-glow">
-            <Home className="h-4 w-4" />
-          </Button>
-        </Link>
-        <ThemeToggle />
-      </div>
-
-      <div className="w-full max-w-md relative z-10">
-        <Card className="tech-card border-0 relative overflow-hidden">
+    <SitePage footer={false}>
+      <SiteSplit shape="orb" title={t('auth2.title')} lead={t('auth2.lead')}>
+        <div className="relative">
           {autoLogging && (
-            <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm rounded-xl">
-              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mb-3" />
-              <p className="text-white font-medium">Starting demo session...</p>
+            <div role="status" className="absolute -inset-4 z-50 flex flex-col items-center justify-center rounded-xl bg-card">
+              <div className="mb-3 h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <p className="font-medium">{t('auth2.demo')}</p>
             </div>
           )}
-          <CardHeader className="text-center">
-            <div className="flex justify-center mb-4">
-              <img src={logo} alt="Startup Factory Hub" className="w-16 h-16 glow-effect" />
-            </div>
-            <CardTitle className="text-xl tracking-wide bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              STARTUP FACTORY HUB
-            </CardTitle>
-            <CardDescription>
-              Join the future of startup acceleration
-            </CardDescription>
-          </CardHeader>
-          
-          <CardContent>
             {isInviteFlow && (
               <div className="mb-4 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-500">
-                🌟 You're accepting an Official Member invitation. Use the email it was sent to: <strong>{prefilledEmail}</strong>
+                You're accepting an Official Member invitation. Use the email it was sent to: <strong>{prefilledEmail}</strong>
               </div>
             )}
             <Tabs defaultValue={defaultTab} className="w-full" onValueChange={clearForm}>
               <TabsList className="grid w-full grid-cols-2 mb-6">
-                <TabsTrigger value="signin">Sign In</TabsTrigger>
-                <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                <TabsTrigger value="signin">{t('auth2.signIn')}</TabsTrigger>
+                <TabsTrigger value="signup">{t('auth2.signUp')}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="signin">
 
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="signin-email">Email</Label>
+                    <Label htmlFor="signin-email">{t('auth2.email')}</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signin-email"
                         type="email"
-                        placeholder="Enter your email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="pl-10"
@@ -386,13 +358,12 @@ export default function Auth() {
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="signin-password">Password</Label>
+                    <Label htmlFor="signin-password">{t('auth2.password')}</Label>
                     <div className="relative">
                       <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signin-password"
                         type="password"
-                        placeholder="Enter your password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="pl-10"
@@ -406,10 +377,10 @@ export default function Auth() {
                   
                   <Button 
                     type="submit" 
-                    className="w-full hover-glow"
+                    className="h-12 w-full text-base font-semibold"
                     disabled={loading}
                   >
-                    {loading ? 'Signing In...' : 'Sign In'}
+                    {loading ? t('auth2.signingIn') : t('auth2.signIn')}
                   </Button>
 
                   {needsVerification && (
@@ -444,7 +415,7 @@ export default function Auth() {
                       disabled={loading}
                       className="text-sm text-muted-foreground hover:text-primary"
                     >
-                      Forgot password?
+                      {t('auth2.forgot')}
                     </Button>
                   </div>
                 </form>
@@ -453,13 +424,12 @@ export default function Auth() {
               <TabsContent value="signup">
                 <form onSubmit={handleSignUp} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="signup-name">Full Name</Label>
+                    <Label htmlFor="signup-name">{t('auth2.name')}</Label>
                     <div className="relative">
                       <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signup-name"
                         type="text"
-                        placeholder="Enter your full name"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         className="pl-10"
@@ -469,13 +439,12 @@ export default function Auth() {
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email</Label>
+                    <Label htmlFor="signup-email">{t('auth2.email')}</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signup-email"
                         type="email"
-                        placeholder="Enter your email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="pl-10"
@@ -491,13 +460,12 @@ export default function Auth() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="signup-password">Password</Label>
+                    <Label htmlFor="signup-password">{t('auth2.password')}</Label>
                     <div className="relative">
                       <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="signup-password"
                         type="password"
-                        placeholder="Enter your password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="pl-10"
@@ -507,21 +475,21 @@ export default function Auth() {
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="signup-role">Role</Label>
+                    <Label htmlFor="signup-role">{t('auth2.role')}</Label>
                     <div className="relative">
                       <UserCheck className="absolute left-3 top-3 h-4 w-4 text-muted-foreground z-10" />
                       <Select value={role} onValueChange={setRole} required>
                         <SelectTrigger className="pl-10">
-                          <SelectValue placeholder="Select your role" />
+                          <SelectValue placeholder={t('auth2.rolePh')} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="startup">Startup Founder</SelectItem>
-                          <SelectItem value="mentor">Mentor</SelectItem>
-                          <SelectItem value="advisor">Advisor</SelectItem>
-                          <SelectItem value="investor">Investor</SelectItem>
-                          <SelectItem value="student">Student</SelectItem>
-                          <SelectItem value="accelerator">Accelerator/Incubator</SelectItem>
-                          <SelectItem value="member">Team Member</SelectItem>
+                          <SelectItem value="startup">{t('role.startup')}</SelectItem>
+                          <SelectItem value="mentor">{t('role.mentor')}</SelectItem>
+                          <SelectItem value="advisor">{t('role.advisor')}</SelectItem>
+                          <SelectItem value="investor">{t('role.investor')}</SelectItem>
+                          <SelectItem value="student">{t('role.student')}</SelectItem>
+                          <SelectItem value="accelerator">{t('role.accelerator')}</SelectItem>
+                          <SelectItem value="member">{t('role.member')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -530,14 +498,14 @@ export default function Auth() {
 
 
                   {role === 'startup' && (
-                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-2">
+                    <div className="py-1">
                       <label htmlFor="vzla-rebuild" className="flex items-start gap-3 cursor-pointer">
                         <input
                           id="vzla-rebuild"
                           type="checkbox"
                           checked={venezuelaRebuild}
                           onChange={(e) => setVenezuelaRebuild(e.target.checked)}
-                          className="mt-1 h-4 w-4 rounded border-amber-500/50 accent-amber-500"
+                          className="mt-1 h-4 w-4 rounded border-amber-500/50 accent-primary"
                         />
                         <div className="text-sm">
                           <div className="font-semibold text-foreground">Venezuela Rebuild Initiative</div>
@@ -549,14 +517,14 @@ export default function Auth() {
                     </div>
                   )}
 
-                  <div className="rounded-lg border border-violet-500/30 bg-violet-500/5 p-3 space-y-2">
+                  <div className="py-1">
                     <label htmlFor="mvp-program" className="flex items-start gap-3 cursor-pointer">
                       <input
                         id="mvp-program"
                         type="checkbox"
                         checked={mvpProgram}
                         onChange={(e) => setMvpProgram(e.target.checked)}
-                        className="mt-1 h-4 w-4 rounded border-violet-500/50 accent-violet-500"
+                        className="mt-1 h-4 w-4 rounded border-violet-500/50 accent-primary"
                       />
                       <div className="text-sm">
                         <div className="font-semibold text-foreground">Join the Startup Factory Hub MVP Program</div>
@@ -567,14 +535,14 @@ export default function Auth() {
                     </label>
                   </div>
 
-                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-2">
+                  <div className="py-1">
                     <label htmlFor="accelerated-fundraising" className="flex items-start gap-3 cursor-pointer">
                       <input
                         id="accelerated-fundraising"
                         type="checkbox"
                         checked={acceleratedFundraising}
                         onChange={(e) => setAcceleratedFundraising(e.target.checked)}
-                        className="mt-1 h-4 w-4 rounded border-amber-500/50 accent-amber-500"
+                        className="mt-1 h-4 w-4 rounded border-amber-500/50 accent-primary"
                       />
                       <div className="text-sm">
                         <div className="font-semibold text-foreground">Join the Accelerated Fundraising Program</div>
@@ -590,17 +558,16 @@ export default function Auth() {
                   
                   <Button 
                     type="submit" 
-                    className="w-full hover-glow"
+                    className="h-12 w-full text-base font-semibold"
                     disabled={loading}
                   >
-                    {loading ? 'Creating Account...' : 'Create Account'}
+                    {loading ? t('auth2.creating') : t('auth2.signUp')}
                   </Button>
                 </form>
               </TabsContent>
             </Tabs>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+        </div>
+      </SiteSplit>
+    </SitePage>
   );
 }

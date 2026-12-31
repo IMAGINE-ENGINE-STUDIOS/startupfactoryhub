@@ -1,17 +1,16 @@
-import { useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { EVENT_WINDOW_DAYS, FEED_WINDOW_DAYS, REEL_WINDOW_DAYS } from "@/lib/feedMix";
-import { brandProfile } from "@/lib/feedCategories";
+import { brandProfile, isOfficialAccount } from "@/lib/feedCategories";
 import { useToast } from "@/hooks/use-toast";
-import type { FeedCohort, FeedEvent, FeedPost } from "./feedModel";
+import { topicOf, type FeedCohort, type FeedEvent, type FeedPost, type Frame } from "./feedModel";
 import { useFeedText } from "./feedText";
 
 // Reads and changes the feed. A failed read is an error, never an empty feed.
 
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
-const COLUMNS = `id, user_id, content, post_type, created_at, media_urls, shared_post_id, internship_data, room_data,
+const COLUMNS = `id, user_id, content, post_type, created_at, media_urls, shared_post_id, shares_count, internship_data, room_data,
   post_likes (user_id), post_comments (id, content, created_at, user_id, parent_comment_id)`;
 const EVENT_COLUMNS =
   "id, title, description, start_date, end_date, location, is_virtual, banner_url, external_registration_url, ticket_price_cents, is_paid";
@@ -34,6 +33,7 @@ interface RawPost {
   created_at: string;
   media_urls: string[] | null;
   shared_post_id: string | null;
+  shares_count: number | null;
   internship_data: Record<string, unknown> | null;
   room_data: FeedPost["room"];
   post_likes: { user_id: string }[];
@@ -43,7 +43,7 @@ interface RawPost {
 async function complete(raw: RawPost[], known: FeedEvent[] = []): Promise<FeedPost[]> {
   if (!raw.length) return [];
   const authors = [...new Set(raw.map((p) => p.user_id))];
-  const people = [...new Set([...authors, ...raw.flatMap((p) => p.post_comments.map((c) => c.user_id))])];
+  const people = [...new Set([...authors, ...raw.flatMap((p) => [...p.post_comments, ...p.post_likes].map((c) => c.user_id))])];
   const eventOf = (p: RawPost) => (p.post_type === "event" ? (p.internship_data?.event_id as string | undefined) : undefined);
   const missing = [...new Set(raw.map(eventOf).filter((id): id is string => !!id && !known.some((e) => e.id === id)))];
   const [profiles, companies, more] = await Promise.all([
@@ -71,6 +71,9 @@ async function complete(raw: RawPost[], known: FeedEvent[] = []): Promise<FeedPo
       details: p.internship_data,
       room: p.room_data,
       likes: p.post_likes.map((l) => l.user_id),
+      likers: p.post_likes.map((l) => ({ id: l.user_id, name: who(l.user_id)?.full_name ?? "", avatar: who(l.user_id)?.avatar_url ?? null })),
+      shares: p.shares_count ?? 0,
+      house: isOfficialAccount(p.user_id),
       comments: p.post_comments
         .map((c) => ({ ...c, name: who(c.user_id)?.full_name ?? "", avatar: who(c.user_id)?.avatar_url ?? null }))
         .sort((a, b) => a.created_at.localeCompare(b.created_at)),
@@ -102,8 +105,115 @@ async function readFeed(): Promise<FeedPost[]> {
 
 const FEED = ["feed"];
 const SAVED = "feed-saved";
+const OLDER = "feed-older";
 
 export const useFeedPosts = () => useQuery({ queryKey: FEED, queryFn: readFeed, staleTime: 60_000, refetchOnWindowFocus: false });
+
+const PAGE = 20;
+/** What came before the weeks above, page by page, so the feed goes on. Events and rooms are over by then. */
+export const useOlderPosts = (enabled: boolean) =>
+  useInfiniteQuery({
+    queryKey: [OLDER],
+    enabled,
+    staleTime: Infinity,
+    initialPageParam: "",
+    queryFn: async ({ pageParam }) => {
+      const page = await rows<RawPost>(
+        supabase.from("feed_posts").select(COLUMNS).not("post_type", "in", "(short,event,live_room,cohort)")
+          .lt("created_at", pageParam || ago(FEED_WINDOW_DAYS)).order("created_at", { ascending: false }).limit(PAGE));
+      return { posts: await complete(page), next: page.length === PAGE ? page[PAGE - 1].created_at : undefined };
+    },
+    getNextPageParam: (last) => last.next,
+  });
+
+/* ── Who a member follows and what they react to ───────────────────────── */
+
+export interface Circle { following: Set<string>; connected: Set<string> }
+const CIRCLE = "feed-circle";
+
+export const useCircle = (userId: string) =>
+  useQuery({
+    queryKey: [CIRCLE, userId],
+    enabled: !!userId,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<Circle> => {
+      const [follows, links] = await Promise.all([
+        rows<{ following_id: string }>(supabase.from("follows").select("following_id").eq("follower_id", userId)),
+        rows<{ requester_id: string; addressee_id: string }>(
+          supabase.from("connections").select("requester_id, addressee_id").eq("status", "accepted")
+            .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)),
+      ]);
+      return {
+        following: new Set(follows.map((f) => f.following_id)),
+        connected: new Set(links.map((l) => (l.requester_id === userId ? l.addressee_id : l.requester_id))),
+      };
+    },
+  });
+
+/** Topics and authors of the last posts the member liked, answered or saved. */
+export const useReactions = (userId: string) =>
+  useQuery({
+    queryKey: ["feed-reactions", userId],
+    enabled: !!userId,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const post = "feed_posts (id, user_id, content, post_type, created_at, media_urls, shared_post_id)";
+      const last = (table: "post_likes" | "post_comments" | "post_bookmarks") =>
+        rows<{ feed_posts: Partial<FeedPost> | null }>(
+          supabase.from(table).select(post).eq("user_id", userId).order("created_at", { ascending: false }).limit(60));
+      const [likes, comments, saves] = await Promise.all([last("post_likes"), last("post_comments"), last("post_bookmarks")]);
+      const topics: Partial<Record<Frame["lens"], number>> = {};
+      const authors: Record<string, number> = {};
+      const add = (list: typeof likes, weight: number) => list.forEach(({ feed_posts: p }) => {
+        if (!p || p.user_id === userId) return;
+        const topic = topicOf({ ...p, content: p.content ?? "", media_urls: p.media_urls ?? [], event: null } as FeedPost);
+        if (topic) topics[topic] = (topics[topic] ?? 0) + weight;
+        authors[p.user_id!] = (authors[p.user_id!] ?? 0) + weight;
+      });
+      add(likes, 1);
+      add(comments, 2);
+      add(saves, 2);
+      return { topics, authors };
+    },
+  });
+
+export interface Person { id: string; name: string; avatar: string | null; company: string | null; bio: string | null; common: number }
+
+/** Members to follow: first those that people in the member's circle follow, then the active ones with a full profile. */
+export const usePeople = (userId: string, circle: Circle | undefined) =>
+  useQuery({
+    queryKey: ["feed-people", userId],
+    enabled: !!userId && !!circle,
+    staleTime: Infinity,
+    queryFn: async (): Promise<Person[]> => {
+      const near = [...new Set([...circle!.following, ...circle!.connected])].slice(0, 100);
+      const second = near.length
+        ? await rows<{ following_id: string }>(supabase.from("follows").select("following_id").in("follower_id", near).limit(500))
+        : [];
+      const common = new Map<string, number>();
+      second.forEach((f) => common.set(f.following_id, (common.get(f.following_id) ?? 0) + 1));
+      const columns = "user_id, full_name, avatar_url, bio, followers_count, last_seen";
+      type Row = { user_id: string; full_name: string | null; avatar_url: string | null; bio: string | null; followers_count: number | null; last_seen: string | null };
+      const [friends, active] = await Promise.all([
+        common.size ? rows<Row>(supabase.from("profiles").select(columns).in("user_id", [...common.keys()].slice(0, 60))) : [],
+        rows<Row>(supabase.from("profiles").select(columns).not("avatar_url", "is", null)
+          .order("last_seen", { ascending: false, nullsFirst: false }).limit(40)),
+      ]);
+      const all = new Map([...active, ...friends].map((p) => [p.user_id, p]));
+      const worth = (p: Row) => 5 * (common.get(p.user_id) ?? 0) + (p.followers_count ?? 0) + (p.avatar_url ? 2 : 0) + (p.bio ? 2 : 0);
+      const best = [...all.values()]
+        .filter((p) => p.user_id !== userId && p.full_name?.trim() && !/^demo\b/i.test(p.full_name)
+          && !circle!.following.has(p.user_id))
+        .sort((a, b) => worth(b) - worth(a)).slice(0, 12);
+      if (!best.length) return [];
+      const companies = await rows<{ user_id: string; name: string }>(
+        supabase.from("companies").select("user_id, name").in("user_id", best.map((p) => p.user_id)));
+      return best.map((p) => ({
+        id: p.user_id, name: p.full_name!.trim(), avatar: p.avatar_url, bio: p.bio,
+        company: companies.find((c) => c.user_id === p.user_id)?.name ?? null, common: common.get(p.user_id) ?? 0,
+      }));
+    },
+  });
 
 /** How many posts others wrote since `newest`, looked up every minute. */
 export const useFreshCount = (newest: string | undefined, userId: string) =>
@@ -163,6 +273,8 @@ export const useOpenCohorts = () =>
     },
   });
 
+type Older = InfiniteData<{ posts: FeedPost[]; next: string | undefined }>;
+
 /** Everything a member can do to a post. Lists change at once and go back if the server says no. */
 export function useFeedActions(userId: string) {
   const client = useQueryClient();
@@ -173,12 +285,14 @@ export function useFeedActions(userId: string) {
     const list = (posts?: FeedPost[]) => posts?.map((p) => (p.id === id ? change(p) : p));
     client.setQueryData<FeedPost[]>(FEED, list);
     client.setQueryData<FeedPost[]>([SAVED, userId], list);
+    client.setQueryData<Older>([OLDER], (old) => old && { ...old, pages: old.pages.map((g) => ({ ...g, posts: list(g.posts)! })) });
     client.setQueryData<FeedPost | null>(["feed-post", id], (p) => (p ? change(p) : p));
   };
   const refresh = () => Promise.all([
     client.invalidateQueries({ queryKey: FEED }),
     client.invalidateQueries({ queryKey: [SAVED, userId] }),
     client.invalidateQueries({ queryKey: ["feed-post"] }),
+    client.invalidateQueries({ queryKey: [OLDER] }),
   ]);
   const setLike = (id: string, on: boolean) =>
     patch(id, (p) => ({ ...p, likes: on ? [...p.likes.filter((u) => u !== userId), userId] : p.likes.filter((u) => u !== userId) }));
@@ -235,7 +349,23 @@ export function useFeedActions(userId: string) {
     toast({ title: ft("deleted") });
     await refresh();
   };
-  return { like, save, comment, repost, remove, refresh };
+  const follow = async (id: string, on: boolean) => {
+    const set = (now: boolean) => client.setQueryData<Circle>([CIRCLE, userId], (c) => {
+      if (!c) return c;
+      const following = new Set(c.following);
+      if (now) following.add(id); else following.delete(id);
+      return { ...c, following };
+    });
+    set(on);
+    const { error } = on
+      ? await supabase.from("follows").upsert({ follower_id: userId, following_id: id }, { onConflict: "follower_id,following_id", ignoreDuplicates: true })
+      : await supabase.from("follows").delete().eq("follower_id", userId).eq("following_id", id);
+    if (error) {
+      set(!on);
+      failed();
+    }
+  };
+  return { like, save, comment, repost, remove, refresh, follow };
 }
 export type FeedActions = ReturnType<typeof useFeedActions>;
 

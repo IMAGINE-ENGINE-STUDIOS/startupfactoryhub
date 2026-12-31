@@ -1,5 +1,5 @@
 /**
- * Draws the 3D models of the main and About pages out of Matrix code. Between
+ * Draws the 3D models of the public pages out of Matrix code. Between
  * two models the points let go, become falling code, and settle into the next.
  * The "screen" model is a wall of characters that plays a video in relief.
  *
@@ -19,6 +19,7 @@ const RAIN_COLUMNS = 64;
 type Pose = { yaw: number; pitch: number; scale: number };
 /** Models with spin 0 swing around their front; the others keep turning. */
 const POSES: Record<ShapeName, Pose & { spin: number }> = {
+  shares: { yaw: -0.55, pitch: 0.42, scale: 0.98, spin: 0 },
   screen: { yaw: 0, pitch: 0, scale: 1, spin: 0 },
   orb: { yaw: 0, pitch: 0.12, scale: 1, spin: 0 },
   brain: { yaw: 1.05, pitch: 0.12, scale: 1.02, spin: 0 },
@@ -29,6 +30,15 @@ const POSES: Record<ShapeName, Pose & { spin: number }> = {
   spacecraft: { yaw: -0.5, pitch: 0.55, scale: 0.92, spin: 0 },
   chip: { yaw: 0.7, pitch: 0.75, scale: 0.86, spin: 0.12 },
   quantum: { yaw: 0.2, pitch: 0.22, scale: 1, spin: 0.22 },
+  ticket: { yaw: -0.4, pitch: 0.12, scale: 0.92, spin: 0 },
+  lock: { yaw: 0.45, pitch: 0.14, scale: 1, spin: 0 },
+  pages: { yaw: 0.5, pitch: 0.1, scale: 0.98, spin: 0 },
+  trophy: { yaw: 0.3, pitch: 0.16, scale: 1, spin: 0.25 },
+  network: { yaw: 0.2, pitch: 0.2, scale: 0.95, spin: 0.12 },
+  cookie: { yaw: -0.3, pitch: 0.12, scale: 1.02, spin: 0 },
+  summit: { yaw: 0.2, pitch: 0.42, scale: 0.98, spin: 0.14 },
+  dish: { yaw: -0.25, pitch: 0.12, scale: 1, spin: 0 },
+  book: { yaw: -0.3, pitch: 0.55, scale: 0.92, spin: 0 },
 };
 const VIDEO_ASPECT = 16 / 9;
 
@@ -75,7 +85,8 @@ vec3 wallAt(vec2 at, float lum) {
   return (q - vec3(uOffset, 0.0)) / uFit;
 }
 vec4 wallShade(vec3 c, float lum) {
-  vec3 ramp = mix(vec3(0.02, 0.42, 0.30), vec3(0.55, 1.0, 0.86), lum);
+  vec3 ramp = mix(vec3(0.34, 0.12, 0.62), vec3(0.04, 0.62, 0.45), smoothstep(0.10, 0.42, lum));
+  ramp = mix(ramp, vec3(0.55, 1.0, 0.86), smoothstep(0.35, 1.0, lum));
   return vec4(mix(ramp * 1.15, c * 1.6, 0.3), 0.12 + 0.88 * smoothstep(0.12, 0.62, lum));
 }
 vec4 shade(float w) {
@@ -97,6 +108,9 @@ void main() {
   float facing = mix(smoothstep(-0.75, 0.75, model.z), 1.0, wall);
   col.a *= mix(0.10, 1.0, facing);
   col.rgb = mix(col.rgb, vec3(0.85, 1.0, 0.95), smoothstep(0.7, 1.1, model.z) * step(col.r, 0.9) * 0.35 * (1.0 - wall));
+  // Two lights: emerald from the front, neon purple from below on the left.
+  float violet = smoothstep(-0.35, 0.55, dot(model, vec3(-0.62, -0.62, -0.30))) * step(max(aFrom.w, aTo.w), 1.5);
+  col.rgb = mix(col.rgb, vec3(0.76, 0.28, 1.0) * (0.55 + 0.65 * max(col.g, col.b)), violet);
   model = model * uFit + vec3(uOffset, 0.0);
 
   float column = floor(aSeed.y * ${RAIN_COLUMNS}.0);
@@ -108,7 +122,8 @@ void main() {
   rain.z = depth;
   float behind = fract(row + uTime * (0.10 + 0.16 * r1) + r1 * 7.0);
   float trail = pow(1.0 - behind, 5.0);
-  vec4 rainCol = vec4(mix(vec3(0.03, 0.55, 0.38), vec3(0.75, 1.0, 0.92), smoothstep(0.93, 1.0, 1.0 - behind)), trail);
+  vec3 rainInk = mix(vec3(0.03, 0.55, 0.38), vec3(0.58, 0.22, 0.92), step(0.68, fract(r1 * 13.7)));
+  vec4 rainCol = vec4(mix(rainInk, vec3(0.80, 0.97, 0.95), smoothstep(0.93, 1.0, 1.0 - behind)), trail);
 
   float always = step(0.83, aSeed.w);
   float k = max(sin(3.14159 * m), 1.0 - smoothstep(aSeed.x * 0.5, aSeed.x * 0.5 + 0.5, uReveal));
@@ -357,7 +372,7 @@ const create2D = (canvas: HTMLCanvasElement, scene: Scene): Renderer | null => {
   const shapes = buildShapes(count, names, scene.aspect);
   const seeds = buildSeeds(count);
   const cell = 32;
-  const inks = ["#0a8a62", "#2fd9a6", "#8dffe0", "#ffad4d"].map((c) => drawGlyphs(cell, c));
+  const inks = ["#0a8a62", "#2fd9a6", "#8dffe0", "#ffad4d", "#7a35b8", "#c266ff"].map((c) => drawGlyphs(cell, c));
   let width = 1;
   let height = 1;
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -456,6 +471,11 @@ const create2D = (canvas: HTMLCanvasElement, scene: Scene): Renderer | null => {
         let z = z0 * s.fit;
         let alpha = mix(a.alpha, b.alpha, m) * mix(0.08, 1, facing);
         let ink = m < 0.5 ? a.ink : b.ink;
+        // The purple light, as in the WebGL version.
+        if (ink < 3 && wall < 0.5) {
+          const violet = smooth(-0.35, 0.55, -0.62 * mix(a.x, b.x, m) - 0.62 * mix(a.y, b.y, m) - 0.3 * z0);
+          if (violet > 0.15 + s2 * 0.6) ink = ink > 0 ? 5 : 4;
+        }
         const always = s3 > 0.83;
         const arriving = 1 - smooth(s0 * 0.5, s0 * 0.5 + 0.5, s.reveal);
         const k = always ? 1 : smooth(0, 0.8, Math.max(Math.sin(Math.PI * m), arriving));
@@ -468,7 +488,7 @@ const create2D = (canvas: HTMLCanvasElement, scene: Scene): Renderer | null => {
           y = mix(y, (row * 2 - 1) * HALF_H, k);
           z = mix(z, 0, k);
           alpha = mix(alpha, Math.pow(1 - behind, 5) * (always ? 0.6 : 0.9), k);
-          if (k > 0.5) ink = behind < 0.05 ? 2 : 1;
+          if (k > 0.5) ink = behind < 0.05 ? 2 : (speed * 13.7) % 1 > 0.68 ? 5 : 1;
         }
         if (alpha < 0.03) continue;
         const persp = CAMERA / (CAMERA - z);

@@ -238,11 +238,11 @@ export default function VotingSection({
           {votingState === 'open' && (
             <Badge
               variant="secondary"
-              className="ml-auto shrink-0 border border-cyan-300/30 bg-cyan-400/10 text-cyan-200"
+              className="ml-auto shrink-0 border border-primary/50 bg-primary/15 text-accent"
             >
               <span className="relative mr-1.5 flex h-2 w-2 shrink-0">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-[2px] bg-teal-300 opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-[2px] bg-teal-300" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-[2px] bg-accent opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-[2px] bg-accent" />
               </span>
               Open now
             </Badge>
@@ -283,7 +283,7 @@ export default function VotingSection({
 
         {loading ? (
           <div className="flex justify-center py-4">
-            <Loader2 className="h-6 w-6 animate-spin text-cyan-300" />
+            <Loader2 className="h-6 w-6 animate-spin text-accent" />
           </div>
         ) : unavailable ? (
           <div
@@ -310,7 +310,7 @@ export default function VotingSection({
                 className={`rounded-[2px] border ${BW_GLASS_PANEL} p-4 space-y-2`}
               >
                 <p className="flex items-start gap-2 text-sm break-words">
-                  <Lock className="h-4 w-4 mt-0.5 shrink-0 text-cyan-300" />
+                  <Lock className="h-4 w-4 mt-0.5 shrink-0 text-accent" />
                   <span>
                     {user
                       ? 'Join this event to vote — one click, and the ballot below is yours.'
@@ -319,7 +319,7 @@ export default function VotingSection({
                 </p>
                 <Button
                   onClick={handleJoinToVote}
-                  className="w-full sm:w-auto shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                  className="w-full sm:w-auto"
                 >
                   {user ? 'Join to vote' : 'Sign in to vote'}
                 </Button>
@@ -341,7 +341,7 @@ export default function VotingSection({
                   >
                     <div className="flex items-start justify-between gap-3 min-w-0">
                       <div className="min-w-0">
-                        <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-teal-300 break-words">
+                        <p className="text-xs font-mono text-accent break-words">
                           {project.team_name}
                         </p>
                         <p className="mt-0.5 text-sm font-medium break-words">
@@ -362,7 +362,7 @@ export default function VotingSection({
                       <div className="shrink-0">
                         {votingState === 'closed' ? (
                           votes !== null ? (
-                            <span className="font-mono text-lg font-bold tabular-nums text-cyan-200">
+                            <span className="font-mono text-lg font-bold tabular-nums text-accent">
                               {votes}
                               <span className="ml-1 text-xs font-normal text-muted-foreground">
                                 {votes === 1 ? 'vote' : 'votes'}
@@ -380,7 +380,7 @@ export default function VotingSection({
                               {busyProject === project.project_id ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                               ) : (
-                                <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-300" />
+                                <CheckCircle2 className="mr-2 h-4 w-4 text-accent" />
                               )}
                               Your vote — unvote
                             </Button>
@@ -391,7 +391,7 @@ export default function VotingSection({
                                 busyProject === project.project_id ||
                                 !myParticipantId
                               }
-                              className="shadow-[0_0_24px_rgba(45,212,191,0.35)]"
+                             
                             >
                               {busyProject === project.project_id ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

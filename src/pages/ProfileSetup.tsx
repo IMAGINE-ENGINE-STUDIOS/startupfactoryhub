@@ -1,9 +1,9 @@
+import SitePage, { SiteLoading, SiteSplit } from '@/components/site/SitePage';
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -251,35 +251,38 @@ const ProfileSetup = () => {
   // Show loading while checking for existing role
   if (authLoading || checkingExistingRole) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      </div>
+      <SitePage footer={false}>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-hero p-6 relative">
-      <div className="absolute top-4 right-4 flex items-center gap-2">
-        <PasswordChangeDialog />
-      </div>
-      
-      <div className="container max-w-2xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Complete Your Profile</h1>
-          <p className="text-muted-foreground">Help us personalize your startup journey</p>
-          <Progress value={(step / 3) * 100} className="mt-4 max-w-md mx-auto" />
-        </div>
-
-        <Card className="glass-morphism border-ocean-border">
-          <CardHeader>
-            <CardTitle className="text-xl">
-              Step {step} of 3: {step === 1 ? "Role Selection" : step === 2 ? selectedRole === 'startup' ? "Startup Details" : "Profile Details" : "Goals & Skills"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
+    <SitePage footer={false}>
+      <SiteSplit
+        shape={(['orb', 'city', 'rocket'] as const)[step - 1]}
+        title={
+          step === 1 ? 'Tell us who you are'
+          : step === 3 ? 'What do you want to achieve?'
+          : selectedRole === 'startup' ? 'Describe your startup'
+          : 'Complete your profile'
+        }
+        lead="Your answers decide which people, tools and opportunities you see first."
+        aside={
+          <div className="max-w-sm">
+            <p className="mb-3 text-sm text-muted-foreground">Step {step} of 3</p>
+            <Progress value={(step / 3) * 100} />
+            <div className="mt-6 flex flex-wrap gap-3">
+              <PasswordChangeDialog />
+              <Button variant="ghost" onClick={() => setDeleteDialogOpen(true)} className="text-red-400 hover:bg-destructive/15 hover:text-red-300">
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete account
+              </Button>
+            </div>
+          </div>
+        }
+      >
+          <div className="space-y-6">
             {step === 1 && (
               <>
                 <div className="flex justify-center mb-6">
@@ -362,7 +365,7 @@ const ProfileSetup = () => {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="industry">Industry</Label>
                     <Select value={formData.industry} onValueChange={(value) => updateFormData('industry', value)}>
@@ -448,7 +451,7 @@ const ProfileSetup = () => {
                   </Select>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="teamSize">Team Size</Label>
                     <div className="relative mt-2">
@@ -526,7 +529,7 @@ const ProfileSetup = () => {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label>Program Duration</Label>
                     <Select value={formData.program_duration} onValueChange={(value) => updateFormData('program_duration', value)}>
@@ -574,7 +577,7 @@ const ProfileSetup = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="location">Location</Label>
                     <div className="relative mt-2">
@@ -617,7 +620,7 @@ const ProfileSetup = () => {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="location">Location</Label>
                     <div className="relative mt-2">
@@ -741,34 +744,10 @@ const ProfileSetup = () => {
                 {loading ? "Saving..." : step === 3 ? "Complete Profile" : "Next"}
               </Button>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Delete Account Section */}
-        <Card className="border-destructive/30 mt-6">
-          <CardContent className="pt-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-semibold text-destructive">Delete Account</h3>
-                <p className="text-sm text-muted-foreground">
-                  Permanently delete your account and all associated data. This action cannot be undone.
-                </p>
-              </div>
-              <Button 
-                variant="destructive" 
-                onClick={() => setDeleteDialogOpen(true)}
-                className="shrink-0"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete Account
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
+          </div>
         <DeleteAccountDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} />
-      </div>
-    </div>
+      </SiteSplit>
+    </SitePage>
   );
 };
 

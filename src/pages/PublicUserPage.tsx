@@ -6,6 +6,7 @@ import { useFollow } from '@/hooks/useFollow';
 import { useConnection } from '@/hooks/useConnection';
 import { useProfileViews } from '@/hooks/useProfileViews';
 import { toast } from 'sonner';
+import SitePage, { Model, SiteLoading, SiteMessage } from '@/components/site/SitePage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -166,39 +167,41 @@ export default function PublicUserPage() {
 
   const tab = params.get('tab') && tabs.some(t => t.value === params.get('tab')) ? params.get('tab')! : 'about';
 
-  if (loading) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <SitePage><SiteLoading /></SitePage>;
   if (!profile) return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-3">
-      <p className="text-muted-foreground">This profile doesn't exist.</p>
-      <Button variant="outline" onClick={() => navigate(-1)}>Go back</Button>
-    </div>
+    <SitePage>
+      <SiteMessage shape="network" title="This profile doesn't exist" actions={<Button onClick={() => navigate(-1)}>Go back</Button>}>
+        It may have been removed, or the link may be incomplete.
+      </SiteMessage>
+    </SitePage>
   );
 
   const roleLabel = role ? role.charAt(0).toUpperCase() + role.slice(1) : 'Member';
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="relative h-40 w-full bg-gradient-to-br from-primary/30 via-primary/10 to-muted sm:h-56">
-        <Button variant="ghost" size="sm" className="absolute left-3 top-3 bg-background/70 backdrop-blur" onClick={() => navigate(-1)}>
+    <SitePage>
+      <div className="relative h-52 overflow-hidden border-b border-border sm:h-72">
+        <Model shape="network" className="h-full w-full" />
+        <Button variant="outline" size="sm" className="absolute left-4 top-4 bg-background" onClick={() => navigate(-1)}>
           <ArrowLeft className="mr-1 h-4 w-4" /> Back
         </Button>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-        <div className="-mt-16 flex flex-col gap-4 sm:-mt-20 sm:flex-row sm:items-end">
+      <div className="container mx-auto px-4 pb-16 sm:px-6">
+        <div className="relative -mt-16 flex flex-col gap-4 sm:-mt-20 sm:flex-row sm:items-end">
           <Avatar className="h-32 w-32 ring-4 ring-background sm:h-40 sm:w-40">
             <AvatarImage src={profile.avatar_url || undefined} className="object-cover" />
             <AvatarFallback className="bg-primary/10 text-4xl font-semibold text-primary">{initials(profile.full_name)}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1 sm:pb-2">
-            <h1 className="truncate text-2xl font-bold sm:text-3xl">{profile.full_name || 'Member'}</h1>
+            <h1 className="break-words text-3xl sm:text-5xl">{profile.full_name || 'Member'}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              <span className="font-medium uppercase tracking-[0.12em] text-primary text-xs">{roleLabel}</span>
+              <span className="font-semibold text-accent">{roleLabel}</span>
               {profile.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{profile.location}</span>}
               {safeUrl(profile.website) && <a href={safeUrl(profile.website)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground"><Globe className="h-3.5 w-3.5" />Website</a>}
               {safeUrl(profile.linkedin_url) && <a href={safeUrl(profile.linkedin_url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground"><Linkedin className="h-3.5 w-3.5" />LinkedIn</a>}
             </div>
-            <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
+            <div className="mt-2 flex gap-4 text-sm text-muted-foreground">
               <span><b className="text-foreground">{followersCount}</b> followers</span>
               <span><b className="text-foreground">{followingCount}</b> following</span>
             </div>
@@ -243,7 +246,7 @@ export default function PublicUserPage() {
               <FundabilityBadge userId={userId} variant="card" />
             </div>
             <div className="tech-card border-0 p-5">
-              <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{profile.bio || 'No bio yet.'}</p>
+              <p className="whitespace-pre-wrap leading-7 text-foreground/80">{profile.bio || 'No bio yet.'}</p>
               {profile.industry && <p className="mt-3 text-xs"><span className="text-muted-foreground">Industry: </span>{profile.industry}</p>}
             </div>
             <div className="mt-6">
@@ -255,7 +258,7 @@ export default function PublicUserPage() {
             <TabsContent key={s.id} value={`s-${s.id}`} className="mt-4">
               <div className="tech-card border-0 p-5">
                 <div className="mb-3 flex items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">{SECTION_KINDS[s.kind] || 'Custom'}</span>
+                  <span className="text-sm font-medium text-accent">{SECTION_KINDS[s.kind] || 'Custom'}</span>
                   {isOwner && (
                     <div className="ml-auto flex gap-1">
                       <Button size="icon" variant="ghost" className="h-8 w-8" title="Move left" onClick={() => moveSection(s, -1)}><ArrowUp className="h-4 w-4" /></Button>
@@ -267,7 +270,7 @@ export default function PublicUserPage() {
                   )}
                 </div>
                 <h2 className="mb-2 text-lg font-semibold">{s.title}</h2>
-                {s.body && <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{s.body}</p>}
+                {s.body && <p className="whitespace-pre-wrap leading-7 text-foreground/80">{s.body}</p>}
                 {safeUrl(s.file_url) && (
                   /\.pdf(\?|$)/i.test(s.file_url)
                     ? <iframe src={s.file_url} title={s.title} className="mt-4 h-[70vh] w-full rounded-lg border border-border" />
@@ -281,7 +284,7 @@ export default function PublicUserPage() {
           <TabsContent value="shop" className="mt-4 space-y-6">
             {[['Products', products], ['Services', services]].map(([label, items]: any) => items.length > 0 && (
               <div key={label}>
-                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+                <p className="mb-3 text-xl font-semibold">{label}</p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {items.map((l: any) => (
                     <div key={l.id} className={`tech-card border-0 flex flex-col overflow-hidden p-0 ${!l.active ? 'opacity-60' : ''}`}>
@@ -386,7 +389,7 @@ export default function PublicUserPage() {
       {sectionEdit && <SectionDialog value={sectionEdit} count={sections.length} onClose={() => setSectionEdit(null)} onSaved={loadOwned} />}
       {profileEdit && <ProfileEditDialog profile={profile} onClose={() => setProfileEdit(false)} onSaved={(p: any) => setProfile({ ...profile, ...p })} />}
       {listingEdit && <ListingDialog value={listingEdit} onClose={() => setListingEdit(null)} onSaved={loadOwned} />}
-    </div>
+    </SitePage>
   );
 }
 
@@ -410,7 +413,7 @@ function SectionDialog({ value, count, onClose, onSaved }: { value: any; count: 
   };
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-lg bg-background backdrop-blur-none">
+      <DialogContent className="dark text-foreground max-w-lg bg-background backdrop-blur-none">
         <DialogHeader><DialogTitle>{v.id ? 'Edit tab' : 'Add a tab'}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <Select value={v.kind} onValueChange={k => setV({ ...v, kind: k, title: v.id || (v.title && v.title !== SECTION_KINDS[v.kind]) ? v.title : SECTION_KINDS[k] })}>
@@ -460,7 +463,7 @@ function ListingDialog({ value, onClose, onSaved }: { value: any; onClose: () =>
   };
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-lg bg-background backdrop-blur-none">
+      <DialogContent className="dark text-foreground max-w-lg bg-background backdrop-blur-none">
         <DialogHeader><DialogTitle>{v.id ? 'Edit item' : 'Add a product or service'}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="flex gap-2">
@@ -521,7 +524,7 @@ function ProfileEditDialog({ profile, onClose, onSaved }: { profile: any; onClos
   );
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="dark text-foreground max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader><DialogTitle>Edit profile</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="flex items-center gap-3">

@@ -6,9 +6,10 @@
 // 'openFloatingChat' window event). This route makes that inbox findable:
 // /messages (plus /inbox and /chat redirects) opens the panel on the
 // conversation list, and /messages?user=<userId> opens one thread directly.
+import SitePage, { SiteLoading } from '@/components/site/SitePage';
 import { useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Loader2, MessageSquare } from "lucide-react";
+import { ArrowLeft, MessageSquare } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -43,16 +44,15 @@ export default function Messages() {
 
   if (loading || !user) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        <p className="text-sm">Loading…</p>
-      </div>
+      <SitePage>
+        <SiteLoading />
+      </SitePage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8">
-      <div className="max-w-3xl mx-auto space-y-6">
+    <SitePage>
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
         <Link
           to="/dashboard"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -61,9 +61,6 @@ export default function Messages() {
         </Link>
 
         <div>
-          <p className="text-xs font-mono uppercase tracking-widest text-primary">
-            Startup Factory Hub
-          </p>
           <h1 className="text-3xl font-bold">Messages</h1>
         </div>
 
@@ -82,6 +79,6 @@ export default function Messages() {
           </Button>
         </Card>
       </div>
-    </div>
+    </SitePage>
   );
 }

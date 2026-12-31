@@ -167,13 +167,13 @@ const SpaceModelViewer = ({ models, defaultIndex = 0, compact = false }: SpaceMo
         <div className="flex items-center gap-2 min-w-0">
           <Rotate3d className="w-3.5 h-3.5 text-primary shrink-0" />
           <span className="text-primary text-xs font-bold tracking-wider truncate">
-            3D SPACE EXPLORER ({activeModel + 1}/{models.length})
+            Model {activeModel + 1} of {models.length}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {arSupported && (
             <span className="text-[9px] font-mono text-primary/60 mr-1 hidden sm:inline">
-              MOBILE AR ✓
+              AR on this phone
             </span>
           )}
           <button
@@ -197,11 +197,11 @@ const SpaceModelViewer = ({ models, defaultIndex = 0, compact = false }: SpaceMo
         {models[activeModel].name}
         {loadState === "loading" && (
           <span className="text-muted-foreground/60 text-[10px] font-mono ml-2">
-            — LOADING {loadProgress}%
+            loading {loadProgress}%
           </span>
         )}
         {loadState === "error" && (
-          <span className="text-destructive text-[10px] font-mono ml-2">— LOAD FAILED</span>
+          <span className="text-destructive text-[10px] font-mono ml-2">did not load</span>
         )}
       </p>
 
@@ -209,7 +209,7 @@ const SpaceModelViewer = ({ models, defaultIndex = 0, compact = false }: SpaceMo
         {loadState === "loading" && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-card/90 rounded-xl">
             <Rotate3d className="w-8 h-8 text-primary animate-spin mb-3" />
-            <p className="text-muted-foreground text-xs font-mono mb-2">LOADING 3D MODEL...</p>
+            <p className="text-muted-foreground text-xs font-mono mb-2">Loading the 3D model</p>
             <div className="w-48 h-1.5 bg-secondary rounded-full overflow-hidden">
               <div
                 className="h-full bg-primary rounded-full transition-all duration-300"
@@ -222,7 +222,7 @@ const SpaceModelViewer = ({ models, defaultIndex = 0, compact = false }: SpaceMo
 
         {loadState === "error" && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-card/90 rounded-xl px-4 text-center">
-            <p className="text-destructive text-xs font-mono mb-2">⚠ MODEL FAILED TO LOAD</p>
+            <p className="text-destructive text-xs font-mono mb-2">This model did not load</p>
             <button
               onClick={() => {
                 setLoadState("loading");
@@ -231,7 +231,7 @@ const SpaceModelViewer = ({ models, defaultIndex = 0, compact = false }: SpaceMo
               }}
               className="glass-morphism border border-primary/50 text-primary px-3 py-1.5 rounded-lg text-[10px] font-mono hover:bg-primary/20 transition-all"
             >
-              RETRY
+              Try again
             </button>
           </div>
         )}
@@ -273,7 +273,7 @@ const SpaceModelViewer = ({ models, defaultIndex = 0, compact = false }: SpaceMo
             className="absolute bottom-3 right-3 glass-morphism border border-primary/50 text-primary hover:bg-primary hover:text-primary-foreground px-3 py-1.5 rounded-lg font-bold transition-all duration-300 text-[10px] tracking-wider z-10 flex items-center gap-1.5"
           >
             <View className="w-3 h-3" />
-            VIEW IN AR
+            View in AR
           </button>
         </model-viewer>
       </div>
@@ -290,8 +290,8 @@ const SpaceModelViewer = ({ models, defaultIndex = 0, compact = false }: SpaceMo
         }`}
       >
         <Smartphone className="w-4 h-4" />
-        {isMobile ? "START MOBILE AR SCAN" : "OPEN ON MOBILE FOR AR"}
-        {arActive && <span className="text-[9px] bg-primary/20 px-1.5 py-0.5 rounded ml-1">ACTIVE</span>}
+        {isMobile ? "See it in your room" : "Open on your phone for AR"}
+        {arActive && <span className="text-[9px] bg-primary/20 px-1.5 py-0.5 rounded ml-1">On</span>}
       </button>
 
       <div className="flex items-center justify-center gap-3 mt-1.5 px-2 text-center">
@@ -311,7 +311,7 @@ const SpaceModelViewer = ({ models, defaultIndex = 0, compact = false }: SpaceMo
                 : "glass-morphism border-border/50 text-muted-foreground hover:border-primary/50 hover:text-primary"
             }`}
           >
-            {model.name.toUpperCase()}
+            {model.name}
           </button>
         ))}
       </div>

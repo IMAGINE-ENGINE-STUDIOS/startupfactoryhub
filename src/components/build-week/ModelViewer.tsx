@@ -125,7 +125,7 @@ export function ModelStage({
       {!loaded && !failed && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
+            <Loader2 className="h-4 w-4 animate-spin text-accent" />
             Loading the model…
           </p>
         </div>
@@ -144,7 +144,7 @@ export function ModelStage({
         <button
           type="button"
           onClick={openAR}
-          className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[2px] border border-white/50 bg-[linear-gradient(135deg,rgba(45,212,191,0.85),rgba(8,145,178,0.85))] px-4 py-2 text-xs font-bold text-white shadow-[0_0_18px_rgba(45,212,191,0.45)] backdrop-blur-md"
+          className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[2px] border border-white/50 bg-[linear-gradient(135deg,rgba(45,212,191,0.85),rgba(8,145,178,0.85))] px-4 py-2 text-xs font-bold text-white backdrop-blur-md"
         >
           <ScanLine className="h-4 w-4" />
           View in your room (AR)
@@ -153,7 +153,7 @@ export function ModelStage({
 
       {iosNote && (
         <div
-          className={`absolute inset-x-3 bottom-14 rounded-[2px] border p-3 text-xs leading-relaxed text-slate-100 ${BW_GLASS_PANEL}`}
+          className={`absolute inset-x-3 bottom-14 rounded-[2px] border p-3 text-xs leading-relaxed text-foreground ${BW_GLASS_PANEL}`}
           role="note"
         >
           <p className="break-words">
@@ -165,7 +165,7 @@ export function ModelStage({
           <button
             type="button"
             onClick={() => setIosNote(false)}
-            className="mt-2 font-semibold text-cyan-300"
+            className="mt-2 font-semibold text-accent"
           >
             Got it
           </button>
@@ -185,11 +185,11 @@ export function ModelStage({
               type="button"
               aria-label="Close"
               onClick={() => setQr(false)}
-              className="absolute right-3 top-3 text-slate-300"
+              className="absolute right-3 top-3 text-foreground"
             >
               <X className="h-4 w-4" />
             </button>
-            <p className="text-sm font-semibold text-slate-50">
+            <p className="text-sm font-semibold text-foreground">
               See it in your room
             </p>
             <p className="mt-1 text-xs text-muted-foreground break-words">
@@ -239,7 +239,7 @@ export function ModelViewerOverlay({
   return (
     <div className="fixed inset-0 z-[100] flex flex-col bg-[#02060f]/95 backdrop-blur-xl">
       <div className="flex items-center gap-3 border-b border-white/15 bg-white/[0.04] px-3 py-2.5 sm:px-5">
-        <Box className="h-5 w-5 shrink-0 text-teal-300" />
+        <Box className="h-5 w-5 shrink-0 text-accent" />
         <p className="min-w-0 flex-1 truncate text-sm font-medium sm:text-base">
           {title}
         </p>

@@ -1,13 +1,15 @@
 /**
- * Point clouds for the 3D models of the main and About pages. Each model is a flat list of
+ * Point clouds for the 3D models of the public pages. Each model is a flat list of
  * x, y, z, tone. tone 0-1 runs from deep emerald to bright mint, 2 is the gold
  * of the logo's filament, 3-4 marks rocket exhaust, which the renderers move, and
  * 5 marks the video wall, where x and y are the place on the screen (-1 to 1).
  * Points are in random order, so any prefix of a cloud is a thinner whole model.
  */
 export type ShapeName =
+  | "shares"
   | "screen" | "orb" | "brain" | "city" | "globe" | "growth" | "rocket"
-  | "spacecraft" | "chip" | "quantum";
+  | "spacecraft" | "chip" | "quantum" | "ticket" | "lock" | "pages" | "trophy" | "network"
+  | "cookie" | "summit" | "dish" | "book";
 
 export const EXHAUST_LENGTH = 1.1;
 export const EXHAUST_TOP = -0.62;
@@ -441,8 +443,348 @@ const quantum = (r: Rng): Point => {
   return [Math.cos(a) * k, -0.88, Math.sin(a) * k, 1];
 };
 
+/** An admission ticket: rounded ends bitten out, a perforated stub, a gold star. */
+const ticket = (r: Rng): Point => {
+  const W = 1.12;
+  const H = 0.56;
+  const stub = 0.46;
+  const lean = (x: number, y: number, z: number, w: number): Point => {
+    const c = Math.cos(0.22);
+    const s = Math.sin(0.22);
+    return [c * x - s * y, s * x + c * y, z, w];
+  };
+  const face = r() < 0.5 ? -0.05 : 0.05;
+  const pick = r();
+  if (pick < 0.34) {
+    // Outline, with a half-circle bite in the middle of each short side.
+    const z = (r() * 2 - 1) * 0.05;
+    if (r() < 0.62) return lean((r() * 2 - 1) * W, r() < 0.5 ? -H : H, z, 1);
+    const side = r() < 0.5 ? -1 : 1;
+    const y = (r() * 2 - 1) * H;
+    const bite = Math.abs(y) < 0.16 ? Math.sqrt(0.0256 - y * y) : 0;
+    return lean(side * (W - bite), y, z, 1);
+  }
+  if (pick < 0.42) return lean(stub, (Math.floor(r() * 13) / 6.5 - 0.92) * H + r() * 0.04, face, 2);
+  if (pick < 0.6) {
+    // Five-pointed star on the main part.
+    const k = Math.floor(r() * 10);
+    const corner = (i: number): [number, number] => {
+      const a = Math.PI / 2 + (i * Math.PI) / 5;
+      const q = i % 2 ? 0.14 : 0.34;
+      return [Math.cos(a) * q - 0.62, Math.sin(a) * q];
+    };
+    const a = corner(k);
+    const b = corner(k + 1);
+    const t = r();
+    return lean(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, face + (r() - 0.5) * 0.03, 2);
+  }
+  if (pick < 0.78) {
+    // Lines of print.
+    const row = Math.floor(r() * 5);
+    return lean(-0.16 + r() * [0.5, 0.42, 0.5, 0.3, 0.46][row], 0.34 - row * 0.17, face, row === 0 ? 1 : 0.55);
+  }
+  // Bar code on the stub.
+  const bar = Math.floor(r() * 9);
+  return lean(0.6 + bar * 0.045 + (bar % 3 === 0 ? r() * 0.022 : 0), (r() * 2 - 1) * 0.36, face, 0.8);
+};
+
+/** A padlock: body, shackle and a gold keyhole. */
+const lock = (r: Rng): Point => {
+  const pick = r();
+  if (pick < 0.3) {
+    const t = r();
+    const a = r() * Math.PI * 2;
+    const tube = 0.085;
+    const legs = t < 0.4;
+    const ring = Math.floor(r() * 26) / 26;
+    if (legs) {
+      const side = t < 0.2 ? -1 : 1;
+      return [side * 0.4 + Math.cos(a) * tube, 0.02 + ring * 0.4, Math.sin(a) * tube, 0.55 + 0.45 * Math.cos(a - 0.9)];
+    }
+    const u = ring * Math.PI;
+    const k = 0.4 + Math.cos(a) * tube;
+    return [Math.cos(u) * k, 0.42 + Math.sin(u) * k, Math.sin(a) * tube, 0.55 + 0.45 * Math.cos(a - 0.9)];
+  }
+  const face = r() < 0.5 ? -0.22 : 0.22;
+  if (pick < 0.44) {
+    const y = r();
+    if (y < 0.55) {
+      const a = r() * Math.PI * 2;
+      const k = 0.115 * (r() < 0.6 ? 1 : Math.sqrt(r()));
+      return [Math.cos(a) * k, -0.34 + Math.sin(a) * k, face * 1.03, 2];
+    }
+    const d = r();
+    return [(r() < 0.5 ? -1 : 1) * (0.035 + d * 0.03), -0.42 - d * 0.22, face * 1.03, 2];
+  }
+  if (pick < 0.62) {
+    const x = r() < 0.5 ? -0.62 : 0.62;
+    const y = r() < 0.5 ? 0.02 : -0.86;
+    const e = r();
+    if (e < 0.4) return [(r() * 2 - 1) * 0.62, y, face, 1];
+    if (e < 0.8) return [x, -0.42 + (r() * 2 - 1) * 0.44, face, 1];
+    return [x, y, (r() * 2 - 1) * 0.22, 1];
+  }
+  const row = -0.86 + Math.floor(r() * 15) * 0.0629;
+  return r() < 0.75
+    ? [(r() * 2 - 1) * 0.62, row, face, 0.3]
+    : [r() < 0.5 ? -0.62 : 0.62, row, (r() * 2 - 1) * 0.22, 0.2];
+};
+
+/** Four written pages, one behind the other, with a gold mark on the first. */
+const pages = (r: Rng): Point => {
+  const n = Math.floor(Math.pow(r(), 1.5) * 4);
+  const cx = n * 0.17 - 0.24;
+  const cy = n * 0.1 - 0.15;
+  const z = 0.4 - n * 0.27;
+  const w = 0.6;
+  const h = 0.82;
+  const pick = r();
+  if (pick < 0.34) {
+    const u = r() * 2 - 1;
+    return r() < 0.45
+      ? [cx + u * w, cy + (r() < 0.5 ? -h : h), z, 1]
+      : [cx + (r() < 0.5 ? -w : w), cy + u * h, z, 1];
+  }
+  if (n === 0 && pick < 0.46) {
+    const a = r() * Math.PI * 2;
+    const k = r() < 0.5 ? 0.13 : 0.09;
+    return [cx + 0.34 + Math.cos(a) * k, cy - 0.58 + Math.sin(a) * k, z + 0.01, 2];
+  }
+  const row = Math.floor(r() * 11);
+  const long = [0.55, 1, 0.94, 1, 0.7, 0, 1, 0.9, 1, 0.5, 0.42][row];
+  if (long === 0) return [cx + (r() * 2 - 1) * w, cy + h, z, 0.8];
+  return [cx - 0.46 + r() * 0.92 * long, cy + 0.62 - row * 0.125, z, row === 0 ? 0.95 : 0.4];
+};
+
+/** A winner's cup on its stand, turned on a lathe. */
+const cupRadius = (y: number) => {
+  if (y > 0.05) return 0.2 + 0.36 * Math.pow((y - 0.05) / 0.85, 0.45);
+  if (y > -0.45) return 0.07 + 0.13 * Math.pow(Math.max(0, (y + 0.1) / 0.15), 2) * (y > -0.1 ? 1 : 0);
+  return 0.07 + ((-0.45 - y) / 0.13) * 0.24;
+};
+const trophy = (r: Rng): Point => {
+  const pick = r();
+  const a = r() * Math.PI * 2;
+  if (pick < 0.2) {
+    const side = r() < 0.5 ? -1 : 1;
+    const u = r() * Math.PI - Math.PI / 2;
+    const k = 0.045;
+    return [side * (0.5 + Math.cos(u) * 0.3 + Math.cos(a) * k), 0.52 + Math.sin(u) * 0.26, Math.sin(a) * k, 1];
+  }
+  if (pick < 0.3) return [Math.cos(a) * 0.56, 0.9 - r() * 0.03, Math.sin(a) * 0.56, 2];
+  if (pick < 0.44) {
+    const top = r() < 0.4;
+    const x = (r() * 2 - 1) * 0.42;
+    const z = r() < 0.5 ? -0.42 : 0.42;
+    const y = top ? (r() < 0.5 ? -0.6 : -0.92) : -0.6 - r() * 0.32;
+    return r() < 0.5 ? [x, y, z, top ? 1 : 0.35] : [z, y, x, top ? 1 : 0.35];
+  }
+  const y = -0.58 + Math.floor(r() * 30) * (1.48 / 29);
+  const k = cupRadius(y);
+  return [Math.cos(a) * k, y, Math.sin(a) * k, y < 0.05 ? 0.8 : 0.35 + 0.4 * r()];
+};
+
+/** People as nodes on a sphere, tied to their neighbours; a few shine gold. */
+const buildNetwork = () => {
+  const count = 34;
+  const nodes = Array.from({ length: count }, (_, i): [number, number, number] => {
+    const y = 1 - ((i + 0.5) / count) * 2;
+    const s = Math.sqrt(1 - y * y);
+    const a = i * 2.39996;
+    return [Math.cos(a) * s, y, Math.sin(a) * s];
+  });
+  const links: [number, number][] = [];
+  nodes.forEach((p, i) => {
+    nodes
+      .map((q, j) => ({ j, d: Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) }))
+      .filter(({ j }) => j !== i)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 4)
+      .forEach(({ j }) => i < j && links.push([i, j]));
+    if (i % 7 === 0) links.push([i, (i + 13) % count]);
+  });
+  return { nodes, links };
+};
+const net = buildNetwork();
+const network = (r: Rng): Point => {
+  if (r() < 0.46) {
+    const i = Math.floor(r() * net.nodes.length);
+    const [x, y, z] = net.nodes[i];
+    const [dx, dy, dz] = onSphere(r);
+    const k = i % 5 === 0 ? 0.105 : 0.065;
+    return [x + dx * k, y + dy * k, z + dz * k, i % 5 === 0 ? 2 : 0.6 + 0.4 * r()];
+  }
+  const [i, j] = net.links[Math.floor(r() * net.links.length)];
+  const [a, b] = [net.nodes[i], net.nodes[j]];
+  const t = Math.floor(r() * 24) / 24;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 0.35];
+};
+
+/** A cookie with a bite out of its edge and chips of gold. */
+const CHIPS = [[-0.42, 0.36], [-0.02, 0.5], [-0.12, 0.02], [0.36, -0.04], [-0.58, -0.2], [-0.2, -0.5], [0.3, -0.5], [0.62, -0.34]];
+const BITES = [[0.38, 0.86, 0.26], [0.72, 0.62, 0.36], [0.92, 0.18, 0.24]];
+const bitten = (x: number, y: number) => BITES.some(([bx, by, br]) => Math.hypot(x - bx, y - by) < br - 0.001);
+const cookie = (r: Rng): Point => {
+  const thick = 0.15;
+  for (;;) {
+    const pick = r();
+    const face = r() < 0.75 ? 1 : -1;
+    if (pick < 0.24) {
+      const [cx, cy] = CHIPS[Math.floor(r() * CHIPS.length)];
+      const [dx, dy, dz] = onSphere(r);
+      return [cx + dx * 0.095, cy + dy * 0.095, face * (thick + Math.abs(dz) * 0.06), 2];
+    }
+    if (pick < 0.44) {
+      // Crust: the round edge and the edge of each bite.
+      const a = r() * Math.PI * 2;
+      const n = Math.floor(r() * 6);
+      const [bx, by, br] = BITES[n] ?? [0, 0, 0.92 + 0.015 * Math.sin(a * 9)];
+      const x = bx + Math.cos(a) * br;
+      const y = by + Math.sin(a) * br;
+      if (n < 3 && Math.hypot(x, y) > 0.92) continue;
+      if (bitten(x, y)) continue;
+      return [x, y, (Math.floor(r() * 5) / 2 - 1) * thick, 1];
+    }
+    const k = 0.92 * Math.sqrt(r());
+    const a = r() * Math.PI * 2;
+    const x = Math.cos(a) * k;
+    const y = Math.sin(a) * k;
+    if (bitten(x, y)) continue;
+    const crumb = Math.sin(x * 13 + 2) * Math.sin(y * 11 + x * 5);
+    return [x, y, face * (thick * (1.25 - 0.3 * k * k) + crumb * 0.015), clamp01(0.22 + crumb * 0.35)];
+  }
+};
+
+/** A mountain drawn as a relief map; the founder's path climbs it to the flag. */
+const slope = (u: number, a: number) => (1 - u) * (1 + 0.17 * Math.sin(3 * a + 1 + u) + 0.09 * Math.sin(5 * a - 4 * u));
+const climb = (u: number) => -0.78 + 1.36 * Math.pow(u, 0.82);
+const summit = (r: Rng): Point => {
+  const pick = r();
+  if (pick < 0.2) {
+    const u = r();
+    const a = u * Math.PI * 4.6 + 0.6;
+    const k = slope(u, a) * 1.02 + 0.015;
+    return [Math.cos(a) * k, climb(u) + 0.02 + (r() - 0.5) * 0.03, Math.sin(a) * k, 2];
+  }
+  if (pick < 0.28) {
+    const h = r();
+    if (r() < 0.3) return [0, 0.58 + h * 0.42, 0, 1];
+    const w = r();
+    return [w * 0.36, 0.86 + (r() * 2 - 1) * 0.13 * (1 - w), 0.03 * Math.sin(w * 7), 2];
+  }
+  const u = Math.floor(Math.pow(r(), 1.35) * 17) / 17;
+  const a = r() * Math.PI * 2;
+  const k = slope(u, a);
+  return [Math.cos(a) * k, climb(u), Math.sin(a) * k, 0.2 + 0.75 * u];
+};
+
+/** A dish on its stand, sending waves of gold. */
+const dish = (r: Rng): Point => {
+  const aim = (x: number, y: number, z: number, w: number): Point => {
+    const c = Math.cos(0.75);
+    const s = Math.sin(0.75);
+    // The bowl opens along +y before it leans toward the sky.
+    return [c * x + s * y - 0.22, -s * x + c * y - 0.12, z, w];
+  };
+  const pick = r();
+  const a = r() * Math.PI * 2;
+  if (pick < 0.46) {
+    const spoke = r() < 0.35;
+    const k = spoke ? r() * 0.8 : (Math.floor(r() * 9) + 1) * (0.8 / 9);
+    const b = spoke ? (Math.floor(r() * 16) / 16) * Math.PI * 2 : a;
+    return aim(Math.cos(b) * k, k * k * 0.55 - 0.1, Math.sin(b) * k, spoke ? 0.3 : 0.35 + k * 0.6);
+  }
+  if (pick < 0.54) return aim(Math.cos(a) * 0.8, 0.252, Math.sin(a) * 0.8, 1);
+  if (pick < 0.62) {
+    const t = r();
+    const b = (Math.floor(r() * 3) / 3) * Math.PI * 2;
+    return aim(Math.cos(b) * 0.72 * (1 - t), 0.2 + t * 0.32, Math.sin(b) * 0.72 * (1 - t), 0.8);
+  }
+  if (pick < 0.66) {
+    const [x, y, z] = onSphere(r);
+    return aim(x * 0.06, 0.54 + y * 0.06, z * 0.06, 2);
+  }
+  if (pick < 0.84) {
+    const ring = Math.floor(r() * 3);
+    const out = 0.24 + ring * 0.17;
+    const open = 0.75 * Math.sqrt(r() < 0.55 ? 1 : r());
+    return aim(Math.cos(a) * Math.sin(open) * out, 0.54 + Math.cos(open) * out, Math.sin(a) * Math.sin(open) * out, 2);
+  }
+  const t = Math.floor(r() * 9) / 8;
+  const b = r() < 0.6 ? (Math.floor(r() * 4) / 4 + 0.125) * Math.PI * 2 : a;
+  const up = r() < 0.6 && b !== a ? r() : t;
+  const k = 0.44 - up * 0.36;
+  return [-0.25 + Math.cos(b) * k, -0.95 + up * 0.7, Math.sin(b) * k, 0.45];
+};
+
+/** An open book with its lines of text and a gold ribbon. */
+const book = (r: Rng): Point => {
+  const H = 0.68;
+  const leaf = (x: number, y: number, layer: number, w: number): Point => {
+    const k = Math.abs(x);
+    const rise = 0.34 * Math.sin(Math.min(1, k / 1.05) * 2.5) * Math.exp(-k * 0.35) - layer * 0.035 * Math.min(1, k * 4);
+    return [x * (1 - layer * 0.004), y, rise - 0.12, w];
+  };
+  const side = r() < 0.5 ? -1 : 1;
+  const pick = r();
+  if (pick < 0.12) return leaf(0.12 + (r() - 0.5) * 0.05, H * 1.16 - r() * H * 2.36, -0.4, 2);
+  if (pick < 0.42) {
+    // Edges of the stacked leaves.
+    const layer = Math.floor(r() * 7);
+    const tone = layer === 0 ? 1 : 0.5;
+    if (r() < 0.45) return leaf(side * 1.02, (r() * 2 - 1) * H, layer, tone);
+    return leaf(side * r() * 1.02, r() < 0.5 ? -H : H, layer, tone);
+  }
+  if (pick < 0.47) return leaf(0, (r() * 2 - 1) * H, 0, 0.9);
+  const row = Math.floor(r() * 13);
+  const y = H * 0.82 - row * 0.092;
+  // The right page opens with a drawing, the left one with a title.
+  if (side > 0 && row < 5) {
+    const a = r() * Math.PI * 2;
+    const k = 0.045 + Math.floor(r() * 4) * 0.055;
+    return leaf(0.58 + Math.cos(a) * k, 0.36 + Math.sin(a) * k, 0, k > 0.2 ? 2 : 0.8);
+  }
+  const long = row === 0 ? 0.5 : row % 5 === 4 ? 0.55 : 1;
+  return leaf(side > 0 ? 0.2 + r() * 0.7 * long : -0.9 + r() * 0.72 * long, y, 0, row === 0 ? 1 : 0.45);
+};
+
+/**
+ * A company in 100 blocks, 5 x 5 x 4. The gold one has left the corner nearest
+ * to the viewer. Most characters outline the three sides in view, one square
+ * per block, so the blocks can be told apart also in the 2D version.
+ */
+const shares = (r: Rng): Point => {
+  const step = 0.34;
+  const half = 0.128;
+  const end = () => (r() < 0.5 ? -half : half);
+  const free = () => (r() * 2 - 1) * half;
+  const place = (at: number[], p: number[], out: number, tone: number): Point => [
+    (at[0] - 2) * step + p[0] + out,
+    (at[1] - 2) * step + p[1] + out,
+    (at[2] - 1.5) * step + p[2] + out,
+    tone,
+  ];
+  const turn = (p: number[], by: number) => [p[(3 - by) % 3], p[(4 - by) % 3], p[(5 - by) % 3]];
+  if (r() < 0.06) return place([4, 4, 3], turn([end(), end(), free()], Math.floor(r() * 3)), 0.24, 2);
+  const at = [Math.floor(r() * 5), Math.floor(r() * 5), Math.floor(r() * 4)];
+  const front = r() < 0.86;
+  const side = Math.floor(r() * 3);
+  if (front) at[side] = side === 2 ? 3 : 4;
+  if (at[0] === 4 && at[1] === 4 && at[2] === 3) return shares(r);
+  if (!front) return place(at, turn([end(), end(), free()], side), 0, 0.15);
+  const border = r() < 0.9;
+  const p = turn([half, border ? end() : free(), free()], side);
+  // The free side of the border runs along either of the two directions.
+  if (border && r() < 0.5) {
+    const [u, v] = [(side + 1) % 3, (side + 2) % 3];
+    [p[u], p[v]] = [p[v], p[u]];
+  }
+  return place(at, p, 0, border ? [0.55, 1, 0.75][side] : 0.2);
+};
+
 const MAKERS: Record<Exclude<ShapeName, "screen">, (r: Rng) => Point> = {
-  orb, brain, city, globe, growth, rocket, spacecraft, chip, quantum,
+  orb, brain, city, globe, growth, rocket, spacecraft, chip, quantum, shares, ticket, lock, pages, trophy, network,
+  cookie, summit, dish, book,
 };
 
 /** An even grid of cells over the whole stage, in random order. */

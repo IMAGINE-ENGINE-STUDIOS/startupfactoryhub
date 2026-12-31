@@ -1,3 +1,4 @@
+import SitePage, { SiteLoading } from "@/components/site/SitePage";
 import { useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,8 +29,6 @@ export default function ReferralRedirect() {
   }, [code, navigate]);
 
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-    </div>
+    <SitePage nav={false} footer={false}><SiteLoading /></SitePage>
   );
 }

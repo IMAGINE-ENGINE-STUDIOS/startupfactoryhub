@@ -239,7 +239,7 @@ export default function TeamChat({ event, team, user }: TeamChatProps) {
           <span className="min-w-0 break-words">Team chat</span>
           <Badge
             variant="secondary"
-            className="shrink-0 border border-teal-300/30 bg-teal-400/10 text-teal-200"
+            className="shrink-0 border border-primary/50 bg-primary/15 text-accent"
           >
             Private to your team
           </Badge>
@@ -249,7 +249,7 @@ export default function TeamChat({ event, team, user }: TeamChatProps) {
         <p className="text-sm text-muted-foreground break-words">
           Talk it through right here — only {team.name} can see this.
           Genius, your team bot, is in the chat too: type{' '}
-          <span className="font-mono text-cyan-200">/help</span> to see
+          <span className="font-mono text-accent">/help</span> to see
           what it can do.
         </p>
 
@@ -267,12 +267,12 @@ export default function TeamChat({ event, team, user }: TeamChatProps) {
             >
               {loading ? (
                 <div className="flex h-full items-center justify-center">
-                  <Loader2 className="h-5 w-5 animate-spin text-cyan-300" />
+                  <Loader2 className="h-5 w-5 animate-spin text-accent" />
                 </div>
               ) : messages.length === 0 ? (
                 <p className="text-sm text-muted-foreground break-words">
                   No messages yet — say hi. Genius is listening: try{' '}
-                  <span className="font-mono text-cyan-200">/help</span>.
+                  <span className="font-mono text-accent">/help</span>.
                 </p>
               ) : (
                 <ul className="space-y-3">
@@ -283,13 +283,13 @@ export default function TeamChat({ event, team, user }: TeamChatProps) {
                         <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs min-w-0">
                           {m.is_bot ? (
                             <>
-                              <Bot className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
-                              <span className="font-semibold text-cyan-200">
+                              <Bot className="h-3.5 w-3.5 shrink-0 text-accent" />
+                              <span className="font-semibold text-accent">
                                 Genius
                               </span>
                               <Badge
                                 variant="secondary"
-                                className="shrink-0 border border-cyan-300/30 bg-cyan-400/10 px-1.5 py-0 text-[10px] text-cyan-200"
+                                className="shrink-0 border border-primary/50 bg-primary/15 px-1.5 py-0 text-xs text-accent"
                               >
                                 BOT
                               </Badge>
@@ -297,7 +297,7 @@ export default function TeamChat({ event, team, user }: TeamChatProps) {
                           ) : (
                             <span
                               className={`font-semibold ${
-                                isMe ? 'text-teal-200' : 'text-foreground'
+                                isMe ? 'text-accent' : 'text-foreground'
                               }`}
                             >
                               {m.author_name || 'Builder'}
@@ -315,7 +315,7 @@ export default function TeamChat({ event, team, user }: TeamChatProps) {
                         </p>
                         <p
                           className={`mt-0.5 text-sm break-words whitespace-pre-wrap ${
-                            m.is_bot ? 'text-cyan-50/90' : ''
+                            m.is_bot ? 'text-foreground' : ''
                           }`}
                         >
                           {m.body}

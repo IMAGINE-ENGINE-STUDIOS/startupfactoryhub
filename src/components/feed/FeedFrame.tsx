@@ -1,8 +1,8 @@
 import { memo, useEffect, useRef, useState, type TouchEvent } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowLeft, ArrowRight, Bookmark, Copy, ExternalLink, FileText, Heart, Linkedin, MessageCircle, MoreHorizontal,
-  Paperclip, Repeat2, Share2, Trash2, Volume2, VolumeX,
+  ArrowLeft, ArrowRight, Bookmark, Copy, ExternalLink, EyeOff, FileText, Heart, Linkedin, MessageCircle, MoreHorizontal,
+  Paperclip, Repeat2, Send, Share2, Trash2, UserPlus, Volume2, VolumeX,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -14,12 +14,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { Meter } from "../dash/DashUI";
 import { hasPicture, postOf, readProse, type FeedEvent, type FeedPost, type FocusItem, type Frame } from "./feedModel";
+import type { Reason } from "./feedRank";
 import { useFeedText, type FeedText } from "./feedText";
 import { useAttendance, usePicks } from "./useFeed";
 
 export interface FrameHandlers {
   userId: string;
   isAdmin: boolean;
+  me: { name: string; avatar: string | null };
+  /** Whether the author can be followed and is not yet. */
+  canFollow: (post: FeedPost) => boolean;
+  onFollow: (userId: string, on: boolean) => void;
+  onHide: (frame: Frame, on: boolean) => void;
+  /** Resolves to whether it was sent. */
+  onComment: (post: FeedPost, text: string) => Promise<boolean>;
   isSaved: (post: FeedPost) => boolean;
   onLike: (post: FeedPost) => void;
   onSave: (post: FeedPost, on: boolean) => void;
@@ -32,6 +40,7 @@ export interface FrameHandlers {
   onOriginal: (post: FeedPost) => void;
   onPicture: (urls: string[], at: number) => void;
   onRoom: (post: FeedPost) => void;
+  onTag: (tag: string) => void;
 }
 
 const siteOf = (url: string) => {
@@ -71,22 +80,49 @@ export function Face({ name, src, className = "h-8 w-8" }: { name: string; src: 
   );
 }
 
-function Author({ post, onPerson }: { post: FeedPost; onPerson: FrameHandlers["onPerson"] }) {
+/** "3h", like everywhere else; older posts show their day. */
+function ago(at: Date, language: string) {
+  const minutes = Math.max(1, Math.round((Date.now() - at.getTime()) / 60_000));
+  const say = new Intl.RelativeTimeFormat(language, { style: "narrow", numeric: "always" });
+  if (minutes < 60) return say.format(-minutes, "minute");
+  if (minutes < 24 * 60) return say.format(-Math.round(minutes / 60), "hour");
+  if (minutes < 7 * 24 * 60) return say.format(-Math.round(minutes / 1440), "day");
+  const year = at.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return at.toLocaleDateString(language, { month: "short", day: "numeric", year });
+}
+
+const reasonText = (reason: Reason, ft: FeedText) => {
+  switch (reason.kind) {
+    case "liked": return ft("whyLiked", { name: reason.name });
+    case "topic": return ft("whyTopic", { topic: ft(reason.topic) });
+    case "connected": return ft("whyConnected");
+    case "popular": return ft("whyPopular");
+    case "voice": return ft("whyVoice");
+    case "soon": return ft("whySoon");
+  }
+};
+
+function Author({ post, handlers: h }: { post: FeedPost; handlers: FrameHandlers }) {
   const { language } = useLanguage();
   const ft = useFeedText();
   const name = post.name || ft("someone");
   const at = new Date(post.created_at);
   return (
     <div className="mb-4 flex min-w-0 items-center gap-2.5 text-sm">
-      <button type="button" onClick={() => onPerson(post.user_id)} className="feed-person">
+      <button type="button" onClick={() => h.onPerson(post.user_id)} className="feed-person">
         <Face name={name} src={post.avatar} />
         <span className="truncate font-medium">{post.shared_post_id ? ft("repostBy", { name }) : name}</span>
       </button>
       {post.official && <OfficialBadge size="sm" />}
       {post.company && post.company !== name && <span className="hidden truncate text-muted-foreground sm:inline">{post.company}</span>}
-      <time dateTime={post.created_at} className="shrink-0 text-muted-foreground">
-        {at.toLocaleDateString(language, { month: "short", day: "numeric" })}
+      <time dateTime={post.created_at} title={at.toLocaleString(language)} className="shrink-0 text-muted-foreground">
+        {ago(at, language)}
       </time>
+      {h.canFollow(post) && (
+        <button type="button" onClick={() => h.onFollow(post.user_id, true)} aria-label={ft("followName", { name })} className="feed-follow">
+          <UserPlus aria-hidden="true" />{ft("follow")}
+        </button>
+      )}
     </div>
   );
 }
@@ -125,7 +161,7 @@ function EventActions({ event, userId, active }: { event: FeedEvent; userId: str
   const canCome = !paid || state?.ticket;
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         {event.external_registration_url ? (
           <a href={event.external_registration_url} target="_blank" rel="noopener noreferrer" className="feed-cta">
             {ft("register")}<ExternalLink aria-hidden="true" />
@@ -212,7 +248,7 @@ function Focus({
             </button>
           )}
           {(frame.kind === "money" || item.path || (item.url && frame.kind !== "ranking")) && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               {frame.kind === "money" && item.post && (
                 <button
                   type="button" aria-pressed={!!saved} className={saved ? "feed-quiet" : "feed-cta"}
@@ -298,8 +334,12 @@ function Clip({ src, active, reel }: { src: string; active: boolean; reel: boole
   );
 }
 
-function Visual({ post, active, onPicture }: { post: FeedPost; active: boolean; onPicture: FrameHandlers["onPicture"] }) {
+function Visual({ post, active, handlers: h }: { post: FeedPost; active: boolean; handlers: FrameHandlers }) {
   const ft = useFeedText();
+  // One tap opens the picture, two like the post.
+  const tap = useRef<number>();
+  const [love, setLove] = useState(0);
+  useEffect(() => () => window.clearTimeout(tap.current), []);
   const video = postVideoUrl(post);
   const image = postImageUrl(post);
   if (video) return <div className="feed-visual"><Clip src={video} active={active} reel={post.post_type === "short"} /></div>;
@@ -308,13 +348,22 @@ function Visual({ post, active, onPicture }: { post: FeedPost; active: boolean; 
     <div className="feed-visual">
       {/* The picture's own light fills the space around it. */}
       <img src={image} alt="" aria-hidden="true" loading="lazy" className="feed-ambient" />
-      <button type="button" aria-label={ft("picture")} onClick={() => onPicture(pictures, 0)} className="relative block w-full">
+      <button type="button" aria-label={ft("picture")} className="relative block w-full"
+        onClick={(e) => {
+          window.clearTimeout(tap.current);
+          if (e.detail === 2) {
+            setLove(love + 1);
+            if (!post.likes.includes(h.userId)) h.onLike(post);
+          } else if (e.detail < 2) tap.current = window.setTimeout(() => h.onPicture(pictures, 0), e.detail ? 280 : 0);
+        }}
+      >
         <img src={image} alt="" loading="lazy" className="feed-media" />
+        {love > 0 && <Heart key={love} aria-hidden="true" className="feed-love" />}
       </button>
       {pictures.length > 1 && (
         <div className="relative mt-2 flex flex-wrap justify-center gap-2 px-4">
           {pictures.slice(1, 6).map((u, i) => (
-            <button key={u} type="button" aria-label={ft("picture")} onClick={() => onPicture(pictures, i + 1)}>
+            <button key={u} type="button" aria-label={ft("picture")} onClick={() => h.onPicture(pictures, i + 1)}>
               <img src={u} alt="" loading="lazy" className="h-14 w-14 rounded object-cover" />
             </button>
           ))}
@@ -341,7 +390,7 @@ function RoomLink({ post, active, onRoom }: { post: FeedPost; active: boolean; o
     : <p className="text-sm text-muted-foreground">{ft("roomOver")}</p>;
 }
 
-function Story({ post, active, onRoom }: { post: FeedPost; active: boolean; onRoom: FrameHandlers["onRoom"] }) {
+function Story({ post, active, onRoom, onTag }: { post: FeedPost; active: boolean } & Pick<FrameHandlers, "onRoom" | "onTag">) {
   const ft = useFeedText();
   const [open, setOpen] = useState(false);
   const { body, tags, links } = readProse(post.content.replace(/^Reposted:\s*/, ""));
@@ -362,7 +411,7 @@ function Story({ post, active, onRoom }: { post: FeedPost; active: boolean; onRo
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="dash-link">{ft(open ? "readLess" : "readMore")}</button>
       )}
       {(links.length > 0 || others.length > 0 || post.room) && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           {post.room && <RoomLink post={post} active={active} onRoom={onRoom} />}
           {links.slice(0, 3).map((u) => (
             <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="feed-quiet">
@@ -374,49 +423,74 @@ function Story({ post, active, onRoom }: { post: FeedPost; active: boolean; onRo
           ))}
         </div>
       )}
-      {tags.length > 0 && <p className="text-sm text-muted-foreground">{tags.slice(0, 6).join(" ")}</p>}
+      {tags.length > 0 && (
+        <p className="flex flex-wrap gap-x-2 text-sm">
+          {tags.slice(0, 6).map((tag) => <button key={tag} type="button" onClick={() => onTag(tag)} className="feed-tag">{tag}</button>)}
+        </p>
+      )}
     </div>
   );
 }
 
 /* ── What a member can do ──────────────────────────────────────────────── */
 
-function Actions({ post, question, handlers: h }: { post: FeedPost; question?: string; handlers: FrameHandlers }) {
+/** Answers without leaving the stream. */
+function Answer({ post, label, handlers: h }: { post: FeedPost; label: string; handlers: FrameHandlers }) {
+  const ft = useFeedText();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    const clean = text.trim();
+    if (!clean || busy) return;
+    setBusy(true);
+    if (await h.onComment(post, clean)) setText("");
+    setBusy(false);
+  };
+  return (
+    <form className="feed-answer" onSubmit={(e) => { e.preventDefault(); send(); }}>
+      <Face name={h.me.name} src={h.me.avatar} className="h-7 w-7" />
+      <input value={text} onChange={(e) => setText(e.target.value)} aria-label={label} placeholder={label} enterKeyHint="send" />
+      {text.trim() && <button type="submit" disabled={busy} aria-label={ft("send")} className="feed-act feed-pop text-accent"><Send /></button>}
+    </form>
+  );
+}
+
+function Actions({ frame, post, question, handlers: h }: { frame: Frame; post: FeedPost; question?: string; handlers: FrameHandlers }) {
   const ft = useFeedText();
   const liked = post.likes.includes(h.userId);
   const saved = h.isSaved(post);
-  const last = post.comments[post.comments.length - 1];
+  const fans = post.likers.filter((p) => p.id !== post.user_id);
+  const others = fans.filter((p) => p.id !== h.userId && p.name);
+  const more = fans.length - 1;
+  const last = post.comments.slice(-2);
   return (
     <div className="feed-foot">
-      <button type="button" onClick={() => h.onTalk(post)} className="feed-answer">
-        {last ? (
-          <>
-            <Face name={last.name} src={last.avatar} className="h-6 w-6" />
-            <span className="min-w-0 truncate"><span className="font-medium text-foreground">{last.name || ft("someone")}</span> {last.content}</span>
-          </>
-        ) : <span className="min-w-0 truncate">{question || ft("answer")}</span>}
-      </button>
-      <div className="flex items-center gap-1">
+      <div className="feed-acts">
         <button type="button" className="feed-act" aria-pressed={liked} aria-label={ft(liked ? "unlike" : "like")} onClick={() => h.onLike(post)}>
           <Heart key={String(liked)} className={cn(liked && "feed-pop fill-current text-accent")} />{post.likes.length > 0 && post.likes.length}
         </button>
         <button type="button" className="feed-act" aria-label={ft("comments")} onClick={() => h.onTalk(post)}>
           <MessageCircle />{post.comments.length > 0 && post.comments.length}
         </button>
-        <button type="button" className="feed-act" aria-pressed={saved} aria-label={ft(saved ? "unsave" : "save")} onClick={() => h.onSave(post, !saved)}>
-          <Bookmark className={cn(saved && "fill-current text-accent")} />
+        <button type="button" className="feed-act" aria-label={ft("repost")} onClick={() => h.onRepost(post)}>
+          <Repeat2 />{post.shares > 0 && post.shares}
         </button>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger className="feed-act" aria-label={ft("share")}><Share2 /></DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuItem onSelect={() => h.onCopy(post)}><Copy className="me-2 h-4 w-4" />{ft("copyLink")}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => h.onLinkedIn(post)}><Linkedin className="me-2 h-4 w-4" />{ft("linkedin")}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => h.onRepost(post)}><Repeat2 className="me-2 h-4 w-4" />{ft("repost")}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <button type="button" className="feed-act ms-auto" aria-pressed={saved} aria-label={ft(saved ? "unsave" : "save")} onClick={() => h.onSave(post, !saved)}>
+          <Bookmark className={cn(saved && "feed-pop fill-current text-accent")} />
+        </button>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger className="feed-act" aria-label={ft("more")}><MoreHorizontal /></DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
+          <DropdownMenuContent align="end">
+            {post.user_id !== h.userId && (
+              <DropdownMenuItem onSelect={() => h.onHide(frame, true)}><EyeOff className="me-2 h-4 w-4" />{ft("notForMe")}</DropdownMenuItem>
+            )}
             <DropdownMenuItem onSelect={() => h.onOriginal(post)}><FileText className="me-2 h-4 w-4" />{ft("original")}</DropdownMenuItem>
             {(post.user_id === h.userId || h.isAdmin) && (
               <DropdownMenuItem onSelect={() => h.onDelete(post)} className="text-destructive"><Trash2 className="me-2 h-4 w-4" />{ft("delete")}</DropdownMenuItem>
@@ -424,6 +498,23 @@ function Actions({ post, question, handlers: h }: { post: FeedPost; question?: s
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {others.length > 0 && (
+        <p className="feed-likers">
+          <span className="flex -space-x-2 rtl:space-x-reverse">{others.slice(0, 3).map((p) => <Face key={p.id} name={p.name} src={p.avatar} className="h-6 w-6 ring-2 ring-background" />)}</span>
+          <span className="min-w-0 truncate">
+            {more > 1 ? ft("likedMany", { name: others[0].name, n: more }) : more === 1 ? ft("likedTwo", { name: others[0].name }) : ft("likedOne", { name: others[0].name })}
+          </span>
+        </p>
+      )}
+      {last.length > 0 && (
+        <button type="button" onClick={() => h.onTalk(post)} className="feed-said">
+          {post.comments.length > 2 && <span className="text-muted-foreground">{ft("allComments", { n: post.comments.length })}</span>}
+          {last.map((c) => (
+            <span key={c.id} className="line-clamp-2"><span className="font-semibold">{c.name || ft("someone")}</span> {c.content}</span>
+          ))}
+        </button>
+      )}
+      <Answer post={post} label={question || ft(last.length ? "answer" : "answerFirst")} handlers={h} />
     </div>
   );
 }
@@ -434,9 +525,9 @@ const SHORT = 5;
 /* ── The frame ─────────────────────────────────────────────────────────── */
 
 function FeedFrame({
-  frame, active, linked, handlers,
+  frame, active, linked, reason, handlers,
 }: {
-  frame: Frame; active: boolean; linked: string | null; handlers: FrameHandlers;
+  frame: Frame; active: boolean; linked: string | null; reason?: Reason | null; handlers: FrameHandlers;
 }) {
   const ft = useFeedText();
   const [at, setAt] = useState(() => Math.max(0, frame.items.findIndex((i) => linked && i.post?.id === linked)));
@@ -474,7 +565,8 @@ function FeedFrame({
       }}
     >
       <header className="feed-head">
-        {frame.post && <Author post={frame.post} onPerson={handlers.onPerson} />}
+        {reason && <p className="feed-why">{reasonText(reason, ft)}</p>}
+        {frame.post && <Author post={frame.post} handlers={handlers} />}
         <div className="flex items-start justify-between gap-4">
           <h2 className={cn("feed-title", title.length > 48 && "feed-title-long")}>
             {title}
@@ -508,11 +600,11 @@ function FeedFrame({
         </>
       ) : (
         <>
-          <div className="feed-main"><Story post={frame.post!} active={seen} onRoom={handlers.onRoom} /></div>
-          {pictured && <Visual post={frame.post!} active={active} onPicture={handlers.onPicture} />}
+          <div className="feed-main"><Story post={frame.post!} active={seen} onRoom={handlers.onRoom} onTag={handlers.onTag} /></div>
+          {pictured && <Visual post={frame.post!} active={active} handlers={handlers} />}
         </>
       )}
-      {post && <Actions post={post} question={picks.picks ? undefined : frame.question} handlers={handlers} />}
+      {post && <Actions frame={frame} post={post} question={picks.picks ? undefined : frame.question} handlers={handlers} />}
     </article>
   );
 }
