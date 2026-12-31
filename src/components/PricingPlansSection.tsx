@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import CodeModel from "@/components/about/CodeModel";
 import InvestorPriority from "@/components/InvestorPriority";
+import CodeRain from "@/components/site/CodeRain";
 import PlanBrochureOverlay, { type PlanOverlayKind } from "@/components/PlanBrochureOverlay";
 // One 3D render per plan, all from the same scene kit in the brand's colors.
 // The AI plans show one cube of code that grows with the plan's credits.
@@ -205,15 +206,15 @@ const acceleratorMemberships: {
   },
 ];
 
-/** The 3D model beside the plans; each tab turns it into another one. */
-const PLAN_SHAPES = ["rocket", "brain", "city", "growth", "globe"] as const;
+/** The 3D model beside the plans; each tab turns it into another one, but the investors' tab, which has a rain of currency symbols. */
+const PLAN_SHAPES = ["rocket", "brain", "city", "growth"] as const;
 type PlanTabKey = "featured" | "ai" | "startup" | "accelerator" | "investor";
-const PLAN_TABS: { key: PlanTabKey; label: string; shape: (typeof PLAN_SHAPES)[number] }[] = [
+const PLAN_TABS: { key: PlanTabKey; label: string; shape?: (typeof PLAN_SHAPES)[number] }[] = [
   { key: "featured", label: "Get Started", shape: "rocket" },
   { key: "ai", label: "Genius AI Plans", shape: "brain" },
   { key: "startup", label: "Startup, Student & Advisor", shape: "city" },
   { key: "accelerator", label: "Accelerators & Programs", shape: "growth" },
-  { key: "investor", label: "Investors & Funds", shape: "globe" },
+  { key: "investor", label: "Investors & Funds" },
 ];
 
 const PricingPlansSection = () => {
@@ -223,6 +224,7 @@ const PricingPlansSection = () => {
   const [checkoutKey, setCheckoutKey] = useState<string | null>(null);
   /** Which plan brochure flipbook is open as a popup over this page. */
   const [planTab, setPlanTab] = useState<PlanTabKey>("featured");
+  const planShape = PLAN_TABS.find((tb) => tb.key === planTab)?.shape;
   const [planOverlay, setPlanOverlay] = useState<PlanOverlayKind | null>(null);
 
   const handleSubscribe = async (key: string, priceId: string) => {
@@ -441,73 +443,80 @@ const PricingPlansSection = () => {
 
   return (
     <section id="plans" className="relative overflow-hidden border-t border-border bg-background pt-16 sm:pt-24">
-      <div className="container mx-auto px-4 sm:px-6">
-        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16">
-          <div>
-            <p className="font-display text-lg font-semibold text-accent">Founders pitch into $1.5B+ in network capital</p>
-            <h2 className="mt-4 font-display text-[clamp(2.2rem,4.6vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance">
-              Choose Your Path to Growth
-            </h2>
-            <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Genius AI plans to power your workflow, and accelerator programs to take your venture global.
-            </p>
-          </div>
-          <CodeModel
-            shapes={PLAN_SHAPES}
-            active={PLAN_TABS.find((tb) => tb.key === planTab)!.shape}
-            className="h-[18rem] sm:h-[24rem] lg:h-[30rem]"
-          />
-        </div>
-
-        <div className="mt-8">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-5">
-            <div className="flex flex-wrap gap-x-7 gap-y-1">
-              {PLAN_TABS.map((tb) => (
-                <button
-                  key={tb.key}
-                  type="button"
-                  aria-pressed={planTab === tb.key}
-                  onClick={() => setPlanTab(tb.key)}
-                  className={`-mb-px min-h-[48px] border-b-2 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
-                    planTab === tb.key
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {tb.label}
-                </button>
-              ))}
+      {planTab === "investor" && (
+        <CodeRain rain="money" className="absolute inset-0 h-full w-full" />
+      )}
+      <div className="relative">
+        {planTab === "investor" && (
+          <div className="pointer-events-none absolute inset-x-0 -top-24 bottom-0 bg-gradient-to-r from-background/85 via-background/60 to-background/30 lg:via-background/50 lg:via-45% lg:to-transparent lg:to-75%" />
+        )}
+        <div className="container relative mx-auto px-4 sm:px-6">
+          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16">
+            <div>
+              <p className="font-display text-lg font-semibold text-accent">Founders pitch into $1.5B+ in network capital</p>
+              <h2 className="mt-4 font-display text-[clamp(2.2rem,4.6vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-balance">
+                Choose Your Path to Growth
+              </h2>
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Genius AI plans to power your workflow, and accelerator programs to take your venture global.
+              </p>
             </div>
-            {(planTab === "featured" || planTab === "startup") && (
-              <div className="mb-3 inline-flex rounded-lg border border-border p-1">
-                {(["monthly", "yearly"] as const).map((mode) => (
+            {/* The box keeps its height without a model, so the tabs don't move under the pointer. */}
+            <div className="h-[18rem] sm:h-[24rem] lg:h-[30rem]">
+              {planShape && <CodeModel shapes={PLAN_SHAPES} active={planShape} className="h-full" />}
+            </div>
+          </div>
+
+          <div className="mt-8">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-5">
+              <div className="flex flex-wrap gap-x-7 gap-y-1">
+                {PLAN_TABS.map((tb) => (
                   <button
-                    key={mode}
+                    key={tb.key}
                     type="button"
-                    aria-pressed={billing === mode}
-                    onClick={() => setBilling(mode)}
-                    className={`min-h-[40px] rounded-md px-4 text-sm font-medium transition-colors ${
-                      billing === mode ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                    aria-pressed={planTab === tb.key}
+                    onClick={() => setPlanTab(tb.key)}
+                    className={`-mb-px min-h-[48px] border-b-2 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                      planTab === tb.key
+                        ? "border-primary text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {mode === "monthly" ? "Monthly" : "Yearly · save 10%"}
+                    {tb.label}
                   </button>
                 ))}
               </div>
+              {(planTab === "featured" || planTab === "startup") && (
+                <div className="mb-3 inline-flex rounded-lg border border-border p-1">
+                  {(["monthly", "yearly"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={billing === mode}
+                      onClick={() => setBilling(mode)}
+                      className={`min-h-[40px] rounded-md px-4 text-sm font-medium transition-colors ${
+                        billing === mode ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {mode === "monthly" ? "Monthly" : "Yearly · save 10%"}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {planTab === "startup" && (
+              <p className="pb-8 max-w-2xl text-muted-foreground">
+                Subscriptions for startups, students and advisors in the ecosystem — community, workspace, global office access and the dedicated Venture Advisor membership.
+              </p>
             )}
+            {planTab === "accelerator" && (
+              <p className="pb-8 max-w-2xl text-muted-foreground">
+                For accelerators, incubators and innovation programs — memberships plus the MVP Program and Accelerator-as-a-Service.
+              </p>
+            )}
+
           </div>
-
-          {planTab === "startup" && (
-            <p className="pb-8 max-w-2xl text-muted-foreground">
-              Subscriptions for startups, students and advisors in the ecosystem — community, workspace, global office access and the dedicated Venture Advisor membership.
-            </p>
-          )}
-          {planTab === "accelerator" && (
-            <p className="pb-8 max-w-2xl text-muted-foreground">
-              For accelerators, incubators and innovation programs — memberships plus the MVP Program and Accelerator-as-a-Service.
-            </p>
-          )}
-
         </div>
       </div>
 
