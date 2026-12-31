@@ -68,5 +68,5 @@ jobs:
       - name: Connect and deploy the site's function
         run: |
           URL=$(python -c "import modal; print(modal.Function.from_name('sfh-video-engine', 'start').get_web_url())")
-          supabase secrets set --project-ref "$PROJECT" VIDEO_ENGINE_URL="$URL" VIDEO_ENGINE_KEY="$VIDEO_ENGINE_KEY"
+          supabase secrets set --yes --project-ref "$PROJECT" VIDEO_ENGINE_URL="$URL" VIDEO_ENGINE_KEY="$VIDEO_ENGINE_KEY"
           supabase functions deploy generate-video --no-verify-jwt --yes --project-ref "$PROJECT"
