@@ -43,7 +43,7 @@ jobs:
           python-version: "3.12"
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0 # "latest" asks GitHub each time and can hit its limit
       - name: Test
         run: node --test supabase/functions/generate-video/rules.test.mjs
       # Goes away with the branch above: demo accounts have 5 credits a day.
