@@ -2,6 +2,7 @@
 .dash-shell {
   --dash-rail: 15rem;
   --dash-top: 102px; /* two rows of header icons on phones */
+  --card: var(--background); /* panels are the page itself, split by hairlines */
   min-height: 100vh;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
@@ -33,7 +34,7 @@
 .dash-icons > .fixed button {
   background: transparent; border-color: transparent; box-shadow: none; backdrop-filter: none; transform: none;
 }
-.dash-icons > .fixed button:hover { background: hsl(var(--primary) / 0.12); }
+.dash-icons > .fixed button:hover { background: hsl(var(--neon-purple) / 0.14); }
 
 .dash-item {
   display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.25rem; padding-inline: 1.125rem;
@@ -41,11 +42,15 @@
 }
 /* Every section of the menu in sight on a laptop. */
 @media (min-width: 1024px) and (max-height: 1000px) { .dash-rail .dash-item { min-height: 1.9375rem; } }
-.dash-item:hover { background: hsl(var(--primary) / 0.08); color: hsl(var(--foreground)); }
-.dash-item[aria-current="page"] { background: hsl(var(--primary) / 0.14); color: hsl(var(--foreground)); font-weight: 600; }
+.dash-item:hover { color: hsl(var(--foreground)); }
+.dash-item[aria-current="page"] {
+  color: hsl(var(--foreground)); font-weight: 600;
+  background: linear-gradient(90deg, hsl(var(--neon-purple) / 0.22), transparent); box-shadow: inset 2px 0 0 hsl(var(--neon-purple));
+}
+[dir="rtl"] .dash-item[aria-current="page"] { background: linear-gradient(-90deg, hsl(var(--neon-purple) / 0.22), transparent); box-shadow: inset -2px 0 0 hsl(var(--neon-purple)); }
 .dash-item[aria-current="page"] svg { color: hsl(var(--accent)); }
 .dash-shell :is(.dash-item, .dash-dock button, .dash-vital):focus-visible, .dash-sheet .dash-item:focus-visible {
-  outline: 2px solid hsl(var(--primary)); outline-offset: -2px;
+  outline: 2px solid hsl(var(--neon-purple)); outline-offset: -2px;
 }
 
 .dash-dock {
@@ -57,7 +62,7 @@
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem;
   min-width: 0; height: 3.75rem; font-size: 0.6875rem; color: hsl(var(--muted-foreground));
 }
-.dash-dock button[aria-current="page"] { color: hsl(var(--foreground)); font-weight: 600; }
+.dash-dock button[aria-current="page"] { box-shadow: inset 0 2px 0 hsl(var(--neon-purple)); color: hsl(var(--foreground)); font-weight: 600; }
 .dash-dock button[aria-current="page"] svg { color: hsl(var(--accent)); }
 @media (min-width: 1024px) { .dash-dock { display: none; } }
 
@@ -68,13 +73,11 @@
 .dash-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 1.125rem; }
 .dash-panel-head h2 { font-family: Sora, Manrope, sans-serif; font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em; }
 .dash-link {
-  min-height: 1.75rem; font-size: 0.875rem; font-weight: 600; color: hsl(var(--accent));
-  text-decoration: underline; text-decoration-color: hsl(var(--accent) / 0.4); text-underline-offset: 5px;
+  min-height: 1.75rem; font-size: 0.875rem; font-weight: 600; color: hsl(var(--neon-purple));
+  text-decoration: underline; text-decoration-color: hsl(var(--neon-purple) / 0.45); text-underline-offset: 5px;
 }
 .dash-link:hover { text-decoration-color: currentColor; }
-.dash-link:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
-/* The emerald is too pale for small text on white. */
-html:not(.dark) .dash-panel .dash-link { color: hsl(160 84% 27%); }
+.dash-link:focus-visible { outline: 2px solid hsl(var(--neon-purple)); outline-offset: 3px; }
 
 .dash-vital { display: block; width: 100%; text-align: start; }
 .dash-vital:hover { background: hsl(var(--secondary)); }
@@ -82,14 +85,15 @@ html:not(.dark) .dash-panel .dash-link { color: hsl(160 84% 27%); }
 .dash-bar-none { background: hsl(var(--border)); }
 .dash-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding-block: 0.75rem; text-align: start; }
 .dash-row + .dash-row, li + li > .dash-row { border-top: 1px solid hsl(var(--border)); }
-button.dash-row:hover { color: hsl(var(--accent)); }
-button.dash-row:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+button.dash-row:hover { color: hsl(var(--neon-purple)); }
+button.dash-row:focus-visible { outline: 2px solid hsl(var(--neon-purple)); outline-offset: 2px; }
 
 /* Tabs that are not redesigned yet already lose the glow and the gradients. */
 .dash-pane { padding: 1rem; }
 @media (min-width: 768px) { .dash-pane { padding: 1.5rem; } }
 .dash-pane .tech-card, .dash-pane .tech-card:hover {
-  background: hsl(var(--card)); border: 1px solid hsl(var(--border)); box-shadow: none;
+  background: linear-gradient(90deg, hsl(var(--neon-purple) / 0.8), hsl(var(--primary) / 0.5) 45%, transparent) 0 0 / 100% 1px no-repeat;
+  border: 0; border-radius: 0; box-shadow: none;
 }
 /* A redesigned tab inside .dash-pane runs edge to edge. */
 .dash-pane:has(> [data-state="active"] > .dash-edge) { padding: 0; }

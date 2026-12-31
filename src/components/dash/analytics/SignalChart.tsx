@@ -59,13 +59,13 @@ export default function SignalChart({ points, before, marks, period, label }: Pr
     let last = 0;
     let moveFrom: number[] | null = null;
     let moveStart = 0;
-    let ink = { line: "", quiet: "", text: "", ground: "" };
+    let ink = { line: "", quiet: "", text: "", ground: "", before: "" };
     let rain: { char: number; head: number; speed: number }[] = [];
 
     const readInk = () => {
       const css = getComputedStyle(box);
       const v = (name: string) => css.getPropertyValue(name).trim();
-      ink = { line: v("--primary"), quiet: v("--border"), text: v("--muted-foreground"), ground: v("--card") };
+      ink = { line: v("--primary"), quiet: v("--border"), text: v("--muted-foreground"), ground: v("--card"), before: v("--neon-purple") };
     };
     const measure = () => {
       const r = box.getBoundingClientRect();
@@ -135,8 +135,8 @@ export default function SignalChart({ points, before, marks, period, label }: Pr
       ctx.lineJoin = ctx.lineCap = "round";
       if (old) {
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = `hsl(${ink.text})`;
-        ctx.globalAlpha = 0.6;
+        ctx.strokeStyle = `hsl(${ink.before})`;
+        ctx.globalAlpha = 0.8;
         path(old);
         ctx.globalAlpha = 1;
       }

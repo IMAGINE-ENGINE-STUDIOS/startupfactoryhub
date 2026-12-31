@@ -498,7 +498,7 @@ export default function Auth() {
 
 
                   {role === 'startup' && (
-                    <div className="rounded-lg border border-border bg-background p-3 space-y-2">
+                    <div className="py-1">
                       <label htmlFor="vzla-rebuild" className="flex items-start gap-3 cursor-pointer">
                         <input
                           id="vzla-rebuild"
@@ -517,7 +517,7 @@ export default function Auth() {
                     </div>
                   )}
 
-                  <div className="rounded-lg border border-border bg-background p-3 space-y-2">
+                  <div className="py-1">
                     <label htmlFor="mvp-program" className="flex items-start gap-3 cursor-pointer">
                       <input
                         id="mvp-program"
@@ -535,7 +535,7 @@ export default function Auth() {
                     </label>
                   </div>
 
-                  <div className="rounded-lg border border-border bg-background p-3 space-y-2">
+                  <div className="py-1">
                     <label htmlFor="accelerated-fundraising" className="flex items-start gap-3 cursor-pointer">
                       <input
                         id="accelerated-fundraising"
