@@ -83,9 +83,9 @@ export const TOOLS: DeskTool[] = [
   {
     id: "modeler-3d",
     title: "3D Modeler",
-    tagline: "Turn one photo into a real 3D model.",
-    capabilities: ["One photo in, a 3D file (GLB) out", "Made by the open-source TRELLIS 2 engine", "See it in 3D and in AR right here"],
-    about: "One photo in, a real 3D model out, made by the open-source TRELLIS 2 engine.",
+    tagline: "Turn words or a photo into a real 3D model.",
+    capabilities: ["Describe an object or start from a photo", "See it in 3D here and in your room with AR", "Download it for 3D programs or 3D printing"],
+    about: "Describe an object or bring a photo, and get a real 3D model you can turn, print or place in your room.",
     shape: "spacecraft",
     Tool: Modeler3D,
   },
