@@ -185,6 +185,38 @@ class Engine:
                 f.unlink(missing_ok=True)
 
     @modal.method()
+    def compare(self, name: str, prompt: str) -> dict:
+        """Temporary: why do some colors come out too dark?"""
+        import io
+        import struct
+
+        import numpy as np
+        from PIL import Image
+
+        def light(im):
+            a = np.asarray(im.convert("RGB").resize((512, 512), 0)) / 255
+            return a, a @ [.2126, .7152, .0722]
+
+        deadline = time.time() + JOB_SECONDS - 60
+        files = {"png": self.run_graph(text_to_image(prompt, 7, f"{name}-photo"), deadline).read_bytes()}
+        Path(COMFY, "input", f"{name}.png").write_bytes(files["png"])
+        a, l = light(Image.open(io.BytesIO(files["png"])))
+        seen = (a.max(2) - a.min(2) > .08) | (l < .45)
+        print("COMPARE", name, "picture", np.percentile(l[seen], [5, 25, 50, 75, 95]).round(2))
+        for weights in ["trellis_2_int8_convrot", "trellis_2_bf16"]:
+            for seed in [1, 2]:
+                began = time.time()
+                glb = self.run_graph(image_to_model(f"{name}.png", "standard", seed, name, weights + ".safetensors"), deadline).read_bytes()
+                files[f"{weights}-{seed}.glb"] = glb
+                n = struct.unpack("<I", glb[12:16])[0]
+                j = json.loads(glb[20:20 + n])
+                view = j["bufferViews"][j["images"][0]["bufferView"]]
+                at = 28 + n + view.get("byteOffset", 0)
+                _, l = light(Image.open(io.BytesIO(glb[at:at + view["byteLength"]])))
+                print("COMPARE", name, weights, seed, np.percentile(l, [5, 25, 50, 75, 95]).round(2), round(time.time() - began), "s")
+        return files
+
+    @modal.method()
     def trial(self, name: str, prompt: str, tier: str) -> dict:
         """One model for whoever is testing the engine, without the site."""
         import torch
@@ -238,3 +270,13 @@ def trial(out: str = "trial"):
         Path(out, f"{name}.png").write_bytes(made["png"])
         total = round(time.time() - started)
         print(f"TRIAL {name} {tier}: {len(made['glb']) / 1e6:.1f} MB, {made['seconds']}, {total}s in all, {made['gpu']}")
+
+
+@app.local_entrypoint()
+def compare(out: str = "trial"):
+    Path(out).mkdir(exist_ok=True)
+    for name, prompt in [("robot", "a six-wheeled delivery robot with an emerald green body and gold details"),
+                         ("stove", "a modular electric camping stove, red enamel body with steel plates"),
+                         ("bottle", "a perfume bottle shaped like a crystal, pale blue with a gold cap")]:
+        for file, data in Engine().compare.remote(name, prompt).items():
+            Path(out, f"{name}-{file}" if "." in file else f"{name}.{file}").write_bytes(data)
