@@ -139,39 +139,66 @@ class Engine:
     @modal.method()
     def generate(self, job: dict):
         started = time.time()
-        deadline = started + JOB_SECONDS - 60
         name = job["id"]
 
         def tell(action: str, **more):
             send(job["callback"], json.dumps({"action": action, "jobId": name, **more}).encode(),
                  {"Content-Type": "application/json", "x-engine-key": os.environ["MODEL3D_ENGINE_KEY"]})
 
-        made: list[Path] = []
+        def deliver_drawing(png: bytes):
+            send(job["imageUploadUrl"], png, {"Content-Type": "image/png"}, method="PUT")
+
         try:
-            seed = secrets.randbelow(2**32)
-            photo = Path(COMFY, "input", f"{name}.png")
-            made.append(photo)
-            if job.get("prompt"):
-                tell("progress", step="drawing")
-                drawn = self.run_graph(text_to_image(job["prompt"], seed, f"{name}-photo"), deadline)
-                made.append(drawn)
-                photo.write_bytes(drawn.read_bytes())
-                send(job["imageUploadUrl"], photo.read_bytes(), {"Content-Type": "image/png"}, method="PUT")
-            else:
+            photo = None
+            if not job.get("prompt"):
                 with urllib.request.urlopen(job["imageUrl"], timeout=60) as answer:
-                    photo.write_bytes(answer.read())
-            tell("progress", step="modeling")
-            glb = self.run_graph(image_to_model(photo.name, job["tier"], seed, name), deadline)
-            made.append(glb)
+                    photo = answer.read()
+            glb = self.build(name, job["tier"], job.get("prompt"), photo, lambda step: tell("progress", step=step), deliver_drawing)
             tell("progress", step="saving")
-            send(job["modelUploadUrl"], glb.read_bytes(), {"Content-Type": "model/gltf-binary"}, method="PUT")
+            send(job["modelUploadUrl"], glb, {"Content-Type": "model/gltf-binary"}, method="PUT")
             tell("complete", seconds=round(time.time() - started))
         except Exception as error:
             print(f"job {name} failed: {error}")
             tell("fail", error=str(error)[:300], seconds=round(time.time() - started))
+
+    def build(self, name: str, tier: str, prompt: str | None, photo: bytes | None, step, drawing) -> bytes:
+        """Words or a photo in, the GLB out. `step` hears what is going on and
+        `drawing` gets the picture made from the words."""
+        deadline = time.time() + JOB_SECONDS - 60
+        seed = secrets.randbelow(2**32)
+        source = Path(COMFY, "input", f"{name}.png")
+        made = [source]
+        try:
+            if prompt:
+                step("drawing")
+                drawn = self.run_graph(text_to_image(prompt, seed, f"{name}-photo"), deadline)
+                made.append(drawn)
+                photo = drawn.read_bytes()
+                drawing(photo)
+            source.write_bytes(photo)
+            step("modeling")
+            glb = self.run_graph(image_to_model(source.name, tier, seed, name), deadline)
+            made.append(glb)
+            return glb.read_bytes()
         finally:
             for f in made:
                 f.unlink(missing_ok=True)
+
+    @modal.method()
+    def trial(self, name: str, prompt: str, tier: str) -> dict:
+        """One model for whoever is testing the engine, without the site."""
+        import torch
+
+        times, pictures, clock = {}, [], [time.time(), None]
+
+        def step(now):
+            if clock[1]:
+                times[clock[1]] = round(time.time() - clock[0], 1)
+            clock[:] = [time.time(), now]
+
+        glb = self.build(name, tier, prompt, None, step, pictures.append)
+        step(None)
+        return {"glb": glb, "png": pictures[0], "seconds": times, "gpu": torch.cuda.get_device_name(0)}
 
 
 @app.function(image=web_image, secrets=[key], cpu=0.25, memory=256, scaledown_window=30)
@@ -194,3 +221,20 @@ def web():
         return {"ok": True}
 
     return api
+
+
+@app.local_entrypoint()
+def trial(out: str = "trial"):
+    """`modal run app.py` makes two real models and saves them in `out`."""
+    Path(out).mkdir(exist_ok=True)
+    engine = Engine()
+    for name, tier, prompt in [
+        ("robot", "standard", "a six-wheeled delivery robot with an emerald green body and gold details"),
+        ("satelite", "high", "un satélite compacto con los paneles solares desplegados"),
+    ]:
+        started = time.time()
+        made = engine.trial.remote(name, prompt, tier)
+        Path(out, f"{name}.glb").write_bytes(made["glb"])
+        Path(out, f"{name}.png").write_bytes(made["png"])
+        total = round(time.time() - started)
+        print(f"TRIAL {name} {tier}: {len(made['glb']) / 1e6:.1f} MB, {made['seconds']}, {total}s in all, {made['gpu']}")

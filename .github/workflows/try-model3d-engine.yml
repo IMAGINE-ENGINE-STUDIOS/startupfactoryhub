@@ -1,0 +1,43 @@
+# Makes two real 3D models with the engine of a branch before it is published,
+# without touching the site. It costs a few cents of Modal each time. The
+# models are kept as the run's artifact "models".
+name: Try 3D engine
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - "modal/model3d/**"
+      - ".github/workflows/try-model3d-engine.yml"
+
+permissions:
+  contents: read
+
+concurrency: try-model3d-engine
+
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check that the Modal token is saved
+        run: test -n "$MODAL_TOKEN_ID" && test -n "$MODAL_TOKEN_SECRET" || { echo "::error::Save the GitHub secrets MODAL_TOKEN_ID and MODAL_TOKEN_SECRET first."; exit 1; }
+      - name: Make two models
+        run: |
+          pip install --quiet modal==1.7.1 fastapi==0.115.6
+          # The app needs its key to exist; a key in use is left alone.
+          modal secret create sfh-model3d-key MODEL3D_ENGINE_KEY="$(openssl rand -hex 32)" > /dev/null 2>&1 || true
+          cd modal/model3d
+          modal run app.py --out trial
+      - uses: actions/upload-artifact@v4
+        with:
+          name: models
+          path: modal/model3d/trial
+          retention-days: 14
