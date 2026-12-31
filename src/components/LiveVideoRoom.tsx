@@ -1195,7 +1195,7 @@ function LiveVideoRoomInner({ name, identity, entry }: { name: string; identity?
       <LocalPublisher cam={cam} mic={camMode ? false : mic} onBlocked={(what) => { if (what === 'cam') setCam(false); else setMic(false); setNotice(t('room.blocked')); }} />
       {camMode && <CamFlipBridge register={(fn) => { flipRef.current = fn; }} />}
       <ScreenPublisher on={shareOn} onStream={onShareStream} onEnd={stopShare} onFail={() => setNotice(t('room.n.shareFailed'))} />
-      <BackgroundApplier choice={bg} cam={cam} />
+      <BackgroundApplier choice={bg} cam={cam} onFail={() => { setBg({ kind: 'none' }); setNotice(t('room.n.bgFailed')); }} />
       <PeerCount onCount={setPeerCount} />
       {body}
       <RoomAudioRenderer />
