@@ -7,7 +7,7 @@
 .dash-sections button { flex-shrink: 0; min-height: 2.5rem; padding-inline: 0.75rem; border-radius: 0.375rem; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
 .dash-sections button:hover { color: hsl(var(--foreground)); }
 .dash-sections button:disabled { opacity: 0.45; }
-.dash-sections button[aria-current] { background: hsl(var(--primary) / 0.14); color: hsl(var(--foreground)); font-weight: 600; }
+.dash-sections button[aria-current] { background: hsl(var(--neon-purple) / 0.14); color: hsl(var(--foreground)); font-weight: 600; }
 
 .dash-button {
   display: inline-flex; min-height: 2.625rem; align-items: center; padding-inline: 1.25rem; border-radius: 0.5rem;
@@ -16,8 +16,8 @@
 .dash-button:hover { background: hsl(var(--foreground)); color: hsl(var(--background)); }
 .dash-button:disabled { opacity: 0.5; pointer-events: none; }
 .dash-choice { min-height: 2.5rem; padding-inline: 0.875rem; border: 1px solid hsl(var(--border)); border-radius: 0.5rem; font-size: 0.875rem; }
-.dash-choice:hover { border-color: hsl(var(--primary)); }
-.dash-choice[aria-pressed="true"] { border-color: hsl(var(--primary)); background: hsl(var(--primary) / 0.16); font-weight: 600; }
+.dash-choice:hover { border-color: hsl(var(--neon-purple)); }
+.dash-choice[aria-pressed="true"] { border-color: hsl(var(--neon-purple)); background: hsl(var(--neon-purple) / 0.16); font-weight: 600; }
 .dash-input {
   width: 100%; min-height: 2.75rem; padding: 0.625rem 0.75rem; border: 1px solid hsl(var(--border)); border-radius: 0.5rem;
   background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 1rem; line-height: 1.5;
@@ -25,7 +25,7 @@
 @media (min-width: 640px) { .dash-input { font-size: 0.9375rem; } }
 .dash-input::placeholder { color: hsl(var(--muted-foreground)); opacity: 0.7; }
 .dash-input[aria-invalid="true"] { border-color: hsl(var(--destructive)); }
-.dash-profile :is(.dash-button, .dash-choice, .dash-input, .dash-sections button):focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 1px; }
+.dash-profile :is(.dash-button, .dash-choice, .dash-input, .dash-sections button):focus-visible { outline: 2px solid hsl(var(--neon-purple)); outline-offset: 1px; }
 
 /* Fixed, not sticky: overflow-x on html, body and #root stops sticky. */
 .dash-savebar {

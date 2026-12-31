@@ -25,7 +25,7 @@ function Calendar({
         nav: "space-x-1 flex items-center",
         nav_button: cn(
           buttonVariants({ variant: "outline" }),
-          "h-8 w-8 bg-background/50 p-0 hover:bg-accent hover:text-accent-foreground border-border/50 transition-colors"
+          "h-8 w-8 bg-background/50 p-0 hover:bg-neon/15 hover:text-foreground border-border/50 transition-colors"
         ),
         nav_button_previous: "absolute left-1",
         nav_button_next: "absolute right-1",
@@ -43,12 +43,12 @@ function Calendar({
         ),
         day: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-10 w-10 p-0 font-normal aria-selected:opacity-100 hover:bg-accent hover:text-accent-foreground transition-colors rounded-md"
+          "h-10 w-10 p-0 font-normal aria-selected:opacity-100 hover:bg-neon/15 hover:text-foreground transition-colors rounded-md"
         ),
         day_range_end: "day-range-end",
         day_selected:
           "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground font-semibold shadow-sm",
-        day_today: "bg-accent text-accent-foreground font-semibold ring-1 ring-primary/30",
+        day_today: "font-semibold ring-1 ring-neon",
         day_outside:
           "day-outside text-muted-foreground/50 opacity-50 aria-selected:bg-primary/30 aria-selected:text-muted-foreground aria-selected:opacity-30",
         day_disabled: "text-muted-foreground/30 opacity-50 cursor-not-allowed",

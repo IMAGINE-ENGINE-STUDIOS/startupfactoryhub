@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>/{}[]=+*#%&$";
 const TONES = ["#0b5f45", "#0f8a63", "#10b981", "#5eead4", "#d5fff2"];
+/** The name starts in neon purple and turns emerald. */
+const VIOLET = ["#4b1f73", "#7a35b8", "#a84df0", "#c98bff", "#f0e0ff"];
 const GOLD = "#ffae4d";
 const FRAME_MS = 66;
 
@@ -71,13 +73,13 @@ export default function CodeWordmark({ lines, narrowLines, className = "" }: { l
       const px = Math.ceil(cell * 1.35 * ratio);
       atlas = document.createElement("canvas");
       atlas.width = px * GLYPHS.length;
-      atlas.height = px * (TONES.length + 1);
+      atlas.height = px * (TONES.length * 2 + 1);
       const stamp = atlas.getContext("2d");
       if (!stamp) return;
       stamp.font = `700 ${px * 0.95}px ui-monospace, Menlo, Consolas, monospace`;
       stamp.textAlign = "center";
       stamp.textBaseline = "middle";
-      [...TONES, GOLD].forEach((color, row) => {
+      [...TONES, ...VIOLET, GOLD].forEach((color, row) => {
         stamp.fillStyle = color;
         [...GLYPHS].forEach((glyph, i) => stamp.fillText(glyph, (i + 0.5) * px, (row + 0.55) * px));
       });
@@ -100,7 +102,9 @@ export default function CodeWordmark({ lines, narrowLines, className = "" }: { l
         const behind = fall < 0 ? fall + 1 : fall;
         const light = still ? 0.5 + c.seed * 0.3 : Math.max(0.36 + c.seed * 0.32, 1 - behind * 5);
         const near = Math.hypot(c.x - pointer.x, c.y - pointer.y) < 46 + c.seed * 26;
-        const tone = near ? TONES.length : Math.min(TONES.length - 1, Math.floor(light * TONES.length));
+        const step = Math.min(TONES.length - 1, Math.floor(light * TONES.length));
+        const violet = c.seed > (c.x / width) * 1.9 - 0.25;
+        const tone = near ? TONES.length * 2 : violet ? step + TONES.length : step;
         ctx.drawImage(atlas, c.glyph * px, tone * px, px, px, c.x * ratio, c.y * ratio, px, px);
       }
     };
