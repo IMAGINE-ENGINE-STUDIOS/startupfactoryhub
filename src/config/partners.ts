@@ -12,15 +12,18 @@ export interface Partner {
   logoChip?: boolean;
   /** Brochure group (founder, 2026-12-18): "benefit" partners give founders
    *  tangible benefits (descuentos, créditos, herramientas gratuitas);
-   *  "network" partners are referral partners. */
-  group?: "benefit" | "network";
+   *  "network" partners are referral partners. "ecosystem" (founder,
+   *  2027-01-01): ecosystem resources / referral network — external
+   *  institutions SFH directs founders to (DIU, APEX Accelerators, NASA);
+   *  NOT partners or collaborators, never labeled as such. */
+  group?: "benefit" | "network" | "ecosystem";
 }
 
 export const PARTNERS: Partner[] = [
-  { name: "NASA", logo: "/partners/nasa-logo.png", tier: "Space Agency", group: "benefit" },
-  { name: "NASA Technology Transfer Program (T2)", logo: "/partners/nasa-t2-logo.webp", tier: "Commercialization", group: "benefit" },
+  { name: "NASA", logo: "/partners/nasa-logo.png", tier: "Space Agency", group: "ecosystem" },
+  { name: "NASA Technology Transfer Program (T2)", logo: "/partners/nasa-t2-logo.webp", tier: "Commercialization", group: "ecosystem" },
   { name: "UK Space Agency", logo: "/partners/uksa-logo.png", tier: "Space Agency", group: "benefit" },
-  { name: "APEX Accelerators", logo: "/partners/apex-accelerators-logo.png", tier: "Accelerator", group: "benefit" },
+  { name: "APEX Accelerators", logo: "/partners/apex-accelerators-logo.png", tier: "Accelerator", group: "ecosystem" },
   { name: "Google", logo: "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png", tier: "Cloud", group: "network" },
   { name: "Nasdaq", logo: "/nasdaq-logo.png", tier: "Entrepreneurship", logoPlate: true, group: "network" },
   { name: "F6S", logo: "/partners/f6s-logo.png", tier: "Startup", group: "network" },
@@ -79,7 +82,7 @@ export const PARTNERS: Partner[] = [
   // website wall, carousels and data rooms do not change. Partners whose real
   // logo could not be sourced from any official channel keep a favicon URL
   // and render as name tiles in the brochures — no logo is invented.
-  { name: "DIU", logo: "/partners/diu-logo.svg", tier: "Defense", logoPlate: true, group: "benefit" },
+  { name: "DIU", logo: "/partners/diu-logo.svg", tier: "Defense", logoPlate: true, group: "ecosystem" },
   { name: "Pump", logo: "/partners/pump-logo.svg", tier: "Cloud Savings", group: "benefit" },
   { name: "HeyBoss", logo: "/heyboss-logo.webp", tier: "Builder", group: "benefit" },
   { name: "Hostinger", logo: "/hostinger-logo.png", tier: "Hosting", group: "benefit" },

@@ -123,7 +123,7 @@ const collabBadge = (ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.beginPath(); ctx.roundRect(x, y, w, 26, 13); ctx.stroke();
   ctx.font = 'bold 10px "Segoe UI", system-ui, sans-serif';
   ctx.fillStyle = '#ff6b35'; ctx.textAlign = 'left';
-  ctx.fillText('IN COLLABORATION WITH NASA TECHNOLOGY TRANSFER PROGRAM', x + 10, y + 17);
+  ctx.fillText('NASA TECHNOLOGY TRANSFER PROGRAM · ECOSYSTEM RESOURCE', x + 10, y + 17);
 };
 
 const topicIcon = (ctx: CanvasRenderingContext2D, ix: number, iy: number, i: number, col: string) => {
@@ -204,7 +204,7 @@ const nasaCard = (ctx: CanvasRenderingContext2D, nasa: HTMLImageElement, cx: num
   ctx.drawImage(nasa, cx - nw / 2, cy - nh / 2 - 6, nw, nh);
   ctx.font = `bold ${Math.max(9, Math.round(ch * 0.06))}px "Segoe UI", system-ui, sans-serif`;
   ctx.fillStyle = 'rgba(100,100,100,0.7)'; ctx.textAlign = 'center';
-  ctx.fillText('OFFICIAL COLLABORATOR', cx, y + ch - Math.max(10, ch * 0.07));
+  ctx.fillText('ECOSYSTEM RESOURCE', cx, y + ch - Math.max(10, ch * 0.07));
 };
 
 const website = (ctx: CanvasRenderingContext2D, x: number, y: number) => {
@@ -296,7 +296,7 @@ const drawB = (ctx: CanvasRenderingContext2D, bg: HTMLImageElement, logo: HTMLIm
   ctx.strokeStyle = 'rgba(20,184,166,0.45)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect(bx, by, bw, 26, 13); ctx.stroke();
   ctx.font = 'bold 10px "Segoe UI", system-ui, sans-serif'; ctx.fillStyle = '#14b8a6'; ctx.textAlign = 'left';
-  ctx.fillText('IN COLLABORATION WITH NASA TECHNOLOGY TRANSFER PROGRAM', bx + 10, by + 17);
+  ctx.fillText('NASA TECHNOLOGY TRANSFER PROGRAM · ECOSYSTEM RESOURCE', bx + 10, by + 17);
 
   ctx.font = '300 24px "Segoe UI", system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.textAlign = 'left';
   ctx.fillText('UPCOMING EVENT', 74, 178);
@@ -390,7 +390,7 @@ const drawC = (ctx: CanvasRenderingContext2D, bg: HTMLImageElement, logo: HTMLIm
   registerBtn(ctx, 60, 458, 210, 44);
   freeBadge(ctx, 280, 464, 62, 32);
 
-  // NASA collaborator badge
+  // NASA ecosystem-resource badge
   collabBadge(ctx, 60, 530, 380);
 
   // NASA card — right bottom
@@ -491,7 +491,7 @@ const drawE = (ctx: CanvasRenderingContext2D, bg: HTMLImageElement, logo: HTMLIm
 
   // Compact badge
   ctx.font = 'bold 10px "Segoe UI", system-ui, sans-serif'; ctx.fillStyle = '#ff6b35'; ctx.textAlign = 'left';
-  ctx.fillText('NASA TECHNOLOGY TRANSFER  |  OFFICIAL COLLABORATOR', 74, 108);
+  ctx.fillText('NASA TECHNOLOGY TRANSFER  |  ECOSYSTEM RESOURCE', 74, 108);
 
   // MASSIVE stacked type
   ctx.font = '900 96px "Segoe UI", system-ui, sans-serif';

@@ -61,19 +61,24 @@ import spaceEventBg from '@/assets/space-event-bg.png';
 import { PARTNERS } from '@/config/partners';
 import { VC_NETWORKS } from '@/config/vc-networks';
 
-/* Partners wall split into the founder's two groups (2026-12-18) so EVERY
+/* Partners wall split into the founder's groups (2026-12-18) so EVERY
    partner prints on the brochure — one page per group chunk, never squeezed
    onto a single page. Network pages are generated from the roster, so the
-   page count follows the list. */
+   page count follows the list. Ecosystem resources (founder, 2027-01-01):
+   DIU, APEX Accelerators and NASA are external institutions SFH directs
+   founders to — NOT partners or collaborators — and print on their own
+   page under "Ecosystem Resources — Referral Network". */
 const BENEFIT_PARTNERS = PARTNERS.filter((p) => p.group === 'benefit');
-const NETWORK_PARTNERS = PARTNERS.filter((p) => p.group !== 'benefit');
+const NETWORK_PARTNERS = PARTNERS.filter((p) => p.group !== 'benefit' && p.group !== 'ecosystem');
+const ECOSYSTEM_PARTNERS = PARTNERS.filter((p) => p.group === 'ecosystem');
 const NETWORK_PAGE_COUNT = Math.max(1, Math.ceil(NETWORK_PARTNERS.length / 48));
 const NETWORK_CHUNK = Math.ceil(NETWORK_PARTNERS.length / NETWORK_PAGE_COUNT);
 const NETWORK_PAGES: (typeof PARTNERS)[] = [];
 for (let i = 0; i < NETWORK_PARTNERS.length; i += NETWORK_CHUNK) {
   NETWORK_PAGES.push(NETWORK_PARTNERS.slice(i, i + NETWORK_CHUNK));
 }
-const VENTURE_PAGE_NUM = 5 + NETWORK_PAGES.length;
+const ECOSYSTEM_PAGE_NUM = 5 + NETWORK_PAGES.length;
+const VENTURE_PAGE_NUM = ECOSYSTEM_PAGE_NUM + 1;
 
 /* Venture Partners — the venture scout networks and VC firms SFH works
    with (active networks only, from src/config/vc-networks.ts). Real logos
@@ -1208,7 +1213,7 @@ export default function AcceleratorBrochure() {
   const { reportPage } = useBrochureLiveBridge(bookRef);
   useNoFlipGuard();
   const [currentPage, setCurrentPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(21);
+  const [totalPages, setTotalPages] = useState(22);
   const compact = useCompactBrochure();
 
 
@@ -1995,6 +2000,35 @@ export default function AcceleratorBrochure() {
               ))}
 
               {/* ====================================================
+                   ECOSYSTEM RESOURCES — REFERRAL NETWORK
+                   (DIU, APEX Accelerators, NASA — founder, 2027-01-01:
+                   ecosystem resources, NOT partners or collaborators)
+                  ==================================================== */}
+              <BookPage>
+                <A4Wrapper>
+                  <PageFrame accent={NEON.cyan} code={String(ECOSYSTEM_PAGE_NUM).padStart(2, '0')} label="ECOSYSTEM RESOURCES" pageNum={ECOSYSTEM_PAGE_NUM}>
+                    <div className="flex-1 min-h-0 flex flex-col">
+                      <div className="shrink-0">
+                        <span className="text-[13px] font-bold tracking-[0.32em] uppercase" style={{ color: NEON.cyan }}>
+                          The Network
+                        </span>
+                        <h3
+                          className="font-extrabold tracking-tight text-slate-900 leading-[1.06] mt-2"
+                          style={{ fontSize: '30px', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+                        >
+                          Ecosystem Resources — Referral Network
+                        </h3>
+                        <p className="text-[15px] leading-[1.5] text-slate-600 font-light mt-2">
+                          Connected to the U.S. defense innovation and government contracting ecosystem through referrals and institutional resources, including DIU and APEX Accelerators.
+                        </p>
+                      </div>
+                      <PartnerWallGrid partners={ECOSYSTEM_PARTNERS} />
+                    </div>
+                  </PageFrame>
+                </A4Wrapper>
+              </BookPage>
+
+              {/* ====================================================
                    VENTURE PARTNERS — scout networks & VC firms
                   ==================================================== */}
               <BookPage>
@@ -2066,7 +2100,7 @@ export default function AcceleratorBrochure() {
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.magenta} code="10" label="OPPORTUNITY" pageNum={10}>
+                  <PageFrame accent={NEON.magenta} code="11" label="OPPORTUNITY" pageNum={11}>
                     {/* ================= EDITORIAL FUTURISTA ================= */}
                     <div
                       className="relative flex-1 min-h-0 rounded-[26px] overflow-hidden border flex flex-col"
@@ -2209,7 +2243,7 @@ export default function AcceleratorBrochure() {
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.cyan} code="11" label="COMMERCIAL MODEL" pageNum={11}>
+                  <PageFrame accent={NEON.cyan} code="12" label="COMMERCIAL MODEL" pageNum={12}>
                     <PageTitle kicker="05 · Commercial Model" title={<>You drive the vision. We <span style={{ color: NEON.cyan }}>accelerate the impact</span>.</>} />
 
                     {/* ---------- FACTURA DE BATCH ---------- */}
@@ -2340,7 +2374,7 @@ export default function AcceleratorBrochure() {
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.cyan} code="12" label="SFH CAPABILITIES" pageNum={12}>
+                  <PageFrame accent={NEON.cyan} code="13" label="SFH CAPABILITIES" pageNum={13}>
                     <PageTitle kicker="06 · SFH Capabilities" title={<>Global platform. <span style={{ color: NEON.cyan }}>Proven execution.</span></>} />
 
 
@@ -2422,7 +2456,7 @@ export default function AcceleratorBrochure() {
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.magenta} code="13" label="SFH CONTRIBUTION" pageNum={13}>
+                  <PageFrame accent={NEON.magenta} code="14" label="SFH CONTRIBUTION" pageNum={14}>
                     <PageTitle kicker="07 · What SFH Brings" title={<>Entrepreneurial engine. <span style={{ color: NEON.magenta }}>Digital backbone.</span></>} accent={NEON.magenta} />
 
                     <div className="relative flex-1 pr-16 flex flex-col">
@@ -2502,7 +2536,7 @@ export default function AcceleratorBrochure() {
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.lime} code="14" label="CAPABILITY MATRIX" pageNum={14}>
+                  <PageFrame accent={NEON.lime} code="15" label="CAPABILITY MATRIX" pageNum={15}>
                     <PageTitle kicker="08 · Capability Matrix" title={<>16 combined capabilities. <span style={{ color: NEON.lime }}>One single platform.</span></>} accent={NEON.lime} />
 
                     <LavaCapabilityMatrix accent={NEON.lime} />
@@ -2515,7 +2549,7 @@ export default function AcceleratorBrochure() {
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.emerald} code="15" label="ORGANIZATIONAL GROWTH" pageNum={15}>
+                  <PageFrame accent={NEON.emerald} code="16" label="ORGANIZATIONAL GROWTH" pageNum={16}>
                     <PageTitle
                       kicker="09 · Benefits to Your Organization"
                       title={<>Your organization <span style={{ color: NEON.emerald }}>grows</span> with the ecosystem.</>}
@@ -2534,7 +2568,7 @@ export default function AcceleratorBrochure() {
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.cyan} code="16" label="DIGITAL PLATFORM" pageNum={16}>
+                  <PageFrame accent={NEON.cyan} code="17" label="DIGITAL PLATFORM" pageNum={17}>
                     <PageTitle kicker="10 · Digital Platform" title={<>Try the <span style={{ color: NEON.cyan }}>Innovation Nexus</span> app live.</>} />
 
                     <DigitalPlatformDemo />
@@ -2561,7 +2595,7 @@ export default function AcceleratorBrochure() {
               {/* WHITE-LABEL · PARTNER EDITION (silver) */}
               <BookPage>
                 <A4Wrapper>
-                  <WhiteLabelPartnerPage pageNum={19} />
+                  <WhiteLabelPartnerPage pageNum={20} />
                 </A4Wrapper>
               </BookPage>
 
@@ -2571,7 +2605,7 @@ export default function AcceleratorBrochure() {
 
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.cyan} code="20" label="ENGAGE THE PROGRAM" pageNum={20}>
+                  <PageFrame accent={NEON.cyan} code="21" label="ENGAGE THE PROGRAM" pageNum={21}>
                     <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(circle at 15% 10%, ${NEON.cyan}22, transparent 55%), radial-gradient(circle at 85% 90%, ${NEON.magenta}20, transparent 55%)` }} />
 
                     <div className="relative z-10 h-full flex flex-col px-10 pt-6 pb-8">

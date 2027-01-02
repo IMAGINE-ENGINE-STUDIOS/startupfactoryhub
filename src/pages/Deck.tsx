@@ -1110,7 +1110,7 @@ export default function Deck() {
           </section>
         </SlideWrapper>
 
-        {/* SLIDE 8: Our Partners */}
+        {/* SLIDE 8: Our Network (partners + ecosystem resources) */}
         <SlideWrapper>
           <section className="absolute inset-0 overflow-hidden bg-slate-950">
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_20%,rgba(20,184,166,0.18),transparent_55%),radial-gradient(ellipse_at_90%_90%,rgba(34,211,238,0.12),transparent_50%)]" />
@@ -1119,7 +1119,7 @@ export default function Deck() {
               <div className="flex items-end justify-between gap-12">
                 <div>
                   <span className="text-[22px] font-medium text-teal-300 tracking-[0.35em] uppercase">Strategic Network</span>
-                  <h2 className="mt-3 text-[88px] leading-[1] font-bold tracking-tight bg-gradient-to-r from-white via-teal-100 to-cyan-300 bg-clip-text text-transparent">Partners & Network</h2>
+                  <h2 className="mt-3 text-[88px] leading-[1] font-bold tracking-tight bg-gradient-to-r from-white via-teal-100 to-cyan-300 bg-clip-text text-transparent">Our Network</h2>
                 </div>
                 <div className="flex items-center gap-6">
                   {PARTNERS.filter(p => p.name.startsWith('NASA')).map(p => (
@@ -1141,7 +1141,7 @@ export default function Deck() {
               </div>
               <div className="mt-6 flex items-center gap-4 text-[20px] text-slate-400 uppercase tracking-[0.25em]">
                 <span className="h-px w-16 bg-teal-400/60" />
-                {PARTNERS.length} partners · Space · Technology · Investment · Academic · Workspace · Legal · Community
+                {PARTNERS.length} organizations · Space · Technology · Investment · Academic · Workspace · Legal · Community
               </div>
             </div>
           </section>

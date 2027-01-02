@@ -1132,7 +1132,7 @@ export default function DeckPublic() {
 
         {/* NOTE: Business Model, Revenue Streams, and Financial Projections slides are excluded from this public version */}
 
-        {/* SLIDE 8: Our Partners */}
+        {/* SLIDE 8: Our Network (partners + ecosystem resources) */}
         <SlideWrapper>
           <section className="absolute inset-0 flex flex-col items-center justify-center p-[1.5%] overflow-hidden print:relative print:p-8 print:break-after-page print:bg-white">
             <div className="absolute inset-0 bg-cover bg-center bg-no-repeat print:hidden" style={{ backgroundImage: `url(${jupiterBg})` }} />
@@ -1149,9 +1149,9 @@ export default function DeckPublic() {
               <span className="text-base font-semibold text-teal-400 tracking-[0.3em] uppercase print:text-gray-600">Strategic Network</span>
               <div className="w-3 h-3 bg-teal-500 rotate-45" />
             </div>
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-2 print:text-black">Our Partners & Network</h2>
+            <h2 className="text-4xl md:text-5xl font-bold text-white mb-2 print:text-black">Our Network</h2>
             <p className="text-lg md:text-xl text-slate-300 text-center mb-6 print:text-gray-600">
-              Backed by industry leaders and innovators shaping the future
+              Connected to industry leaders and innovators shaping the future
             </p>
             
             {/* Partners Grid - 6 columns enlarged */}

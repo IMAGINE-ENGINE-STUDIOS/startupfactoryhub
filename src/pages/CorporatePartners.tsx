@@ -14,7 +14,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { WEBSITE_PARTNERS } from "@/config/partners";
 
-const FEATURED_PARTNERS = WEBSITE_PARTNERS.map(p => ({ ...p, tier: `${p.tier} Partner` }));
+const FEATURED_PARTNERS = WEBSITE_PARTNERS.filter(p => p.group !== "ecosystem").map(p => ({ ...p, tier: `${p.tier} Partner` }));
+
+/* Ecosystem resources — referral network (founder, 2027-01-01): DIU, APEX
+   Accelerators and NASA are external institutions SFH directs founders to.
+   They are NOT partners or collaborators and are never labeled as such.
+   (DIU is brochure-only and does not appear on this website wall.) */
+const ECOSYSTEM_RESOURCES = WEBSITE_PARTNERS.filter(p => p.group === "ecosystem");
 
 const PARTNERSHIP_TYPES = [
   { value: "technology", label: "Technology Partner" },
@@ -58,6 +64,7 @@ export default function CorporatePartners() {
   };
 
   const visiblePartners = FEATURED_PARTNERS.filter(p => !failedLogos.has(p.name));
+  const visibleEcosystem = ECOSYSTEM_RESOURCES.filter(p => !failedLogos.has(p.name));
 
   const handleInterestToggle = (interest: string) => {
     setFormData(prev => ({
@@ -162,6 +169,24 @@ export default function CorporatePartners() {
           })}
         </ul>
       </SiteSection>
+
+      {visibleEcosystem.length > 0 && (
+        <SiteSection wide title="Ecosystem Resources — Referral Network" lead="Connected to the U.S. defense innovation and government contracting ecosystem through referrals and institutional resources, including DIU and APEX Accelerators.">
+          <ul className="site-grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {visibleEcosystem.map((partner) => (
+              <li key={partner.name} className="!p-0">
+                <div className="p-6">
+                  <span className="flex h-16 w-full items-center justify-center [&_canvas]:max-h-full [&_canvas]:object-contain">
+                    <PartnerLogo partner={partner} onError={() => handleLogoError(partner.name)} />
+                  </span>
+                  <span className="mt-5 block text-center text-sm font-medium">{partner.name}</span>
+                  <span className="mt-1 block text-center text-xs text-muted-foreground">{partner.tier} · Ecosystem Resource</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </SiteSection>
+      )}
 
       <SiteSection title="What partners get">
         <SitePoints

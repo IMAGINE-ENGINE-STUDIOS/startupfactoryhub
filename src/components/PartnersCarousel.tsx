@@ -7,7 +7,7 @@ const ROWS = [PARTNERS.slice(0, half), PARTNERS.slice(half)];
 
 const PartnersCarousel = () => (
   // Dark in both themes: the logos are drawn in light.
-  <section aria-label="Partners" className="dark relative overflow-hidden border-t border-border bg-background">
+  <section aria-label="Partners and ecosystem resources" className="dark relative overflow-hidden border-t border-border bg-background">
     {ROWS.map((row, i) => (
       <div
         key={i}

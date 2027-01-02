@@ -25,11 +25,11 @@ import {
   MX, MONO, IGNITION_GRADIENT, MatrixRain, Page, Kicker, PageTitle, GreenWord,
   DarkCard, PkgCard, PkgCheck, FlipShell, OperatingSystemPage, IndustriesPage,
   STARTUP_INDUSTRIES, CapabilitiesPage, GrowthPage,
-  NasdaqPage, PartnerPages, BENEFIT_PARTNERS, NETWORK_PARTNERS,
+  NasdaqPage, PartnerPages, BENEFIT_PARTNERS, NETWORK_PARTNERS, ECOSYSTEM_PARTNERS,
 } from '@/components/brochure/IgnitionBrochureKit';
 
-const TOTAL = 15;
-const PARTNER_PAGES = Math.ceil(BENEFIT_PARTNERS.length / 29) + Math.ceil(NETWORK_PARTNERS.length / 52);
+const TOTAL = 16;
+const PARTNER_PAGES = Math.ceil(BENEFIT_PARTNERS.length / 29) + Math.ceil(NETWORK_PARTNERS.length / 52) + Math.ceil(ECOSYSTEM_PARTNERS.length / 29);
 
 const INDUSTRIES = ['Aerospace', 'Deep Tech', 'Photonics', 'AI/ML', 'Robotics', 'CleanTech', 'BioTech'];
 

@@ -1250,7 +1250,6 @@ export default function BrochureAcademia() {
             </div>
             <div className="flex-1 grid grid-cols-4 gap-4 content-center">
               {[
-                { src: "/partners/nasa-logo.png", name: "NASA" },
                 { src: "/partners/nvidia-inception-logo.png", name: "NVIDIA Inception" },
                 { src: "/partners/hsbc-logo.png", name: "HSBC" },
                 { src: "/partners/f6s-logo.png", name: "F6S" },
@@ -1276,6 +1275,22 @@ export default function BrochureAcademia() {
                   <p className="text-[10px] text-slate-400 mt-2 text-center tracking-wide">{p.name}</p>
                 </div>
               ))}
+            </div>
+            {/* Ecosystem resources — referral network (founder, 2027-01-01):
+                NASA is an external institution SFH directs founders to —
+                NOT a partner or collaborator — so it prints under its own
+                label, outside the allies grid above. */}
+            <div className="mt-5 pt-4 border-t border-cyan-500/10">
+              <p className="text-[10px] font-semibold text-cyan-400/70 tracking-[0.4em] uppercase mb-3">Recursos del Ecosistema · Ecosystem Resources — Referral Network</p>
+              <div className="flex items-center gap-4">
+                <div className="flex flex-col items-center justify-center bg-slate-900/50 rounded-lg px-6 py-3 ring-1 ring-cyan-500/10">
+                  <img src="/partners/nasa-logo.png" alt="NASA" className="h-10 w-auto object-contain opacity-80" loading="lazy" />
+                  <p className="text-[10px] text-slate-400 mt-2 text-center tracking-wide">NASA</p>
+                </div>
+                <p className="text-[11px] leading-relaxed text-slate-400 max-w-[420px]">
+                  Conectados con el ecosistema de innovación en defensa y contratación gubernamental de EE. UU. a través de referidos y recursos institucionales.
+                </p>
+              </div>
             </div>
           </TechCard>
 

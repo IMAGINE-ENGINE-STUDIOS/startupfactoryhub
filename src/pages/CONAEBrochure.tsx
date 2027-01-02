@@ -871,25 +871,30 @@ const BatchRequestForm = memo(() => {
 BatchRequestForm.displayName = 'BatchRequestForm';
 
 /* =========================================================================
-   PARTNER ROSTER — the full "Networks, partners and collaborators" set from
-   src/config/partners.ts (PARTNERS), split into the founder's two groups
-   (2026-12-18). The group lives on each partner entry in partners.ts
-   (group: "benefit" | "network"): Benefit = partners that give founders
-   tangible benefits (descuentos, créditos y herramientas gratuitas) — the
-   founder-named space/defense partners (NASA, UK Space Agency, Lockheed
-   Martin, UCF, DIU, SpaceWERX), the perk partners from src/config/perks.ts,
-   the IWG/Regus workspace family, and her explicit moves (HSBC, Datadog,
-   NVIDIA Inception, APEX). Network = the referral partners. The roster is
-   the reconciled PartnerStack set: 141 partners (58 Benefit, 83 Network).
-   The PARTNERS entry named "Startup Factory Hub" is SFH itself, not a
-   partner. Entries whose real logo could not be sourced from any official
-   channel keep a Google favicon URL and render as name tiles — no logo is
-   invented for them. White-on-transparent logos carry logoChip and render
-   on a dark slate chip so the artwork stays visible.
+   PARTNER ROSTER — the full roster set from src/config/partners.ts
+   (PARTNERS), split into the founder's groups. The group lives on each
+   partner entry in partners.ts (group: "benefit" | "network" |
+   "ecosystem"): Benefit = partners that give founders tangible benefits
+   (descuentos, créditos y herramientas gratuitas) — the perk partners from
+   src/config/perks.ts, the IWG/Regus workspace family, the founder-named
+   space/defense partners (UK Space Agency, Lockheed Martin, UCF,
+   SpaceWERX), and her explicit moves (HSBC, Datadog, NVIDIA Inception).
+   Network = the referral partners. Ecosystem (founder, 2027-01-01) =
+   ecosystem resources / referral network: DIU, APEX Accelerators and NASA
+   (incl. NASA Technology Transfer) are external institutions SFH directs
+   founders to — NOT partners or collaborators, never labeled as such.
+   The roster is the reconciled PartnerStack set: 212 partners
+   (54 Benefit, 154 Network, 4 Ecosystem). The PARTNERS entry named
+   "Startup Factory Hub" is SFH itself, not a partner. Entries whose real
+   logo could not be sourced from any official channel keep a Google
+   favicon URL and render as name tiles — no logo is invented for them.
+   White-on-transparent logos carry logoChip and render on a dark slate
+   chip so the artwork stays visible.
    ========================================================================= */
 const PARTNER_ROSTER = PARTNERS.filter((p) => p.name !== 'Startup Factory Hub');
 const BENEFIT_PARTNERS = PARTNER_ROSTER.filter((p) => p.group === 'benefit');
-const NETWORK_PARTNERS = PARTNER_ROSTER.filter((p) => p.group !== 'benefit');
+const NETWORK_PARTNERS = PARTNER_ROSTER.filter((p) => p.group !== 'benefit' && p.group !== 'ecosystem');
+const ECOSYSTEM_PARTNERS = PARTNER_ROSTER.filter((p) => p.group === 'ecosystem');
 const BENEFIT_PAGES: Partner[][] = [BENEFIT_PARTNERS.slice(0, 29), BENEFIT_PARTNERS.slice(29)];
 const NETWORK_PAGES: Partner[][] = [
   NETWORK_PARTNERS.slice(0, 28),
@@ -1022,7 +1027,7 @@ export default function CONAEBrochure() {
   const bookRef = useRef<any>(null);
   useNoFlipGuard();
   const [currentPage, setCurrentPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(18);
+  const [totalPages, setTotalPages] = useState(19);
   const compact = useCompactBrochure();
 
 
@@ -2411,12 +2416,31 @@ export default function CONAEBrochure() {
               </BookPage>
 
               {/* ====================================================
-                   PAGE 16 — VENTURE PARTNERS
+                   PAGE 16 — ECOSYSTEM RESOURCES · REFERRAL NETWORK
+                   (DIU, APEX Accelerators, NASA — founder, 2027-01-01:
+                   ecosystem resources, NOT partners or collaborators)
                   ==================================================== */}
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.magenta} code="16" label="VENTURE PARTNERS" pageNum={16}>
-                    <PageTitle kicker="16 · Venture Partners" title="Venture Partners" accent={NEON.magenta} />
+                  <PageFrame accent={NEON.cyan} code="16" label="ECOSYSTEM RESOURCES" pageNum={16}>
+                    <PageTitle kicker="16 · Recursos del Ecosistema" title="Ecosystem Resources — Referral Network" />
+                    <p className="text-[15px] leading-snug text-slate-600 max-w-[600px] mb-4">
+                      Conectados con el ecosistema de innovación en defensa y contratación gubernamental de EE. UU. a través de referidos y recursos institucionales, incluyendo DIU y APEX Accelerators.
+                    </p>
+                    <div className="grid grid-cols-5 gap-2.5 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
+                      {ECOSYSTEM_PARTNERS.map((p) => <PartnerRosterTile key={p.name} partner={p} />)}
+                    </div>
+                  </PageFrame>
+                </A4Wrapper>
+              </BookPage>
+
+              {/* ====================================================
+                   PAGE 17 — VENTURE PARTNERS
+                  ==================================================== */}
+              <BookPage>
+                <A4Wrapper>
+                  <PageFrame accent={NEON.magenta} code="17" label="VENTURE PARTNERS" pageNum={17}>
+                    <PageTitle kicker="17 · Venture Partners" title="Venture Partners" accent={NEON.magenta} />
                     <p className="text-[15px] leading-snug text-slate-600 max-w-[600px] mb-4">
                       Las firmas de inversión con las que trabajamos como venture scout: deep tech de frontera, venture del Reino Unido y nuestra red global de scouts y canales de deals.
                     </p>
@@ -2446,12 +2470,12 @@ export default function CONAEBrochure() {
               </BookPage>
 
               {/* ====================================================
-                   PAGE 17 — CTA · CONTRATA EL PROGRAMA (QR + FORMULARIO)
+                   PAGE 18 — CTA · CONTRATA EL PROGRAMA (QR + FORMULARIO)
                   ==================================================== */}
 
               <BookPage>
                 <A4Wrapper>
-                  <PageFrame accent={NEON.cyan} code="17" label="CONTRATA EL PROGRAMA" pageNum={17}>
+                  <PageFrame accent={NEON.cyan} code="18" label="CONTRATA EL PROGRAMA" pageNum={18}>
                     <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(circle at 15% 10%, ${NEON.cyan}22, transparent 55%), radial-gradient(circle at 85% 90%, ${NEON.magenta}20, transparent 55%)` }} />
 
                     <div className="relative z-10 h-full flex flex-col px-10 pt-6 pb-8">
@@ -2510,7 +2534,7 @@ export default function CONAEBrochure() {
 
 
               {/* ====================================================
-                   PAGE 18 — CLOSING
+                   PAGE 19 — CLOSING
                   ==================================================== */}
 
               <BookPage>

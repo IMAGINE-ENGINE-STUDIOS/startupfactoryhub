@@ -111,7 +111,7 @@ export default function SharedDataRoom() {
             </section>
 
             <section>
-              <Eyebrow>{WEBSITE_PARTNERS.length} partners and collaborators</Eyebrow>
+              <Eyebrow>{WEBSITE_PARTNERS.length} organizations across the ecosystem</Eyebrow>
               <div className="tech-card border-0 rounded-xl p-4 grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-5 lg:grid-cols-8">
                 {WEBSITE_PARTNERS.map((p) => (
                   <div key={p.name} className="flex flex-col items-center gap-1.5 text-center">

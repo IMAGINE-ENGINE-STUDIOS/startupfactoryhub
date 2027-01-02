@@ -1321,8 +1321,8 @@ export default function Brochure() {
                 <span className="text-[11px] font-semibold text-teal-400 tracking-[0.3em] uppercase">Strategic Network</span>
                 <div className="w-2 h-2 bg-teal-500 rotate-45" />
               </div>
-               <h2 className="text-4xl font-bold text-white text-center mb-1">Our Partners & Network</h2>
-               <p className="text-sm text-slate-300 text-center mb-4">Backed by industry leaders and innovators shaping the future</p>
+               <h2 className="text-4xl font-bold text-white text-center mb-1">Our Network</h2>
+               <p className="text-sm text-slate-300 text-center mb-4">Connected to industry leaders and innovators shaping the future</p>
 
               <div className="grid grid-cols-5 gap-2.5 w-full mb-4">
                 {[

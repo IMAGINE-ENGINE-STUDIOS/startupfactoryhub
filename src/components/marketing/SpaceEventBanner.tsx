@@ -229,7 +229,7 @@ const SpaceEventBanner = () => {
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(logoX + logoSize / 2, logoY + logoSize / 2, logoSize / 2 + 4, 0, Math.PI * 2); ctx.stroke();
 
-    // === COLLABORATION BADGE ===
+    // === ECOSYSTEM RESOURCE BADGE ===
     const badgeX = 80, badgeY = 130;
     const badgeW = 420, badgeH = 30;
     const badgeGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY);
@@ -243,7 +243,7 @@ const SpaceEventBanner = () => {
     ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
     ctx.fillStyle = '#ff6b35';
     ctx.textAlign = 'left';
-    ctx.fillText('IN COLLABORATION WITH NASA TECHNOLOGY TRANSFER PROGRAM', badgeX + 12, badgeY + 20);
+    ctx.fillText('NASA TECHNOLOGY TRANSFER PROGRAM · ECOSYSTEM RESOURCE', badgeX + 12, badgeY + 20);
 
     // === HEADLINE ===
     ctx.font = '300 28px "Segoe UI", system-ui, sans-serif';
@@ -451,11 +451,12 @@ const SpaceEventBanner = () => {
     const nasaImgY = nasaCardY + (nasaCardH - nasaDrawH) / 2 - 10;
     ctx.drawImage(nasaImg, nasaImgX, nasaImgY, nasaDrawW, nasaDrawH);
 
-    // OFFICIAL PARTNER label
+    // Ecosystem resource label (founder, 2027-01-01: NASA is an ecosystem
+    // resource SFH directs founders to — never an official collaborator)
     ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
     ctx.fillStyle = 'rgba(100, 100, 100, 0.7)';
     ctx.textAlign = 'center';
-    ctx.fillText('OFFICIAL COLLABORATOR', nasaCardX + nasaCardW / 2, nasaCardY + nasaCardH - 22);
+    ctx.fillText('ECOSYSTEM RESOURCE', nasaCardX + nasaCardW / 2, nasaCardY + nasaCardH - 22);
   };
 
   const downloadImage = (format: 'png' | 'jpg') => {

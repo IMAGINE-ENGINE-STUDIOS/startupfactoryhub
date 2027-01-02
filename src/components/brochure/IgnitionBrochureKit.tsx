@@ -317,7 +317,12 @@ export const PkgCheck = () => (
 /* ============================ PARTNERS ============================ */
 export const PARTNER_ROSTER = PARTNERS.filter((p) => p.name !== 'Startup Factory Hub');
 export const BENEFIT_PARTNERS = PARTNER_ROSTER.filter((p) => p.group === 'benefit');
-export const NETWORK_PARTNERS = PARTNER_ROSTER.filter((p) => p.group !== 'benefit');
+export const NETWORK_PARTNERS = PARTNER_ROSTER.filter((p) => p.group !== 'benefit' && p.group !== 'ecosystem');
+/** Ecosystem resources — referral network (founder, 2027-01-01): DIU, APEX
+ *  Accelerators and NASA are external institutions SFH directs founders to.
+ *  They are NOT partners or collaborators and are never labeled as such. */
+export const ECOSYSTEM_PARTNERS = PARTNER_ROSTER.filter((p) => p.group === 'ecosystem');
+export const ECOSYSTEM_SENTENCE = 'Connected to the U.S. defense innovation and government contracting ecosystem through referrals and institutional resources, including DIU and APEX Accelerators.';
 
 export const chunk = <T,>(arr: T[], size: number): T[][] => {
   const out: T[][] = [];
@@ -989,7 +994,8 @@ export const NasdaqPage = ({ n, total }: { n: number; total: number }) => (
 
 /** Partner roster pages — data-driven from src/config/partners.ts,
  *  split into the founder's Benefit / Network groups like the other
- *  brochures. */
+ *  brochures, plus the Ecosystem Resources — Referral Network pages
+ *  (DIU, APEX Accelerators, NASA; founder, 2027-01-01). */
 export const PartnerPages = ({
   startAt, total, perPage = 29, compact = false,
 }: {
@@ -997,6 +1003,7 @@ export const PartnerPages = ({
 }) => {
   const benefitPages = chunk(BENEFIT_PARTNERS, perPage);
   const networkPages = chunk(NETWORK_PARTNERS, compact ? 52 : perPage);
+  const ecosystemPages = chunk(ECOSYSTEM_PARTNERS, perPage);
   let n = startAt;
   const out: React.ReactNode[] = [];
   benefitPages.forEach((group, i) => {
@@ -1025,6 +1032,21 @@ export const PartnerPages = ({
         </p>
         <div className="grid grid-cols-5 gap-2.5 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
           {group.map((p) => <PartnerTile key={p.name} partner={p} compact={compact} />)}
+        </div>
+      </Page>,
+    );
+  });
+  ecosystemPages.forEach((group, i) => {
+    const pageNum = n++;
+    out.push(
+      <Page key={`ecosystem-${i}`} n={pageNum} total={total} code={String(pageNum - 1).padStart(2, '0')} label="Ecosystem · Resources">
+        <Kicker>Ecosystem resources</Kicker>
+        <PageTitle size={40}>Ecosystem Resources<br />Referral Network{ecosystemPages.length > 1 ? ` · ${i + 1}/${ecosystemPages.length}` : ''}</PageTitle>
+        <p className="mt-3 mb-5 max-w-3xl" style={{ fontSize: 15, lineHeight: 1.55, color: MX.textDim }}>
+          {ECOSYSTEM_SENTENCE}
+        </p>
+        <div className="grid grid-cols-5 gap-2.5 flex-1 min-h-0" style={{ gridAutoRows: '1fr' }}>
+          {group.map((p) => <PartnerTile key={p.name} partner={p} />)}
         </div>
       </Page>,
     );
