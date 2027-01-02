@@ -789,8 +789,7 @@ function InvestorContractStep({
               <p className="text-sm font-medium text-destructive">{amountError}</p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Between $25,000 and $250,000. Per Section 2.2 of the agreement, the minimum for
-                investors in Latin America is $50,000.
+                Between $25,000 and $250,000.
               </p>
             )}
           </div>
