@@ -663,9 +663,15 @@ function InvestorContractStep({
   // Subscription choices (§2.1 / §9 of the agreement): picked here, before
   // signing, and written into the signed contract — the preview below shows
   // them exactly as they will be recorded.
-  const [cohort, setCohort] = useState('');
+  // Cohort 1 is the only cohort open for signing for now (founder decision
+  // 2027-01-02, "For now only cohort 1"): the selector defaults to it and
+  // Cohort 2 renders disabled below. cohortNum is derived defensively —
+  // only the exact '1' state yields a cohort — so no other value can ever
+  // reach the agreement builder from this step, and signing stays blocked
+  // (canSign requires cohortNum) if one somehow did.
+  const [cohort, setCohort] = useState('1');
   const [amount, setAmount] = useState('');
-  const cohortNum: 1 | 2 | undefined = cohort === '1' ? 1 : cohort === '2' ? 2 : undefined;
+  const cohortNum: 1 | undefined = cohort === '1' ? 1 : undefined;
   const amountNum = Number(amount.replace(/[$,\s]/g, ''));
   const amountValid =
     Number.isFinite(amountNum) &&
@@ -760,7 +766,9 @@ function InvestorContractStep({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="1">Cohort 1 (Mar 1 – Jun 2027)</SelectItem>
-                <SelectItem value="2">Cohort 2 (Oct – Dec 2027)</SelectItem>
+                <SelectItem value="2" disabled>
+                  Cohort 2 (Oct – Dec 2027) — not open yet
+                </SelectItem>
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
