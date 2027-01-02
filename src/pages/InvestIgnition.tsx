@@ -709,7 +709,7 @@ function InvestorContractStep({
       </p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight">Review and sign the agreement</h1>
       <p className="mt-3 text-muted-foreground">
-        This is the complete Accelerator Venture Consulting Agreement — Investor Version, with
+        This is the complete Ignition Cohort SPV Participation Agreement — Investor Version, with
         your profile details filled in. Read it in full, then sign below. The Ignition company
         profiles open as soon as your signature is recorded.
       </p>

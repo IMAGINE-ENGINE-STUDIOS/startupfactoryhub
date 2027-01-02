@@ -1,8 +1,9 @@
 import { AGREEMENT_BLOCKS } from "./investorAgreementText";
 
 /**
- * Builds the populated Accelerator Venture Consulting Agreement — INVESTOR
- * VERSION html from the verbatim source blocks (investorAgreementText.ts).
+ * Builds the populated Ignition Cohort SPV Participation Agreement —
+ * INVESTOR VERSION html from the verbatim source blocks
+ * (investorAgreementText.ts).
  *
  * Substitution map (source placeholder -> value):
  *   Effective Date        -> the signing date, long form (e.g. December 29, 2026)
@@ -15,7 +16,7 @@ import { AGREEMENT_BLOCKS } from "./investorAgreementText";
  * The INVESTOR signature block is rendered from the profile: Legal Name is
  * filled, Name/Title come from the signer fields, Date is the signing date,
  * and the "By:" line carries the drawn signature image once signed. The
- * SERVICE PROVIDER block is rendered exactly as in the source (blank).
+ * MANAGER block is rendered exactly as in the source (blank).
  */
 
 export interface InvestorProfileData {
@@ -106,7 +107,7 @@ export function buildAgreementHtml(
         i++;
       }
       if (kind === "sp") {
-        // Service Provider block: exactly as in the source (blank lines).
+        // Manager block: exactly as in the source (blank lines).
         group.forEach((line, idx) => {
           const bold = idx < 2 ? "font-weight:700;" : "";
           parts.push(`<p style="${LINE}${bold}">${esc(line)}</p>`);
