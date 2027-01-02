@@ -79,7 +79,9 @@ export const PARTNERS: Partner[] = [
   { name: "University of Central Florida", logo: "/partners/ucf-logo.svg", tier: "Academic", group: "benefit" },
   // ——— Roster extension (founder, 2026-12-18): the full PartnerStack roster
   // reconciled for the brochures. These partners are DECK_ONLY below, so the
-  // website wall, carousels and data rooms do not change. Partners whose real
+  // website wall, carousels and data rooms do not change — except DIU, which
+  // the founder moved onto the website on 2027-01-02 as an ecosystem
+  // resource (wall, carousel and data rooms). Partners whose real
   // logo could not be sourced from any official channel keep a favicon URL
   // and render as name tiles in the brochures — no logo is invented.
   { name: "DIU", logo: "/partners/diu-logo.svg", tier: "Defense", logoPlate: true, group: "ecosystem" },
@@ -241,10 +243,13 @@ export const PARTNERS: Partner[] = [
 ];
 
 /** Partners shown only in the brochures and pitch deck, hidden from the website
- *  wall, carousels and data rooms. UK Space Agency, Lockheed Martin and
- *  University of Central Florida: off the website wall (founder, 2026-11-21),
- *  restored to the brochures only (founder, 2026-11-27). The 2026-12-18
- *  roster extension (DIU + the reconciled PartnerStack partners) is also
- *  deck-only, so website surfaces do not change. */
-const DECK_ONLY = new Set<string>(["UK Space Agency", "Lockheed Martin", "University of Central Florida", "DIU", "Pump", "HeyBoss", "Hostinger", "Folk CRM", "Credit Repair Cloud", "Shor", "Volza", "FullEnrich", "Campaigner", "Manychat", "Salesmsg", "Seamless.AI", "Quo", "eBillity", "Fastmail", "Drata", "Vanta", "PostHog", "Sentry", "Microsoft for Startups", "Oracle for Startups", "AWS Activate", "monday.com", "Mixpanel", "Leadfeeder", "Gamma", "Keap", "Guesty", "Success.co", "Process Street", "Outgrow", "Later", "Breezy HR", "Bouncer", "Unitel Voice", "accessiBe", "CallHippo", "Wati", "SMTP.com", "Leadpages", "ElevenLabs", "Bright Data", "Printify", "AdCreative.ai", "Ownr", "Reply.io", "Emergent", "Tapstitch", "Teachable", "SaneBox", "Brand24", "airSlate", "KrispCall", "Salesflare", "Lusha", "AiSDR", "Alidrop", "Alohi", "lemlist", "Descript", "Amplemarket", "WhatConverts", "Restream", "800.com", "Rippling", "Upwork", "Goflow", "TaxCycle", "Navan", "Gravity", "Pagecloud", "Pipedrive", "Pixel Union", "Signal House", "PayRewards", "Modge", "Vida Global", "Logome.ai", "LettrLabs", "Voye Global", "Remote CoWorker", "InboxAlly", "Houzz Pro", "Envoy", "Aha!", "Mixmax", "Vapi", "Hoppier", "Reclaim.ai", "Samsara", "Streak", "ClickUp", "Dropbox DocSend", "Salesforce Starter Suite", "Devs.ai", "Zapier", "Datarails", "Tresorit", "Bitdefender", "Plesk", "NexGen Technologies", "Browse AI", "AT&T", "Parim Workforce Software", "Nouswise", "SupportYourApp", "MRPeasy", "Acrisure", "BugHerd", "Runpod", "Diginius", "Contractor Foreman", "Really Good Emails", "Answering Service Care", "Nutshell", "Bar Codes Talk", "CallRail", "Uniqode", "iContact", "Signable", "WebinarJam & EverWebinar", "SupportBee", "Murf AI", "Optery", "Connecteam", "Fireflies", "SurveySparrow", "Foxit", "GCheck", "MeetGeek", "Soul Link", "DataHawk", "Iconosquare", "Passpack", "Housecall Pro", "ABC Trainerize", "DataForSEO", "Synder", "StayTuned", "Ploy", "Trainual", "Getscreen.me", "Tax1099", "HelloBar", "Elementor"]);
+ *  wall, carousels and data rooms. Lockheed Martin and University of Central
+ *  Florida: off the website wall (founder, 2026-11-21), restored to the
+ *  brochures only (founder, 2026-11-27). The 2026-12-18 roster extension
+ *  (the reconciled PartnerStack partners) is also deck-only, so website
+ *  surfaces do not change. EXCEPTION (founder, 2027-01-02): DIU and UK Space
+ *  Agency are NOT deck-only — they show on the website wall, in the carousel
+ *  and in the data rooms, always as group "ecosystem" (Ecosystem Resources /
+ *  Referral Network, never Benefit Partners or collaborators). */
+const DECK_ONLY = new Set<string>(["Lockheed Martin", "University of Central Florida", "Pump", "HeyBoss", "Hostinger", "Folk CRM", "Credit Repair Cloud", "Shor", "Volza", "FullEnrich", "Campaigner", "Manychat", "Salesmsg", "Seamless.AI", "Quo", "eBillity", "Fastmail", "Drata", "Vanta", "PostHog", "Sentry", "Microsoft for Startups", "Oracle for Startups", "AWS Activate", "monday.com", "Mixpanel", "Leadfeeder", "Gamma", "Keap", "Guesty", "Success.co", "Process Street", "Outgrow", "Later", "Breezy HR", "Bouncer", "Unitel Voice", "accessiBe", "CallHippo", "Wati", "SMTP.com", "Leadpages", "ElevenLabs", "Bright Data", "Printify", "AdCreative.ai", "Ownr", "Reply.io", "Emergent", "Tapstitch", "Teachable", "SaneBox", "Brand24", "airSlate", "KrispCall", "Salesflare", "Lusha", "AiSDR", "Alidrop", "Alohi", "lemlist", "Descript", "Amplemarket", "WhatConverts", "Restream", "800.com", "Rippling", "Upwork", "Goflow", "TaxCycle", "Navan", "Gravity", "Pagecloud", "Pipedrive", "Pixel Union", "Signal House", "PayRewards", "Modge", "Vida Global", "Logome.ai", "LettrLabs", "Voye Global", "Remote CoWorker", "InboxAlly", "Houzz Pro", "Envoy", "Aha!", "Mixmax", "Vapi", "Hoppier", "Reclaim.ai", "Samsara", "Streak", "ClickUp", "Dropbox DocSend", "Salesforce Starter Suite", "Devs.ai", "Zapier", "Datarails", "Tresorit", "Bitdefender", "Plesk", "NexGen Technologies", "Browse AI", "AT&T", "Parim Workforce Software", "Nouswise", "SupportYourApp", "MRPeasy", "Acrisure", "BugHerd", "Runpod", "Diginius", "Contractor Foreman", "Really Good Emails", "Answering Service Care", "Nutshell", "Bar Codes Talk", "CallRail", "Uniqode", "iContact", "Signable", "WebinarJam & EverWebinar", "SupportBee", "Murf AI", "Optery", "Connecteam", "Fireflies", "SurveySparrow", "Foxit", "GCheck", "MeetGeek", "Soul Link", "DataHawk", "Iconosquare", "Passpack", "Housecall Pro", "ABC Trainerize", "DataForSEO", "Synder", "StayTuned", "Ploy", "Trainual", "Getscreen.me", "Tax1099", "HelloBar", "Elementor"]);
 export const WEBSITE_PARTNERS: Partner[] = PARTNERS.filter(p => !DECK_ONLY.has(p.name));

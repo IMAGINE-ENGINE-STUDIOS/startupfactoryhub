@@ -20,9 +20,10 @@ const FEATURED_PARTNERS = WEBSITE_PARTNERS.filter(p => p.group !== "ecosystem").
    Accelerators and NASA are external institutions SFH directs founders to.
    They are NOT partners or collaborators and are never labeled as such.
    Founder, 2027-01-02: the FULL ecosystem set belongs on this wall — DIU
-   and UK Space Agency included, taken straight from the roster even though
-   both stay DECK_ONLY for the carousels and the data rooms. DIU carries its
-   full name on this wall, matching the other cards. */
+   and UK Space Agency included, taken straight from the roster; the same
+   day she also put both in the carousel and the data rooms, always as
+   ecosystem resources, never as partners. DIU carries its full name on
+   this wall, matching the other cards. */
 const ECOSYSTEM_RESOURCES = PARTNERS.filter(p => p.group === "ecosystem").map(p =>
   p.name === "DIU" ? { ...p, name: "Defense Innovation Unit" } : p
 );
