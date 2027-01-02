@@ -8,7 +8,8 @@
  * growth tree) plus the investor value proposition — Investor Priority
  * entitlements and the Standard Program Valuation page (P.10): a signed
  * investor invests $25K–$250K into a Hub-built startup at the standard
- * 10% position, split 70% investor / 30% Startup Factory Hub. Dealflow is
+ * 10% position, bought by the Ignition Cohort SPV and owned 100% by the SPV's
+ * investors; the manager's economics are a standard 2 and 20. Dealflow is
  * the Hub's own startups — no external sourcing claims.
  *
  * Pricing: $500 / month or $5,000 / year. Prices and benefits are read live
@@ -551,7 +552,7 @@ const INVESTOR_GROWTH_BENEFITS: GrowthBenefit[] = [
   { id: 'diligence', stage: 0, label: 'Diligence intelligence', line: 'Signal Score data on every company, from day one.' },
   { id: 'allocation', stage: 1, label: 'Allocation windows', line: 'Priority entry into every Batch round, before it opens wide.' },
   { id: 'syndication', stage: 2, label: 'Syndication', line: 'Co-invest alongside the member network on shared-risk terms.' },
-  { id: 'standard', stage: 2, label: 'Standard positions', line: '70% of every standard 10% position, on identical terms.' },
+  { id: 'standard', stage: 2, label: 'Standard positions', line: '100% of every standard 10% position, held by the Cohort SPV investors.' },
   { id: 'visibility', stage: 3, label: 'Portfolio visibility', line: 'Every company tracked in one investor dashboard.' },
 ];
 
@@ -1733,13 +1734,14 @@ export default function InvestorPlanBrochure({ embedded = false }: { embedded?: 
                 <span style={{ color: NEON.goldSoft }}>Every deal.</span>
               </h2>
               <p className="mt-5 text-[19px] text-white/80 leading-relaxed max-w-3xl">
-                You sign once. We source and build the startup. You invest on the same
-                standard terms as every other company in the program — no per-deal
-                negotiation, ever.
+                One check into the Ignition Cohort SPV — one SPV per cohort, managed
+                by Startup Factory Hub / Imagine Engine. The SPV invests across the
+                whole cohort on the Standard Valuation: no per-deal picking, no
+                per-deal negotiation.
               </p>
 
-              {/* The split — the standard position, divided 70 / 30 */}
-              <div className="mt-8 rounded-3xl p-7" style={{
+              {/* The Cohort SPV — investors own 100% of the positions; manager economics are 2 and 20 */}
+              <div className="mt-6 rounded-3xl p-6" style={{
                 background: 'linear-gradient(150deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.04) 100%)',
                 backdropFilter: 'blur(24px) saturate(140%)',
                 WebkitBackdropFilter: 'blur(24px) saturate(140%)',
@@ -1748,10 +1750,10 @@ export default function InvestorPlanBrochure({ embedded = false }: { embedded?: 
               }}>
                 <div className="flex items-baseline justify-between mb-4">
                   <span className="font-mono text-[13px] tracking-[0.32em] uppercase text-white/60">
-                    The standard position
+                    The Cohort SPV position
                   </span>
                   <span className="font-mono text-[13px] tracking-[0.32em] uppercase" style={{ color: NEON.goldSoft }}>
-                    10% of the startup
+                    10% in each cohort company
                   </span>
                 </div>
                 <div className="flex h-[74px] rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.25)' }}>
@@ -1759,46 +1761,39 @@ export default function InvestorPlanBrochure({ embedded = false }: { embedded?: 
                     className="h-full flex items-center justify-center"
                     style={{ background: `linear-gradient(120deg, ${NEON.gold}, #8a6d1c)`, boxShadow: `inset 0 0 40px rgba(255,255,255,0.25)` }}
                     initial={{ width: 0 }}
-                    animate={{ width: '70%' }}
+                    animate={{ width: '100%' }}
                     transition={{ duration: 1.3, ease: 'easeOut', delay: 0.2 }}
                   >
-                    <span className="font-black text-[#0b1220]" style={{ fontSize: 30, letterSpacing: '0.08em', ...SERIF }}>70% · YOURS</span>
-                  </motion.div>
-                  <motion.div
-                    className="h-full flex items-center justify-center"
-                    style={{ background: 'linear-gradient(120deg, #e5e7eb, #6b7280)' }}
-                    initial={{ width: 0 }}
-                    animate={{ width: '30%' }}
-                    transition={{ duration: 1.3, ease: 'easeOut', delay: 0.45 }}
-                  >
-                    <span className="font-black text-[#0b1220]" style={{ fontSize: 30, letterSpacing: '0.08em', ...SERIF }}>30%</span>
+                    <span className="font-black text-[#0b1220]" style={{ fontSize: 30, letterSpacing: '0.08em', ...SERIF }}>100% · SPV INVESTORS</span>
                   </motion.div>
                 </div>
                 <div className="grid grid-cols-2 gap-6 mt-5">
                   <div>
-                    <div className="font-black" style={{ fontSize: 54, lineHeight: 1, color: NEON.goldSoft, ...SERIF }}>70%</div>
-                    <div className="font-mono text-[12px] tracking-[0.26em] uppercase text-white/60 mt-2">The investor keeps</div>
+                    <div className="font-black" style={{ fontSize: 54, lineHeight: 1, color: NEON.goldSoft, ...SERIF }}>100%</div>
+                    <div className="font-mono text-[12px] tracking-[0.26em] uppercase text-white/60 mt-2">The investors own</div>
                     <p className="text-[15px] text-white/75 leading-snug mt-2">
-                      Seventy of every hundred shares in the position are yours — held
-                      directly, on the standard terms.
+                      The SPV buys the standard 10% position in each cohort company
+                      at the Standard Valuation — 100% of it belongs to the SPV's
+                      investors, pro-rata to their checks.
                     </p>
                   </div>
                   <div>
-                    <div className="font-black text-white" style={{ fontSize: 54, lineHeight: 1, ...SERIF }}>30%</div>
-                    <div className="font-mono text-[12px] tracking-[0.26em] uppercase text-white/60 mt-2">Startup Factory Hub</div>
+                    <div className="font-black text-white" style={{ fontSize: 54, lineHeight: 1, ...SERIF }}>2 &amp; 20</div>
+                    <div className="font-mono text-[12px] tracking-[0.26em] uppercase text-white/60 mt-2">Manager economics</div>
                     <p className="text-[15px] text-white/75 leading-snug mt-2">
-                      Our compensation for sourcing, building and structuring the
-                      company before your check ever lands.
+                      A 2% management fee and 20% carried interest for the manager,
+                      Startup Factory Hub / Imagine Engine. No equity comes out
+                      of the investors' positions.
                     </p>
                   </div>
                 </div>
               </div>
 
               {/* Check scale */}
-              <div className="mt-7">
+              <div className="mt-5">
                 <div className="flex items-baseline justify-between mb-3">
                   <span className="font-mono text-[13px] tracking-[0.32em] uppercase text-white/60">Your check</span>
-                  <span className="font-mono text-[13px] tracking-[0.32em] uppercase" style={{ color: NEON.goldSoft }}>One standard valuation</span>
+                  <span className="font-mono text-[13px] tracking-[0.32em] uppercase" style={{ color: NEON.goldSoft }}>One check · whole cohort</span>
                 </div>
                 <div className="relative h-[10px] rounded-full" style={{ background: 'rgba(255,255,255,0.14)' }}>
                   <motion.div
@@ -1812,8 +1807,8 @@ export default function InvestorPlanBrochure({ embedded = false }: { embedded?: 
                 <div className="flex justify-between mt-3">
                   {[
                     { v: '$25K', l: 'Minimum check' },
-                    { v: '$100K', l: 'Mid position' },
-                    { v: '$250K', l: 'Full standard position' },
+                    { v: '$100K', l: 'Mid check' },
+                    { v: '$250K', l: 'Maximum check' },
                   ].map(m => (
                     <div key={m.v} className="text-center first:text-left last:text-right">
                       <div className="font-black text-white" style={{ fontSize: 26, ...SERIF }}>{m.v}</div>
@@ -1824,11 +1819,11 @@ export default function InvestorPlanBrochure({ embedded = false }: { embedded?: 
               </div>
 
               {/* How it runs */}
-              <div className="grid grid-cols-3 gap-4 mt-7">
+              <div className="grid grid-cols-3 gap-4 mt-5">
                 {[
-                  { n: '01', t: 'You sign', d: 'One standard program agreement with the Hub.' },
-                  { n: '02', t: 'We build', d: 'We source and build the startup inside the studio.' },
-                  { n: '03', t: 'You invest', d: 'Your check lands — the 70 / 30 split applies.' },
+                  { n: '01', t: 'One SPV per cohort', d: 'Cohort 1: Mar 1 – Jun 2027 · Cohort 2: Oct – Dec 2027.' },
+                  { n: '02', t: 'The SPV invests', d: 'Across every cohort company, weighted toward revenue-generating companies.' },
+                  { n: '03', t: 'You own 100%', d: 'Your share of every position, pro-rata. No voting, dilution applies, no top-up.' },
                 ].map(s => (
                   <div key={s.n} className="rounded-2xl p-5" style={{
                     background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.16)',
@@ -1840,8 +1835,8 @@ export default function InvestorPlanBrochure({ embedded = false }: { embedded?: 
                 ))}
               </div>
 
-              <div className="mt-7 flex flex-wrap gap-2.5">
-                {['Space', 'Deep Tech', 'Quantum — software included', 'Same valuation for every company', 'No per-deal negotiation'].map(chip => (
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                {['Space', 'Deep Tech', 'Quantum — software included', 'Reg D 506(b) — pre-existing relationships'].map(chip => (
                   <span key={chip} className="px-4 py-2 rounded-full font-mono text-[12px] tracking-[0.2em] uppercase" style={{
                     border: `1px solid ${NEON.gold}55`, color: NEON.goldSoft, background: `${NEON.gold}12`,
                   }}>

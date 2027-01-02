@@ -8,12 +8,12 @@
  *    pitch calls synced with Calendar + Meetings;
  *  - the real access flow: register → active investor profile → sign the
  *    Accelerator Funder Agreement (Investor Version) → portal opens;
- *  - the Standard Program Valuation, copied from the Investor Plan
- *    brochure's Standard Program Valuation page, with the founder's
- *    amendment for this brochure: the section LEADS with checks between
- *    $25K and $250K on the standard terms; the $250K-for-10% U.S. anchor
- *    and the $50K LATAM / international check sit inside the section;
- *    SFH takes 30% of the equity, the investor keeps 70%.
+ *  - the Cohort SPV structure (founder decision, 2027-01-01): one check
+ *    ($25K–$250K; LATAM from $50K) into one SPV per cohort, managed by
+ *    Startup Factory Hub / Imagine Engine. The SPV buys the standard 10%
+ *    position in each cohort company at the Standard Valuation, and 100%
+ *    of each position belongs to the SPV's investors, pro-rata. Manager
+ *    economics are a standard 2 and 20 — the old equity split is gone.
  * Key pages shared with the other brochures (Operating System,
  * Capabilities, Ecosystem Growth Tree, Nasdaq Tower, partner roster)
  * come from the kit.
@@ -197,29 +197,34 @@ export default function IgnitionInvestorsBrochure() {
 
       /* ---------------- 09 · STANDARD PROGRAM VALUATION — LEAD ---------------- */
       <Page key="pg8" n={9} total={TOTAL} code="08" label="Standard Program Valuation">
-        <Kicker>The Standard Program Valuation</Kicker>
+        <Kicker>The Ignition Cohort SPV</Kicker>
         <div className="font-black text-white" style={{ fontSize: 30, letterSpacing: '0.01em' }}>Checks between</div>
         <h2 className="font-black leading-[0.98]" style={{ fontSize: 96, ...IGNITION_GRADIENT }}>
           $25K – $250K
         </h2>
         <p className="mt-6 max-w-3xl" style={{ fontSize: 19, lineHeight: 1.65, color: MX.textDim }}>
-          You sign once. We source and build the startup. You invest on the same standard
-          terms as every other company in the program — no per-deal negotiation, ever.
+          One check into the Ignition Cohort SPV — one SPV per cohort, managed by
+          Startup Factory Hub / Imagine Engine. The SPV invests across the whole
+          cohort on the Standard Valuation: no per-deal picking, no per-deal
+          negotiation. Allocation is weighted toward revenue-generating companies.
         </p>
         <div className="grid grid-cols-2 gap-4 mt-9">
           <DarkCard padding="p-7">
-            <div className="font-black" style={{ fontSize: 56, lineHeight: 1, color: MX.bright }}>70%</div>
-            <div className="font-mono text-[12px] tracking-[0.26em] uppercase mt-2" style={{ ...MONO, color: MX.textDim }}>The investor keeps</div>
+            <div className="font-black" style={{ fontSize: 56, lineHeight: 1, color: MX.bright }}>100%</div>
+            <div className="font-mono text-[12px] tracking-[0.26em] uppercase mt-2" style={{ ...MONO, color: MX.textDim }}>The investors own</div>
             <p className="mt-2" style={{ fontSize: 15, lineHeight: 1.55, color: MX.textDim }}>
-              Seventy of every hundred shares in the position are yours — held directly,
-              on the standard terms.
+              The SPV buys the standard 10% position in each cohort company at the
+              Standard Valuation — and 100% of each position belongs to the SPV's
+              investors, pro-rata to their checks.
             </p>
           </DarkCard>
           <DarkCard padding="p-7">
-            <div className="font-black text-white" style={{ fontSize: 56, lineHeight: 1 }}>30%</div>
-            <div className="font-mono text-[12px] tracking-[0.26em] uppercase mt-2" style={{ ...MONO, color: MX.textDim }}>Startup Factory Hub</div>
+            <div className="font-black text-white" style={{ fontSize: 56, lineHeight: 1 }}>2 &amp; 20</div>
+            <div className="font-mono text-[12px] tracking-[0.26em] uppercase mt-2" style={{ ...MONO, color: MX.textDim }}>Manager economics</div>
             <p className="mt-2" style={{ fontSize: 15, lineHeight: 1.55, color: MX.textDim }}>
-              Our compensation for sourcing, building and structuring the company.
+              A standard 2% management fee and 20% carried interest for the manager,
+              Startup Factory Hub / Imagine Engine. No equity is taken out of the
+              investors' positions.
             </p>
           </DarkCard>
         </div>
@@ -227,40 +232,31 @@ export default function IgnitionInvestorsBrochure() {
 
       /* ---------------- 10 · STANDARD TERMS — DETAIL ---------------- */
       <Page key="pg9" n={10} total={TOTAL} code="09" label="Standard Program Valuation">
-        <Kicker>The standard position</Kicker>
-        <PageTitle size={46}>10% of the startup,<br /><GreenWord>split 70 / 30.</GreenWord></PageTitle>
+        <Kicker>The Cohort SPV position</Kicker>
+        <PageTitle size={46}>10% of each company,<br /><GreenWord>100% the investors'.</GreenWord></PageTitle>
 
-        {/* The split bar — in flow */}
+        {/* The ownership bar — in flow */}
         <div className="mt-8 rounded-3xl p-7" style={{ background: 'linear-gradient(150deg, rgba(16,185,129,0.12), rgba(255,255,255,0.03))', border: `1px solid ${MX.line}` }}>
           <div className="flex items-baseline justify-between mb-4">
-            <span className="font-mono text-[13px] tracking-[0.3em] uppercase" style={{ ...MONO, color: MX.textDim }}>The standard position</span>
-            <span className="font-mono text-[13px] tracking-[0.3em] uppercase" style={{ ...MONO, color: MX.green }}>10% of the startup</span>
+            <span className="font-mono text-[13px] tracking-[0.3em] uppercase" style={{ ...MONO, color: MX.textDim }}>The Cohort SPV position</span>
+            <span className="font-mono text-[13px] tracking-[0.3em] uppercase" style={{ ...MONO, color: MX.green }}>10% in each cohort company</span>
           </div>
           <div className="flex h-[70px] rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.22)' }}>
             <motion.div
               className="h-full flex items-center justify-center"
               style={{ background: `linear-gradient(120deg, ${MX.emerald}, #065f46)` }}
               initial={{ width: 0 }}
-              animate={{ width: '70%' }}
+              animate={{ width: '100%' }}
               transition={{ duration: 1.3, ease: 'easeOut', delay: 0.2 }}
             >
-              <span className="font-black text-white" style={{ fontSize: 26, letterSpacing: '0.06em' }}>70% · YOURS</span>
-            </motion.div>
-            <motion.div
-              className="h-full flex items-center justify-center"
-              style={{ background: 'linear-gradient(120deg, #e5e7eb, #6b7280)' }}
-              initial={{ width: 0 }}
-              animate={{ width: '30%' }}
-              transition={{ duration: 1.3, ease: 'easeOut', delay: 0.45 }}
-            >
-              <span className="font-black" style={{ fontSize: 26, letterSpacing: '0.06em', color: '#0b1220' }}>30%</span>
+              <span className="font-black text-white" style={{ fontSize: 26, letterSpacing: '0.06em' }}>100% · SPV INVESTORS</span>
             </motion.div>
           </div>
           <div className="flex justify-between mt-5">
             {[
               { v: '$25K', l: 'Minimum check' },
-              { v: '$100K', l: 'Mid position' },
-              { v: '$250K', l: 'Full standard position' },
+              { v: '$100K', l: 'Mid check' },
+              { v: '$250K', l: 'Maximum check' },
             ].map((m) => (
               <div key={m.v} className="text-center first:text-left last:text-right">
                 <div className="font-black text-white" style={{ fontSize: 26 }}>{m.v}</div>
@@ -274,16 +270,17 @@ export default function IgnitionInvestorsBrochure() {
         <div className="grid grid-cols-2 gap-4 mt-5">
           <DarkCard padding="p-6">
             <div className="font-mono text-[12px] tracking-[0.28em] uppercase" style={{ ...MONO, color: MX.green }}>U.S. anchor</div>
-            <div className="font-black text-white mt-2" style={{ fontSize: 30 }}>$250K for the 10% position</div>
+            <div className="font-black text-white mt-2" style={{ fontSize: 30 }}>$250K maximum check</div>
             <p className="mt-2" style={{ fontSize: 14.5, lineHeight: 1.55, color: MX.textDim }}>
-              The full standard position in a U.S. company, on the standard valuation.
+              The top of the check band. The SPV buys the standard 10% position in
+              each cohort company at the Standard Valuation.
             </p>
           </DarkCard>
           <DarkCard padding="p-6">
             <div className="font-mono text-[12px] tracking-[0.28em] uppercase" style={{ ...MONO, color: MX.green }}>LATAM / International</div>
-            <div className="font-black text-white mt-2" style={{ fontSize: 30 }}>$50K check</div>
+            <div className="font-black text-white mt-2" style={{ fontSize: 30 }}>Checks from $50K</div>
             <p className="mt-2" style={{ fontSize: 14.5, lineHeight: 1.55, color: MX.textDim }}>
-              The standard check for LATAM and international companies in the program.
+              The minimum check for LATAM investors, on the same Cohort SPV terms.
             </p>
           </DarkCard>
         </div>
@@ -291,9 +288,9 @@ export default function IgnitionInvestorsBrochure() {
         {/* How it runs */}
         <div className="grid grid-cols-3 gap-4 mt-5">
           {[
-            { n: '01', t: 'You sign', d: 'One standard program agreement with the Hub.' },
-            { n: '02', t: 'We build', d: 'We source and build the startup inside the studio.' },
-            { n: '03', t: 'You invest', d: 'Your check lands — the 70 / 30 split applies.' },
+            { n: '01', t: 'One SPV per cohort', d: 'Cohort 1: Mar 1 – Jun 2027 · Cohort 2: Oct – Dec 2027.' },
+            { n: '02', t: 'The SPV invests', d: 'Across every company in the cohort, weighted toward revenue-generating companies.' },
+            { n: '03', t: 'You own 100%', d: 'Your share of every position, pro-rata — no voting, dilution applies, no top-up.' },
           ].map((s) => (
             <div key={s.n} className="rounded-2xl p-5" style={{ background: 'rgba(16,185,129,0.06)', border: `1px solid ${MX.line}` }}>
               <div className="font-mono text-[13px] tracking-[0.3em]" style={{ ...MONO, color: MX.green }}>{s.n}</div>
@@ -306,6 +303,9 @@ export default function IgnitionInvestorsBrochure() {
         <div className="mt-6 flex flex-wrap gap-2.5">
           <Chip>Space</Chip><Chip>Deep Tech</Chip><Chip>Quantum — software included</Chip>
         </div>
+        <p className="mt-5 font-mono" style={{ fontSize: 12.5, letterSpacing: '0.14em', color: MX.textDim }}>
+          OFFERED UNDER REGULATION D, RULE 506(B), TO INVESTORS WITH A PRE-EXISTING RELATIONSHIP WITH STARTUP FACTORY HUB.
+        </p>
       </Page>,
 
       /* ---------------- 11 · NASDAQ ---------------- */

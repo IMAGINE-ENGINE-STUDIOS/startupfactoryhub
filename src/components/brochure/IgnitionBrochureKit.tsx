@@ -907,7 +907,7 @@ const INVESTOR_GROWTH_BENEFITS: GrowthBenefit[] = [
   { id: 'diligence', stage: 0, label: 'Diligence intelligence', line: 'Signal Score data on every company, from day one.' },
   { id: 'allocation', stage: 1, label: 'Allocation windows', line: 'Priority entry into every Batch round, before it opens wide.' },
   { id: 'syndication', stage: 2, label: 'Syndication', line: 'Co-invest alongside the member network on shared-risk terms.' },
-  { id: 'standard', stage: 2, label: 'Standard positions', line: '70% of every standard 10% position, on identical terms.' },
+  { id: 'standard', stage: 2, label: 'Standard positions', line: '100% of every standard 10% position, held by the Cohort SPV investors.' },
   { id: 'visibility', stage: 3, label: 'Portfolio visibility', line: 'Every company tracked in one investor dashboard.' },
 ];
 

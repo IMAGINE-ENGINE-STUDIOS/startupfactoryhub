@@ -139,6 +139,16 @@ export default function IgnitionStartupsBrochure() {
             <span className="font-bold text-white">Cohort 2</span> — October – December 2027 · Final week in person in the USA: Nov 29 – Dec 3, 2027 (the week after Thanksgiving).
           </p>
         </DarkCard>
+        <DarkCard className="mt-4" padding="p-6">
+          <div className="font-mono text-[12px] tracking-[0.3em] uppercase mb-3" style={{ ...MONO, color: MX.green }}>Cohort capital — the Cohort SPV</div>
+          <p style={{ fontSize: 15.5, lineHeight: 1.55, color: MX.textDim }}>
+            Your cohort's capital comes through one Cohort SPV, managed by Startup
+            Factory Hub / Imagine Engine. The SPV takes the standard 10% position
+            in your company at the Standard Valuation — one clean line on your cap
+            table instead of many small holders. Allocation across the cohort is
+            weighted toward revenue-generating companies.
+          </p>
+        </DarkCard>
         <PkgCard className="mt-4" padding="p-6">
           <div className="font-mono text-[12px] tracking-[0.3em] uppercase mb-3" style={{ ...MONO, color: MX.green }}>How applying works</div>
           <p style={{ fontSize: 16, lineHeight: 1.6, color: MX.textDim }}>
