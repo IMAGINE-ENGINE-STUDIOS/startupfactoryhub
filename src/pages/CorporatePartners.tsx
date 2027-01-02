@@ -12,15 +12,20 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Globe, Mail, Phone, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { WEBSITE_PARTNERS } from "@/config/partners";
+import { PARTNERS, WEBSITE_PARTNERS } from "@/config/partners";
 
 const FEATURED_PARTNERS = WEBSITE_PARTNERS.filter(p => p.group !== "ecosystem").map(p => ({ ...p, tier: `${p.tier} Partner` }));
 
 /* Ecosystem resources — referral network (founder, 2027-01-01): DIU, APEX
    Accelerators and NASA are external institutions SFH directs founders to.
    They are NOT partners or collaborators and are never labeled as such.
-   (DIU is brochure-only and does not appear on this website wall.) */
-const ECOSYSTEM_RESOURCES = WEBSITE_PARTNERS.filter(p => p.group === "ecosystem");
+   Founder, 2027-01-02: the FULL ecosystem set belongs on this wall — DIU
+   and UK Space Agency included, taken straight from the roster even though
+   both stay DECK_ONLY for the carousels and the data rooms. DIU carries its
+   full name on this wall, matching the other cards. */
+const ECOSYSTEM_RESOURCES = PARTNERS.filter(p => p.group === "ecosystem").map(p =>
+  p.name === "DIU" ? { ...p, name: "Defense Innovation Unit" } : p
+);
 
 const PARTNERSHIP_TYPES = [
   { value: "technology", label: "Technology Partner" },
