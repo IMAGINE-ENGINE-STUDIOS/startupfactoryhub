@@ -22,7 +22,7 @@ export interface Partner {
 export const PARTNERS: Partner[] = [
   { name: "NASA", logo: "/partners/nasa-logo.png", tier: "Space Agency", group: "ecosystem" },
   { name: "NASA Technology Transfer Program (T2)", logo: "/partners/nasa-t2-logo.webp", tier: "Commercialization", group: "ecosystem" },
-  { name: "UK Space Agency", logo: "/partners/uksa-logo.png", tier: "Space Agency", group: "benefit" },
+  { name: "UK Space Agency", logo: "/partners/uksa-logo.png", tier: "Space Agency", group: "ecosystem" },
   { name: "APEX Accelerators", logo: "/partners/apex-accelerators-logo.png", tier: "Accelerator", group: "ecosystem" },
   { name: "Google", logo: "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png", tier: "Cloud", group: "network" },
   { name: "Nasdaq", logo: "/nasdaq-logo.png", tier: "Entrepreneurship", logoPlate: true, group: "network" },
@@ -75,7 +75,7 @@ export const PARTNERS: Partner[] = [
   { name: "Multiplier", logo: "/partners/multiplier-logo.svg", tier: "Global Hiring", logoPlate: true, group: "network" },
   { name: "Every.io", logo: "https://cdn.prod.website-files.com/67bd8516c05e6b61bc3f959f/67e19528a335b3cc27964ae1_dark.png", tier: "Banking", url: "https://www.every.io/partners/every-x-startup-factory?utm_campaign=partner-page&utm_medium=partner&utm_source=every-x-startup-factory", group: "benefit" },
   { name: "Lockheed Martin", logo: "https://zqiihhmdsdgwdcwmryym.supabase.co/storage/v1/object/public/resource-assets/lockheed-martin-logo.png", tier: "Defense", group: "benefit" },
-  { name: "SpaceWERX", logo: "/partners/spacewerx-logo.svg", tier: "Defense", logoChip: true, group: "benefit" },
+  { name: "SpaceWERX", logo: "/partners/spacewerx-logo.svg", tier: "Defense", logoChip: true, group: "ecosystem" },
   { name: "University of Central Florida", logo: "/partners/ucf-logo.svg", tier: "Academic", group: "benefit" },
   // ——— Roster extension (founder, 2026-12-18): the full PartnerStack roster
   // reconciled for the brochures. These partners are DECK_ONLY below, so the

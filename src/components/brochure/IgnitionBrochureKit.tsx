@@ -255,12 +255,15 @@ export const Chip = ({ children }: { children: React.ReactNode }) => (
   </span>
 );
 
-export const NumbersStrip = ({ items }: { items: { v: string; l: string }[] }) => (
+export const NumbersStrip = ({ items }: { items: { v: string; l: string; s?: string }[] }) => (
   <div className="grid grid-cols-4 gap-4">
     {items.map((it) => (
       <div key={it.l} className="rounded-2xl px-4 py-5 text-center" style={{ background: 'rgba(16,185,129,0.07)', border: `1px solid ${MX.line}` }}>
         <div className="font-black" style={{ fontSize: 40, lineHeight: 1, ...IGNITION_GRADIENT }}>{it.v}</div>
         <div className="font-mono text-[11px] tracking-[0.2em] uppercase mt-2" style={{ ...MONO, color: MX.textDim }}>{it.l}</div>
+        {it.s && (
+          <div className="font-mono text-[10px] tracking-[0.14em] uppercase mt-1" style={{ ...MONO, color: MX.textDim, opacity: 0.75 }}>{it.s}</div>
+        )}
       </div>
     ))}
   </div>
@@ -616,7 +619,7 @@ export const AboutSfhPage = ({ n, total }: { n: number; total: number }) => (
         { v: '300+', l: 'Members on the platform' },
         { v: '69', l: 'Startups accelerated' },
         { v: '213', l: 'Partners' },
-        { v: '14', l: 'Venture networks' },
+        { v: '14', l: 'Venture networks', s: '80 firms in total' },
       ]} />
     </div>
     <p className="mt-auto pt-6" style={{ fontSize: 15, lineHeight: 1.6, color: MX.textDim }}>
@@ -656,11 +659,11 @@ const OS_TICKER: { n: string; l: string }[] = [
   { n: 'Flusso Capital', l: '/partners/flusso-capital-logo.png' },
 ];
 
-const OS_NUMBERS: { v: string; l: string; c: string }[] = [
+const OS_NUMBERS: { v: string; l: string; c: string; s?: string }[] = [
   { v: '300+', l: 'Members on the Platform', c: '#00e676' },
   { v: '69', l: 'Startups Accelerated', c: '#2dd4bf' },
   { v: '213', l: 'Partners & Collaborators', c: '#22d3ee' },
-  { v: '14', l: 'Venture Networks', c: '#a3e635' },
+  { v: '14', l: 'Venture Networks', c: '#a3e635', s: '80 firms in total' },
 ];
 
 export const OperatingSystemPage = ({ n, total }: { n: number; total: number }) => (
@@ -753,6 +756,9 @@ export const OperatingSystemPage = ({ n, total }: { n: number; total: number }) 
                   </div>
                   <div className="h-[2px] w-6 mb-1.5" style={{ background: s.c }} />
                   <div className="uppercase font-bold leading-tight" style={{ fontSize: '11px', letterSpacing: '0.1em', color: 'rgba(209,250,229,0.6)' }}>{s.l}</div>
+                  {s.s && (
+                    <div className="uppercase font-bold leading-tight mt-0.5" style={{ fontSize: '10px', letterSpacing: '0.08em', color: 'rgba(209,250,229,0.45)' }}>{s.s}</div>
+                  )}
                 </div>
               ))}
             </div>
