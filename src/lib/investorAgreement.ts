@@ -12,6 +12,10 @@ import { AGREEMENT_BLOCKS } from "./investorAgreementText";
  *   State                 -> profile.org_state
  *   Address               -> profile.principal_address
  *   Notices INSERT block  -> legal name / principal address / "Email: <notices email>"
+ *   Cohort (§2.1 and §9)  -> opts.cohort (1 or 2), with the cohort's dates as
+ *                            spelled in §1; left as the source blank when unset
+ *   Subscription Amount   -> opts.subscriptionAmount, comma-formatted dollars
+ *     (§9)                   ("$75,000"); left as the source blank when unset
  *
  * The INVESTOR signature block is rendered from the profile: Legal Name is
  * filled, Name/Title come from the signer fields, Date is the signing date,
@@ -37,7 +41,17 @@ export interface BuildAgreementOptions {
   signerTitle?: string;
   /** Long-form date string; defaults to today (America/New_York). */
   dateStr?: string;
+  /** Cohort chosen at signing (1 or 2); omitted leaves the §2.1/§9 blanks. */
+  cohort?: 1 | 2;
+  /** Subscription amount in whole dollars; omitted leaves the §9 blank. */
+  subscriptionAmount?: number;
 }
+
+/** The cohorts' dates exactly as the agreement itself spells them in §1. */
+const COHORT_DATES: Record<1 | 2, string> = {
+  1: "March 1 \u2013 June 2027",
+  2: "October \u2013 December 2027",
+};
 
 export function formatAgreementDate(d: Date = new Date()): string {
   return d.toLocaleDateString("en-US", {
@@ -82,6 +96,23 @@ export function buildAgreementHtml(
     out = out.split("[Address]").join(profile.principal_address);
     if (out.trim() === "[INSERT]") {
       out = `${profile.investor_legal_name}\n${profile.principal_address}\nEmail: ${profile.notices_email}`;
+    }
+    if (opts.cohort === 1 || opts.cohort === 2) {
+      // §2.1: "Cohort [____] ([dates])" -> "Cohort 1 (March 1 – June 2027)".
+      out = out
+        .split("[____] ([dates])")
+        .join(`${opts.cohort} (${COHORT_DATES[opts.cohort]})`);
+      // §9: "Subscription. Cohort: [____]." -> "Subscription. Cohort: 1."
+      out = out.split("Cohort: [____]").join(`Cohort: ${opts.cohort}`);
+    }
+    if (
+      typeof opts.subscriptionAmount === "number" &&
+      Number.isFinite(opts.subscriptionAmount)
+    ) {
+      // §9: "Subscription Amount: $[________________]." -> "$75,000."
+      out = out
+        .split("$[________________]")
+        .join(`$${Math.round(opts.subscriptionAmount).toLocaleString("en-US")}`);
     }
     return out;
   };

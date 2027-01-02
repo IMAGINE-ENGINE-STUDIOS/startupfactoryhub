@@ -8,6 +8,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -653,18 +660,44 @@ function InvestorContractStep({
   const [signing, setSigning] = useState(false);
   const [signError, setSignError] = useState<string | null>(null);
 
+  // Subscription choices (§2.1 / §9 of the agreement): picked here, before
+  // signing, and written into the signed contract — the preview below shows
+  // them exactly as they will be recorded.
+  const [cohort, setCohort] = useState('');
+  const [amount, setAmount] = useState('');
+  const cohortNum: 1 | 2 | undefined = cohort === '1' ? 1 : cohort === '2' ? 2 : undefined;
+  const amountNum = Number(amount.replace(/[$,\s]/g, ''));
+  const amountValid =
+    Number.isFinite(amountNum) &&
+    Number.isInteger(amountNum) &&
+    amountNum >= 25000 &&
+    amountNum <= 250000;
+  const amountError =
+    amount.trim() !== '' && !amountValid
+      ? 'Enter a whole-dollar amount between $25,000 and $250,000 — the range set in Section 2.2 of the agreement.'
+      : null;
+
   const previewHtml = useMemo(
     () =>
       buildAgreementHtml(profile, {
         signerName: signName,
         signerTitle: signTitle,
         dateStr: todayStr,
+        cohort: cohortNum,
+        subscriptionAmount:
+          Number.isFinite(amountNum) && amountNum > 0 ? amountNum : undefined,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [agreement.id, signName, signTitle],
+    [agreement.id, signName, signTitle, cohort, amount],
   );
 
-  const canSign = !!signature && !!signName.trim() && !!signTitle.trim() && !signing;
+  const canSign =
+    !!signature &&
+    !!signName.trim() &&
+    !!signTitle.trim() &&
+    cohortNum !== undefined &&
+    amountValid &&
+    !signing;
 
   const sign = async () => {
     if (!canSign || !signature) return;
@@ -675,6 +708,8 @@ function InvestorContractStep({
       signerName: signName.trim(),
       signerTitle: signTitle.trim(),
       dateStr: todayStr,
+      cohort: cohortNum,
+      subscriptionAmount: amountNum,
     });
     const now = new Date().toISOString();
     const { data, error } = await (supabase as any)
@@ -710,9 +745,49 @@ function InvestorContractStep({
       <h1 className="mt-2 text-3xl font-bold tracking-tight">Review and sign the agreement</h1>
       <p className="mt-3 text-muted-foreground">
         This is the complete Ignition Cohort SPV Participation Agreement — Investor Version, with
-        your profile details filled in. Read it in full, then sign below. The Ignition company
-        profiles open as soon as your signature is recorded.
+        your profile details filled in. Choose your cohort and subscription amount, read the
+        agreement in full, then sign below. The Ignition company profiles open as soon as your
+        signature is recorded.
       </p>
+
+      <div className="mt-8 w-full rounded-lg ring-1 ring-border">
+        <div className="grid w-full gap-5 p-5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="inv-cohort">Cohort</Label>
+            <Select value={cohort} onValueChange={setCohort}>
+              <SelectTrigger id="inv-cohort" className="w-full">
+                <SelectValue placeholder="Select your cohort" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1">Cohort 1 (Mar 1 – Jun 2027)</SelectItem>
+                <SelectItem value="2">Cohort 2 (Oct – Dec 2027)</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Recorded in Sections 2.1 and 9 of the agreement, with the cohort’s dates.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="inv-amount">Subscription amount (USD)</Label>
+            <Input
+              id="inv-amount"
+              inputMode="numeric"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="e.g. 75,000"
+              className="w-full"
+            />
+            {amountError ? (
+              <p className="text-sm font-medium text-destructive">{amountError}</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Between $25,000 and $250,000. Per Section 2.2 of the agreement, the minimum for
+                investors in Latin America is $50,000.
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
 
       <div className="mt-8 max-h-[70vh] w-full overflow-y-auto rounded-lg shadow-lg ring-1 ring-border">
         <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
